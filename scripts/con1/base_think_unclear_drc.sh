@@ -12,7 +12,7 @@ C=/storage/wxu/con1; A=$C/arm; O=$C/full_eval/base_think2; L9=$C/full_eval/lib_v
 PY=/storage/wenwenw/envs/vllm_drc/bin/python
 MODEL=/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 Q=$A/main/queries_v3.jsonl
-LABEL=base_v3_dirunc_8k_sub300
+LABEL=${LABEL:-base_v3_dirunc_8k_sub300}   # D-unclear-rep: LABEL=base_v3_dirunc_8k_sub300_rep
 INSERT=", or 'unclear' if its direction cannot be determined from the information shown"
 export CON1_DIR=$L9
 export PYTHONPATH=$C/pylib:$C/repo HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
