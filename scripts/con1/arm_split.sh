@@ -10,7 +10,7 @@ X=$1; ARMS=$2; SUB=${3:--}; shift 3 || shift $#
 SEL=("$@")
 C=/storage/wxu/con1; E=$C/full_eval; AT=$C/review_tmp/v1128D/attack
 PY=/opt/anaconda3/bin/python
-export CON1_LIB=$E/lib_v6 OMP_NUM_THREADS=1 PYTHONWARNINGS=ignore PYTHONDONTWRITEBYTECODE=1
+export CON1_LIB=${CON1_LIB:-$E/lib_v6} OMP_NUM_THREADS=1 PYTHONWARNINGS=ignore PYTHONDONTWRITEBYTECODE=1
 QN=$C/arm/main/queries_v3_inv2cs.jsonl; QF=$E/flags_v3_inv2cs.tsv; LF=$E/line_flags_v3_inv2cs.tsv
 S1=$E/v3/preds_c2m_stage1_final_v3.jsonl,$E/v3/hf/preds_c2m_stage1_final_v3.jsonl
 mkdir -p $X
