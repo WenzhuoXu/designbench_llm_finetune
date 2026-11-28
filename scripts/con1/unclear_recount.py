@@ -60,14 +60,21 @@ def words_unclear(text, names):
 
 
 def main():
+    """argv: QUERIES QFLAGS LFLAGS UNCLEAR D REP1|- REP2|- [UNCLEAR2] ('-': no arm-D repeat; UNCLEAR2: a second
+    D-unclear run, for the run-to-run agreement of 'unclear')"""
     qp, fp, lp, up, dp, r1, r2 = sys.argv[1:8]
+    u2p = sys.argv[8] if len(sys.argv) > 8 else None
     Q = {json.loads(l)["sid"]: json.loads(l) for l in open(qp, encoding="utf-8")}
     qf = {(x.split("\t")[0], int(x.split("\t")[1])) for x in open(fp) if x.strip()}
     lf = {(x.split("\t")[0], int(x.split("\t")[1]), x.split("\t")[2]) for x in open(lp) if x.strip()}
-    U, D, A, B = first(up), first(dp), first(r1), first(r2)
+    U, D = first(up), first(dp)
+    reps = [first(p) for p in (r1, r2) if p != "-"]
+    U2 = first(u2p) if u2p else None
     T = collections.defaultdict(collections.Counter)
     for key in U:
-        if key not in D or key not in A or key not in B or key in qf or key[0] not in Q:
+        if key not in D or any(key not in r for r in reps) or key in qf or key[0] not in Q:
+            continue
+        if U2 is not None and key not in U2:
             continue
         q = Q[key[0]]
         mv = q["moves"][key[1]]
@@ -75,7 +82,8 @@ def main():
             continue
         names = list(q["metrics0"])
         vu, du = words_unclear(U[key].get("text"), names)
-        runs = [lib.parse(x[key].get("text"), names) for x in (D, A, B)]
+        v2, d2 = words_unclear(U2[key].get("text"), names) if U2 is not None else (None, {})
+        runs = [lib.parse(x[key].get("text"), names) for x in [D] + reps]
         g = "trained" if q["group"] == "heldout_problem" else "unseen"
         t = T[g]
         for k, b in q["metrics0"].items():
@@ -101,9 +109,18 @@ def main():
                 t["com n"] += 1
                 t["com U"] += wu == td
                 t["com D"] += ok[0]
-            grp = "right3" if all(ok) else "wrong3" if not any(ok) else "disagree"
-            t[grp + " n"] += 1
-            t[grp + " unclear"] += wu == "unclear"
+            t["Dw n" if not ok[0] else "Dr n"] += 1
+            t["Dw unc" if not ok[0] else "Dr unc"] += wu == "unclear"
+            if reps:
+                grp = "right3" if all(ok) else "wrong3" if not any(ok) else "disagree"
+                t[grp + " n"] += 1
+                t[grp + " unclear"] += wu == "unclear"
+            if U2 is not None and v2 == "applied" and k in d2:
+                n_unc = (wu == "unclear") + (d2[k] == "unclear")
+                gg = ("both", "one", "neither")[2 - n_unc]
+                t["rep lines"] += 1
+                t["rep " + gg] += 1
+                t["rep %s D" % gg] += ok[0]
     print("# unclear_recount (attack reader + own unclear regex): %s" % up)
     f = lambda t, a, b: t[a] / t[b] if t[b] else float("nan")  # noqa: E731
     for g in ("trained", "unseen"):
@@ -115,6 +132,12 @@ def main():
                   f(t, "com U", "com n"), f(t, "com D", "com n"), t["unc n"], f(t, "unc D", "unc n"),
                   f(t, "right3 unclear", "right3 n"), t["right3 n"], f(t, "wrong3 unclear", "wrong3 n"), t["wrong3 n"],
                   f(t, "disagree unclear", "disagree n"), t["disagree n"]))
+        print("          arm D wrong %d: unclear %.3f | arm D right %d: unclear %.3f" % (
+            t["Dw n"], f(t, "Dw unc", "Dw n"), t["Dr n"], f(t, "Dr unc", "Dr n")))
+        if U2 is not None:
+            print("          two D-unclear runs, moving lines both write (%d): " % t["rep lines"] + " | ".join(
+                "%s %.3f (arm D %.3f)" % (gg, f(t, "rep " + gg, "rep lines"), f(t, "rep %s D" % gg, "rep " + gg))
+                for gg in ("both", "one", "neither")))
     print("UNCLEAR_RECOUNT_DONE")
 
 
