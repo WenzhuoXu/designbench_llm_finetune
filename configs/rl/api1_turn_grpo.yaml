@@ -1,0 +1,80 @@
+# api1 turn GRPO (analysis/plan_20261128/api1_method.md; llm_finetune/rl_dataxp/turn_grpo.py): untrained Qwen3.8-27B,
+# fresh LoRA r64 / alpha 128 on the dx38 target modules, 16 states x 8 turn samples per step, 60 steps, KL .001 to the
+# base, lr 1e-5, PPO clip .2 (one update per batch), T 1.0, r = V - 0.1 k, advantage r - group mean. States: base +
+# API episodes on training-pool problems (queue job 03 + api1_states), refreshed from the policy's episodes at steps
+# 20 and 40; dev every 10 steps on the 120 dev problems, stop at step 20 without a 2-se rise. Paths: Orchard.
+seed: 0
+
+model:
+  path: /project/community/wxu2/rl/hf/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
+  torch_dtype: bfloat16
+  attn_implementation: sdpa
+  gradient_checkpointing: true
+
+policy:
+  init_adapter: null
+  lora:
+    r: 64
+    lora_alpha: 128
+    lora_dropout: 0.0
+    target_modules: "model\\.language_model\\.layers\\.\\d+\\.(linear_attn\\.(in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj)|self_attn\\.(q_proj|k_proj|v_proj|o_proj)|mlp\\.(gate_proj|up_proj|down_proj))"
+
+harness:
+  script: /home/wxu2/api1/harness/dataxp_policy_eval_v3ra.py
+  argv: [--code, /home/wxu2/rl/harness/dataxp_code_v3, --native-prompt, served,
+         --instruction-file, /home/wxu2/rl/harness/configs/task_instruction_V2.txt, --open-rules]
+  env:
+    DX_ORIG_SCRIPTS: /home/wxu2/rl/harness/scripts
+    DATAXP_SPELLING: multitool
+
+rollout:
+  python: /project/community/wxu2/rl/envs/sim/bin/python
+  temperature: 1.0
+  top_p: 1.0
+  top_k: 0
+  think_cap: 3000
+  workers: 48
+
+states:
+  files: [/home/wxu2/api1/pool/states_s0.jsonl]
+  sigma_files: [/home/wxu2/api1/pool/sigma_s0.jsonl]
+  per_step: 16
+  group_size: 8
+  batch: balanced
+  nudge_frac: 0.0
+  refresh_steps: [20, 40]
+  refresh_problems: /home/wxu2/api1/data/pool.jsonl
+  refresh_skip_per_family: 60
+  refresh_per_family: 40
+  refresh_budgets: [8, 16, 24]
+  refresh_workers: 48
+
+reward:
+  k_cost: 0.1
+
+dev:
+  problems: /home/wxu2/api1/data/dev.jsonl
+  every: 10
+  budget: 20
+  temperature: 0.8
+  top_p: 0.95
+  top_k: 20
+  step0_file: /home/wxu2/api1/eval/dev/base_api_dev0.jsonl
+  stop_step: 20
+  stop_se: 2.0
+
+grpo:
+  steps: 60
+  lr: 1.0e-5
+  warmup_steps: 0
+  kl_coef: 0.001
+  kl_reference: base
+  clip_eps_low: 0.2
+  clip_eps_high: 0.2
+  iterations: 1
+  max_grad_norm: 1.0
+
+checkpoint:
+  keep_last: 2
+  keep_adapter_every: 5
+  keep_adapter_steps: [20, 40, 60]

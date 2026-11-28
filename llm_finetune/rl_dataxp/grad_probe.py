@@ -95,7 +95,8 @@ def probe_samples(records: list[dict], step: int) -> list[dict]:
         for k, c in enumerate(r.get("calls") or []):
             if c.get("token_ids"):
                 out.append({"step": step, "key": r["key"], "group": r["group"], "variant": r["variant"], "turn": k,
-                            "prompt_ids": c["prompt_token_ids"], "completion_ids": c["token_ids"]})
+                            "prompt_ids": c["prompt_token_ids"], "completion_ids": c["token_ids"],
+                            "forced": c.get("forced")})
     return out
 
 
@@ -151,7 +152,11 @@ def sample_sketches(policy, s: dict, temperature: float, dim: int, think_end_id:
     import torch
     P, C = len(s["prompt_ids"]), len(s["completion_ids"])
     a0 = split_point(s["completion_ids"], think_end_id)
-    res = {"n_r": a0, "n_a": C - a0, "refwd": 0}
+    f = s.get("forced")                 # api1: tokens the harness appended (a forced think close) carry no gradient
+    a1 = int(f[1]) if f else a0
+    if f:
+        a0 = int(f[0])
+    res = {"n_r": a0, "n_a": C - a1, "refwd": 0, "forced": f}
     if segments > 1:
         b = segment_bounds(a0, segments)
         parts = [("s%d" % k, slice(b[k], b[k + 1])) for k in range(segments)]
@@ -159,7 +164,7 @@ def sample_sketches(policy, s: dict, temperature: float, dim: int, think_end_id:
     else:
         parts = [("r", slice(0, a0))]
     if action:
-        parts.append(("a", slice(a0, C)))
+        parts.append(("a", slice(a1, C)))
     tap = None
     if hidden_points:
         res["hpos"] = hidden_positions(a0, C, hidden_points)
@@ -173,7 +178,7 @@ def sample_sketches(policy, s: dict, temperature: float, dim: int, think_end_id:
     if tap is not None:
         res["h"] = tap.h
     d = lp.detach()
-    res["lp_r"], res["lp_a"] = float(d[:a0].sum()), float(d[a0:].sum())
+    res["lp_r"], res["lp_a"] = float(d[:a0].sum()), float(d[a1:].sum())
     if segments > 1:
         res["lp_seg"] = [float(d[sl].sum()) for _, sl in parts[:segments]]
     if not grad:
@@ -269,6 +274,8 @@ def main(argv=None) -> int:
     ap.add_argument("--hidden-points", type=int, default=0, help="also keep the last hidden state at this many "
                     "positions over the rationale (.h.npy, float16)")
     ap.add_argument("--no-grad", action="store_true", help="forward passes only: log-probs and hidden states")
+    ap.add_argument("--fresh", action="store_true", help="no adapter is loaded: the config's fresh LoRA (B = 0, the "
+                    "base model's outputs) is the policy (api1 S0b)")
     ap.add_argument("--full-wait-min", type=float, default=720.0,
                     help="how long a finished step waits for room when the output file system is full")
     ap.add_argument("overrides", nargs="*")
@@ -305,8 +312,8 @@ def main(argv=None) -> int:
         mine = shard_samples(probe_samples(recs, step), a.shards, a.shard)
         if a.limit:
             mine = mine[-a.limit:]                            # the shortest ones
-        k, adir = nearest_adapter(a.run_dir, step)
-        if loaded != k:
+        k, adir = (0, None) if a.fresh else nearest_adapter(a.run_dir, step)
+        if adir is not None and loaded != k:
             policy.load_adapter_weights(adir)
             loaded = k
         print(tag, "step %d: %d episodes, %d samples here, adapter of step %d" % (step, len(recs), len(mine), k), flush=True)
