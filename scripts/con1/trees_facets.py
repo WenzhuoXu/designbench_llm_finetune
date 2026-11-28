@@ -82,6 +82,22 @@ class Multi:
             return [self.classes[0]] * len(X)
         return [self.classes[int(i)] for i in np.argmax(self.m.predict_proba(X), axis=1)]
 
+    def predict_dir(self, X):
+        """11-28: the direction with the most probability summed over its size bins (the joint 'direction + bin'
+        argmax splits up / down over several bins against the single 'same' label)."""
+        if self.m is None:
+            lab = self.classes[0]
+            return ["same" if lab == "same" else lab.split(" ", 1)[0]] * len(X)
+        P = self.m.predict_proba(X)
+        heads = ["same" if c == "same" else c.split(" ", 1)[0] for c in self.classes]
+        out = []
+        for row in P:
+            s = collections.Counter()
+            for h, p in zip(heads, row):
+                s[h] += p
+            out.append(max(("up", "down", "same"), key=lambda h: (s[h], h == "same")))
+        return out
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
@@ -164,11 +180,12 @@ def main(argv=None):
                 vg = ver.predict(Xq)
                 vp = {c: mdl.predict(Xq) for c, mdl in vm.items()}
                 lp = {k: mdl.predict(Xq) for k, mdl in mm.items()}
+                lm = {k: mdl.predict_dir(Xq) for k, mdl in mm.items()}
                 for qi in range(len(q["moves"])):
                     f = {"regime": rg[qi], "verdict": vg[qi]}
                     if rg[qi].startswith("applied"):
                         f["violated"] = sorted(c for c in vm if vp[c][qi])
-                        f["dir"], f["bin"] = {}, {}
+                        f["dir"], f["bin"], f["dir_marg"] = {}, {}, {}
                         for k in lp:
                             L = lp[k][qi]
                             if L == "same":
@@ -176,6 +193,7 @@ def main(argv=None):
                             else:
                                 d, b = L.split(" ", 1)
                                 f["dir"][k], f["bin"][k] = d, b
+                            f["dir_marg"][k] = lm[k][qi]
                     fo.write(json.dumps({"sid": q["sid"], "predictor": "trees", "pass": "zero", "qi": qi,
                                          "target": "facets", "facets": f}) + "\n")
     print("TREES_FACETS_DONE")
