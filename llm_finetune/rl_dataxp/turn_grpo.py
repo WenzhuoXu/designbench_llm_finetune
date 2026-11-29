@@ -369,6 +369,101 @@ def dev_compare(cur: dict, base: dict, reps: int = 10000, seed: int = 0) -> dict
     return {"n": len(keys), "Y": y, "Y0": y0, "diff": y - y0, "se": se, "per_N": per_n}
 
 
+
+# ------------------------------------------------------------------ checkpoints on the node, mirrored (11-29)
+# Orchard $HOME is quota-bound and writes at a few MB/s under load (a 5.6 GB checkpoint stalled for an hour on
+# 11-29); node-local /tmp writes at 2 GB/s but is gone when the job ends. With checkpoint.local_root, run_dir/ckpt is
+# a symlink to <local_root>/<run>/ckpt; after every save rank 0 copies the newest complete checkpoint into one of two
+# fixed slots under checkpoint.mirror_root/<run>/slot_{A,B} (rsync --inplace: the slots' space is held, never
+# released), alternating, MIRROR_STEP written last; kept adapters (prune's keep rules) go to .../adapters/step_N. A
+# job on a node without the run's local checkpoints restores the newest whole slot first.
+
+def mirror_root_of(ck, run_dir):
+    return os.path.join(ck["mirror_root"], os.path.basename(os.path.normpath(run_dir)))
+
+
+def slot_step(slot):
+    try:
+        return int(open(os.path.join(slot, "MIRROR_STEP")).read().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def setup_local_ckpt(run_dir, ck, dist, log):
+    import shutil
+    local = os.path.join(ck["local_root"], os.path.basename(os.path.normpath(run_dir)), "ckpt")
+    link = os.path.join(run_dir, "ckpt")
+    if dist.rank == 0:
+        os.makedirs(local, exist_ok=True)
+        if os.path.islink(link):
+            if os.path.realpath(link) != os.path.realpath(local):
+                os.remove(link)
+                os.symlink(local, link)
+        elif os.path.isdir(link):
+            raise SystemExit("%s is a directory: a run begun without checkpoint.local_root keeps its checkpoints there"
+                             % link)
+        else:
+            os.symlink(local, link)
+        if TR.latest_ckpt(run_dir) is None and ck.get("mirror_root"):
+            root = mirror_root_of(ck, run_dir)
+            have = [(slot_step(x), x) for x in (os.path.join(root, "slot_A"), os.path.join(root, "slot_B"))]
+            have = [h for h in have if h[0] is not None]
+            if have:
+                n, slot = max(have)
+                dst = os.path.join(local, "step_%05d" % n)
+                tmp = dst + ".restore"
+                shutil.rmtree(tmp, ignore_errors=True)
+                subprocess.run(["cp", "-r", slot, tmp], check=True)
+                if os.path.exists(os.path.join(tmp, "MIRROR_STEP")):
+                    os.remove(os.path.join(tmp, "MIRROR_STEP"))
+                if os.path.exists(dst):
+                    shutil.rmtree(dst)
+                os.replace(tmp, dst)
+                log("restored checkpoint %d from the mirror %s" % (n, slot))
+    dist.barrier()
+
+
+def adapter_dir(run_dir, ck, step):
+    """Step `step`'s adapter: the node's checkpoint, else the mirrored copy of a kept adapter, else None."""
+    p = os.path.join(TR.ckpt_dir(run_dir, step), "adapter")
+    if os.path.exists(os.path.join(p, "adapter_model.safetensors")):
+        return os.path.abspath(p)
+    if ck.get("mirror_root"):
+        q = os.path.join(mirror_root_of(ck, run_dir), "adapters", "step_%05d" % step, "adapter")
+        if os.path.exists(os.path.join(q, "adapter_model.safetensors")):
+            return q
+    return None
+
+
+def start_mirror(run_dir, ck, step, cfg, log, prev):
+    """rank 0: copy checkpoint `step` into the older slot in the background (skipped while the last copy runs)."""
+    if not ck.get("mirror_root") or not ck.get("local_root"):
+        return prev
+    if prev is not None and prev.poll() is None:
+        log("mirror: the copy of an earlier checkpoint is still running; checkpoint %d not mirrored" % step)
+        return prev
+    import shlex
+    root = mirror_root_of(ck, run_dir)
+    slots = [os.path.join(root, "slot_A"), os.path.join(root, "slot_B")]
+    st = [slot_step(x) for x in slots]
+    target = slots[0] if st[0] is None else slots[1] if st[1] is None else slots[0] if st[0] < st[1] else slots[1]
+    src = os.path.realpath(TR.ckpt_dir(run_dir, step))
+    q = shlex.quote
+    cmd = ("mkdir -p %s && rm -f %s/MIRROR_STEP && rsync -a --inplace --delete %s/ %s/ && echo %d > %s/MIRROR_STEP.tmp "
+           "&& mv %s/MIRROR_STEP.tmp %s/MIRROR_STEP" % (q(target), q(target), q(src), q(target), step, q(target),
+                                                       q(target), q(target)))
+    c = cfg["checkpoint"]
+    keep = step > 0 and (step in set(c.get("keep_adapter_steps") or []) or bool(
+        c.get("keep_adapter_every") and step % int(c["keep_adapter_every"]) == 0))
+    if keep:
+        ad = os.path.join(root, "adapters", "step_%05d" % step)
+        cmd += " && mkdir -p %s && rsync -a %s/adapter %s/" % (q(ad), q(src), q(ad))
+    lg = open(os.path.join(run_dir, "logs", "mirror.log"), "a")
+    lg.write("[%s] step %d -> %s%s\n" % (time.strftime("%F %T"), step, target, " (+ adapter)" if keep else ""))
+    lg.flush()
+    return subprocess.Popen(["bash", "-c", cmd + " && echo MIRROR_OK %d" % step], stdout=lg, stderr=subprocess.STDOUT,
+                            start_new_session=True)
+
 # ------------------------------------------------------------------ main loop
 
 def train(cfg: dict) -> int:
@@ -390,6 +485,10 @@ def train(cfg: dict) -> int:
     if os.path.exists(sp) and not cfg["guards"].get("ignore_stopped"):
         raise SystemExit("run stopped earlier: %s" % open(sp).read())
     fp = fingerprint(cfg)
+    ck = cfg["checkpoint"]
+    if ck.get("local_root"):
+        setup_local_ckpt(run_dir, ck, dist, log)
+    mirror_p = None
     random.seed(int(cfg["seed"]) + dist.rank)
     torch.manual_seed(int(cfg["seed"]))
     policy = TR.Policy(cfg, dist.device)
@@ -404,6 +503,8 @@ def train(cfg: dict) -> int:
         start = 0
         TR.save_ckpt(run_dir, 0, policy, opt, sched, dist, {"fingerprint": fp}, wait_min, log)
         log("initial checkpoint written (fresh LoRA, checksum %.6g)" % policy.checksum())
+        if dist.rank == 0:
+            mirror_p = start_mirror(run_dir, ck, 0, cfg, log, mirror_p)
     else:
         stt = TR.load_ckpt(run_dir, start, policy, opt, sched, dist)
         if stt.get("fingerprint") != fp and not cfg["allow_config_change"]:
@@ -457,8 +558,11 @@ def train(cfg: dict) -> int:
     def load_named(name, step):
         """Load step `step`'s adapter under its own name (not a policy_s name: publish() never unloads it)."""
         vllm_admin.wait_ready(r["servers"], r["server_wait_s"])
+        path = adapter_dir(run_dir, ck, step)
+        if path is None:
+            raise RuntimeError("no adapter of step %d (node checkpoint or mirror)" % step)
         for u in r["servers"]:
-            vllm_admin.load_adapter(u, name, os.path.abspath(os.path.join(TR.ckpt_dir(run_dir, step), "adapter")))
+            vllm_admin.load_adapter(u, name, path)
 
     def sim_env():
         env = dict(os.environ)
@@ -559,7 +663,7 @@ def train(cfg: dict) -> int:
         if every:
             for s in range(every, step + 1, every):
                 if not os.path.exists(os.path.join(run_dir, "dev", "step_%05d.done" % s)) and "dev_s%05d" % s not in bg \
-                        and os.path.exists(os.path.join(TR.ckpt_dir(run_dir, s), "adapter")):
+                        and adapter_dir(run_dir, ck, s) is not None:
                     launch("dev", s)
         for j, x in enumerate(refresh, 1):
             if x <= step and not os.path.exists(os.path.join(seg_dir(j), "DONE")) and \
@@ -638,6 +742,7 @@ def train(cfg: dict) -> int:
             TR.save_ckpt(run_dir, step + 1, policy, opt, sched, dist, {"fingerprint": fp}, wait_min, log)
             m["t_ckpt"] = round(time.time() - t2, 1)
             if dist.rank == 0:
+                mirror_p = start_mirror(run_dir, ck, step + 1, cfg, log, mirror_p)
                 retry_when_full(lambda: TR.append_metrics(run_dir, m), "metrics.jsonl", wait_min, log)
                 retry_when_full(lambda: TR.prune_ckpts(run_dir, cfg, step + 1), "ckpt prune", wait_min, log)
                 if r.get("keep_full_every") and step % int(r["keep_full_every"]):
@@ -652,7 +757,7 @@ def train(cfg: dict) -> int:
         if dist.rank == 0:
             last = int(g["steps"])
             schedule(last)                                   # the final dev read, and anything unfinished
-            while bg:
+            while bg or (mirror_p is not None and mirror_p.poll() is None):
                 poll()
                 time.sleep(30)
             stop = stop_reason()
