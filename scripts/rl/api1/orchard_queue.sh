@@ -83,6 +83,8 @@ trap 'stop_servers' EXIT
 trap 'stop_servers; exit 143' TERM
 
 ALL=(); for k in "${!DEVS[@]}"; do ALL+=("$k"); done
+# $QD/INIT_SERVERS (one line of device indices, e.g. "0 1"): the servers to start with (a training job wants 2)
+[ -s "$QD/INIT_SERVERS" ] && read -r -a ALL < "$QD/INIT_SERVERS"
 start_servers "${ALL[@]}" || exit 7
 IDLE=0
 while :; do
