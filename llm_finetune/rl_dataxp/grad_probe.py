@@ -141,7 +141,8 @@ class _HiddenTap:
 
 
 def sample_sketches(policy, s: dict, temperature: float, dim: int, think_end_id: Optional[int], seed: int = 0,
-                    segments: int = 1, action: bool = True, hidden_points: int = 0, grad: bool = True) -> dict:
+                    segments: int = 1, action: bool = True, hidden_points: int = 0, grad: bool = True,
+                    whole: bool = False) -> dict:
     """Sketches of grad(sum log-prob) over parts of one reply: the rationale (whole, ``sk_r``, or cut
     into ``segments`` equal runs of tokens, ``sk_seg``) and, with ``action``, the action tokens
     (``sk_a``). The parts' sketches add up to the sketch of the whole reply's gradient.
@@ -157,7 +158,10 @@ def sample_sketches(policy, s: dict, temperature: float, dim: int, think_end_id:
     if f:
         a0 = int(f[0])
     res = {"n_r": a0, "n_a": C - a1, "refwd": 0, "forced": f}
-    if segments > 1:
+    if whole:                           # one part, one backward: the reply without the forced tokens
+        parts = [("r", (slice(0, a0), slice(a1, C)) if f else slice(0, C))]
+        action = False
+    elif segments > 1:
         b = segment_bounds(a0, segments)
         parts = [("s%d" % k, slice(b[k], b[k + 1])) for k in range(segments)]
         res["seg"] = b
@@ -183,7 +187,13 @@ def sample_sketches(policy, s: dict, temperature: float, dim: int, think_end_id:
         res["lp_seg"] = [float(d[sl].sum()) for _, sl in parts[:segments]]
     if not grad:
         return res
-    todo = [(n, sl) for n, sl in parts if sl.stop > sl.start]
+    def span(sl):
+        return sum(x.stop - x.start for x in sl) if isinstance(sl, tuple) else sl.stop - sl.start
+
+    def psum(v, sl):
+        return sum(v[x].sum() for x in sl) if isinstance(sl, tuple) else v[sl].sum()
+
+    todo = [(n, sl) for n, sl in parts if span(sl) > 0]
     # the offloaded long-sequence path (trainer.install_checkpointing) gives its CPU buffers back in
     # the first backward pass, so there the graph cannot be kept
     st = getattr(policy, "_ckpt_state", None) or {}
@@ -196,14 +206,14 @@ def sample_sketches(policy, s: dict, temperature: float, dim: int, think_end_id:
             lp, _ = policy.logprobs(s["prompt_ids"], s["completion_ids"], temperature)
             res["refwd"] = 1
         try:
-            lp[sl].sum().backward(retain_graph=keep and not last)
+            psum(lp, sl).backward(retain_graph=keep and not last)
         except Exception as e:
             if isinstance(e, torch.OutOfMemoryError) or j == 0 or not keep:
                 raise
             _zero(policy.params)                 # the graph was freed after all: a forward pass per part from here
             keep = False
             lp, _ = policy.logprobs(s["prompt_ids"], s["completion_ids"], temperature)
-            lp[sl].sum().backward()
+            psum(lp, sl).backward()
             res["refwd"] = 1
         sk, n2 = sketch_grads(policy.params, dim, seed)
         out[name] = (sk.cpu(), n2)
@@ -274,6 +284,8 @@ def main(argv=None) -> int:
     ap.add_argument("--hidden-points", type=int, default=0, help="also keep the last hidden state at this many "
                     "positions over the rationale (.h.npy, float16)")
     ap.add_argument("--no-grad", action="store_true", help="forward passes only: log-probs and hidden states")
+    ap.add_argument("--whole", action="store_true", help="one sketch of the whole reply (the forced-close tokens "
+                    "left out), one backward pass: .r.npy only (api1 S0b)")
     ap.add_argument("--fresh", action="store_true", help="no adapter is loaded: the config's fresh LoRA (B = 0, the "
                     "base model's outputs) is the policy (api1 S0b)")
     ap.add_argument("--full-wait-min", type=float, default=720.0,
@@ -323,7 +335,7 @@ def main(argv=None) -> int:
                 arrs["seg"] = np.zeros((len(mine), a.segments, a.dim), dtype=np.float16)
             else:
                 arrs["r"] = np.zeros((len(mine), a.dim), dtype=np.float32)
-            if not a.no_action:
+            if not a.no_action and not a.whole:
                 arrs["a"] = np.zeros((len(mine), a.dim), dtype=np.float32)
         meta, t0 = [], time.time()
         for i, s in enumerate(mine):
@@ -332,7 +344,7 @@ def main(argv=None) -> int:
                  "n_prompt": len(s["prompt_ids"]), "adapter": k}
             try:
                 res = sample_sketches(policy, s, T, a.dim, think_end_id, segments=a.segments, action=not a.no_action,
-                                      hidden_points=a.hidden_points, grad=not a.no_grad)
+                                      hidden_points=a.hidden_points, grad=not a.no_grad, whole=a.whole)
             except torch.OutOfMemoryError as e:
                 _zero(policy.params)
                 torch.cuda.empty_cache()
