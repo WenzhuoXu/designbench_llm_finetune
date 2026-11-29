@@ -16,12 +16,15 @@ Step k (every step ends with an atomic checkpoint, so a preempted or requeued jo
   4. one update (grpo.iterations 1: the PPO ratio is 1, clip .2 kept for iterations > 1): token sum of
      -A ratio + kl_coef k3(base), divided by the step's loss tokens; AdamW; grad clip;
   5. checkpoint step k+1; metrics.jsonl gets the step's reward, V, calls, KL, grad norm, ...
-Refresh (states.refresh_steps): before such a step the current policy plays fresh pool problems (states.refresh_*),
-its turn starts become the next segment's pool (api1_states states + sigma in the simulator env).
-Dev (dev.every): the dev problems at B dev.budget with evaluation sampling and the current adapter (dev/step_k.jsonl);
-Y = mean over problems of the mean over N in dev.ns of [feasible within N calls]; dev.step0_file is step 0's read.
-At dev.stop_step the run stops itself (STOPPED.json, exit 4) when Y has not risen by dev.stop_se se over step 0
-(paired bootstrap over problems).
+Refresh (states.refresh_steps) and dev reads (dev.every) run in the BACKGROUND on the same servers (rank 0 starts a
+rollout process with the adapter of their step loaded under its own name; training goes on meanwhile; a restarted job
+starts unfinished ones again, resumable by key):
+  refresh k: the policy of that step plays fresh pool problems (states.refresh_*), its turn starts + sigma become
+  segment k's pool; steps draw from the previous segment until it is ready (seg k/FIRST_STEP records the switch);
+  dev step s: the dev problems at B dev.budget with evaluation sampling (dev/step_s.jsonl); Y = mean over problems of
+  the mean over N in dev.ns of [feasible within N calls]; dev.step0_file is step 0's read. When the read of step
+  dev.stop_step comes in and Y has not risen by dev.stop_se se over step 0 (paired bootstrap over problems), the run
+  stops itself (STOPPED.json, exit 4) before its next step.
 """
 from __future__ import annotations
 
@@ -414,13 +417,26 @@ def train(cfg: dict) -> int:
     history = {s: m for s, m in TR.read_metrics(run_dir).items() if s < start}
     base_dev = dev_read(dv["step0_file"], dv["ns"]) if dv.get("step0_file") else None
 
+    bg = {}            # background jobs of rank 0 (dev reads, refreshes): name -> {kind, step, k, proc, log, tries}
+
+    def seg_dir(k):
+        return os.path.join(run_dir, "pool", "seg%d" % k)
+
     def segment(step):
-        """(segment index, its first step, its state files, its sigma files)."""
-        k = sum(1 for x in refresh if x <= step)
+        """(segment, its first step, state files, sigma files): the newest refresh segment whose states are ready.
+        A refresh runs in the background from its step on; until its DONE marker appears the previous segment's
+        states are drawn (the first step that draws from a segment is written to its FIRST_STEP)."""
+        k = 0
+        for j, x in enumerate(refresh, 1):
+            if x <= step and os.path.exists(os.path.join(seg_dir(j), "DONE")):
+                k = j
         if k == 0:
             return 0, 0, list(S["files"]), list(S["sigma_files"])
-        d = os.path.join(run_dir, "pool", "seg%d" % k)
-        return k, refresh[k - 1], [os.path.join(d, "states.jsonl")], [os.path.join(d, "sigma.jsonl")]
+        d = seg_dir(k)
+        fs = os.path.join(d, "FIRST_STEP")
+        if not os.path.exists(fs):
+            write_text(fs, str(step))
+        return k, int(open(fs).read().strip()), [os.path.join(d, "states.jsonl")], [os.path.join(d, "sigma.jsonl")]
 
     def publish(step):
         name = "policy_s%05d" % step
@@ -428,119 +444,174 @@ def train(cfg: dict) -> int:
         vllm_admin.publish(r["servers"], name, os.path.abspath(os.path.join(TR.ckpt_dir(run_dir, step), "adapter")))
         return name
 
-    def do_refresh(step, k):
-        """rank 0: the policy's own episodes on fresh pool problems -> segment k's states and sigma."""
-        d = os.path.join(run_dir, "pool", "seg%d" % k)
-        os.makedirs(d, exist_ok=True)
-        if os.path.exists(os.path.join(d, "DONE")):
-            return
-        name = publish(step)
-        prob = S["refresh_problems"]
-        by = collections.defaultdict(list)
-        for rr in read_jsonl([prob]):
-            by[rr["variant"]].append(rr)
-        skip = int(S["refresh_skip_per_family"]) + (k - 1) * int(S["refresh_per_family"])
-        eps, j = [], 0
-        for v in sorted(by):
-            if v not in S["families"]:
-                continue
-            for rr in by[v][skip: skip + int(S["refresh_per_family"])]:
-                spec = dict(rr["spec"])
-                spec["api1_budget"] = S["refresh_budgets"][stable("api1-budget", spec["problem_id"]) % len(S["refresh_budgets"])]
-                eps.append({"key": "refresh%d/r1/%s" % (k, spec["problem_id"]), "group": "refresh%d/r1" % k, "member": 1,
-                            "variant": v, "spec": spec, "seed": None, "server": j % n_servers})
-                j += 1
-        req = {"script": cfg["harness"]["script"], "harness_argv": harness_argv(cfg, 20, r["top_p"], r["top_k"], False),
-               "servers": r["servers"], "model": name, "policy_label": "refresh%d" % k, "temperature": r["temperature"],
-               "turns": 20, "inject": {}, "require_token_ids": False, "workers": r["workers"], "env": {},
-               "episodes": eps, "disk_full_wait_min": wait_min}
-        log("refresh %d at step %d: %d episodes of the policy on pool problems [%d, %d) per family"
-            % (k, step, len(eps), skip, skip + int(S["refresh_per_family"])))
-        run_rollout(cfg, req, os.path.join(d, "episodes.request.json"), os.path.join(d, "episodes.jsonl"))
-        sim_call(cfg, ["-m", "llm_finetune.rl_dataxp.api1_states", "states", "--episodes", os.path.join(d, "episodes.jsonl"),
-                       "--problems", prob, "--out", os.path.join(d, "states.jsonl")])
-        sim_call(cfg, ["-m", "llm_finetune.rl_dataxp.api1_states", "sigma", "--script", cfg["harness"]["script"],
-                       "--code", cfg["harness"]["argv"][cfg["harness"]["argv"].index("--code") + 1],
-                       "--states", os.path.join(d, "states.jsonl"), "--workers", str(S["refresh_workers"]),
-                       "--out", os.path.join(d, "sigma.jsonl")] + (["--open-rules"] if "--open-rules" in cfg["harness"]["argv"] else []))
-        write_text(os.path.join(d, "DONE"), time.strftime("%F %T"))
+    def load_named(name, step):
+        """Load step `step`'s adapter under its own name (not a policy_s name: publish() never unloads it)."""
+        vllm_admin.wait_ready(r["servers"], r["server_wait_s"])
+        for u in r["servers"]:
+            vllm_admin.load_adapter(u, name, os.path.abspath(os.path.join(TR.ckpt_dir(run_dir, step), "adapter")))
 
-    def do_dev(step):
-        """rank 0: the dev problems with the adapter of step `step`; returns the comparison with step 0."""
-        out = os.path.join(run_dir, "dev", "step_%05d.jsonl" % step)
-        name = publish(step)
-        eps = []
-        for j, rr in enumerate(read_jsonl([dv["problems"]])):
-            eps.append({"key": "dev%05d/r1/%s" % (step, rr["spec"]["problem_id"]), "group": "dev%05d/r1" % step,
-                        "member": 1, "variant": rr["variant"], "spec": rr["spec"], "seed": None, "server": j % n_servers})
-        req = {"script": cfg["harness"]["script"], "harness_argv": harness_argv(cfg, int(dv["budget"]), dv["top_p"], dv["top_k"], False),
-               "servers": r["servers"], "model": name, "policy_label": "dev%05d" % step, "temperature": dv["temperature"],
-               "turns": 20, "inject": {}, "require_token_ids": False, "workers": r["workers"], "env": {},
-               "episodes": eps, "disk_full_wait_min": wait_min}
-        run_rollout(cfg, req, out.replace(".jsonl", ".request.json"), out)
-        if base_dev is None:
-            return {"n": 0}
-        return dev_compare(dev_read(out, dv["ns"]), base_dev)
+    def sim_env():
+        env = dict(os.environ)
+        env["PYTHONPATH"] = REPO_ROOT + os.pathsep + env.get("PYTHONPATH", "")
+        env.pop("CUDA_VISIBLE_DEVICES", None)
+        env.update({k2: str(v) for k2, v in (cfg["harness"].get("env") or {}).items()})
+        env.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+        return env
+
+    def launch(kind, step, k=None):
+        """rank 0: start a dev read (kind 'dev', the adapter of `step`) or refresh k (the adapter of `step`) as a
+        background process on the same servers; resumable by episode key, so a relaunch continues it."""
+        import shlex
+        name = "dev_s%05d" % step if kind == "dev" else "refresh%d_s%05d" % (k, step)
+        load_named(name, step)
+        py = shlex.quote(r["python"])
+        if kind == "dev":
+            out = os.path.join(run_dir, "dev", "step_%05d.jsonl" % step)
+            eps = [{"key": "dev%05d/r1/%s" % (step, rr["spec"]["problem_id"]), "group": "dev%05d/r1" % step, "member": 1,
+                    "variant": rr["variant"], "spec": rr["spec"], "seed": None, "server": j % n_servers}
+                   for j, rr in enumerate(read_jsonl([dv["problems"]]))]
+            argv = harness_argv(cfg, int(dv["budget"]), dv["top_p"], dv["top_k"], False)
+            temp, label, workers = dv["temperature"], "dev%05d" % step, int(dv.get("workers") or 24)
+        else:
+            d = seg_dir(k)
+            os.makedirs(d, exist_ok=True)
+            out = os.path.join(d, "episodes.jsonl")
+            prob = S["refresh_problems"]
+            by = collections.defaultdict(list)
+            for rr in read_jsonl([prob]):
+                by[rr["variant"]].append(rr)
+            skip = int(S["refresh_skip_per_family"]) + (k - 1) * int(S["refresh_per_family"])
+            eps, j = [], 0
+            for v in sorted(by):
+                if v not in S["families"]:
+                    continue
+                for rr in by[v][skip: skip + int(S["refresh_per_family"])]:
+                    spec = dict(rr["spec"])
+                    spec["api1_budget"] = S["refresh_budgets"][stable("api1-budget", spec["problem_id"]) % len(S["refresh_budgets"])]
+                    eps.append({"key": "refresh%d/r1/%s" % (k, spec["problem_id"]), "group": "refresh%d/r1" % k,
+                                "member": 1, "variant": v, "spec": spec, "seed": None, "server": j % n_servers})
+                    j += 1
+            argv = harness_argv(cfg, 20, r["top_p"], r["top_k"], False)
+            temp, label, workers = r["temperature"], "refresh%d" % k, int(S.get("refresh_rollout_workers") or 24)
+        req = {"script": cfg["harness"]["script"], "harness_argv": argv, "servers": r["servers"], "model": name,
+               "policy_label": label, "temperature": temp, "turns": 20, "inject": {}, "require_token_ids": False,
+               "workers": workers, "env": {}, "episodes": eps, "disk_full_wait_min": wait_min}
+        rq = out.replace(".jsonl", ".request.json")
+        write_text(rq, json.dumps(req))
+        cmd = "%s -m llm_finetune.rl_dataxp.rollout run --request %s --out %s" % (py, shlex.quote(rq), shlex.quote(out))
+        if kind == "refresh":
+            d = seg_dir(k)
+            code = cfg["harness"]["argv"][cfg["harness"]["argv"].index("--code") + 1]
+            cmd += (" && %s -m llm_finetune.rl_dataxp.api1_states states --episodes %s --problems %s --out %s"
+                    % (py, shlex.quote(out), shlex.quote(S["refresh_problems"]), shlex.quote(os.path.join(d, "states.jsonl"))))
+            cmd += (" && %s -m llm_finetune.rl_dataxp.api1_states sigma --script %s --code %s --states %s --workers %d "
+                    "--out %s%s" % (py, shlex.quote(cfg["harness"]["script"]), shlex.quote(code),
+                                    shlex.quote(os.path.join(d, "states.jsonl")), int(S["refresh_workers"]),
+                                    shlex.quote(os.path.join(d, "sigma.jsonl")),
+                                    " --open-rules" if "--open-rules" in cfg["harness"]["argv"] else ""))
+        lg = os.path.join(run_dir, "logs", "bg_%s.log" % name)
+        proc = subprocess.Popen(["bash", "-c", cmd], env=sim_env(), cwd=REPO_ROOT, stdout=open(lg, "a"),
+                                stderr=subprocess.STDOUT, start_new_session=True)
+        tries = (bg.get(name) or {}).get("tries", 0) + 1
+        bg[name] = {"kind": kind, "step": step, "k": k, "proc": proc, "log": lg, "tries": tries, "out": out}
+        log("background %s started (step %d%s, %d episodes, %d workers, try %d)" % (
+            name, step, "" if k is None else ", segment %d" % k, len(eps), workers, tries))
+
+    def poll():
+        """rank 0: finish the background jobs that ended; a failed one is started again (twice at most)."""
+        for name, b in list(bg.items()):
+            rc = b["proc"].poll()
+            if rc is None:
+                continue
+            del bg[name]
+            for u in r["servers"]:
+                vllm_admin.unload_adapter(u, name)
+            if rc != 0:
+                log("background %s exited %d (see %s)" % (name, rc, b["log"]))
+                if b["tries"] >= 3:
+                    raise RuntimeError("background %s failed 3 times" % name)
+                bg[name] = {"tries": b["tries"]}
+                launch(b["kind"], b["step"], b["k"])
+                continue
+            if b["kind"] == "dev":
+                res = dev_compare(dev_read(b["out"], dv["ns"]), base_dev) if base_dev is not None else {"n": 0}
+                res["read_step"] = b["step"]
+                write_text(os.path.join(run_dir, "dev", "step_%05d.done" % b["step"]), json.dumps(res))
+                log("dev step %d: %s" % (b["step"], json.dumps(res)))
+            else:
+                write_text(os.path.join(seg_dir(b["k"]), "DONE"), time.strftime("%F %T"))
+                log("refresh %d (adapter of step %d) done" % (b["k"], b["step"]))
+
+    def schedule(step):
+        """rank 0: start the dev reads and refreshes due by `step` (also those a stopped job left unfinished)."""
+        every = int(dv.get("every") or 0)
+        if every:
+            for s in range(every, step + 1, every):
+                if not os.path.exists(os.path.join(run_dir, "dev", "step_%05d.done" % s)) and "dev_s%05d" % s not in bg \
+                        and os.path.exists(os.path.join(TR.ckpt_dir(run_dir, s), "adapter")):
+                    launch("dev", s)
+        for j, x in enumerate(refresh, 1):
+            if x <= step and not os.path.exists(os.path.join(seg_dir(j), "DONE")) and \
+                    not any(b.get("kind") == "refresh" and b.get("k") == j for b in bg.values()):
+                launch("refresh", x, j)
+
+    def stop_reason():
+        p = os.path.join(run_dir, "dev", "step_%05d.done" % int(dv["stop_step"]))
+        if not os.path.exists(p):
+            return None
+        dres = json.load(open(p))
+        if dres.get("n") and dres["diff"] < float(dv["stop_se"]) * dres["se"]:
+            return ("dev Y %.3f (adapter of step %d) vs step 0 %.3f: diff %+.3f < %.1f se (%.3f)" % (
+                dres["Y"], int(dv["stop_step"]), dres["Y0"], dres["diff"], float(dv["stop_se"]), dres["se"]))
+        return None
 
     pool_cache = {}
     try:
         for step in range(start, int(g["steps"])):
             t0 = time.time()
-            k, seg0, sfiles, gfiles = segment(step)
-            err, stop = None, None
-            dpath = os.path.join(run_dir, "dev", "step_%05d.done" % step)
+            err, stop, k = None, None, None
             if dist.rank == 0:
                 try:
-                    if dv.get("every") and step > 0 and step % int(dv["every"]) == 0 and not os.path.exists(dpath):
-                        dev_res = do_dev(step)
-                        write_text(dpath, json.dumps(dev_res))
-                        log("dev step %d: %s" % (step, json.dumps(dev_res)))
-                    if os.path.exists(dpath) and step == int(dv["stop_step"]):
-                        dres = json.load(open(dpath))
-                        if dres.get("n") and dres["diff"] < float(dv["stop_se"]) * dres["se"]:
-                            stop = ("dev Y %.3f vs step 0 %.3f: diff %+.3f < %.1f se (%.3f) after %d steps" % (
-                                dres["Y"], dres["Y0"], dres["diff"], float(dv["stop_se"]), dres["se"], step))
+                    poll()
+                    stop = stop_reason()
+                    if not stop:
+                        schedule(step)
+                        k, seg0, sfiles, gfiles = segment(step)
+                        if k not in pool_cache:
+                            pool_cache[k] = load_pool(sfiles, gfiles, S["families"], S["skip_long"])
+                            log("pool segment %d (from step %d): %s states" % (
+                                k, seg0, {f: len(v) for f, v in sorted(pool_cache[k].items())}))
+                        states = draw_states(pool_cache[k], cfg, step, seg0)
+                        eps = turn_episodes(states, cfg, step, n_servers)
+                        name = publish(step)
+                        req = {"script": cfg["harness"]["script"],
+                               "harness_argv": harness_argv(cfg, 20, r["top_p"], r["top_k"], True),
+                               "servers": r["servers"], "model": name, "policy_label": name,
+                               "temperature": r["temperature"], "turns": 20, "inject": {}, "require_token_ids": False,
+                               "workers": r["workers"], "env": {}, "episodes": eps, "disk_full_wait_min": wait_min}
+                        path = os.path.join(run_dir, "rollouts", "step_%05d.jsonl" % step)
+                        run_rollout(cfg, req, path.replace(".jsonl", ".request.json"), path)
+                        recs = load_records(path, [e["key"] for e in eps])
+                        crashed = sum(1 for x in recs if x["episode"].get("crashed"))
+                        if crashed > float(r["max_crash_frac"]) * len(recs):
+                            raise RuntimeError("step %d: %d of %d samples crashed" % (step, crashed, len(recs)))
+                        poll()
                 except Exception as e:                       # noqa: BLE001
                     import traceback
                     traceback.print_exc()
                     err = "%s: %s" % (type(e).__name__, e)
-            err, stop = dist.broadcast_object((err, stop))
+            err, stop, k = dist.broadcast_object((err, stop, k))
             if err:
                 raise RuntimeError("step %d failed on rank 0: %s" % (step, err))
             if stop:
                 if dist.rank == 0:
+                    for b in bg.values():
+                        if "proc" in b and b["proc"].poll() is None:
+                            os.killpg(b["proc"].pid, 15)
                     write_text(sp, json.dumps({"step": step, "reason": stop}))
                     log("STOPPED before step %d: %s" % (step, stop))
                 dist.barrier()
                 return 4
-            if dist.rank == 0:
-                try:
-                    if step in refresh:
-                        do_refresh(step, k)
-                    if k not in pool_cache:
-                        pool_cache[k] = load_pool(sfiles, gfiles, S["families"], S["skip_long"])
-                        log("pool segment %d: %s states" % (k, {f: len(v) for f, v in sorted(pool_cache[k].items())}))
-                    states = draw_states(pool_cache[k], cfg, step, seg0)
-                    eps = turn_episodes(states, cfg, step, n_servers)
-                    name = publish(step)
-                    req = {"script": cfg["harness"]["script"],
-                           "harness_argv": harness_argv(cfg, 20, r["top_p"], r["top_k"], True), "servers": r["servers"],
-                           "model": name, "policy_label": name, "temperature": r["temperature"], "turns": 20,
-                           "inject": {}, "require_token_ids": False, "workers": r["workers"], "env": {}, "episodes": eps,
-                           "disk_full_wait_min": wait_min}
-                    path = os.path.join(run_dir, "rollouts", "step_%05d.jsonl" % step)
-                    run_rollout(cfg, req, path.replace(".jsonl", ".request.json"), path)
-                    recs = load_records(path, [e["key"] for e in eps])
-                    crashed = sum(1 for x in recs if x["episode"].get("crashed"))
-                    if crashed > float(r["max_crash_frac"]) * len(recs):
-                        raise RuntimeError("step %d: %d of %d samples crashed" % (step, crashed, len(recs)))
-                except Exception as e:                       # noqa: BLE001
-                    import traceback
-                    traceback.print_exc()
-                    err = "%s: %s" % (type(e).__name__, e)
-            err = dist.broadcast_object(err)
-            if err:
-                raise RuntimeError("step %d failed on rank 0: %s" % (step, err))
             keys = dist.broadcast_object([e["key"] for e in eps] if dist.rank == 0 else None)
             path = os.path.join(run_dir, "rollouts", "step_%05d.jsonl" % step)
             recs = load_records(path, keys)
@@ -550,9 +621,8 @@ def train(cfg: dict) -> int:
             tstats = train_masked(policy, samples, dist, cfg, opt, sched)
             t_train = time.time() - t1
             m = {"step": step, "segment": k, **sstats, **tstats, "t_rollout": round(t_roll, 1),
-                 "t_train": round(t_train, 1), "time": time.strftime("%F %T")}
-            if os.path.exists(dpath):
-                m["dev"] = json.load(open(dpath))
+                 "t_train": round(t_train, 1), "time": time.strftime("%F %T"),
+                 "background": sorted(bg) if dist.rank == 0 else None}
             t2 = time.time()
             TR.save_ckpt(run_dir, step + 1, policy, opt, sched, dist, {"fingerprint": fp}, wait_min, log)
             m["t_ckpt"] = round(time.time() - t2, 1)
@@ -562,18 +632,22 @@ def train(cfg: dict) -> int:
                 if r.get("keep_full_every") and step % int(r["keep_full_every"]):
                     compact(path)
                 log("step %d | r %.3f V %.3f k %.2f | feas %.3f refused %.3f nocommit %.3f | call %.3f cached %.3f | "
-                    "groups %d (%d zero-var) samples %d tok %s | pg %.4f kl %s gn %.3f | roll %.0fs train %.0fs | peak %s GiB" % (
+                    "groups %d (%d zero-var) samples %d tok %s | pg %.4f kl %s gn %.3f | roll %.0fs train %.0fs | peak %s GiB"
+                    " | bg %s" % (
                         step, m["reward_mean"], m["V_mean"], m["charged_mean"], m["feasible_rate"], m["refused_rate"],
                         m["no_commit_rate"], m["call_rate"], m["cached_rate"], m["groups"], m["groups_zero_var"],
                         m["train_samples"], m.get("tokens"), m.get("pg") or 0.0, m.get("kl"), m.get("grad_norm") or 0.0,
-                        t_roll, t_train, m.get("peak_mem_gib")))
+                        t_roll, t_train, m.get("peak_mem_gib"), ",".join(m["background"] or []) or "-"))
         if dist.rank == 0:
             last = int(g["steps"])
-            if dv.get("every") and not os.path.exists(os.path.join(run_dir, "dev", "step_%05d.done" % last)):
-                res = do_dev(last)
-                write_text(os.path.join(run_dir, "dev", "step_%05d.done" % last), json.dumps(res))
-                log("dev step %d: %s" % (last, json.dumps(res)))
-            write_text(os.path.join(run_dir, "DONE"), json.dumps({"steps": last, "time": time.strftime("%F %T")}))
+            schedule(last)                                   # the final dev read, and anything unfinished
+            while bg:
+                poll()
+                time.sleep(30)
+            stop = stop_reason()
+            write_text(os.path.join(run_dir, "DONE"), json.dumps({"steps": last, "time": time.strftime("%F %T"),
+                                                                 "stop_rule": stop}))
+        dist.barrier()
         return 0
     except BaseException:
         if dist.world > 1:
