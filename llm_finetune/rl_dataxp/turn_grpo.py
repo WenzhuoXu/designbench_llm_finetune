@@ -415,7 +415,17 @@ def train(cfg: dict) -> int:
     n_servers = len(r["servers"]) or 1
     refresh = sorted(int(x) for x in S["refresh_steps"] or [])
     history = {s: m for s, m in TR.read_metrics(run_dir).items() if s < start}
-    base_dev = dev_read(dv["step0_file"], dv["ns"]) if dv.get("step0_file") else None
+
+    def base_dev():
+        """Step 0's dev read: dev.step0_file, one file or a list; the files present when a dev read comes in are
+        averaged per problem (a second base run, when there is one, narrows the comparison)."""
+        files = dv.get("step0_file") or []
+        files = [files] if isinstance(files, str) else list(files)
+        reads = [dev_read(f, dv["ns"]) for f in files if os.path.exists(f)]
+        if not reads:
+            return None, 0
+        keys = set.intersection(*[set(x) for x in reads])
+        return {k: [sum(x[k][i] for x in reads) / len(reads) for i in range(len(dv["ns"]))] for k in keys}, len(reads)
 
     bg = {}            # background jobs of rank 0 (dev reads, refreshes): name -> {kind, step, k, proc, log, tries}
 
@@ -534,8 +544,9 @@ def train(cfg: dict) -> int:
                 launch(b["kind"], b["step"], b["k"])
                 continue
             if b["kind"] == "dev":
-                res = dev_compare(dev_read(b["out"], dv["ns"]), base_dev) if base_dev is not None else {"n": 0}
-                res["read_step"] = b["step"]
+                base, nb = base_dev()
+                res = dev_compare(dev_read(b["out"], dv["ns"]), base) if base is not None else {"n": 0}
+                res["read_step"], res["base_runs"] = b["step"], nb
                 write_text(os.path.join(run_dir, "dev", "step_%05d.done" % b["step"]), json.dumps(res))
                 log("dev step %d: %s" % (b["step"], json.dumps(res)))
             else:
