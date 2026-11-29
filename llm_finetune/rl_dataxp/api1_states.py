@@ -97,6 +97,42 @@ def cmd_states(a) -> int:
 
 # ------------------------------------------------------------------ sigma
 
+def photonics_open_candidates(domain, st, rng):
+    """photonics.legal_moves without its fabricability filter (the open rules apply a move that breaks the feature
+    rule): the same adjoint-ranked pool, per-verb quotas, top-up and seeded random eighth. On a design that already
+    breaks the rule, legal_moves leaves few or no moves (11-28: sigma undefined on 91 of 237 pool states)."""
+    fx, pat = st["fx"], st["pat"]
+    B = int(domain.max_candidates)
+    g = domain._sensitivity(fx, pat)
+    pool = [list(c) for c in domain._pool(fx, pat, g)]
+    pool.sort(key=lambda c: -c[1])
+    n_rand = max(2, B // 8)
+    n_rank = B - n_rand
+    by_verb = {}
+    for i, c in enumerate(pool):
+        by_verb.setdefault(c[0].verb, []).append(i)
+    chosen, used = [], set()
+    for verb, frac in domain._VERB_QUOTA:
+        q, got = max(1, int(round(frac * B))), 0
+        for i in by_verb.get(verb, []):
+            if got >= q or len(chosen) >= n_rank:
+                break
+            chosen.append(pool[i][0])
+            used.add(i)
+            got += 1
+    for i, c in enumerate(pool):
+        if len(chosen) >= n_rank:
+            break
+        if i not in used:
+            used.add(i)
+            chosen.append(c[0])
+    rest = [i for i in range(len(pool)) if i not in used]
+    k = min(n_rand, len(rest), B - len(chosen))
+    if k > 0:
+        chosen += [pool[rest[j]][0] for j in rng.choice(len(rest), size=k, replace=False)]
+    return chosen
+
+
 def _sigma_one(job):
     """Child process: (sid, result dict)."""
     import numpy as np
@@ -126,7 +162,10 @@ def _sigma_one(job):
            "replay_ok": abs(float(cur.mean) - float(s0.get("phi", cur.mean))) <= 1e-6 * max(1.0, abs(float(cur.mean)))}
     rng = np.random.default_rng(D.stable_seed(pid, "api1-sigma", t))
     native = H.is_native(domain)
-    if native:
+    if v == "photonics" and opening:
+        moves = photonics_open_candidates(domain, st, rng)
+        res["cand"] = "open_pool"
+    elif native:
         moves = list(domain.legal_moves(st, rng))
     else:
         moves = [D.Move.from_dict({"i": c.i, "p": c.p, "v": c.v}) for c in D.enumerate_candidates(domain, st, rng)]
@@ -159,7 +198,7 @@ def cmd_sigma(a) -> int:
             if line.strip():
                 done.add(json.loads(line)["sid"])
     todo = [json.loads(l) for l in open(a.states) if l.strip()]
-    todo = [s for s in todo if s["sid"] not in done]
+    todo = [s for s in todo if s["sid"] not in done and (not a.variants or s["variant"] in a.variants)]
     print("sigma: %d states to score (%d done), %d workers" % (len(todo), len(done), a.workers), flush=True)
     t0 = time.time()
     ctx = mp.get_context("spawn")
@@ -192,6 +231,7 @@ def main(argv=None) -> int:
     g.add_argument("--states", required=True)
     g.add_argument("--open-rules", action="store_true")
     g.add_argument("--workers", type=int, default=48)
+    g.add_argument("--variants", nargs="*", default=None, help="only these families' states")
     g.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     return cmd_states(a) if a.cmd == "states" else cmd_sigma(a)

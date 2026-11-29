@@ -111,14 +111,21 @@ def read_jsonl(paths):
 def load_pool(state_files, sigma_files, families, skip_long) -> dict:
     """family -> states (with sigma) in a stable order; states without sigma, long grid2op ones (training only) and
     states whose rebuild did not match are left out."""
-    sig = {r["sid"]: r for r in read_jsonl(sigma_files)}
+    sig = {r["sid"]: r for r in read_jsonl(sigma_files)}      # a later file's row for a sid wins
     by = collections.defaultdict(list)
     for s in read_jsonl(state_files):
         g = sig.get(s["sid"])
         if s["variant"] not in families or g is None or not g.get("replay_ok") or (skip_long and s.get("long")):
             continue
-        s = dict(s, sigma=g.get("sigma"), bad0=g.get("bad0"))
+        s = dict(s, sigma=g.get("sigma"), bad0=g.get("bad0"), sigma_src="state")
         by[s["variant"]].append(s)
+    # a state whose applicable legal set has fewer than 2 moves has no spread of its own: its family's median sigma
+    for v, ss in by.items():
+        have = sorted(x["sigma"] for x in ss if x.get("sigma"))
+        med = have[len(have) // 2] if have else None
+        for x in ss:
+            if not x.get("sigma"):
+                x["sigma"], x["sigma_src"] = med, "family_median"
     for v in by:
         by[v].sort(key=lambda s: (stable("api1-pool", s["sid"]), s["sid"]))
     return dict(by)
