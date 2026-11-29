@@ -17,6 +17,7 @@ time limit with a final verified write.
     python -m llm_finetune.rl_dataxp.api1_persist restore --slots F... --meta META --label L --dest CKPT_ROOT
         [--extra-dest DIR] [--work DIR]
     python -m llm_finetune.rl_dataxp.api1_persist check --slots F... --meta META
+    python -m llm_finetune.rl_dataxp.api1_persist init --slots F... --size BYTES   (new files only, from urandom)
 Train env (torch) for write / restore.
 """
 from __future__ import annotations
@@ -220,6 +221,26 @@ def cmd_restore(a) -> int:
     return 0
 
 
+def cmd_init(a) -> int:
+    """Create NEW slot files of --size bytes filled from /dev/urandom (incompressible, so the filesystem holds their
+    blocks); a file that exists is kept as it is."""
+    for s in a.slots:
+        if os.path.exists(s):
+            print("kept %s (%d bytes)" % (s, os.path.getsize(s)), flush=True)
+            continue
+        tmp = s + ".init"
+        t = time.time()
+        with open(tmp, "wb") as fo:
+            subprocess.run(["head", "-c", str(a.size), "/dev/urandom"], stdout=fo, check=True)
+            fo.flush()
+            os.fsync(fo.fileno())
+        if os.path.getsize(tmp) != a.size:
+            raise RuntimeError("%s holds %d bytes, not %d" % (tmp, os.path.getsize(tmp), a.size))
+        os.replace(tmp, s)
+        print("created %s (%d bytes) in %.0f s" % (s, a.size, time.time() - t), flush=True)
+    return 0
+
+
 def cmd_check(a) -> int:
     m = read_meta(a.meta)
     if m is None:
@@ -253,8 +274,11 @@ def main(argv=None) -> int:
     c = sub.add_parser("check")
     c.add_argument("--slots", nargs="+", required=True)
     c.add_argument("--meta", required=True)
+    i = sub.add_parser("init")
+    i.add_argument("--slots", nargs="+", required=True)
+    i.add_argument("--size", type=int, required=True)
     a = ap.parse_args(argv)
-    return {"write": cmd_write, "restore": cmd_restore, "check": cmd_check}[a.cmd](a)
+    return {"write": cmd_write, "restore": cmd_restore, "check": cmd_check, "init": cmd_init}[a.cmd](a)
 
 
 if __name__ == "__main__":

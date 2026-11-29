@@ -482,24 +482,56 @@ def local_run_dir(ck, run_dir):
     return os.path.join(ck["local_root"], os.path.basename(os.path.normpath(run_dir)))
 
 
-def persist_cmd(ck):
+def persist_sets(ck):
+    """[(slot files, meta)]: checkpoint.persist.sets = [{slots, meta}, ...] (written in turn, the set without a valid
+    checkpoint or the older one first), or one set from checkpoint.persist.slots / .meta."""
     pc = ck["persist"]
-    return ["--slots"] + list(pc["slots"]) + ["--meta", pc["meta"], "--label", pc["label"]]
+    if pc.get("sets"):
+        return [(list(x["slots"]), x["meta"]) for x in pc["sets"]]
+    return [(list(pc["slots"]), pc["meta"])]
+
+
+def meta_step(meta, label):
+    """The step a set's meta holds (None: missing, being written, or another label's)."""
+    try:
+        parts = open(meta).read().split()
+    except OSError:
+        return None
+    if len(parts) < 5 or parts[1] == "WRITING" or parts[0] != label:
+        return None
+    return int(parts[1])
+
+
+def persist_target(ck):
+    st = [meta_step(m, ck["persist"]["label"]) for _, m in persist_sets(ck)]
+    return st.index(None) if None in st else st.index(min(st))
+
+
+def persist_cmd(ck, i):
+    slots, meta = persist_sets(ck)[i]
+    return ["--slots"] + slots + ["--meta", meta, "--label", ck["persist"]["label"]]
 
 
 def restore_persisted(run_dir, ck, local, log):
-    """rank 0, before resume: the slots' checkpoint into the node's checkpoint dir (and its extra adapters)."""
+    """rank 0, before resume: the newest set's checkpoint into the node's checkpoint dir (and its extra adapters);
+    the older set when the newer one fails its sha1."""
     pc = ck.get("persist")
     if not pc:
         return False
-    rc = subprocess.run([sys.executable, "-m", "llm_finetune.rl_dataxp.api1_persist", "restore"] + persist_cmd(ck) +
-                        ["--dest", local, "--extra-dest", os.path.join(local_run_dir(ck, run_dir), "extra_adapters"),
-                         "--work", local_run_dir(ck, run_dir)], cwd=REPO_ROOT).returncode
-    if rc == 0:
-        log("restored the persistent checkpoint (%s) into %s" % (pc["meta"], local))
-    elif rc != 2:
-        raise RuntimeError("restore from the persistent slots failed (rc %d)" % rc)
-    return rc == 0
+    sets = persist_sets(ck)
+    st = [meta_step(m, pc["label"]) for _, m in sets]
+    order = sorted((i for i in range(len(sets)) if st[i] is not None), key=lambda i: -st[i])
+    for i in order:
+        rc = subprocess.run([sys.executable, "-m", "llm_finetune.rl_dataxp.api1_persist", "restore"] + persist_cmd(ck, i) +
+                            ["--dest", local, "--extra-dest", os.path.join(local_run_dir(ck, run_dir), "extra_adapters"),
+                             "--work", local_run_dir(ck, run_dir)], cwd=REPO_ROOT).returncode
+        if rc == 0:
+            log("restored the persistent checkpoint of step %d (%s) into %s" % (st[i], sets[i][1], local))
+            return True
+        log("restore from %s (step %d) failed (rc %d)" % (sets[i][1], st[i], rc))
+    if order:
+        raise RuntimeError("no persistent set could be restored (%s)" % [m for _, m in sets])
+    return False
 
 
 def job_deadline():
@@ -708,6 +740,9 @@ def train(cfg: dict) -> int:
                 base, nb = base_dev()
                 res = dev_compare(dev_read(b["out"], dv["ns"]), base) if base is not None else {"n": 0}
                 res["read_step"], res["base_runs"] = b["step"], nb
+                if os.path.realpath(b["out"]) != os.path.realpath(os.path.join(run_dir, "dev", os.path.basename(b["out"]))):
+                    import shutil
+                    shutil.copy2(b["out"], os.path.join(run_dir, "dev", os.path.basename(b["out"])))   # ~10 MB
                 write_text(os.path.join(run_dir, "dev", "step_%05d.done" % b["step"]), json.dumps(res))
                 log("dev step %d: %s" % (b["step"], json.dumps(res)))
             else:
@@ -730,10 +765,12 @@ def train(cfg: dict) -> int:
                 ad = adapter_dir(run_dir, ck, b["step"])
                 if ad and "step_%05d=%s" % (b["step"], ad) not in extra:
                     extra.append("step_%05d=%s" % (b["step"], ad))
+        ti = persist_target(ck)
+        tmeta = persist_sets(ck)[ti][1]
         base = [sys.executable, "-m", "llm_finetune.rl_dataxp.api1_persist", "write",
-                "--ckpt", os.path.realpath(TR.ckpt_dir(run_dir, step)), "--step", str(step)] + persist_cmd(ck) + [
+                "--ckpt", os.path.realpath(TR.ckpt_dir(run_dir, step)), "--step", str(step)] + persist_cmd(ck, ti) + [
                 "--work", big, "--copy-meta", pc.get("copy_meta") or os.path.join(run_dir, "persist.meta")]
-        if pc.get("drop_meta") and not os.path.exists(pc["meta"]):
+        if pc.get("drop_meta") and not os.path.exists(tmeta):
             base += ["--drop-meta"] + list(pc["drop_meta"])
         lgp = os.path.join(big, "logs", "persist.log")
         cmd = base + (["--extra"] + extra[:1] if extra else [])
@@ -743,7 +780,7 @@ def train(cfg: dict) -> int:
             persist_p[0] = subprocess.Popen(["bash", "-c", sh], cwd=REPO_ROOT, stdout=open(lgp, "a"),
                                             stderr=subprocess.STDOUT, start_new_session=True)
             persist_p[1] = step
-            log("persist: writing step %d in the background%s" % (step, " (+ %s)" % extra[0] if extra else ""))
+            log("persist: writing step %d into %s in the background%s" % (step, tmeta, " (+ %s)" % extra[0] if extra else ""))
             return
         t = time.time()
         rc = subprocess.run(cmd, cwd=REPO_ROOT, stdout=open(lgp, "a"), stderr=subprocess.STDOUT).returncode
@@ -751,8 +788,8 @@ def train(cfg: dict) -> int:
             rc = subprocess.run(base, cwd=REPO_ROOT, stdout=open(lgp, "a"), stderr=subprocess.STDOUT).returncode
         if rc != 0:
             raise RuntimeError("persistent write of step %d failed (rc %d, see %s)" % (step, rc, lgp))
-        log("persist: step %d written and verified in %.0f s (%s)" % (step, time.time() - t,
-                                                                    open(pc["meta"]).read().strip()))
+        log("persist: step %d written and verified in %.0f s (%s: %s)" % (step, time.time() - t, tmeta,
+                                                                        open(tmeta).read().strip()))
 
     def schedule(step):
         """rank 0: start the dev reads and refreshes due by `step` (also those a stopped job left unfinished)."""
