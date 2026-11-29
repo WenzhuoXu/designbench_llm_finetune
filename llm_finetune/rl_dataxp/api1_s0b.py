@@ -29,7 +29,7 @@ import sys
 def cmd_sample(a) -> int:
     from . import rollout, turn_grpo as TG
     cfg = TG.load_config(a.config, a.overrides)
-    pool = TG.load_pool([a.states], [a.sigma], cfg["states"]["families"], True)
+    pool = TG.load_pool([a.states], list(a.sigma), cfg["states"]["families"], True)
     states = []
     for f in sorted(pool):
         states += pool[f][:a.per_family]
@@ -171,7 +171,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("sample")
     s.add_argument("--config", required=True)
     s.add_argument("--states", required=True)
-    s.add_argument("--sigma", required=True)
+    s.add_argument("--sigma", nargs="+", required=True, help="sigma files; a later file's row for a state wins")
     s.add_argument("--per-family", type=int, default=48)
     s.add_argument("--servers", nargs="+", required=True)
     s.add_argument("--model", default="base")
