@@ -39,6 +39,7 @@ import subprocess
 import sys
 import time
 import zlib
+from shlex import quote as shlex_quote
 from typing import Optional
 
 from . import trainer as TR
@@ -404,6 +405,8 @@ def setup_local_ckpt(run_dir, ck, dist, log):
                              % link)
         else:
             os.symlink(local, link)
+        if TR.latest_ckpt(run_dir) is None and ck.get("persist"):
+            restore_persisted(run_dir, ck, local, log)
         if TR.latest_ckpt(run_dir) is None and ck.get("mirror_root"):
             root = mirror_root_of(ck, run_dir)
             have = [(slot_step(x), x) for x in (os.path.join(root, "slot_A"), os.path.join(root, "slot_B"))]
@@ -428,6 +431,10 @@ def adapter_dir(run_dir, ck, step):
     p = os.path.join(TR.ckpt_dir(run_dir, step), "adapter")
     if os.path.exists(os.path.join(p, "adapter_model.safetensors")):
         return os.path.abspath(p)
+    if ck.get("local_root"):
+        e = os.path.join(local_run_dir(ck, run_dir), "extra_adapters", "step_%05d" % step, "adapter")
+        if os.path.exists(os.path.join(e, "adapter_model.safetensors")):
+            return e
     if ck.get("mirror_root"):
         q = os.path.join(mirror_root_of(ck, run_dir), "adapters", "step_%05d" % step, "adapter")
         if os.path.exists(os.path.join(q, "adapter_model.safetensors")):
@@ -464,6 +471,48 @@ def start_mirror(run_dir, ck, step, cfg, log, prev):
     return subprocess.Popen(["bash", "-c", cmd + " && echo MIRROR_OK %d" % step], stdout=lg, stderr=subprocess.STDOUT,
                             start_new_session=True)
 
+
+# ------------------------------------------------------------------ one persistent checkpoint in fixed slots (11-29)
+# checkpoint.persist = {slots: [files], meta: path, label: str, every: N, margin_min: 45, copy_meta: path}: every N
+# steps, and before the job's time limit (the step after which another step would end within margin_min of it), the
+# newest checkpoint goes into the slot files through api1_persist (in place, sha1-verified, meta last), with bf16
+# copies of the adapters unfinished background jobs need. A job on a node without the run's checkpoints restores it.
+
+def local_run_dir(ck, run_dir):
+    return os.path.join(ck["local_root"], os.path.basename(os.path.normpath(run_dir)))
+
+
+def persist_cmd(ck):
+    pc = ck["persist"]
+    return ["--slots"] + list(pc["slots"]) + ["--meta", pc["meta"], "--label", pc["label"]]
+
+
+def restore_persisted(run_dir, ck, local, log):
+    """rank 0, before resume: the slots' checkpoint into the node's checkpoint dir (and its extra adapters)."""
+    pc = ck.get("persist")
+    if not pc:
+        return False
+    rc = subprocess.run([sys.executable, "-m", "llm_finetune.rl_dataxp.api1_persist", "restore"] + persist_cmd(ck) +
+                        ["--dest", local, "--extra-dest", os.path.join(local_run_dir(ck, run_dir), "extra_adapters"),
+                         "--work", local_run_dir(ck, run_dir)], cwd=REPO_ROOT).returncode
+    if rc == 0:
+        log("restored the persistent checkpoint (%s) into %s" % (pc["meta"], local))
+    elif rc != 2:
+        raise RuntimeError("restore from the persistent slots failed (rc %d)" % rc)
+    return rc == 0
+
+
+def job_deadline():
+    """The epoch time at which this Slurm job is killed, or None."""
+    jid = os.environ.get("SLURM_JOB_ID")
+    if not jid:
+        return None
+    try:
+        out = subprocess.run(["squeue", "-h", "-j", jid, "-o", "%e"], capture_output=True, text=True, timeout=60).stdout.strip()
+        return time.mktime(time.strptime(out, "%Y-%m-%dT%H:%M:%S"))
+    except Exception:                                   # noqa: BLE001
+        return None
+
 # ------------------------------------------------------------------ main loop
 
 def train(cfg: dict) -> int:
@@ -478,6 +527,9 @@ def train(cfg: dict) -> int:
     if dist.rank == 0:
         os.makedirs(os.path.join(run_dir, "logs"), exist_ok=True)
         os.makedirs(os.path.join(run_dir, "rollouts"), exist_ok=True)
+        if cfg["checkpoint"].get("local_root"):
+            for sub in ("rollouts", "dev", "pool", "logs"):
+                os.makedirs(os.path.join(local_run_dir(cfg["checkpoint"], run_dir), sub), exist_ok=True)
         os.makedirs(os.path.join(run_dir, "dev"), exist_ok=True)
         os.makedirs(os.path.join(run_dir, "pool"), exist_ok=True)
     dist.barrier()
@@ -489,6 +541,10 @@ def train(cfg: dict) -> int:
     if ck.get("local_root"):
         setup_local_ckpt(run_dir, ck, dist, log)
     mirror_p = None
+    persist_p = [None, None]                          # (process, step) of an in-flight persistent write
+    big = local_run_dir(ck, run_dir) if ck.get("local_root") else run_dir   # rollouts, episodes, background logs
+    deadline = job_deadline() if dist.rank == 0 else None
+    step_times = []
     random.seed(int(cfg["seed"]) + dist.rank)
     torch.manual_seed(int(cfg["seed"]))
     policy = TR.Policy(cfg, dist.device)
@@ -580,7 +636,7 @@ def train(cfg: dict) -> int:
         load_named(name, step)
         py = shlex.quote(r["python"])
         if kind == "dev":
-            out = os.path.join(run_dir, "dev", "step_%05d.jsonl" % step)
+            out = os.path.join(big, "dev", "step_%05d.jsonl" % step)
             eps = [{"key": "dev%05d/r1/%s" % (step, rr["spec"]["problem_id"]), "group": "dev%05d/r1" % step, "member": 1,
                     "variant": rr["variant"], "spec": rr["spec"], "seed": None, "server": j % n_servers}
                    for j, rr in enumerate(read_jsonl([dv["problems"]]))]
@@ -589,7 +645,8 @@ def train(cfg: dict) -> int:
         else:
             d = seg_dir(k)
             os.makedirs(d, exist_ok=True)
-            out = os.path.join(d, "episodes.jsonl")
+            os.makedirs(os.path.join(big, "pool", "seg%d" % k), exist_ok=True)
+            out = os.path.join(big, "pool", "seg%d" % k, "episodes.jsonl")
             prob = S["refresh_problems"]
             by = collections.defaultdict(list)
             for rr in read_jsonl([prob]):
@@ -623,7 +680,7 @@ def train(cfg: dict) -> int:
                                     shlex.quote(os.path.join(d, "states.jsonl")), int(S["refresh_workers"]),
                                     shlex.quote(os.path.join(d, "sigma.jsonl")),
                                     " --open-rules" if "--open-rules" in cfg["harness"]["argv"] else ""))
-        lg = os.path.join(run_dir, "logs", "bg_%s.log" % name)
+        lg = os.path.join(big, "logs", "bg_%s.log" % name)
         proc = subprocess.Popen(["bash", "-c", cmd], env=sim_env(), cwd=REPO_ROOT, stdout=open(lg, "a"),
                                 stderr=subprocess.STDOUT, start_new_session=True)
         tries = (bg.get(name) or {}).get("tries", 0) + 1
@@ -656,6 +713,46 @@ def train(cfg: dict) -> int:
             else:
                 write_text(os.path.join(seg_dir(b["k"]), "DONE"), time.strftime("%F %T"))
                 log("refresh %d (adapter of step %d) done" % (b["k"], b["step"]))
+
+    def persist_now(step, wait):
+        """rank 0: write checkpoint `step` into the persistent slots (with bf16 copies of the adapters unfinished
+        background jobs need; without them when that does not fit). wait: block and require PERSIST_OK."""
+        pc = ck["persist"]
+        p0 = persist_p[0]
+        if p0 is not None and p0.poll() is None:
+            if not wait:
+                log("persist: the write of step %d is still running; step %d not written" % (persist_p[1], step))
+                return
+            p0.wait()
+        extra = []
+        for b in bg.values():
+            if b.get("step") is not None and b.get("proc") is not None and b["proc"].poll() is None:
+                ad = adapter_dir(run_dir, ck, b["step"])
+                if ad and "step_%05d=%s" % (b["step"], ad) not in extra:
+                    extra.append("step_%05d=%s" % (b["step"], ad))
+        base = [sys.executable, "-m", "llm_finetune.rl_dataxp.api1_persist", "write",
+                "--ckpt", os.path.realpath(TR.ckpt_dir(run_dir, step)), "--step", str(step)] + persist_cmd(ck) + [
+                "--work", big, "--copy-meta", pc.get("copy_meta") or os.path.join(run_dir, "persist.meta")]
+        if pc.get("drop_meta") and not os.path.exists(pc["meta"]):
+            base += ["--drop-meta"] + list(pc["drop_meta"])
+        lgp = os.path.join(big, "logs", "persist.log")
+        cmd = base + (["--extra"] + extra[:1] if extra else [])
+        if not wait:
+            fallback = " || ([ $? -eq 3 ] && %s)" % " ".join(shlex_quote(x) for x in base) if extra else ""
+            sh = " ".join(shlex_quote(x) for x in cmd) + fallback
+            persist_p[0] = subprocess.Popen(["bash", "-c", sh], cwd=REPO_ROOT, stdout=open(lgp, "a"),
+                                            stderr=subprocess.STDOUT, start_new_session=True)
+            persist_p[1] = step
+            log("persist: writing step %d in the background%s" % (step, " (+ %s)" % extra[0] if extra else ""))
+            return
+        t = time.time()
+        rc = subprocess.run(cmd, cwd=REPO_ROOT, stdout=open(lgp, "a"), stderr=subprocess.STDOUT).returncode
+        if rc == 3 and extra:
+            rc = subprocess.run(base, cwd=REPO_ROOT, stdout=open(lgp, "a"), stderr=subprocess.STDOUT).returncode
+        if rc != 0:
+            raise RuntimeError("persistent write of step %d failed (rc %d, see %s)" % (step, rc, lgp))
+        log("persist: step %d written and verified in %.0f s (%s)" % (step, time.time() - t,
+                                                                    open(pc["meta"]).read().strip()))
 
     def schedule(step):
         """rank 0: start the dev reads and refreshes due by `step` (also those a stopped job left unfinished)."""
@@ -704,7 +801,7 @@ def train(cfg: dict) -> int:
                                "servers": r["servers"], "model": name, "policy_label": name,
                                "temperature": r["temperature"], "turns": 20, "inject": {}, "require_token_ids": False,
                                "workers": r["workers"], "env": {}, "episodes": eps, "disk_full_wait_min": wait_min}
-                        path = os.path.join(run_dir, "rollouts", "step_%05d.jsonl" % step)
+                        path = os.path.join(big, "rollouts", "step_%05d.jsonl" % step)
                         run_rollout(cfg, req, path.replace(".jsonl", ".request.json"), path)
                         recs = load_records(path, [e["key"] for e in eps])
                         crashed = sum(1 for x in recs if x["episode"].get("crashed"))
@@ -728,7 +825,7 @@ def train(cfg: dict) -> int:
                 dist.barrier()
                 return 4
             keys = dist.broadcast_object([e["key"] for e in eps] if dist.rank == 0 else None)
-            path = os.path.join(run_dir, "rollouts", "step_%05d.jsonl" % step)
+            path = os.path.join(big, "rollouts", "step_%05d.jsonl" % step)
             recs = load_records(path, keys)
             t_roll = time.time() - t0
             samples, sstats = build_samples(recs, float(cfg["reward"]["k_cost"]))
@@ -754,12 +851,38 @@ def train(cfg: dict) -> int:
                         m["no_commit_rate"], m["call_rate"], m["cached_rate"], m["groups"], m["groups_zero_var"],
                         m["train_samples"], m.get("tokens"), m.get("pg") or 0.0, m.get("kl"), m.get("grad_norm") or 0.0,
                         t_roll, t_train, m.get("peak_mem_gib"), ",".join(m["background"] or []) or "-"))
+            step_times.append(time.time() - t0)
+            pause = None
+            if dist.rank == 0 and ck.get("persist"):
+                pc = ck["persist"]
+                est = sorted(step_times)[len(step_times) // 2] if step_times else 3600.0
+                near = deadline is not None and time.time() + 1.25 * est + 60 * float(pc.get("margin_min", 45)) > deadline
+                last_step = step + 1 >= int(g["steps"])
+                if near and not last_step:
+                    persist_now(step + 1, wait=True)
+                    pause = "the next step would end within %.0f min of the job's time limit" % float(pc.get("margin_min", 45))
+                elif (step + 1) % int(pc.get("every", 4)) == 0 and not last_step:
+                    persist_now(step + 1, wait=False)
+            pause = dist.broadcast_object(pause)
+            if pause:
+                if dist.rank == 0:
+                    for b in bg.values():
+                        if "proc" in b and b["proc"].poll() is None:
+                            os.killpg(b["proc"].pid, 15)
+                    write_text(os.path.join(run_dir, "PAUSED.json"), json.dumps({
+                        "job": os.environ.get("SLURM_JOB_ID"), "after_step": step, "resume_at": step + 1,
+                        "reason": pause, "time": time.strftime("%F %T")}))
+                    log("PAUSED after step %d: %s; the persistent checkpoint holds step %d" % (step, pause, step + 1))
+                dist.barrier()
+                return 5
         if dist.rank == 0:
             last = int(g["steps"])
             schedule(last)                                   # the final dev read, and anything unfinished
             while bg or (mirror_p is not None and mirror_p.poll() is None):
                 poll()
                 time.sleep(30)
+            if ck.get("persist"):
+                persist_now(last, wait=True)
             stop = stop_reason()
             write_text(os.path.join(run_dir, "DONE"), json.dumps({"steps": last, "time": time.strftime("%F %T"),
                                                                  "stop_rule": stop}))
