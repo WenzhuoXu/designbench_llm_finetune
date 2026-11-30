@@ -36,8 +36,15 @@ def cmd_sample(a) -> int:
     print("S0b: %d states %s" % (len(states), {f: min(len(v), a.per_family) for f, v in sorted(pool.items())}), flush=True)
     os.makedirs(os.path.join(a.run_dir, "rollouts"), exist_ok=True)
     eps = TG.turn_episodes(states, cfg, 0, len(a.servers), tag="p")
+    if a.keep_shards:                   # S0s: state j goes to shard j % state_shards; groups and seeds as in the full set
+        keep = {int(x) for x in a.keep_shards.split(",")}
+        eps = [e for e in eps if int(e["group"].split("/")[1]) % a.state_shards in keep]
+        for i, e in enumerate(eps):
+            e["server"] = i // int(cfg["states"]["group_size"]) % max(1, len(a.servers))
+        print("S0s: state shards %s of %d: %d episodes" % (sorted(keep), a.state_shards, len(eps)), flush=True)
     r = cfg["rollout"]
-    req = {"script": cfg["harness"]["script"], "harness_argv": TG.harness_argv(cfg, 20, r["top_p"], r["top_k"], True),
+    req = {"script": cfg["harness"]["script"],
+           "harness_argv": TG.harness_argv(cfg, 20, r["top_p"], r["top_k"], True) + list(a.harness_arg or []),
            "servers": a.servers, "model": a.model, "policy_label": "s0b_" + a.model, "temperature": r["temperature"],
            "turns": 20, "inject": {}, "require_token_ids": False, "workers": a.workers, "env": {}, "episodes": eps,
            "disk_full_wait_min": 120}
@@ -177,6 +184,11 @@ def main(argv=None) -> int:
     s.add_argument("--model", default="base")
     s.add_argument("--workers", type=int, default=64)
     s.add_argument("--run-dir", required=True)
+    s.add_argument("--state-shards", type=int, default=1, help="S0s: cut the states (in the full set's order) into "
+                   "this many shards, state j in shard j %% N")
+    s.add_argument("--keep-shards", default="", help="S0s: comma-separated shards to sample here (default: all)")
+    s.add_argument("--harness-arg", action="append", help="S0s: one more harness argument (repeatable), e.g. "
+                   "--harness-arg=--reasoning-effort --harness-arg=low")
     s.add_argument("overrides", nargs="*")
     r = sub.add_parser("rho")
     r.add_argument("--run-dir", required=True)
