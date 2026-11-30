@@ -48,7 +48,8 @@ import facets as F  # noqa: E402  (DIRECT)
 # flagged those three.
 # 'label': metrics whose up / down has no physical direction, flagged whatever the evidence: seir2 peak_day (argmax day
 # index), seir2 pop_conservation_err and traffic2 max_density_err (float residuals, always 'same'), molopt invalid
-# (0/1 flag, always 0 on an applied move).
+# (0/1 flag, always 0 on an applied move), thermal2 temp_negativity (always 0), frame3d2 mechanism (0/1 flag). thermal2
+# hotspot_node (a node index) carries make_line_flags.py's 'categorical' already.
 SOLVE = {
     "grid2op": {"max_rho", "overload_sum", "n_overloaded", "blackout", "energy_cost", "operating_cost",
                 "redispatch_cost", "redispatch_mw", "curtailed_mw", "served_load_mw"},
@@ -61,7 +62,8 @@ KEEP = {
     "engibench": {"material_fraction", "volume_fraction", "volume", "penalty", "n_components", "attached_fraction",
                   "compliance", "thermal_compliance", "peak_temperature", "structural_compliance"},
 }
-LABEL = {"seir2": {"peak_day", "pop_conservation_err"}, "traffic2": {"max_density_err"}, "molopt": {"invalid"}}
+LABEL = {"seir2": {"peak_day", "pop_conservation_err"}, "traffic2": {"max_density_err"}, "molopt": {"invalid"},
+         "thermal2": {"temp_negativity"}, "frame3d2": {"mechanism"}}
 PHOT_T = re.compile(r"^T\d\d_\d+$")
 
 
