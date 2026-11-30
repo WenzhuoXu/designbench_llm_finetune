@@ -17,8 +17,10 @@ Base-wrong lines (a), per question:
 'candidates' lists the subset lines wrong in main and R (run on Orchard); 'words' gives R2's word on them (run on drc,
 whose files are not copied off drc; the printed lines are relayed as text). (b) = headline lines of the selected
 questions arm D's main run got right; (c) = all headline lines of the selected questions.
-Selection: questions with >= 1 (a) line; per family a random sample of --per-family (seed: random.Random('%d:%s' %
-(seed, family)) on the eligible questions sorted by (sid, qi)), all of them where fewer are eligible.
+Selection: questions with >= 1 (a) line; per family --per-family of them: every all3-eligible question first (a
+random sample of them if more), the rest a random sample of the main-eligible ones (random.Random('%d:%s' % (seed,
+family)) on the questions sorted by (sid, qi)); all of them where fewer are eligible. --uniform: one random sample
+over all eligible questions instead.
 Outputs: DIR/select.jsonl (truth, lines, criterion, arm D's words: stays on Orchard), DIR/prompts.jsonl ({qid,
 family, messages}: arm D's messages, v3 dir form, named metrics, no definitions; nothing else), counts on stdout.
 """
@@ -193,7 +195,15 @@ def cmd_build(a):
     sel = []
     for fam in sorted(elig):
         pool = sorted(elig[fam], key=lambda r: (r["sid"], r["qi"]))
-        take = pool if len(pool) <= a.per_family else random.Random("%d:%s" % (a.seed, fam)).sample(pool, a.per_family)
+        rng = random.Random("%d:%s" % (a.seed, fam))
+        if a.uniform:
+            take = pool if len(pool) <= a.per_family else rng.sample(pool, a.per_family)
+        else:                       # every all3-eligible question first (the stronger criterion), then main at random
+            p3 = [r for r in pool if r["criterion"] == "all3"]
+            pm = [r for r in pool if r["criterion"] == "main"]
+            take = p3 if len(p3) <= a.per_family else rng.sample(p3, a.per_family)
+            k = a.per_family - len(take)
+            take += pm if len(pm) <= k else rng.sample(pm, k)
         sel += sorted(take, key=lambda r: (r["sid"], r["qi"]))
     with open(os.path.join(a.out, "select.jsonl"), "w") as fo:
         for r in sel:
@@ -250,9 +260,26 @@ def cmd_check_prompts(a):
     print("check-prompts: %d equal to arm D's prompt_tokens, %d differ" % (ok, bad))
 
 
+def cmd_as_answers(a):
+    """a preds file's answers to the selected questions as ANSWERS rows {qid, text} (scorer self-test)"""
+    P = load_preds(a.preds)
+    n = 0
+    with open(a.out, "w", encoding="utf-8") as fo:
+        for l in open(a.select):
+            r = json.loads(l)
+            p = P.get((r["sid"], r["qi"]))
+            if p is not None:
+                fo.write(json.dumps({"qid": r["qid"], "text": p.get("text")}, ensure_ascii=False) + "\n")
+                n += 1
+    print("as-answers: %d rows -> %s" % (n, a.out))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("as-answers")
+    for x in ("select", "preds", "out"):
+        s.add_argument("--" + x, required=True)
     c = sub.add_parser("candidates")
     for x in ("queries", "qflags", "lflags", "armd", "rep", "subset", "out"):
         c.add_argument("--" + x, required=True)
@@ -264,11 +291,14 @@ def main():
         b.add_argument("--" + x, required=True)
     b.add_argument("--per-family", type=int, default=25)
     b.add_argument("--seed", type=int, default=0)
+    b.add_argument("--uniform", action="store_true", help="one random sample over all eligible questions of a family "
+                   "(default: every all3-eligible question first, then main-eligible ones at random)")
     k = sub.add_parser("check-prompts")
     for x in ("prompts", "armd", "tokenizer"):
         k.add_argument("--" + x, required=True)
     a = ap.parse_args()
-    {"candidates": cmd_candidates, "words": cmd_words, "build": cmd_build, "check-prompts": cmd_check_prompts}[a.cmd](a)
+    {"candidates": cmd_candidates, "words": cmd_words, "build": cmd_build, "check-prompts": cmd_check_prompts,
+     "as-answers": cmd_as_answers}[a.cmd](a)
 
 
 if __name__ == "__main__":
