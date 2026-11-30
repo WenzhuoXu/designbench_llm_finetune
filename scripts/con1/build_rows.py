@@ -56,6 +56,22 @@ CHARS_PER_TOKEN = 3.2          # conservative (measured ~3.4-3.6 on these prompt
 EXO_TARGETS = "keep"
 EXO_FAMILIES = ("grid2op",)
 _EXO_CACHE: dict = {}
+# UNDETERMINED TARGET METRICS (11-30, coordinator's order after the answerability audit; off unless --drop-metrics):
+# DROP_METRICS = {family: metrics} read from a 'family<TAB>metric[<TAB>reason]' file. The CHANGES / METRICS lines of
+# these metrics are left out of every applied answer of that family (as --exo-targets drop: the question still says
+# one line per metric; MARGINS AFTER, FEASIBLE AFTER and VIOLATED AFTER lines are not touched). Counts:
+# count_undet_rows.py. Default: empty, every row exactly as before.
+DROP_METRICS: dict = {}
+
+
+def load_drop_metrics(path) -> dict:
+    out = collections.defaultdict(set)
+    if path:
+        for l in open(path):
+            if l.strip() and not l.startswith("#"):
+                f, k = l.rstrip("\n").split("\t")[:2]
+                out[f].add(k)
+    return {f: frozenset(v) for f, v in out.items()}
 
 
 def exogenous_metrics(st: dict) -> frozenset:
@@ -79,12 +95,15 @@ def exogenous_metrics(st: dict) -> frozenset:
     return _EXO_CACHE[sid]
 
 
-def configure(no_defined_terms: bool, exo_targets: str = "keep", exo_families=EXO_FAMILIES) -> None:
-    """Set the builder switches (call before any row is rendered; build_full_rows also calls it in each worker)."""
-    global EXO_TARGETS, EXO_FAMILIES
+def configure(no_defined_terms: bool, exo_targets: str = "keep", exo_families=EXO_FAMILIES,
+              drop_metrics=None) -> None:
+    """Set the builder switches (call before any row is rendered; build_full_rows also calls it in each worker).
+    drop_metrics: the --drop-metrics file (None: nothing dropped)."""
+    global EXO_TARGETS, EXO_FAMILIES, DROP_METRICS
     import targets
     targets.DEFINED_DEFAULT = not no_defined_terms
     EXO_TARGETS, EXO_FAMILIES = exo_targets, tuple(exo_families)
+    DROP_METRICS = load_drop_metrics(drop_metrics)
 
 
 def _block_line_spans(content: str, names) -> list:
@@ -156,8 +175,13 @@ def answer(fmt: str, st: dict, m: dict) -> dict:
         if fmt in ("verbatim", "masked"):
             raise SystemExit("--exo-targets %s is not supported for the %s answer" % (EXO_TARGETS, fmt))
         exo = exogenous_metrics(st)
+    drop = DROP_METRICS.get(st["variant"], frozenset()) if m["verdict"] != "refused" else frozenset()
+    if drop and fmt in ("verbatim", "masked"):
+        raise SystemExit("--drop-metrics is not supported for the %s answer" % fmt)
     if exo and EXO_TARGETS == "drop":
-        content, spans = render(fmt, m, {k: v for k, v in st["metrics0"].items() if k not in exo})
+        drop = drop | exo
+    if drop:
+        content, spans = render(fmt, m, {k: v for k, v in st["metrics0"].items() if k not in drop})
     else:
         content, spans = render(fmt, m, st["metrics0"])
     msg = {"role": "assistant", "content": content, "reasoning_content": ""}
@@ -216,8 +240,10 @@ def main(argv=None):
                     help="move-independent CHANGES lines (see EXO_TARGETS): keep (default, the rows as before), zero "
                          "(loss weight 0), drop (left out). The owner's decision; off unless asked")
     ap.add_argument("--exo-families", nargs="+", default=list(EXO_FAMILIES))
+    ap.add_argument("--drop-metrics", default=None, help="'family<TAB>metric[<TAB>reason]' file: these metrics' CHANGES "
+                    "lines are left out of the targets (see DROP_METRICS); default none")
     a = ap.parse_args(argv)
-    configure(a.no_defined_terms, a.exo_targets, a.exo_families)
+    configure(a.no_defined_terms, a.exo_targets, a.exo_families, a.drop_metrics)
     rng = random.Random(a.seed if a.move_seed is None else a.move_seed)
     excl = None
     if a.exclude_rows:

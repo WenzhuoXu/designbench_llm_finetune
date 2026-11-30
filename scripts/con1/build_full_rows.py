@@ -284,7 +284,7 @@ def _init(args, excl):
     _ARGS, _EXCL = args, excl
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     import build_rows
-    build_rows.configure(args["no_defined_terms"], args["exo_targets"], args["exo_families"])
+    build_rows.configure(args["no_defined_terms"], args["exo_targets"], args["exo_families"], args.get("drop_metrics"))
 
 
 def chunks(paths: list, size: int, c: collections.Counter, sid_src: dict):
@@ -341,9 +341,11 @@ def main(argv=None):
                     help="move-independent CHANGES lines (build_rows.EXO_TARGETS): keep (default: rows as before), "
                          "zero (loss weight 0), drop (left out). The owner's decision; off unless asked")
     ap.add_argument("--exo-families", nargs="+", default=["grid2op"])
+    ap.add_argument("--drop-metrics", default=None, help="'family<TAB>metric[<TAB>reason]' file: these metrics' CHANGES "
+                    "lines are left out of the targets (build_rows.DROP_METRICS; count_undet_rows.py); default none")
     a = ap.parse_args(argv)
     import build_rows
-    build_rows.configure(a.no_defined_terms, a.exo_targets, a.exo_families)
+    build_rows.configure(a.no_defined_terms, a.exo_targets, a.exo_families, a.drop_metrics)
     t0 = time.time()
     excl = collections.defaultdict(set)
     n_ex = 0
@@ -365,7 +367,7 @@ def main(argv=None):
     args = {"tokenizer": a.tokenizer, "target": a.target, "q": a.q, "max_tokens": a.max_tokens, "seed": a.seed,
             "follow": a.follow, "prefix_weight": a.prefix_weight,
             "forbid": forbid, "check_every": a.check_every, "no_defined_terms": a.no_defined_terms,
-            "exo_targets": a.exo_targets, "exo_families": a.exo_families}
+            "exo_targets": a.exo_targets, "exo_families": a.exo_families, "drop_metrics": a.drop_metrics}
     c = collections.Counter()
     sid_src: dict = {}
     sha = hashlib.sha1()
@@ -417,6 +419,7 @@ def main(argv=None):
                            if k.startswith("%s %s regime " % (sp, v))}}
     res = {"q": a.q, "max_tokens": a.max_tokens, "target": a.target, "follow": a.follow, "prefix_weight": a.prefix_weight, "seed": a.seed, "train_rows": n_rows,
            "defined_terms": not a.no_defined_terms, "exo_targets": a.exo_targets, "exo_families": a.exo_families,
+           "drop_metrics": a.drop_metrics,
            "train_sha1": sha.hexdigest(), "longest": {"tokens": longest[0], "family": longest[1]},
            "states_from_file": sid_src, "excluded_pairs": n_ex, "seconds": round(time.time() - t0, 1),
            "workers": a.workers, "families": summary,
