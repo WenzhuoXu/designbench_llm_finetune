@@ -44,8 +44,21 @@ def main():
     ap.add_argument("--k4", default=os.path.join(HOME, "con1_k4", "preds_base_v3_dir_8k_k4_t08.jsonl"))
     ap.add_argument("--samples", type=int, default=4)
     ap.add_argument("--boot", type=int, default=2000)
+    ap.add_argument("--extra-lflags", default=None, help="a line-flag file (sid, qi, metric, flag; e.g. "
+                    "line_flags_v3_inv2cs_solve.tsv): its lines leave (a), (b) and (c); questions left without a line "
+                    "in a set drop out of that set")
     a = ap.parse_args()
     sel = [json.loads(l) for l in open(a.select)]
+    if a.extra_lflags:
+        xf = {(l.split("\t")[0], int(l.split("\t")[1]), l.split("\t")[2]) for l in open(a.extra_lflags) if l.strip()}
+        drop = collections.Counter()
+        for s in sel:
+            for key in ("a", "b", "c"):
+                keep = [ln for ln in s[key] if (s["sid"], s["qi"], ln["metric"]) not in xf]
+                drop[key] += len(s[key]) - len(keep)
+                s[key] = keep
+        print("# extra line flags %s: removed (a) %d, (b) %d, (c) %d lines; questions left with (a) lines: %d of %d" % (
+            a.extra_lflags, drop["a"], drop["b"], drop["c"], sum(1 for s in sel if s["a"]), len(sel)))
     need = {r["sid"] for r in sel}
     Q = {}
     for l in open(a.queries, encoding="utf-8"):
