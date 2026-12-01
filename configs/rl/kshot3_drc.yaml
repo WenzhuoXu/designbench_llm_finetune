@@ -1,0 +1,33 @@
+# kshot3 (coordinator build order 12-01): stage-2 RL from the kshot2 adapter on drc GPU 4; turn_grpo.train_masked with
+# per-token advantages and the truncated IS weight (is_cap 2), AdamW lr 2e-5 constant, clip 1.0, KL 0, one iteration
+# per update; rollout temperature 1.0 = the sampler's (vLLM T 1, top_p 1, top_k off).
+seed: 0
+
+model:
+  path: /storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
+  torch_dtype: bfloat16
+  attn_implementation: sdpa
+  gradient_checkpointing: true
+
+policy:
+  init_adapter: null
+  require_init_adapter: false
+  lora:
+    r: 64
+    lora_alpha: 128
+    lora_dropout: 0.0
+    target_modules: "model\\.language_model\\.layers\\.\\d+\\.(linear_attn\\.(in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj)|self_attn\\.(q_proj|k_proj|v_proj|o_proj)|mlp\\.(gate_proj|up_proj|down_proj))"
+
+rollout:
+  temperature: 1.0
+
+grpo:
+  lr: 2.0e-5
+  betas: [0.9, 0.99]
+  eps: 1.0e-8
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  kl_coef: 0.0
+  kl_reference: base
+  iterations: 1
+  is_cap: 2.0

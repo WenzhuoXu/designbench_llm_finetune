@@ -278,13 +278,19 @@ def build_samples(records: list, k_cost: float) -> tuple:
 
 
 def train_masked(policy, samples: list, dist, cfg: dict, opt, sched) -> dict:
-    """trainer.train_on_samples with a per-token mask (the forced-close tokens carry no loss)."""
+    """trainer.train_on_samples with a per-token mask (the forced-close tokens carry no loss).
+    kshot3 (12-01): a sample with 'adv_tok' carries a per-token advantage (its own weights included: 1 on parsed answer
+    lines, .1 elsewhere, 0 on forced-close tokens); with 'lp_behav' (the sampler's per-token log-probs) each token's loss
+    is weighted by min(exp(lp_train - lp_behav), grpo.is_cap), detached (the truncated importance weight of the
+    trainer's policy against the sampler's; with one iteration the PPO ratio itself is identically 1)."""
     import torch
     g = cfg["grpo"]
     T = float(cfg["rollout"]["temperature"])
     mine = TR.shard_samples(samples, dist.world, dist.rank)
     n_tok = sum(sum(s["mask"]) for s in samples)
     stats = torch.zeros(7, dtype=torch.float64, device=policy.device)   # tokens pg kl logp clipped adv*tok samples
+    isw = torch.zeros(4, dtype=torch.float64, device=policy.device)     # sum w, n, capped, sum |lp_train - lp_behav|
+    is_cap = float(g.get("is_cap") or 2.0)
     if n_tok == 0:
         return {"skipped_update": True}
     cuda = policy.device.type == "cuda"
@@ -301,8 +307,24 @@ def train_masked(policy, samples: list, dist, cfg: dict, opt, sched) -> dict:
             if it == 0:
                 old[i] = lp.detach()
             ratio = torch.exp(lp - old[i])
-            A = float(s["advantage"])
-            pg = torch.maximum(-A * ratio, -A * torch.clamp(ratio, 1 - g["clip_eps_low"], 1 + g["clip_eps_high"]))
+            if s.get("adv_tok") is not None:
+                A = torch.tensor(s["adv_tok"], device=policy.device, dtype=torch.float32)
+                pg = torch.maximum(-A * ratio, -A * torch.clamp(ratio, 1 - g["clip_eps_low"], 1 + g["clip_eps_high"]))
+                if s.get("lp_behav") is not None:
+                    lb = torch.tensor(s["lp_behav"], device=policy.device, dtype=torch.float32)
+                    with torch.no_grad():
+                        d_is = (lp.detach() - lb) * m
+                        w = torch.clamp(torch.exp(d_is), max=is_cap)
+                        if it == 0:
+                            isw[0] += (w * m).sum().double()
+                            isw[1] += m.sum().double()
+                            isw[2] += ((torch.exp(d_is) > is_cap).float() * m).sum().double()
+                            isw[3] += d_is.abs().sum().double()
+                    pg = pg * w
+                A = (A * m).sum() / max(1.0, float(m.sum()))
+            else:
+                A = float(s["advantage"])
+                pg = torch.maximum(-A * ratio, -A * torch.clamp(ratio, 1 - g["clip_eps_low"], 1 + g["clip_eps_high"]))
             loss_tok = pg
             if g["kl_coef"]:
                 d = ref[i] - lp
@@ -325,6 +347,7 @@ def train_masked(policy, samples: list, dist, cfg: dict, opt, sched) -> dict:
         sched.step()
         opt.zero_grad(set_to_none=True)
     dist.all_reduce_(stats)
+    dist.all_reduce_(isw)
     peak = torch.tensor([torch.cuda.max_memory_allocated(policy.device) / 2 ** 30 if cuda else 0.0],
                         dtype=torch.float64, device=policy.device)
     dist.all_reduce_(peak, op="max")
@@ -333,7 +356,10 @@ def train_masked(policy, samples: list, dist, cfg: dict, opt, sched) -> dict:
             "logp_mean": float(stats[3]) / t, "clip_frac": float(stats[4]) / t, "adv_token_mean": float(stats[5]) / t,
             "trained_samples": int(stats[6]), "grad_norm": gn, "lr": sched.get_last_lr()[0], "skipped_update": False,
             "peak_mem_gib": round(float(peak[0]), 2) if cuda else None,
-            "max_sample_tokens": max(len(s["prompt_ids"]) + len(s["completion_ids"]) for s in samples)}
+            "max_sample_tokens": max(len(s["prompt_ids"]) + len(s["completion_ids"]) for s in samples),
+            "is_weight_mean": float(isw[0]) / max(1.0, float(isw[1])) if float(isw[1]) else None,
+            "is_capped_frac": float(isw[2]) / max(1.0, float(isw[1])) if float(isw[1]) else None,
+            "is_abs_logdiff_mean": float(isw[3]) / max(1.0, float(isw[1])) if float(isw[1]) else None}
 
 
 # ------------------------------------------------------------------ dev curve
