@@ -134,6 +134,42 @@ def encode_user_spans(tok, messages: list) -> dict:
     return {"prompt_ids": ids[:first], "completion_ids": ids[first:], "mask": w[first:]}
 
 
+NOTHINK_TAIL = "<think>\n\n</think>\n\n"
+
+
+def encode_answer_nothink(tok, messages: list) -> dict:
+    """kshot2 P rows (12-01): [system, user, assistant] rendered with enable_thinking=False, i.e. the generation prompt
+    ends '<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\n' (and the system turn carries no reasoning-effort line);
+    completion = the assistant content + '<|im_end|>'. messages[2]['supervise_spans'] = [(start, end, weight)]
+    character ranges of the content; a token overlapping a weight-0 span weighs 0, any other token the largest weight
+    of the spans it overlaps, else messages[2]['fixed_weight'] (the wording, '<|im_end|>' included)."""
+    roles = [m.get("role") for m in messages]
+    if roles != ["system", "user", "assistant"]:
+        raise ValueError("an answer_nothink row is [system, user, assistant]: %s" % roles)
+    ids = tok.apply_chat_template(messages[:2], tokenize=True, add_generation_prompt=True, enable_thinking=False)
+    ids = list(ids if isinstance(ids, list) else ids["input_ids"])
+    if not tok.decode(ids[-8:]).endswith(NOTHINK_TAIL):
+        raise ValueError("the no-think prompt does not end with the empty think block: %r" % tok.decode(ids[-8:]))
+    m = messages[2]
+    content = m["content"]
+    fixed = float(m.get("fixed_weight") or 0.0)
+    text = content + END
+    enc = tok(text, add_special_tokens=False, return_offsets_mapping=True)
+    comp, offs = list(enc["input_ids"]), enc["offset_mapping"]
+    spans = [(a, b, float(w)) for a, b, w in m["supervise_spans"] if b > a and w > 0]
+    zeros = [(a, b) for a, b, w in m["supervise_spans"] if b > a and w <= 0]
+    mask = []
+    for s, e in offs:
+        if any(s < b and a < e for a, b in zeros):
+            mask.append(0.0)
+            continue
+        ws = [x for a, b, x in spans if s < b and a < e]
+        mask.append(max(ws) if ws else fixed)
+    if tok.decode(comp[-1:]) != END:
+        raise ValueError("the answer does not end with '%s'" % END)
+    return {"prompt_ids": ids, "completion_ids": comp, "mask": mask}
+
+
 def prompt_ids(tok, messages: list) -> list:
     """Token ids that ask for the next answer: messages must end with a user turn."""
     if messages[-1]["role"] != "user":

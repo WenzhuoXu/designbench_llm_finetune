@@ -145,6 +145,15 @@ def row_sample(row: dict, tok) -> dict:
         from .conseq_format import encode_user_spans
         e = encode_user_spans(tok, row["messages"])
         return dict(e, domain=row.get("domain"), tier=row.get("tier"))
+    if row.get("supervise") == "answer_nothink":       # kshot2 P rows (12-01): weighted answer, no think block
+        from .conseq_format import encode_answer_nothink
+        e = encode_answer_nothink(tok, row["messages"])
+        return dict(e, domain=row.get("domain"), tier=row.get("tier"))
+    if row.get("supervise") == "token_ids":            # kshot2 R rows (12-01): the sampler's own token ids + weights
+        p, c, m = list(row["prompt_ids"]), list(row["completion_ids"]), [float(x) for x in row["mask"]]
+        if len(m) != len(c) or not c:
+            raise ValueError("a token_ids row needs a mask per completion token (%d vs %d)" % (len(m), len(c)))
+        return {"prompt_ids": p, "completion_ids": c, "mask": m, "domain": row.get("domain"), "tier": row.get("tier")}
     msgs = row["messages"]
     if not msgs or msgs[-1].get("role") != "assistant":
         raise ValueError("the row's last message is not the assistant turn")

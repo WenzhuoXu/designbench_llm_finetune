@@ -27,6 +27,21 @@ def main():
                 row = json.loads(line)
                 break
     msgs = row["messages"]
+    if row.get("supervise") in ("answer_nothink", "token_ids"):     # kshot2 P / R rows: through the trainer's own path
+        from llm_finetune.rl_dataxp.sft_rows import row_sample
+        e = row_sample(row, tok)
+        ids, mask = e["completion_ids"], e["mask"]
+        print("row %d: %s %s %s; prompt %d tokens (weight 0), completion %d tokens" % (
+            a.line, row["supervise"], row["domain"], row["sid"], len(e["prompt_ids"]), len(ids)))
+        print("prompt tail: %r" % tok.decode(e["prompt_ids"][-40:]))
+        show = list(range(len(ids))) if len(ids) <= 160 else list(range(100)) + list(range(len(ids) - 30, len(ids)))
+        print("completion, token by token (index weight token)%s:" % ("" if len(ids) <= 160 else
+                                                                      ", first 100 and last 30"))
+        for i in show:
+            print("  %5d %-5s %r" % (i, "%g" % mask[i], tok.decode([ids[i]])))
+        c = collections.Counter("%g" % w for w in mask)
+        print("whole row: %d completion tokens; weights %s" % (len(mask), dict(sorted(c.items()))))
+        return
     if row.get("supervise") == "user_spans":           # kshot1 rows: weights on the user-side result block
         from llm_finetune.rl_dataxp.conseq_format import encode_user_spans
         e = encode_user_spans(tok, msgs)
