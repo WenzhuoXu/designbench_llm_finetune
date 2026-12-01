@@ -281,7 +281,10 @@ def message_spans_v4(msg, base, flagged, skip, m0=None, ma=None):
             if not m2:
                 continue
             s_after, off = m2.group(0), j + 2 + m2.start()
-        d = first_diff(s_after, float(eff[metric][0]))
+        # the stored raw before-value, printed at this number's precision (the EFFECT line's before is itself rounded to
+        # 6 significant digits: rounding it again to the status precision can invent a difference)
+        bv = (m0 or {}).get(metric)
+        d = first_diff(s_after, float(bv) if num(bv) else float(eff[metric][0]))
         if d is None:
             continue
         done.add(metric)
