@@ -29,6 +29,10 @@ def main():
     ap.add_argument("--max-think", type=int, default=2048)
     ap.add_argument("--keep", type=int, default=64)
     ap.add_argument("--max-num-seqs", type=int, default=48)
+    ap.add_argument("--tp", type=int, default=1, help="tensor-parallel GPUs (kshot4 on Orchard: 4, CUDA graphs on)")
+    ap.add_argument("--gpu-memory-utilization", type=float, default=0.92)
+    ap.add_argument("--no-tp-fusion", action="store_true", help="vLLM 0.29's TP fusion passes off (kshot3's engine: "
+                    "their FlashInfer JIT does not build on Orchard)")
     a = ap.parse_args()
     from transformers import AutoTokenizer
     from vllm import LLM, SamplingParams
@@ -49,8 +53,15 @@ def main():
             raise SystemExit("prompt of %s has no xhigh reasoning line" % p["sid"])
         ids_all.append(ids)
     t0 = time.time()
-    llm = LLM(model=a.model, dtype="bfloat16", max_model_len=32768, gpu_memory_utilization=0.92,
-              max_num_seqs=a.max_num_seqs, enable_prefix_caching=True, limit_mm_per_prompt={"image": 0, "video": 0})
+    extra = {}
+    if a.tp > 1:
+        extra["tensor_parallel_size"] = a.tp
+    if a.no_tp_fusion:
+        extra["compilation_config"] = {"pass_config": {"fuse_allreduce_rms": False, "enable_sp": False,
+                                                       "fuse_gemm_comms": False}}
+    llm = LLM(model=a.model, dtype="bfloat16", max_model_len=32768, gpu_memory_utilization=a.gpu_memory_utilization,
+              max_num_seqs=a.max_num_seqs, enable_prefix_caching=True, limit_mm_per_prompt={"image": 0, "video": 0},
+              **extra)
     print("engine ready %.0f s" % (time.time() - t0), flush=True)
     sps = [SamplingParams(temperature=1.0, top_k=20, top_p=0.95, max_tokens=a.max_think, stop_token_ids=[THINK_END],
                           seed=int(hashlib.sha1(("kshot2-r|" + p["sid"]).encode()).hexdigest()[:8], 16),
@@ -94,7 +105,12 @@ def main():
     lens.sort()
     print("R rows %d | %s | think tokens median %d, p10 %d, p90 %d" % (
         len(lens), dict(C), lens[len(lens) // 2], lens[len(lens) // 10], lens[9 * len(lens) // 10]))
-    print("KSHOT2_RTHINK_DONE")
+    print("KSHOT2_RTHINK_DONE", flush=True)
+    if a.tp > 1:                       # a TP engine's workers can hang the exit while holding the GPUs (Orchard 178586)
+        import os
+        import sys
+        sys.stderr.flush()
+        os._exit(0)
 
 
 if __name__ == "__main__":

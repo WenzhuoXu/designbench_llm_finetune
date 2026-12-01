@@ -15,8 +15,10 @@
 #      phase-0 SIB answers)
 #   2. start adapter: kshot3 final if its SIB accuracy on the trained families' headline lines is >= .853, else kshot2
 #      final (written to $K4/START, kept across restarts)
-#   3. kshot4 training: kshot4_train.py, 4 ranks, pair + SIB + R rows (R rows wait for xfer_orchard/kshot4/r_rows.jsonl
-#      and its r_rows.sha1, up to 8 h), one pass, 16 rows per step, lr 1e-4 cosine, 3% warm-up
+#  1b. R thinks generated on this node (kshot2_rthink.py, base model, TP 4, graphs on) from xfer_orchard/kshot4/
+#      r_prompts.jsonl (r_prompts.sha1) into $K4/rows/r_rows.jsonl (coordinator 12-01: no waiting for inputs)
+#   3. kshot4 training: kshot4_train.py, 4 ranks, pair + SIB + R rows, one pass, 16 rows per step, lr 1e-4 cosine,
+#      3% warm-up
 #   4. kshot4's one measurement: as 1 with kshot4 final (pass line .877 on the trained families)
 # Each stage's START / END goes to $K4/LOG.txt; a stage whose output exists is skipped on a restart (think_client and
 # the trainer resume). Copy of /project/community/wxu2/kshot4/chain.sh.
@@ -113,6 +115,23 @@ if [ ! -e $K4/k3_final/adapter_model.safetensors ]; then
 fi
 # 1. kshot3's measurement
 measure kshot3 $K4/k3_final $K4/eval_k3 || exit 5
+# 1b. R thinks on this node: the base model's own think samples on the 1,800 R prompts (kshot2_rthink.py's sampling:
+#     T 1.0, top_k 20, top_p .95, <= 2,048 think tokens, stop at </think>, a seed per sid; offline engine TP 4, CUDA
+#     graphs on, fusion passes off, 256 sequences at once)
+RR=$K4/rows/r_rows.jsonl
+if [ ! -s $RR ]; then
+  (cd $KR && sha1sum -c --quiet r_prompts.sha1) || { log "chain ABORT: $KR/r_prompts.jsonl missing or its sha1 differs"; exit 6; }
+  mkdir -p $K4/rows
+  gpus_free || exit 7
+  log "R thinks START ($(wc -l < $KR/r_prompts.jsonl) prompts, base model, TP 4)"
+  setsid $PY $SC/kshot2_rthink.py --prompts $KR/r_prompts.jsonl --model $MODEL --out $RR.tmp --tp 4 --no-tp-fusion \
+    --max-num-seqs 256 --gpu-memory-utilization 0.90 >> $K4/logs/rthink_$J.log 2>&1 &
+  RT=$!; wait $RT; RC=$?
+  kill -KILL -- -$RT 2>/dev/null; sleep 10
+  if [ $RC -eq 0 ] && grep -q KSHOT2_RTHINK_DONE $K4/logs/rthink_$J.log; then mv $RR.tmp $RR; fi
+  log "R thinks END rc=$RC: $(grep '^R rows' $K4/logs/rthink_$J.log | tail -1) | r_rows sha1 $([ -s $RR ] && sha1sum < $RR | cut -c1-12)"
+  [ -s $RR ] || { log "chain ABORT: R thinks ($(grep -E 'Error|error' $K4/logs/rthink_$J.log | tail -1 | cut -c1-200))"; exit 6; }
+fi
 # 2. start adapter
 if [ ! -s $K4/START ]; then
   V=$(sib_of $K4/eval_k3/score_report.txt trained)
@@ -124,18 +143,11 @@ START=$(cat $K4/START)
 # 3. kshot4 training
 RUN=$K4/run1
 if [ ! -e $RUN/DONE ]; then
-  T0=$(date +%s)
-  until [ -s $KR/r_rows.jsonl ] && [ -s $KR/r_rows.sha1 ]; do
-    [ $(( $(date +%s) - T0 )) -lt 28800 ] || { log "chain ABORT: r_rows.jsonl not on Orchard after 8 h"; exit 6; }
-    [ $(( $(date +%s) - T0 )) -ge 1 ] || log "waiting for $KR/r_rows.jsonl + r_rows.sha1"
-    sleep 300
-  done
-  (cd $KR && sha1sum -c --quiet r_rows.sha1) || { log "chain ABORT: r_rows.jsonl sha1 mismatch"; exit 6; }
   gpus_free || exit 7
-  log "kshot4 train START (init $START; rows: pair $(wc -l < $KR/pair_rows.jsonl), SIB $(wc -l < $KR/sib_rows.jsonl), R $(wc -l < $KR/r_rows.jsonl))"
+  log "kshot4 train START (init $START; rows: pair $(wc -l < $KR/pair_rows.jsonl), SIB $(wc -l < $KR/sib_rows.jsonl), R $(wc -l < $RR))"
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True NCCL_NVLS_ENABLE=0 $PY -m torch.distributed.run --standalone \
     --nproc_per_node 4 $SC/kshot4_train.py --config $REPO/configs/rl/kshot2_drc.yaml --model $MODEL \
-    --init-adapter $START --rows $KR/pair_rows.jsonl $KR/sib_rows.jsonl $KR/r_rows.jsonl --run-dir $RUN \
+    --init-adapter $START --rows $KR/pair_rows.jsonl $KR/sib_rows.jsonl $RR --run-dir $RUN \
     >> $K4/logs/train_$J.log 2>&1
   RC=$?
   log "kshot4 train END rc=$RC: $(grep -E '^[0-9-]+ [0-9:]+ (step|KSHOT4)' $RUN/LOG.txt 2>/dev/null | tail -1 | cut -c1-220)"

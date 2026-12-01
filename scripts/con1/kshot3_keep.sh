@@ -12,10 +12,11 @@
 #   phase chain:  repo_kshot4/scripts/con1/kshot4_chain.sh (kshot3's measurement, start adapter, kshot4 training,
 #                 kshot4's measurement; finished stages are skipped), until it exits 0
 # A launch that ends any other way: CTL/FAILED (the phase, the launch, the reason, the tails of its logs), the node
-# kept, CTL/RELAUNCH awaited up to 3 h (polled every 60 s); on RELAUNCH the phase starts again with the current repo
-# code (kshot3 from first_open, saved rollouts and samples reused; the chain from its first unfinished stage). Fixes are
-# installed by temp name + mv, and only while FAILED is present, so nothing a running process executes is rewritten.
-# No RELAUNCH in 3 h: the job ends (rc 1). CTL = RUN/ctl_<job>. Env: RUN, NG, HOURS, CHECK as kshot3_coloc_inner.sh
+# kept, CTL/RELAUNCH awaited up to 45 min (polled every 60 s; a bounded hold only while a fix is being made, coordinator
+# 12-01); on RELAUNCH the phase starts again with the current repo code (kshot3 from first_open, saved rollouts and
+# samples reused; the chain from its first unfinished stage). Fixes are installed by temp name + mv, and only while
+# FAILED is present, so nothing a running process executes is rewritten. No RELAUNCH in 45 min: the job ends (rc 1) and
+# the singleton / afterany successor takes over. CTL = RUN/ctl_<job>. Env: RUN, NG, HOURS, CHECK as kshot3_coloc_inner.sh
 # (with CHECK the job ends after the check, no chain). This script itself is never rewritten while a job runs it.
 set -uo pipefail
 W=/project/community/wxu2; R=${RUN:-$W/kshot3}; K4=$W/kshot4; CHECK=${CHECK:-}
@@ -36,8 +37,8 @@ hold() {                                           # hold LOGFILE PHASE N REASON
     for f in "$@"; do [ -e $f ] && { echo "--- $f (error lines, then the last 8 lines)"; grep -E 'Error|error|Traceback' $f | tail -5; tail -8 $f; }; done
   } > $CTL/FAILED.tmp
   mv $CTL/FAILED.tmp $CTL/FAILED
-  log $LG "keep: $P launch $N failed ($WHY); node kept, waiting up to 3 h for $CTL/RELAUNCH"
-  for _ in $(seq 180); do
+  log $LG "keep: $P launch $N failed ($WHY); node kept, waiting up to 45 min for $CTL/RELAUNCH"
+  for _ in $(seq 45); do
     if [ -e $CTL/RELAUNCH ]; then
       mv $CTL/RELAUNCH $CTL/RELAUNCH.${P}_$N; mv $CTL/FAILED $CTL/FAILED.${P}_$N
       log $LG "keep: RELAUNCH found: $P starts again"
@@ -45,7 +46,7 @@ hold() {                                           # hold LOGFILE PHASE N REASON
     fi
     sleep 60
   done
-  log $LG "keep: no RELAUNCH within 3 h: job $J ends"
+  log $LG "keep: no RELAUNCH within 45 min: job $J ends"
   return 1
 }
 log $R/LOG.txt "keep START job $J on $(hostname) (kshot3 repo $(cat $W/repo_kshot3c/GIT_COMMIT), chain repo $(cat $W/repo_kshot4/GIT_COMMIT))"
@@ -68,6 +69,6 @@ while true; do
   bash $CHAIN > $K4/logs/chain_${J}_c$m.log 2>&1; RC=$?
   [ $RC -eq 0 ] && break
   hold $K4/LOG.txt chain $m "rc $RC: $(grep -E 'ABORT|not over|still in use' $K4/LOG.txt | tail -1 | cut -c1-200)" \
-    $K4/logs/chain_${J}_c$m.log $K4/logs/train_$J.log || exit 1
+    $K4/logs/chain_${J}_c$m.log $K4/logs/rthink_$J.log $K4/logs/train_$J.log || exit 1
 done
 log $K4/LOG.txt "keep END job $J: kshot3 and the kshot4 chain done"
