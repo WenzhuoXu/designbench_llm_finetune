@@ -219,6 +219,7 @@ def gen(a):
                        "on" if mode["sleep"] else "off (engine per update)", tr.get("grad_norm") or 0,
                        tr.get("is_weight_mean") or 0, s["mean_R_by_sample"], s["mixed_group_share"],
                        s["unparseable_share"], s["think_closed_share"], s["completion_tokens"])
+            + " | trainer peak %s GiB" % tr.get("peak_mem_gib")
             + (" | KL to kshot2 (k3) %.5f, mean log-ratio %.5f, step KL (k3) %.6f on %d tokens of %d samples (%.0f s)" % (
                 tr["kl_ref_k3"], tr["kl_ref_mean_logratio"], tr["kl_step_k3"], tr["kl_tokens"], tr["kl_samples"],
                 tr.get("t_kl", 0)) if "kl_ref_k3" in tr else (" | KL not logged (%s)" % tr["kl_error"] if "kl_error" in tr
@@ -261,29 +262,37 @@ def subprocess_rollout(a, D, prev, u, mode):
 class Offloader:
     """Base weights, LoRA, buffers and the AdamW state of a policy to persistent pinned CPU buffers and back."""
 
+    # job 178760: the trainer ran out of memory at ~71 GB next to the sleeping engine (3.6 GB) and its own context/NCCL
+    # (~4 GB). The KL reference adapter ("r") and the AdamW state ("o") therefore stay on CPU except when used: the
+    # reference only for the KL forwards, the AdamW state only for the optimizer step (after the activations are gone).
+
     def __init__(self, model, opt, device):
         self.model, self.opt, self.device, self.bufs = model, opt, device, {}
 
-    def _tensors(self):
+    def _tensors(self, kinds="prbo"):
         seen = set()
-        for p in self.model.parameters():
+        for n, p in self.model.named_parameters(remove_duplicate=True):
             if id(p) not in seen:
                 seen.add(id(p))
-                yield ("p", id(p)), p, None
-        for m in self.model.modules():
-            for k, b in m._buffers.items():
-                if b is not None and id(b) not in seen:
-                    seen.add(id(b))
-                    yield ("b", id(m), k), b, (m, k)
-        for p, st in self.opt.state.items():
-            for k, v in st.items():
-                if hasattr(v, "is_cuda") and id(v) not in seen:
-                    seen.add(id(v))
-                    yield ("o", id(p), k), v, (st, k)
+                kind = "r" if ".ref." in n else "p"
+                if kind in kinds:
+                    yield (kind, id(p)), p, None
+        if "b" in kinds:
+            for m in self.model.modules():
+                for k, b in m._buffers.items():
+                    if b is not None and id(b) not in seen:
+                        seen.add(id(b))
+                        yield ("b", id(m), k), b, (m, k)
+        if "o" in kinds:
+            for p, st in self.opt.state.items():
+                for k, v in st.items():
+                    if hasattr(v, "is_cuda") and id(v) not in seen:
+                        seen.add(id(v))
+                        yield ("o", id(p), k), v, (st, k)
 
-    def offload(self):
+    def offload(self, kinds="prbo"):
         import torch
-        items = list(self._tensors())
+        items = list(self._tensors(kinds))
         for key, t, _ in items:
             if t.device.type == "cpu":
                 continue
@@ -294,15 +303,16 @@ class Offloader:
             buf.copy_(t.data if hasattr(t, "data") else t, non_blocking=True)
         torch.cuda.synchronize(self.device)
         for key, t, where in items:
-            if key in self.bufs:
+            if key in self.bufs and t.device.type != "cpu":
                 self._set(t, where, self.bufs[key])
-        for p in self.model.parameters():
-            p.grad = None
+        if "p" in kinds:
+            for p in self.model.parameters():
+                p.grad = None
         torch.cuda.empty_cache()
 
-    def onload(self):
+    def onload(self, kinds="pb"):
         import torch
-        for key, t, where in list(self._tensors()):
+        for key, t, where in list(self._tensors(kinds)):
             if t.device.type == "cpu" and key in self.bufs:
                 self._set(t, where, self.bufs[key].to(self.device, non_blocking=True))
         torch.cuda.synchronize(self.device)
@@ -412,6 +422,7 @@ def train(a):
     cfg.setdefault("rollout", {})["temperature"] = 1.0
     g = cfg["grpo"]
     g.update(iterations=1, kl_coef=0.0, kl_reference="base")
+    g.update(layer_segment=2048, seq_chunk=2048)       # memory only (job 178760's OOM); the math is unchanged
     rank = int(os.environ.get("RANK", "0"))
     if not wait_for(os.path.join(a.ctl, "ENGINE_ASLEEP"), a.run):
         return
@@ -452,6 +463,12 @@ def train(a):
             log(a.run, "coloc train: KL logging %s (reference %s)" % ("on" if kl_ok else "off", a.kl_ref))
     off = Offloader(policy.model, opt, policy.device)
     off.offload()
+    orig_step = opt.step
+
+    def step_with_state(*args, **kw):                  # the AdamW state comes to the GPU only for the step
+        off.onload("o")
+        return orig_step(*args, **kw)
+    opt.step = step_with_state
     free, total = torch.cuda.mem_get_info(policy.device)
     log(a.run, "coloc train: rank %d GPU memory after offload: %.1f GB used by all processes, %.1f GB reserved by "
                "this one" % (rank, (total - free) / 2 ** 30, torch.cuda.memory_reserved(policy.device) / 2 ** 30))
@@ -469,14 +486,18 @@ def train(a):
                 return
             time.sleep(10)
         t1 = time.time()
-        off.onload()
+        off.onload("pb")                         # base, LoRA, buffers; not the KL reference, not the AdamW state
         t_on = time.time() - t1
         samples = [json.loads(l) for l in open(os.path.join(D, "samples.jsonl"), encoding="utf-8") if l.strip()]
         c0 = policy.checksum()
         tk = time.time()
         kl = KLProbe(policy, samples, dist, rank, u, a.run) if kl_ok else None
         if kl:
-            kl.before()                          # log-probs under the sampling adapter and under kshot2's
+            try:
+                off.onload("r")
+                kl.before()                      # log-probs under the sampling adapter and under kshot2's
+            finally:
+                off.offload("r")
         t_kl = time.time() - tk
         t2 = time.time()
         m = train_masked(policy, samples, dist, cfg, opt, sched)
