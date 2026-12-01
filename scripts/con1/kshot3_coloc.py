@@ -144,6 +144,22 @@ def gen(a):
         D = ud(a.run, u)
         os.makedirs(D, exist_ok=True)
         t1 = time.time()
+        if os.path.exists(os.path.join(D, "samples.done")) and os.path.exists(os.path.join(D, "stats.json")):
+            # a job that ended after this update's rollouts and score (same adapter, same seed: the same data): the
+            # trainer takes them as they are; the engine stays asleep
+            log(a.run, "update %d: rollouts and samples from the previous job reused (adapter %s)" % (u, prev))
+            if not wait_for(os.path.join(D, "DONE"), a.run, 15):
+                return
+            last_min = (time.time() - t1) / 60
+            n_done += 1
+            tr = json.load(open(os.path.join(D, "train.json")))
+            log(a.run, "update %d END (%.0f min, rollouts reused): train %.1f min | trainer peak %s GiB%s" % (
+                u, last_min, tr["t_train"] / 60, tr.get("peak_mem_gib"),
+                (" | KL to kshot2 (k3) %.5f, mean log-ratio %.5f, step KL (k3) %.6f on %d tokens of %d samples" % (
+                    tr["kl_ref_k3"], tr["kl_ref_mean_logratio"], tr["kl_step_k3"], tr["kl_tokens"], tr["kl_samples"])
+                 if "kl_ref_k3" in tr else "")))
+            u += 1
+            continue
         log(a.run, "update %d START (adapter in %s)" % (u, prev))
         kshot3_build.select(argparse.Namespace(select=a.pool, update=u, out=os.path.join(D, "prompts.jsonl")))
         P = [json.loads(l) for l in open(os.path.join(D, "prompts.jsonl"), encoding="utf-8") if l.strip()]
