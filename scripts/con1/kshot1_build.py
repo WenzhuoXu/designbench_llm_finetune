@@ -90,10 +90,18 @@ def lead_span(s, a, b):
 
 
 def message_spans(msg, base, flagged):
-    """(start, end, weight) spans of one CHECK RESULT message placed at offset base of the user text."""
+    """(start, end, weight) spans of one CHECK RESULT message placed at offset base of the user text (v3 weights,
+    coordinator 11-30: train only on new outcome information). Weight 1: the first occurrence in the message of each
+    metric's after-value (its leading two significant digits): the CONSTRAINT STATUS value, or, for a metric the status
+    block does not list, the EFFECT after-value unless it equals the before-value on the same line; and the word
+    'refused' (whether the move is refused is new information). Weight .05: every later copy (EFFECT after-values of
+    metrics the status block listed, unchanged after = before on the same line), the status words VIOLATED / most
+    severe (derivable from the value and its limit on the line), the feasible yes / no, and the rest of the wording.
+    Weight 0: the move string and whole lines of flagged metrics."""
     out = [(base, base + len(msg), 0.05)]
     pos = 0
     block = None
+    seen = set()
     for line in msg.split("\n"):
         a, b = base + pos, base + pos + len(line)
         pos += len(line) + 1
@@ -110,10 +118,7 @@ def message_spans(msg, base, flagged):
         if st.startswith("EFFECT OF THIS MOVE"):
             block = "effect"
             continue
-        m = re.match(r"Feasible after this move:\s*(yes|no)", st)
-        if m:
-            i = line.find(m.group(1), line.find("move:"))
-            out.append((a + i, a + i + len(m.group(1)), 1.0))
+        if re.match(r"Feasible after this move:\s*(yes|no)", st):       # .05: follows from the status words
             block = None
             continue
         for w in ("refused", "REFUSED"):
@@ -130,18 +135,17 @@ def message_spans(msg, base, flagged):
         if block == "status":
             e0 = line.find(metric) + len(metric)
             nm = re.search(NUM, line[e0:])
-            if nm:
+            if nm and metric not in seen:
+                seen.add(metric)
                 for x, y in lead_span(line, e0 + nm.start(), e0 + nm.end()):
                     out.append((a + x, a + y, 1.0))
-            for w in ("VIOLATED", "most severe"):
-                j = line.find(w)
-                if j >= 0:
-                    out.append((a + j, a + j + len(w), 1.0))
         elif block == "effect":
             j = line.find("->")
-            if j >= 0:
+            if j >= 0 and metric not in seen:
+                m1 = re.findall(NUM, line[:j])
                 m2 = re.search(NUM, line[j + 2:])
-                if m2:
+                if m2 and not (m1 and m1[-1] == m2.group(0)):
+                    seen.add(metric)
                     x0 = j + 2 + m2.start()
                     for x, y in lead_span(line, x0, j + 2 + m2.end()):
                         out.append((a + x, a + y, 1.0))
