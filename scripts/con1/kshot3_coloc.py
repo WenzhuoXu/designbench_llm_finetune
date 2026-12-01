@@ -52,15 +52,27 @@ def log(run, msg):
         f.write(line + "\n")
 
 
-def stop(run, why):
-    with open(os.path.join(run, "STOP"), "w") as f:
+CTL = {"dir": None}       # this job's control directory: its STOP is the in-job signal between gen and train
+
+
+def stop(run, why, final=True):
+    """End the loop: CTL/STOP for this job's processes; RUN/STOP too when the run itself is over (a stop rule, the time
+    budget), so a later job does not restart it."""
+    with open(os.path.join(CTL["dir"], "STOP"), "w") as f:
         f.write(why + "\n")
+    if final:
+        with open(os.path.join(run, "STOP"), "w") as f:
+            f.write(why + "\n")
     log(run, "RL loop ended: %s" % why)
+
+
+def stopped():
+    return os.path.exists(os.path.join(CTL["dir"], "STOP"))
 
 
 def wait_for(path, run, poll=10):
     while not os.path.exists(path):
-        if os.path.exists(os.path.join(run, "STOP")):
+        if stopped():
             return False
         time.sleep(poll)
     return True
@@ -114,9 +126,9 @@ def gen(a):
     t_start = float(open(os.path.join(a.run, "t_start")).read().strip())
     u0 = first_open(a.run)
     u, last_min, n_done = u0, 0.0, 0
-    while not os.path.exists(os.path.join(a.run, "STOP")):
+    while not stopped():
         if a.max_updates and n_done >= a.max_updates:
-            stop(a.run, "check: %d updates done" % n_done)
+            stop(a.run, "check: %d updates done" % n_done, final=False)
             return
         if u > u0 or os.path.exists(os.path.join(ud(a.run, u - 1), "adapter", "adapter_model.safetensors")):
             prev = os.path.join(ud(a.run, u - 1), "adapter")
@@ -168,7 +180,7 @@ def gen(a):
         open(os.path.join(D, "score.log"), "w").write(r.stdout + r.stderr)
         times["score_s"] = round(time.time() - ts, 1)
         if r.returncode != 0:
-            stop(a.run, "score failed at update %d: %s" % (u, r.stderr[-300:]))
+            stop(a.run, "score failed at update %d: %s" % (u, r.stderr[-300:]), final=False)
             return
         log(a.run, "update %d score: %s" % (u, [l for l in r.stdout.splitlines() if l.startswith("SCORE")][0]))
         s = json.load(open(os.path.join(D, "stats.json")))
@@ -338,7 +350,7 @@ def train(a):
     while True:
         D = ud(a.run, u)
         while not os.path.exists(os.path.join(D, "samples.done")):
-            if os.path.exists(os.path.join(a.run, "STOP")):
+            if stopped():
                 dist.barrier()
                 dist.close()
                 return
@@ -388,6 +400,8 @@ def main():
     ap.add_argument("--max-updates", type=int, default=0)
     ap.add_argument("--prompts-per-update", type=int, default=0)
     a = ap.parse_args()
+    CTL["dir"] = a.ctl
+    os.makedirs(a.ctl, exist_ok=True)
     if a.mode == "gen":
         gen(a)
         sys.stdout.flush()
