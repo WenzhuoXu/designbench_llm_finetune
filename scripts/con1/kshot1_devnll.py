@@ -54,7 +54,8 @@ def main():
     cfg["run_dir"] = "/tmp/kshot1_devnll"
     dev = torch.device("cuda", 0)
     policy = TR.Policy(cfg, dev)
-    tok = policy.tok
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(cfg["model"]["path"], trust_remote_code=True)
     rows = [json.loads(l) for l in open(a.rows, encoding="utf-8") if l.strip()]
     prepared = [positions(tok, r) for r in rows]
     out = []

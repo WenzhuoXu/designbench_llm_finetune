@@ -29,7 +29,8 @@ def main():
         if mode == "plain":
             cfg["grpo"].update(offload_min_tokens=10 ** 9, layer_segment=None, seq_chunk=10 ** 9)
         policy = TR.Policy(cfg, torch.device("cuda", 0))
-        tok = policy.tok
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(cfg["model"]["path"], trust_remote_code=True)
         with torch.no_grad():
             for r in rows:
                 e = encode_user_spans(tok, r["messages"])
