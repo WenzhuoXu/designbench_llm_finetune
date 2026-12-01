@@ -10,8 +10,8 @@ long-lived processes instead of one engine and one trainer per update:
 Time limit: HOURS since RUN/t_start (copied from drc, so drc's hours count); an update is not begun when the last one's
 duration would end past it. Resume: the first update without DONE.
 
-    python kshot3_orchard.py gen   --run RUN --model M --pool POOL --adapter-in A [--hours 24]
-    torchrun --nproc_per_node 2 kshot3_orchard.py train --run RUN --config CFG --adapter-in A [--opt-in O]
+    python kshot3_orchard.py gen   --rundir RUN --model M --pool POOL --adapter-in A [--hours 24]
+    torchrun --nproc_per_node 2 kshot3_orchard.py train --rundir RUN --config CFG --adapter-in A [--opt-in O]
 """
 import argparse
 import json
@@ -143,6 +143,16 @@ def train(a):
     if dist.rank == 0:
         log(a.run, "orchard train: %d ranks, adapter %s, optimizer %s, from update %d" % (
             dist.world, cfg["policy"]["init_adapter"], opt_in, u))
+    # start gate (12-01): no training here until RUN/GO exists, i.e. until drc has been stopped after this job came up
+    # healthy (the watcher writes GO), so the two never train at once
+    while not os.path.exists(os.path.join(a.run, "GO")):
+        if os.path.exists(os.path.join(a.run, "STOP")):
+            dist.barrier()
+            dist.close()
+            return
+        time.sleep(20)
+    if dist.rank == 0:
+        log(a.run, "orchard train: GO present, training enabled")
     while True:
         D = ud(a.run, u)
         while not os.path.exists(os.path.join(D, "samples.done")):
@@ -173,7 +183,7 @@ def train(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["gen", "train"])
-    ap.add_argument("--run", required=True)
+    ap.add_argument("--rundir", dest="run", required=True)   # not --run: torchrun reads it as its --run-path
     ap.add_argument("--model")
     ap.add_argument("--pool")
     ap.add_argument("--config")
