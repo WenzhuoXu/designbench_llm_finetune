@@ -47,7 +47,8 @@ CUDA_VISIBLE_DEVICES=$GPUS $PY $SC/kshot3_coloc.py gen --rundir $R --ctl $CTL --
 GP=$!
 CUDA_VISIBLE_DEVICES=$GPUS PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True $PY -m torch.distributed.run --standalone \
   --nproc_per_node $NG $SC/kshot3_coloc.py train --rundir $R --ctl $CTL --model $MODEL \
-  --config $REPO/configs/rl/kshot3_drc.yaml --adapter-in $ADAPTER_IN > $R/logs/coloc_train_$J.log 2>&1 &
+  --config $REPO/configs/rl/kshot3_drc.yaml --adapter-in $ADAPTER_IN --kl-ref $R/xfer/static/kshot2_final \
+  > $R/logs/coloc_train_$J.log 2>&1 &
 TP_=$!
 while kill -0 $GP 2>/dev/null; do               # a trainer that dies would leave the gen waiting for DONE: stop it
   if ! kill -0 $TP_ 2>/dev/null; then

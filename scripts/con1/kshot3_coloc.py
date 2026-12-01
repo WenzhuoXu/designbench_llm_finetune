@@ -215,7 +215,11 @@ def gen(a):
                        times.get("wake_s"), times.get("sleep_s"), "on" if mode["graphs"] else "off",
                        "on" if mode["sleep"] else "off (engine per update)", tr.get("grad_norm") or 0,
                        tr.get("is_weight_mean") or 0, s["mean_R_by_sample"], s["mixed_group_share"],
-                       s["unparseable_share"], s["think_closed_share"], s["completion_tokens"]))
+                       s["unparseable_share"], s["think_closed_share"], s["completion_tokens"])
+            + (" | KL to kshot2 (k3) %.5f, mean log-ratio %.5f, step KL (k3) %.6f on %d tokens of %d samples (%.0f s)" % (
+                tr["kl_ref_k3"], tr["kl_ref_mean_logratio"], tr["kl_step_k3"], tr["kl_tokens"], tr["kl_samples"],
+                tr.get("t_kl", 0)) if "kl_ref_k3" in tr else (" | KL not logged (%s)" % tr["kl_error"] if "kl_error" in tr
+                                                               else "")))
         u += 1
 
 
@@ -310,6 +314,91 @@ class Offloader:
             where[0]._buffers[where[1]] = new
 
 
+class KLProbe:
+    """KL logging on a fixed subsample (owner 12-01; never stops or changes training): 4 of this rank's trained samples
+    (seeded by update and rank), completion tokens of mask 1, temperature 1.
+      kl_ref_k3              KL(pi_cur || pi_kshot2), k3: mean of r - 1 - log r, r = pi_ref / pi_cur (pi_cur = the
+                             adapter the samples were drawn from, before this update's step)
+      kl_ref_mean_logratio   mean of log pi_cur - log pi_ref
+      kl_step_k3             KL(pi_old || pi_new), k3 with r = pi_new / pi_old (after the optimizer step)
+    Every local step is in try/except; the all-reduce runs on every rank whatever happened (a failed rank adds a flag)."""
+
+    def __init__(self, policy, samples, dist, rank, u, run):
+        import random
+        from llm_finetune.rl_dataxp import trainer as TR
+        self.p, self.dist, self.rank, self.u, self.run = policy, dist, rank, u, run
+        self.cur, self.err, self.sub = [], None, []
+        try:
+            mine = TR.shard_samples(samples, dist.world, dist.rank)
+            self.sub = random.Random("kshot3-kl|%d|%d" % (u, rank)).sample(mine, min(4, len(mine)))
+        except Exception as e:                   # noqa: BLE001
+            self.err = "subsample: %s" % str(e)[:200]
+        self.sums = [0.0, 0.0, 0.0, 0.0]          # ref k3, ref logratio, step k3, tokens
+
+    def _lp(self, s, ref=False):
+        import torch
+        with torch.no_grad():
+            if ref:
+                lp = self.p.ref_logprobs(s["prompt_ids"], s["completion_ids"], 1.0)
+            else:
+                lp, _ = self.p.logprobs(s["prompt_ids"], s["completion_ids"], 1.0)
+        m = torch.tensor(s["mask"], device=lp.device, dtype=torch.float32) > 0
+        return lp.float()[m]
+
+    def before(self):
+        if self.err:
+            return
+        try:
+            for s in self.sub:
+                cur, ref = self._lp(s), self._lp(s, ref=True)
+                d = ref - cur
+                self.sums[0] += float((torch_exp(d) - 1 - d).sum())
+                self.sums[1] += float((-d).sum())
+                self.sums[3] += float(cur.numel())
+                self.cur.append(cur)
+        except Exception as e:                   # noqa: BLE001
+            self.err = "before: %s" % str(e)[:200]
+        finally:
+            self._restore()
+
+    def after(self):
+        if self.err:
+            return
+        try:
+            for s, cur in zip(self.sub, self.cur):
+                d = self._lp(s) - cur
+                self.sums[2] += float((torch_exp(d) - 1 - d).sum())
+        except Exception as e:                   # noqa: BLE001
+            self.err = "after: %s" % str(e)[:200]
+
+    def _restore(self):
+        try:
+            self.p.model.set_adapter("default")
+            self.p._restore_grad_flags()
+        except Exception:                        # noqa: BLE001
+            pass
+
+    def result(self):
+        import torch
+        v = torch.tensor(self.sums + [1.0 if self.err else 0.0], dtype=torch.float64, device=self.p.device)
+        try:
+            self.dist.all_reduce_(v)
+        except Exception as e:                   # noqa: BLE001
+            return {"kl_error": "all-reduce: %s" % str(e)[:200]}
+        if self.err and self.rank == 0:
+            log(self.run, "coloc train: KL logging error at update %d (%s); training continues" % (self.u, self.err))
+        if float(v[4]) > 0 or float(v[3]) <= 0:
+            return {"kl_error": self.err or "a rank failed", "kl_tokens": int(v[3])}
+        n = float(v[3])
+        return {"kl_ref_k3": float(v[0]) / n, "kl_ref_mean_logratio": float(v[1]) / n, "kl_step_k3": float(v[2]) / n,
+                "kl_tokens": int(n), "kl_samples": 4 * self.dist.world}
+
+
+def torch_exp(x):
+    import torch
+    return torch.exp(x)
+
+
 def train(a):
     import torch
     from llm_finetune.rl_dataxp import trainer as TR
@@ -340,6 +429,21 @@ def train(a):
         for pg in opt.param_groups:
             pg["lr"] = float(g["lr"])
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda n: 1.0)
+    kl_ok = False
+    if a.kl_ref:                                 # KL logging (owner 12-01): the kshot2 adapter as a frozen second adapter
+        try:
+            policy.model.load_adapter(a.kl_ref, adapter_name="ref", is_trainable=False, torch_device="cpu")
+            policy.model.set_adapter("default")
+            policy._restore_grad_flags()
+            policy.ref_mode = "init"
+            kl_ok = True
+        except Exception as e:                   # noqa: BLE001
+            log(a.run, "coloc train: rank %d: KL reference adapter not loaded (%s)" % (rank, str(e)[:200]))
+        flag = torch.tensor([1.0 if kl_ok else 0.0], dtype=torch.float64, device=policy.device)
+        dist.all_reduce_(flag)                   # KL on only when every rank has the reference (same collectives)
+        kl_ok = int(round(float(flag[0]))) == dist.world
+        if rank == 0:
+            log(a.run, "coloc train: KL logging %s (reference %s)" % ("on" if kl_ok else "off", a.kl_ref))
     off = Offloader(policy.model, opt, policy.device)
     off.offload()
     dist.barrier()
@@ -360,10 +464,20 @@ def train(a):
         t_on = time.time() - t1
         samples = [json.loads(l) for l in open(os.path.join(D, "samples.jsonl"), encoding="utf-8") if l.strip()]
         c0 = policy.checksum()
+        tk = time.time()
+        kl = KLProbe(policy, samples, dist, rank, u, a.run) if kl_ok else None
+        if kl:
+            kl.before()                          # log-probs under the sampling adapter and under kshot2's
+        t_kl = time.time() - tk
         t2 = time.time()
         m = train_masked(policy, samples, dist, cfg, opt, sched)
         m.update(samples=len(samples), t_train=round(time.time() - t2, 1), t_onload=round(t_on, 1),
                  checksum_before=c0, checksum_after=policy.checksum(), ranks=dist.world)
+        if kl:
+            tk = time.time()
+            kl.after()                           # log-probs under the updated adapter
+            m.update(kl.result())                # collective: every rank calls it
+            m["t_kl"] = round(t_kl + time.time() - tk, 1)
         if rank == 0:
             policy.save_adapter(os.path.join(D, "adapter.tmp"))
             torch.save(opt.state_dict(), os.path.join(D, "optimizer.pt.tmp"))
@@ -393,6 +507,7 @@ def main():
     ap.add_argument("--config")
     ap.add_argument("--adapter-in", required=True)
     ap.add_argument("--opt-in", default=None)
+    ap.add_argument("--kl-ref", default=None, help="adapter for the KL-to-start log (kshot2's); none: no KL logging")
     ap.add_argument("--hours", type=float, default=24.0)
     ap.add_argument("--tp", type=int, default=4)
     ap.add_argument("--budget", type=int, default=8000)
