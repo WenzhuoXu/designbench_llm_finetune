@@ -37,6 +37,34 @@ def seeded(*parts) -> int:
     return int(hashlib.sha1("|".join(str(p) for p in parts).encode()).hexdigest()[:12], 16)
 
 
+def pick_moves(texts, k):
+    """k move texts from an ordered (shuffled) list: first greedily on k different elements (phase0_build.elements);
+    when the state has fewer elements than k (circuit2's 7 devices, small seir2 / traffic2 instances), the rest from
+    moves on elements already used but with another verb, never the same verb on the same element twice."""
+    from phase0_build import elements
+    used, pairs, out = set(), set(), []
+    for t in texts:
+        el = elements(t)
+        if el & used:
+            continue
+        used |= el
+        pairs.add((frozenset(el), t.split("(")[0]))
+        out.append(t)
+        if len(out) == k:
+            return out
+    for t in texts:
+        if t in out:
+            continue
+        key = (frozenset(elements(t)), t.split("(")[0])
+        if key in pairs:
+            continue
+        pairs.add(key)
+        out.append(t)
+        if len(out) == k:
+            break
+    return out
+
+
 def job(args):
     code, harness, variant, spec, k, max_walk, seed = args
     import numpy as np
@@ -81,30 +109,23 @@ def job(args):
                 break
         system, user = s.prompt()
         legal = [s.fmt(mv) for mv in s.legal()]
-        order = [legal[i] for i in rng.permutation(len(legal))]
-        used, moves = set(), []
-        for text in order:
-            el = elements(text)
-            if el & used:
-                continue
-            mv = s.parse(text)
-            if mv is None:
-                continue
-            res = s.result_of(mv)
+        order = [legal[i] for i in rng.permutation(len(legal)) if s.parse(legal[i]) is not None]
+        picked = pick_moves(order, k)
+        moves = []
+        for text in picked:
+            res = s.result_of(s.parse(text))
             sims += 1
             res["move"] = text
             res["src"] = ["legal"]
-            used |= el
             moves.append(res)
-            if len(moves) == k:
-                break
         if len(moves) < k:
-            return pid, None, "fewer than %d elements (%d)" % (k, len(moves)), time.time() - t0, sims
+            return pid, None, "fewer than %d moves on distinct (element, verb) (%d)" % (k, len(moves)), time.time() - t0, sims
+        n_el = len(set().union(*[elements(m["move"]) for m in moves]))
         rec = {"sid": "kshot1/%s#t%d" % (pid, s.t), "key": "kshot1/%s" % pid, "variant": variant, "problem_id": pid,
                "split": "train", "t": s.t, "k": len(s.applied), "turn_log": [list(x) for x in s.turn_log],
                "system": system, "user": user, "phi0": float(s.cur.mean), "feasible0": bool(s.cur.feasible),
                "metrics0": {kk: float(v) for kk, v in s.metrics.items()}, "n_legal": len(legal), "walk": n,
-               "moves": moves}
+               "n_elements": n_el, "moves": moves}
         return pid, rec, None, time.time() - t0, sims
     except Exception as e:                                       # noqa: BLE001
         return pid, None, "%s: %s" % (type(e).__name__, str(e)[:200]), time.time() - t0, 0

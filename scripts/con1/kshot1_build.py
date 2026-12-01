@@ -40,6 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from conseq_lib import consequence_user  # noqa: E402
 from phase0_build import elements, HEAD  # noqa: E402
+from kshot1_states import pick_moves  # noqa: E402
 
 SOLVE_V1 = {"engibench": {"overlap1", "overlap2", "total_overlap", "coupling_loss", "compliance", "thermal_compliance",
                           "peak_temperature"}}
@@ -164,15 +165,8 @@ def build_row(st, k, seed):
     rng = random.Random("kshot1|%d|%s" % (seed, st["sid"]))
     order = legal[:]
     rng.shuffle(order)
-    used, pick = set(), []
-    for m in order:
-        el = elements(m["move"])
-        if el & used:
-            continue
-        used |= el
-        pick.append(m)
-        if len(pick) == k:
-            break
+    by_text = {m["move"]: m for m in order}
+    pick = [by_text[t] for t in pick_moves([m["move"] for m in order], k)]
     if len(pick) < k:
         return None
     exo = exo_metrics(st)
