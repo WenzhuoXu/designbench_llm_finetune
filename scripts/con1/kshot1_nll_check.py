@@ -23,11 +23,14 @@ def main():
     from llm_finetune.rl_dataxp import trainer as TR
     from llm_finetune.rl_dataxp.conseq_format import encode_user_spans
     rows = [json.loads(l) for l in open(a.rows, encoding="utf-8") if l.strip()][:a.n]
-    for mode in ("trainer", "plain"):
+    modes = os.environ.get("NLL_MODES", "trainer,plain").split(",")
+    for mode in modes:
         cfg = TR.load_config(a.config, [])
         cfg["run_dir"] = "/tmp/kshot1_nll_check"
-        if mode == "plain":
+        if mode in ("plain", "eager"):
             cfg["grpo"].update(offload_min_tokens=10 ** 9, layer_segment=None, seq_chunk=10 ** 9)
+        if mode == "eager":                            # attention forced to eager (no sdpa)
+            cfg["model"]["attn_implementation"] = "eager"
         policy = TR.Policy(cfg, torch.device("cuda", 0))
         from transformers import AutoTokenizer
         tok = AutoTokenizer.from_pretrained(cfg["model"]["path"], trust_remote_code=True)
@@ -43,6 +46,8 @@ def main():
                 print("%-7s %-10s state text through model(...).logits: NLL %.3f" % (mode, r["domain"], float(nll)),
                       flush=True)
                 for cut in (None, 8000):
+                    if mode == "eager" and cut is None:
+                        continue
                     P, C = e["prompt_ids"], e["completion_ids"]
                     m = e["mask"]
                     if cut is not None:
