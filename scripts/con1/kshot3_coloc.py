@@ -430,6 +430,9 @@ def train(a):
             pg["lr"] = float(g["lr"])
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda n: 1.0)
     kl_ok = False
+    if a.kl_ref is None:                         # default: the run's start point (kshot2), as relayed to Orchard
+        dflt = os.path.join(a.run, "xfer", "static", "kshot2_final")
+        a.kl_ref = dflt if os.path.exists(os.path.join(dflt, "adapter_model.safetensors")) else ""
     if a.kl_ref:                                 # KL logging (owner 12-01): the kshot2 adapter as a frozen second adapter
         try:
             policy.model.load_adapter(a.kl_ref, adapter_name="ref", is_trainable=False, torch_device="cpu")
