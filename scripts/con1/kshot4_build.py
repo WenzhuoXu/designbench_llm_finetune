@@ -13,7 +13,8 @@ s_{t+1}'s turn_log and matched to s_t's stored move). Asked move a: uniform over
 applied (not refused) result at both states, share no element with b (phase0_build.elements), and change their argument
 in the same direction at both (verb-surface moves: sign(v - v_old) equal; native moves: a shares no element with b, so
 its target is unchanged). One a per used consecutive pair; pairs drawn uniformly over a family's consecutive pairs (a
-seeded shuffle, at most one pair per (problem, t)); no selection on reversals.
+seeded shuffle, at most one pair per (problem, t); a state may sit in two chained pairs, with different b);
+no selection on reversals.
 Siblings: k ~ U{2..6}, uniform over s's stored legal moves minus a and every move sharing an element with a, drawn
 once at s; at s+b the same move strings, those legal there (stored with a result), in the same order.
 Rows (kshot2's P layout, conseq_format.encode_answer_nothink): user = consequence_user(state user) + phase0 HEAD +
@@ -24,7 +25,8 @@ Pair lines (for the trainer's pair term): weight-1 lines at both sides whose tru
 both changing by >= 1e-3 relative; each row carries them with the character span of its direction word.
 SIB rows: kshot2's P construction (kshot2_build.asked_move: pick_moves(st, 8), first applied move with a weight-1
 up / down line) on new states (not used above, not in a pair), one per state, spread over problems.
-R prompts: kshot2's R construction on further new states (for kshot2_rthink.py on GPU, later).
+R prompts: kshot2's R construction on further new states, then (when a family runs out) on states a pair or SIB
+row already uses, with another asked-move draw (for kshot2_rthink.py on GPU, later).
 Outputs: DIR/pair_rows.jsonl, DIR/sib_rows.jsonl, DIR/r_prompts.jsonl, DIR/build.json.
 """
 import argparse
@@ -162,9 +164,6 @@ def main():
             if n_pairs >= a.pairs_per_family:
                 break
             s0, s1 = by[f][pid][t], by[f][pid][t + 1]
-            if s0["sid"] in in_pair or s1["sid"] in in_pair:
-                C[f + " pair skipped: state already in a pair"] += 1
-                continue
             b = trajectory_move(s0, s1)
             if b is None:
                 C[f + " pair skipped: trajectory move not found"] += 1
@@ -219,11 +218,18 @@ def main():
                 if q:
                     order.append(q.pop())
         n_sib = n_r = 0
+        # R prompts may fall back to states a pair or SIB row already uses (another asked-move draw) when new ones run out
+        back = [st for pid, ts in sorted(by[f].items()) for t, st in sorted(ts.items()) if st["sid"] not in used]
+        rng.shuffle(back)
+        order = order + [dict(st, _reuse=True) for st in back]
         for st in order:
             if n_sib >= a.sib_per_family and n_r >= a.r_per_family:
                 break
+            if st.get("_reuse") and n_sib < a.sib_per_family:
+                continue                                 # SIB rows only on new states
             exo = exo_metrics(st)
-            m = asked_move(st, random.Random("kshot4-ask|%d|%s" % (a.seed, st["sid"])), exo)
+            m = asked_move(st, random.Random("kshot4-%s|%d|%s" % ("rask" if st.get("_reuse") else "ask", a.seed, st["sid"])),
+                           exo)
             if m is None:
                 C[f + " new state without an eligible asked move"] += 1
                 continue
@@ -239,6 +245,7 @@ def main():
                                      "user": user_text(st, m["move"], sib), "metrics0": st["metrics0"], "move": m["move"],
                                      "t": st["t"], "k": len(sib)}, ensure_ascii=False) + "\n")
                 n_r += 1
+                C[f + " R prompts on reused states"] += bool(st.get("_reuse"))
         stats[f] = {"pairs": n_pairs, "pair_questions": 2 * n_pairs, "pairs_with_reversal": n_rev,
                     "reversal_share": n_rev / max(1, n_pairs), "pair_lines": n_lines, "sib_rows": n_sib, "r_prompts": n_r}
         print("  %-9s pairs %d (%.3f with >= 1 reversed line, %d reversed lines) | SIB %d | R prompts %d" % (
