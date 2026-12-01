@@ -155,16 +155,139 @@ def message_spans(msg, base, flagged):
 # label defects, weight 0 (coordinator 11-30): seir2's float residual and argmax-day index; traffic2's CTM validity
 # residual (always 0, no outcome information). frame3d2 mechanism stays: a removal can make the frame a mechanism.
 LABEL = {"seir2": {"pop_conservation_err", "peak_day"}, "traffic2": {"max_density_err"}}
+WEIGHTS = "v4"
 
 
 def flagged_for(st, m, exo):
     f = set(SOLVE_V1.get(st["variant"], ())) | set(LABEL.get(st["variant"], ())) | set(exo)
+    if WEIGHTS == "v4":                  # v4: sub-0.1% changes are weighted .1, not flagged
+        return f
     ma = m.get("metrics_after") or {}
     for k, b in st["metrics0"].items():
         a = ma.get(k)
         if num(a) and num(b) and tdir(float(b), float(a)) != "same" and abs(float(a) - float(b)) < 1e-3 * abs(float(b)):
             f.add(k)
     return f
+
+
+# ------------------------------------------------------------------ v4 weights (coordinator 11-30, after the data-format
+# review: v3's weight-1 numbers mostly did not tell up from down). Weight 1 only on the first digit of a metric's
+# after-value that differs from its before-value printed at the same precision (the CONSTRAINT STATUS value, or the
+# EFFECT after-value for a metric the status block does not list); .05 on the shared prefix and the rest of the
+# message; .1 instead of 1 when the line changes by less than 0.1% (relative, from the EFFECT values); no weight-1 digit
+# for facets.DIRECT metrics or for metrics unchanged in every message of the row; 0 on move strings and flagged lines.
+
+def parse_effect(msg):
+    """{metric: (before text, after text)} from the EFFECT OF THIS MOVE block."""
+    eff, block = {}, None
+    for line in msg.split("\n"):
+        st = line.strip()
+        if st.startswith("EFFECT OF THIS MOVE"):
+            block = "effect"
+            continue
+        if st.startswith("CONSTRAINT STATUS") or st.startswith("Feasible after"):
+            block = None
+            continue
+        if block == "effect" and "->" in line and line.split():
+            j = line.find("->")
+            b = re.findall(NUM, line[:j])
+            a2 = re.search(NUM, line[j + 2:])
+            if b and a2:
+                eff[line.split()[0]] = (b[-1], a2.group(0))
+    return eff
+
+
+def fmt_like(s, v):
+    """v printed with the precision of the printed number s (fixed decimals, or e-notation with s's mantissa decimals)."""
+    if re.search(r"[eE]", s):
+        mant = re.split(r"[eE]", s)[0]
+        d = len(mant.split(".")[1]) if "." in mant else 0
+        return "%.*e" % (d, v)
+    d = len(s.split(".")[1]) if "." in s else 0
+    return "%.*f" % (d, v)
+
+
+def first_diff(after_s, before_v):
+    """(start, end) in after_s of the first character that differs from before_v printed at the same precision, through
+    the first digit at or after it (a sign change takes the sign and the digit); None when the two print the same."""
+    bs = fmt_like(after_s, before_v)
+    if bs == after_s:
+        return None
+    i = 0                                    # lengths differ (sign or integer-length change): from the start
+    if len(bs) == len(after_s):
+        while after_s[i] == bs[i]:
+            i += 1
+    j = i
+    while j < len(after_s) and not after_s[j].isdigit():
+        j += 1
+    return (i, j + 1) if j < len(after_s) else None
+
+
+def rel_change(metric, m0, ma, eff):
+    """relative change of metric: from the stored raw values when both are numbers, else from the printed EFFECT pair."""
+    b, a = (m0 or {}).get(metric), (ma or {}).get(metric)
+    if not (num(b) and num(a)):
+        b, a = (float(x) for x in eff[metric])
+    b, a = float(b), float(a)
+    return abs(a - b) / abs(b) if b else (1.0 if a != b else 0.0)
+
+
+def message_spans_v4(msg, base, flagged, skip, m0=None, ma=None):
+    """v4 spans of one CHECK RESULT message at offset base. skip = DIRECT metrics + metrics unchanged in every message
+    of the row (no digit above .05). For every other metric: the first digit of its CONSTRAINT STATUS value that differs
+    from the before-value printed at the status precision; when the status value prints the same as the before-value
+    (a change below the status line's rounding) or the status block does not list the metric, the first differing digit
+    of its EFFECT after-value instead. That digit gets 1 when the metric changes by 0.1% or more, else .1."""
+    out = [(base, base + len(msg), 0.05)]
+    eff = parse_effect(msg)
+    pos, block, done = 0, None, set()
+    for line in msg.split("\n"):
+        a, b = base + pos, base + pos + len(line)
+        pos += len(line) + 1
+        st = line.strip()
+        if st.startswith("CHECK RESULT for "):
+            mv = re.match(r"CHECK RESULT for (.*?) \(simulated", st)
+            if mv:
+                i = line.find(mv.group(1))
+                out.append((a + i, a + i + len(mv.group(1)), 0.0))
+            continue
+        if st.startswith("CONSTRAINT STATUS"):
+            block = "status"
+            continue
+        if st.startswith("EFFECT OF THIS MOVE"):
+            block = "effect"
+            continue
+        if st.startswith("Feasible after this move"):
+            block = None
+            continue
+        words = line.split()
+        if not words or block is None:
+            continue
+        metric = words[0]
+        if metric in flagged:
+            out.append((a, b, 0.0))
+            continue
+        if metric in done or metric in skip or metric not in eff:
+            continue
+        if block == "status":
+            e0 = line.find(metric) + len(metric)
+            nm = re.search(NUM, line[e0:])
+            if not nm:
+                continue
+            s_after, off = nm.group(0), e0 + nm.start()
+        else:
+            j = line.find("->")
+            m2 = re.search(NUM, line[j + 2:]) if j >= 0 else None
+            if not m2:
+                continue
+            s_after, off = m2.group(0), j + 2 + m2.start()
+        d = first_diff(s_after, float(eff[metric][0]))
+        if d is None:
+            continue
+        done.add(metric)
+        w = 1.0 if rel_change(metric, m0, ma, eff) >= 1e-3 else 0.1
+        out.append((a + off + d[0], a + off + d[1], w))
+    return out
 
 
 def build_row(st, k, seed):
@@ -182,15 +305,39 @@ def build_row(st, k, seed):
     exo = exo_metrics(st)
     text = user + "\n\n" + HEAD + "\n\n"
     spans = []
+    if WEIGHTS == "v4":
+        import facets
+        unchanged_all = {kk for kk, b in st["metrics0"].items() if num(b) and all(
+            num((m.get("metrics_after") or {}).get(kk)) and tdir(float(b), float(m["metrics_after"][kk])) == "same"
+            for m in pick)}
+        skip = set(facets.DIRECT.get(st["variant"], set())) | unchanged_all
     for i, m in enumerate(pick):
         msg = m["result"].strip()
-        spans += message_spans(msg, len(text), flagged_for(st, m, exo))
+        if WEIGHTS == "v4":
+            spans += message_spans_v4(msg, len(text), flagged_for(st, m, exo), skip, st["metrics0"], m.get("metrics_after"))
+        else:
+            spans += message_spans(msg, len(text), flagged_for(st, m, exo))
         text += msg + ("\n\n" if i < k - 1 else "")
     return {"messages": [{"role": "system", "content": st["system"]},
                          {"role": "user", "content": text, "supervise_spans": spans}],
             "supervise": "user_spans", "domain": st["variant"], "tier": "kshot1", "sid": st["sid"],
             "instance": st["problem_id"], "kshot1": {"moves": [m["move"] for m in pick], "exo": sorted(exo),
                                                        "results_start": len(user) + 2}}
+
+
+def shuf_row(r, o):
+    """dev row r's state text with dev row o's results block (siblings from another problem of the family), o's spans
+    moved to their new offsets; the state text stays at weight 0."""
+    ur, uo = r["messages"][1]["content"], o["messages"][1]["content"]
+    sr, so = r["kshot1"]["results_start"], o["kshot1"]["results_start"]
+    text = ur[:sr] + uo[so:]
+    spans = [(x - so + sr, y - so + sr, w) for x, y, w in o["messages"][1]["supervise_spans"] if x >= so]
+    if len(spans) != len(o["messages"][1]["supervise_spans"]):
+        raise ValueError("a span before the results block in %s" % o["sid"])
+    return {"messages": [r["messages"][0], {"role": "user", "content": text, "supervise_spans": spans}],
+            "supervise": "user_spans", "domain": r["domain"], "tier": "kshot1_shuf", "sid": r["sid"],
+            "shuf_from": o["sid"], "instance": r["instance"],
+            "kshot1": {"moves": o["kshot1"]["moves"], "exo": o["kshot1"]["exo"], "results_start": sr}}
 
 
 def main():
@@ -229,7 +376,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     stats = {}
     with open(os.path.join(a.out, "train.jsonl"), "w", encoding="utf-8") as ft, \
-            open(os.path.join(a.out, "dev.jsonl"), "w", encoding="utf-8") as fd:
+            open(os.path.join(a.out, "dev.jsonl"), "w", encoding="utf-8") as fd, \
+            open(os.path.join(a.out, "dev_shuf.jsonl"), "w", encoding="utf-8") as fs:
         for f in a.families:
             rng = random.Random("kshot1-pick|%d|%s" % (a.seed, f))
             P = sorted(pool[f], key=lambda s: s["sid"])
@@ -270,6 +418,8 @@ def main():
                 ft.write(json.dumps(r, ensure_ascii=False) + "\n")
             for r in dev:
                 fd.write(json.dumps(r, ensure_ascii=False) + "\n")
+            for i, r in enumerate(dev):         # SHUF: the next dev row's results (another problem) under this state
+                fs.write(json.dumps(shuf_row(r, dev[(i + 1) % len(dev)]), ensure_ascii=False) + "\n")
             stats[f] = {"pool_states": len(P), "pool_problems": len(probs), "train": len(train), "dev": len(dev),
                         "train_problems": len({r["instance"] for r in train}),
                         "chars_mean": sum(len(r["messages"][1]["content"]) for r in train) / max(1, len(train))}
