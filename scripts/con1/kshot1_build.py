@@ -152,7 +152,9 @@ def message_spans(msg, base, flagged):
     return out
 
 
-LABEL = {"seir2": {"pop_conservation_err", "peak_day"}}     # label defects, weight 0 (coordinator 11-30)
+# label defects, weight 0 (coordinator 11-30): seir2's float residual and argmax-day index; traffic2's CTM validity
+# residual (always 0, no outcome information). frame3d2 mechanism stays: a removal can make the frame a mechanism.
+LABEL = {"seir2": {"pop_conservation_err", "peak_day"}, "traffic2": {"max_density_err"}}
 
 
 def flagged_for(st, m, exo):
