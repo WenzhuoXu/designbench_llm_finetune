@@ -11,7 +11,7 @@ Time limit: HOURS since RUN/t_start (copied from drc, so drc's hours count); an 
 duration would end past it. Resume: the first update without DONE.
 
     python kshot3_orchard.py gen   --rundir RUN --model M --pool POOL --adapter-in A [--hours 24]
-    torchrun --nproc_per_node 2 kshot3_orchard.py train --rundir RUN --config CFG --adapter-in A [--opt-in O]
+    torchrun --nproc_per_node 2 kshot3_orchard.py train --rundir RUN --model M --config CFG --adapter-in A [--opt-in O]
 """
 import argparse
 import json
@@ -122,6 +122,8 @@ def train(a):
     from llm_finetune.rl_dataxp.turn_grpo import train_masked
     cfg = TR.load_config(a.config, [])
     cfg["run_dir"] = a.run
+    if a.model:                                            # this cluster's copy of the weights (the config holds drc's)
+        cfg["model"]["path"] = a.model
     u = first_open(a.run)
     prev_dir = ud(a.run, u - 1)
     cfg["policy"]["init_adapter"] = os.path.join(prev_dir, "adapter") if u > 1 and os.path.exists(

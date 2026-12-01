@@ -36,14 +36,18 @@ export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=8 TMPDIR=$S VLLM_CACHE_ROOT=$S/
 export TORCHINDUCTOR_CACHE_DIR=$S/inductor CUDA_CACHE_PATH=$S/nv VLLM_NO_USAGE_STATS=1 PYTHONPATH=$REPO
 # the env's own tools for vLLM / flashinfer JIT builds (job 178540 failed on a missing ninja): the venv bin (ninja) and
 # the pip CUDA 13 toolkit (nvcc, headers); the JIT cache on community, not the tight $HOME
-NV=$W/envs/kshot/lib/python3.12/site-packages/nvidia/cu13
+# job 178571: flashinfer's JIT of its TP all-reduce (trtllm_mnnvl) failed with the pip toolkit (nvcc 13.4 vs headers
+# 13.0, "CUDA compiler and CUDA toolkit headers are incompatible"): flashinfer all-reduce and sampler off (drc runs the
+# sampler off too; attention is vLLM's precompiled FLASH_ATTN on both), and the node's own CUDA 13.0 toolkit when present
+NV=/usr/local/cuda-13.0; [ -x $NV/bin/nvcc ] || NV=$W/envs/kshot/lib/python3.12/site-packages/nvidia/cu13
 export PATH=$W/envs/kshot/bin:$NV/bin:$PATH CUDA_HOME=$NV FLASHINFER_WORKSPACE_BASE=$W/cache/flashinfer
+export VLLM_ALLREDUCE_USE_FLASHINFER=0 VLLM_USE_FLASHINFER_SAMPLER=0
 mkdir -p $W/cache/flashinfer
-echo "$(date '+%F %T') orchard_run START job ${SLURM_JOB_ID:-?} on $(hostname) (repo $(cat $REPO/GIT_COMMIT))" | tee -a $R/LOG.txt
+echo "$(date '+%F %T') orchard_run START job ${SLURM_JOB_ID:-?} on $(hostname) (repo $(cat $REPO/GIT_COMMIT), CUDA_HOME $NV)" | tee -a $R/LOG.txt
 nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader | tee -a $R/LOG.txt
 [ -e $R/STOP ] && { echo "STOP present in $R: $(cat $R/STOP)"; exit 2; }
 CUDA_VISIBLE_DEVICES=2,3 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True $PY -m torch.distributed.run --standalone \
-  --nproc_per_node 2 $SC/kshot3_orchard.py train --rundir $R --config $REPO/configs/rl/kshot3_drc.yaml \
+  --nproc_per_node 2 $SC/kshot3_orchard.py train --rundir $R --model $MODEL --config $REPO/configs/rl/kshot3_drc.yaml \
   --adapter-in $ADAPTER_IN ${OPT_IN:+--opt-in $OPT_IN} > $R/logs/train_${SLURM_JOB_ID:-x}.log 2>&1 &
 TRP=$!
 CUDA_VISIBLE_DEVICES=0,1 $PY $SC/kshot3_orchard.py gen --rundir $R --model $MODEL --pool $R/pool/pool.jsonl \
