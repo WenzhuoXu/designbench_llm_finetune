@@ -13,8 +13,23 @@
 set -uo pipefail
 W=/project/community/wxu2; R=$W/kshot3; REPO=$W/repo_kshot3; SC=$REPO/scripts/con1; PY=$W/envs/kshot/bin/python
 MODEL=$W/hf/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
-ADAPTER_IN=${ADAPTER_IN:?set ADAPTER_IN to the adapter the first Orchard update samples with}; OPT_IN=${OPT_IN:-}
-S=/tmp/wxu2_kshot3; mkdir -p $S $R/logs
+ADAPTER_IN=${ADAPTER_IN:-$R/xfer/static/kshot2_final}; OPT_IN=${OPT_IN:-}
+S=/tmp/wxu2_kshot3; mkdir -p $S $R/logs $R/pool
+# the drc state relayed into $R/xfer (coordinator 12-01): static/ (t_start, pool slice for updates 1-31, kshot2_final)
+# and uNNN/ (drc update NNN's adapter + sha1 file). Each verified uNNN becomes upd_NNNN/adapter + DONE (no optimizer
+# state: Adam restarts here); the loop then resumes at the first update without DONE.
+[ -s $R/t_start ] || cp $R/xfer/static/t_start $R/t_start
+[ -s $R/pool/pool.jsonl ] || cp $R/xfer/static/pool/pool.jsonl $R/pool/pool.jsonl
+for X in $(ls -d $R/xfer/u[0-9][0-9][0-9] 2>/dev/null | sort); do
+  N=$((10#$(basename $X | cut -c2-))); U=$(printf "%s/upd_%04d" $R $N)
+  [ -e $U/DONE ] && continue
+  if (cd $X && sha1sum -c --quiet *.sha1 >/dev/null 2>&1); then
+    mkdir -p $U/adapter && cp $X/adapter_config.json $X/adapter_model.safetensors $U/adapter/ && touch $U/DONE \
+      && echo "$(date '+%F %T') ingested drc update $N from $X" | tee -a $R/LOG.txt
+  else
+    echo "$(date '+%F %T') xfer $X fails its sha1 check: not ingested" | tee -a $R/LOG.txt
+  fi
+done
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_CACHE=$W/hf TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=8 TMPDIR=$S VLLM_CACHE_ROOT=$S/vllm TRITON_CACHE_DIR=$S/triton
 export TORCHINDUCTOR_CACHE_DIR=$S/inductor CUDA_CACHE_PATH=$S/nv VLLM_NO_USAGE_STATS=1 PYTHONPATH=$REPO
