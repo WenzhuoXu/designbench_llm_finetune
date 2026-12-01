@@ -45,13 +45,19 @@ def main():
     ap.add_argument("--max-num-seqs", type=int, default=64)
     a = ap.parse_args()
     from transformers import AutoTokenizer
-    from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
     tok = AutoTokenizer.from_pretrained(a.model)
-    THINK_END = tok.convert_tokens_to_ids("</think>")
-    IM_END = tok.convert_tokens_to_ids("<|im_end|>")
-    CLOSE = tok.encode("\n</think>\n\n", add_special_tokens=False)
     P = [json.loads(l) for l in open(a.prompts, encoding="utf-8") if l.strip()]
+    ids_all = render_prompts(tok, P)
+    t0 = time.time()
+    llm = make_llm(a.model, 1, a.max_num_seqs)
+    lora = LoRARequest("kshot3", 1, a.adapter)
+    print("engine ready %.0f s (adapter %s)" % (time.time() - t0, a.adapter), flush=True)
+    rollout(llm, lora, tok, P, ids_all, a.seed, a.n, a.budget, a.answer_tokens, a.out, t0)
+    print("KSHOT3_ROLLOUT_DONE")
+
+
+def render_prompts(tok, P):
     ids_all = []
     for p in P:
         ids = tok.apply_chat_template([{"role": "system", "content": p["system"]}, {"role": "user", "content": p["user"]}],
@@ -60,21 +66,33 @@ def main():
         if not tok.decode(ids[-4:]).endswith("<think>\n") or "Reasoning effort is set to xhigh" not in tok.decode(ids[:80]):
             raise SystemExit("prompt of %s is not the default xhigh / open-think layout" % p["sid"])
         ids_all.append(ids)
-    t0 = time.time()
-    llm = LLM(model=a.model, dtype="bfloat16", max_model_len=32768, gpu_memory_utilization=0.92,
-              max_num_seqs=a.max_num_seqs, enable_prefix_caching=True, limit_mm_per_prompt={"image": 0, "video": 0},
-              enable_lora=True, max_lora_rank=64, max_loras=1)
-    lora = LoRARequest("kshot3", 1, a.adapter)
-    print("engine ready %.0f s (adapter %s)" % (time.time() - t0, a.adapter), flush=True)
+    return ids_all
+
+
+def make_llm(model, tp, max_num_seqs):
+    from vllm import LLM
+    return LLM(model=model, dtype="bfloat16", max_model_len=32768, gpu_memory_utilization=0.92,
+               max_num_seqs=max_num_seqs, enable_prefix_caching=True, limit_mm_per_prompt={"image": 0, "video": 0},
+               enable_lora=True, max_lora_rank=64, max_loras=1, tensor_parallel_size=tp)
+
+
+def rollout(llm, lora, tok, P, ids_all, run_seed, n, budget, answer_tokens, out_path, t0=None):
+    """The two-phase sampling of the module docstring for prompts P (ids_all rendered); writes out_path; returns the
+    counters and the completion-token count."""
+    from vllm import SamplingParams
+    t0 = t0 or time.time()
+    THINK_END = tok.convert_tokens_to_ids("</think>")
+    IM_END = tok.convert_tokens_to_ids("<|im_end|>")
+    CLOSE = tok.encode("\n</think>\n\n", add_special_tokens=False)
 
     def seed(*parts):
         return int(hashlib.sha1("|".join(str(x) for x in parts).encode()).hexdigest()[:8], 16)
 
     t1 = time.time()
     # one request per sample, each with its own seed (prefix caching shares the prompt's KV between them)
-    reqs = [(p, ids, j) for p, ids in zip(P, ids_all) for j in range(a.n)]
-    sp1 = [SamplingParams(n=1, temperature=1.0, top_p=1.0, top_k=0, max_tokens=a.budget, logprobs=0,
-                          stop_token_ids=[THINK_END, IM_END], seed=seed("kshot3-think", a.seed, p["sid"], j),
+    reqs = [(p, ids, j) for p, ids in zip(P, ids_all) for j in range(n)]
+    sp1 = [SamplingParams(n=1, temperature=1.0, top_p=1.0, top_k=0, max_tokens=budget, logprobs=0,
+                          stop_token_ids=[THINK_END, IM_END], seed=seed("kshot3-think", run_seed, p["sid"], j),
                           skip_special_tokens=False) for p, ids, j in reqs]
     outs1 = llm.generate([{"prompt_token_ids": ids} for p, ids, j in reqs], sp1, lora_request=lora)
     print("think phase: %d samples in %.0f s" % (len(outs1), time.time() - t1), flush=True)
@@ -98,13 +116,13 @@ def main():
             cont.append(ids + tids + close)
             meta.append((p, j, ids, tids, tlp, end, close))
     t2 = time.time()
-    sp2 = [SamplingParams(n=1, temperature=1.0, top_p=1.0, top_k=0, max_tokens=a.answer_tokens, logprobs=0,
-                          stop_token_ids=[IM_END], seed=seed("kshot3-answer", a.seed, m[0]["sid"], m[1]),
+    sp2 = [SamplingParams(n=1, temperature=1.0, top_p=1.0, top_k=0, max_tokens=answer_tokens, logprobs=0,
+                          stop_token_ids=[IM_END], seed=seed("kshot3-answer", run_seed, m[0]["sid"], m[1]),
                           skip_special_tokens=False) for m in meta]
     outs2 = llm.generate([{"prompt_token_ids": c} for c in cont], sp2, lora_request=lora)
     print("answer phase: %d answers in %.0f s" % (len(outs2), time.time() - t2), flush=True)
     n_tok = 0
-    with open(a.out, "w", encoding="utf-8") as fo:
+    with open(out_path, "w", encoding="utf-8") as fo:
         for (p, j, ids, tids, tlp, end, close), o in zip(meta, outs2):
             g = o.outputs[0]
             aids = list(g.token_ids)
@@ -117,8 +135,9 @@ def main():
                                  "think_ids": tids, "think_lp": tlp, "think_end": end, "close_ids": close,
                                  "answer_ids": aids, "answer_lp": alp, "answer_finish": g.finish_reason,
                                  "text": text}) + "\n")
-    print("ROLLOUT %d samples | %s | completion tokens %d | %.0f s" % (len(meta), dict(C), n_tok, time.time() - t0))
-    print("KSHOT3_ROLLOUT_DONE")
+    print("ROLLOUT %d samples | %s | completion tokens %d | %.0f s" % (len(meta), dict(C), n_tok, time.time() - t0),
+          flush=True)
+    return C, n_tok
 
 
 if __name__ == "__main__":
