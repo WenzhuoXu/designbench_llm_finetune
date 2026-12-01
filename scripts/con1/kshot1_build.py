@@ -20,7 +20,8 @@ Flagged lines, with make_line_flags.py's and make_solve_flags.py v1's rules appl
 line_flags_v3_inv2cs_plus_solve.tsv cannot name pool lines): exogenous (the state's metric takes the same after-value
 under every applied stored move and differs from before), subthreshold (true direction up / down but relative change
 < 1e-3), and needs_solve v1 (engibench overlap1, overlap2, total_overlap, coupling_loss, compliance, thermal_compliance,
-peak_temperature). EngiBench heatconduction2d states (metrics0 has peak_temperature) are left out (thermal2's physics).
+peak_temperature); and the seir2 label defects pop_conservation_err (a float residual) and peak_day (an argmax-day
+index) (coordinator 11-30). EngiBench heatconduction2d states (metrics0 has peak_temperature) are left out (thermal2's physics).
 grid2op and photonics are not built: after the solve flags only bookkeeping lines remain.
 States: split 'train', a problem outside the test set, at least k legal moves with a stored result on k different
 elements. Training rows: per family --per-family states, one per problem first (random order), then further states of
@@ -147,8 +148,11 @@ def message_spans(msg, base, flagged):
     return out
 
 
+LABEL = {"seir2": {"pop_conservation_err", "peak_day"}}     # label defects, weight 0 (coordinator 11-30)
+
+
 def flagged_for(st, m, exo):
-    f = set(SOLVE_V1.get(st["variant"], ())) | set(exo)
+    f = set(SOLVE_V1.get(st["variant"], ())) | set(LABEL.get(st["variant"], ())) | set(exo)
     ma = m.get("metrics_after") or {}
     for k, b in st["metrics0"].items():
         a = ma.get(k)
