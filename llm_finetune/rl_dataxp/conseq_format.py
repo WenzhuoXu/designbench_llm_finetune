@@ -97,6 +97,38 @@ def encode(tok, messages: list) -> dict:
     return {"prompt_ids": ids, "completion_ids": comp, "mask": mask}
 
 
+def encode_user_spans(tok, messages: list) -> dict:
+    """kshot1 rows (supervise 'user_spans', 11-30): [system, user] with no assistant turn; the loss sits on user-side
+    text. messages[1]['supervise_spans'] = [(start, end, weight)] character ranges of the user content; a token takes
+    the largest weight of the spans it overlaps, 0 outside every span. The text is the chat template of [system, user]
+    without a generation prompt (ends with the user's '<|im_end|>'), tokenised once with offsets (checked equal to the
+    template's own token ids); prompt_ids = the tokens before the first token of nonzero weight, completion_ids = the
+    rest, mask = their weights."""
+    roles = [m.get("role") for m in messages]
+    if roles != ["system", "user"]:
+        raise ValueError("a user_spans row is [system, user]: %s" % roles)
+    content = messages[1]["content"]
+    text = tok.apply_chat_template(messages[:2], tokenize=False, add_generation_prompt=False)
+    base = text.find(content)
+    if base < 0 or text.find(content, base + 1) >= 0:
+        raise ValueError("the user content is not found exactly once in the templated text")
+    ref = tok.apply_chat_template(messages[:2], tokenize=True, add_generation_prompt=False)
+    ref = list(ref if isinstance(ref, list) else ref["input_ids"])
+    enc = tok(text, add_special_tokens=False, return_offsets_mapping=True)
+    ids, offs = list(enc["input_ids"]), enc["offset_mapping"]
+    if ids != ref:
+        raise ValueError("tokenising the templated text does not give the template's token ids")
+    spans = [(base + a, base + b, float(w)) for a, b, w in messages[1]["supervise_spans"] if b > a]
+    w = []
+    for s, e in offs:
+        ws = [x for a, b, x in spans if s < b and a < e]
+        w.append(max(ws) if ws else 0.0)
+    first = next((i for i, x in enumerate(w) if x > 0), None)
+    if first is None:
+        raise ValueError("a user_spans row without a weighted token")
+    return {"prompt_ids": ids[:first], "completion_ids": ids[first:], "mask": w[first:]}
+
+
 def prompt_ids(tok, messages: list) -> list:
     """Token ids that ask for the next answer: messages must end with a user turn."""
     if messages[-1]["role"] != "user":

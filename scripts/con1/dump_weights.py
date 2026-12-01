@@ -27,6 +27,21 @@ def main():
                 row = json.loads(line)
                 break
     msgs = row["messages"]
+    if row.get("supervise") == "user_spans":           # kshot1 rows: weights on the user-side result block
+        from llm_finetune.rl_dataxp.conseq_format import encode_user_spans
+        e = encode_user_spans(tok, msgs)
+        ids, mask = e["completion_ids"], e["mask"]
+        print("row %d: %s %s, %d results; prompt %d tokens (weight 0), weighted part %d tokens" % (
+            a.line, row["domain"], row["sid"], len(row["kshot1"]["moves"]), len(e["prompt_ids"]), len(ids)))
+        cut = next((i for i in range(1, len(ids)) if tok.decode(ids[i:i + 3]).lstrip().startswith("CHECK RESULT")), len(ids))
+        cut2 = next((i for i in range(cut + 1, len(ids)) if tok.decode(ids[i:i + 3]).lstrip().startswith("CHECK RESULT")),
+                    len(ids))
+        print("second result message, token by token (weight  token):")
+        for t, w in zip(ids[cut:cut2], mask[cut:cut2]):
+            print("  %-5s %r" % (("%g" % w), tok.decode([t])))
+        c = collections.Counter("%g" % w for w in mask)
+        print("whole row: %d weighted-part tokens; weights %s" % (len(mask), dict(sorted(c.items()))))
+        return
     e = encode(tok, msgs)
     ids, mask = e["completion_ids"], e["mask"]
     first = msgs[2]

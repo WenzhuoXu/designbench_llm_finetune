@@ -1,0 +1,281 @@
+"""kshot1 stage A rows (coordinator's order 11-30): in-context simulator results as training text (CPU).
+
+    python kshot1_build.py --states S1 [S2 ...] --test-queries queries_v3_inv2cs.jsonl --out DIR \\
+        [--families circuit2 frame3d2 grid2 seir2 traffic2 engibench] [--per-family 200] [--dev-per-family 20]
+        [--k 12] [--seed 0]
+
+A row (supervise 'user_spans', conseq_format.encode_user_spans): [system, user], no assistant turn. user = arm D's user
+text for the state (conseq_lib.consequence_user: no move request; checked free of 'YOUR MOVE' and '<action>') +
+'\\n\\nSIMULATOR RESULTS (other moves at this state, each simulated on a copy of the current design):\\n\\n' + k stored
+CHECK RESULT messages, one blank line apart, of k legal moves on k different elements (phase0_build.elements; drawn
+with random.Random('kshot1|seed|sid'), greedily over a shuffled order). No question.
+Loss weights (character spans of the user text; conseq_format turns them into token weights, a token taking the largest
+weight of the spans it overlaps, 0 outside every span):
+  1    in each result: the leading two significant digits of every after-value (CONSTRAINT STATUS value column and the
+       '-> after' value of EFFECT OF THIS MOVE; with the sign, leading zeros, decimal point and any exponent) and the
+       status / direction words (VIOLATED, most severe, the yes / no of 'Feasible after this move', refused)
+  .05  the rest of each result's fixed wording (metric names, before-values, limits, headings, the rest of each number)
+  0    the move strings; whole lines of flagged metrics; the state text before the results block
+Flagged lines, with make_line_flags.py's and make_solve_flags.py v1's rules applied to pool states (the test-set file
+line_flags_v3_inv2cs_plus_solve.tsv cannot name pool lines): exogenous (the state's metric takes the same after-value
+under every applied stored move and differs from before), subthreshold (true direction up / down but relative change
+< 1e-3), and needs_solve v1 (engibench overlap1, overlap2, total_overlap, coupling_loss, compliance, thermal_compliance,
+peak_temperature). EngiBench heatconduction2d states (metrics0 has peak_temperature) are left out (thermal2's physics).
+grid2op and photonics are not built: after the solve flags only bookkeeping lines remain.
+States: split 'train', a problem outside the test set, at least k legal moves with a stored result on k different
+elements. Training rows: per family --per-family states, one per problem first (random order), then further states of
+the same problems; dev rows: --dev-per-family states of problems not used in training.
+Outputs: DIR/train.jsonl, DIR/dev.jsonl, DIR/build.json (counts).
+"""
+import argparse
+import collections
+import gzip
+import json
+import os
+import random
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from conseq_lib import consequence_user  # noqa: E402
+from phase0_build import elements, HEAD  # noqa: E402
+
+SOLVE_V1 = {"engibench": {"overlap1", "overlap2", "total_overlap", "coupling_loss", "compliance", "thermal_compliance",
+                          "peak_temperature"}}
+NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+
+
+def num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def tdir(b, a):
+    return "same" if abs(a - b) <= max(1e-5 * abs(b), 1e-12) else ("up" if a > b else "down")
+
+
+def exo_metrics(st):
+    app = [m for m in st["moves"] if m["verdict"] != "refused" and m.get("metrics_after")]
+    out = set()
+    if len(app) < 2:
+        return out
+    for k, b in st["metrics0"].items():
+        vals = [m["metrics_after"].get(k) for m in app]
+        if not num(b) or not all(num(v) for v in vals):
+            continue
+        v0 = float(vals[0])
+        if all(abs(float(v) - v0) <= 1e-9 * max(abs(v0), 1e-12) for v in vals) and tdir(float(b), v0) != "same":
+            out.add(k)
+    return out
+
+
+def lead_span(s, a, b):
+    """(start, end) in s of the leading part of the number s[a:b]: sign, leading zeros, decimal point, the first two
+    significant digits; the exponent, when present, as a second span."""
+    t = s[a:b]
+    sig, i = 0, 0
+    while i < len(t) and sig < 2:
+        if t[i].isdigit() and (t[i] != "0" or sig > 0):
+            sig += 1
+        elif t[i] in "eE":
+            break
+        i += 1
+    spans = [(a, a + i)]
+    e = re.search(r"[eE][-+]?\d+$", t)
+    if e:
+        spans.append((a + e.start(), b))
+    return spans
+
+
+def message_spans(msg, base, flagged):
+    """(start, end, weight) spans of one CHECK RESULT message placed at offset base of the user text."""
+    out = [(base, base + len(msg), 0.05)]
+    pos = 0
+    block = None
+    for line in msg.split("\n"):
+        a, b = base + pos, base + pos + len(line)
+        pos += len(line) + 1
+        st = line.strip()
+        if st.startswith("CHECK RESULT for "):
+            mv = re.match(r"CHECK RESULT for (.*?) \(simulated", st)
+            if mv:
+                i = line.find(mv.group(1))
+                out.append((a + i, a + i + len(mv.group(1)), 0.0))
+            continue
+        if st.startswith("CONSTRAINT STATUS"):
+            block = "status"
+            continue
+        if st.startswith("EFFECT OF THIS MOVE"):
+            block = "effect"
+            continue
+        m = re.match(r"Feasible after this move:\s*(yes|no)", st)
+        if m:
+            i = line.find(m.group(1), line.find("move:"))
+            out.append((a + i, a + i + len(m.group(1)), 1.0))
+            block = None
+            continue
+        for w in ("refused", "REFUSED"):
+            j = line.find(w)
+            if j >= 0:
+                out.append((a + j, a + j + len(w), 1.0))
+        words = line.split()
+        if not words or block is None:
+            continue
+        metric = words[0]
+        if metric in flagged:
+            out.append((a, b, 0.0))
+            continue
+        if block == "status":
+            e0 = line.find(metric) + len(metric)
+            nm = re.search(NUM, line[e0:])
+            if nm:
+                for x, y in lead_span(line, e0 + nm.start(), e0 + nm.end()):
+                    out.append((a + x, a + y, 1.0))
+            for w in ("VIOLATED", "most severe"):
+                j = line.find(w)
+                if j >= 0:
+                    out.append((a + j, a + j + len(w), 1.0))
+        elif block == "effect":
+            j = line.find("->")
+            if j >= 0:
+                m2 = re.search(NUM, line[j + 2:])
+                if m2:
+                    x0 = j + 2 + m2.start()
+                    for x, y in lead_span(line, x0, j + 2 + m2.end()):
+                        out.append((a + x, a + y, 1.0))
+    return out
+
+
+def flagged_for(st, m, exo):
+    f = set(SOLVE_V1.get(st["variant"], ())) | set(exo)
+    ma = m.get("metrics_after") or {}
+    for k, b in st["metrics0"].items():
+        a = ma.get(k)
+        if num(a) and num(b) and tdir(float(b), float(a)) != "same" and abs(float(a) - float(b)) < 1e-3 * abs(float(b)):
+            f.add(k)
+    return f
+
+
+def build_row(st, k, seed):
+    user = consequence_user(st["user"])
+    if "YOUR MOVE" in user or "<action>" in user:
+        raise ValueError("move-request text left in %s" % st["sid"])
+    legal = [m for m in st["moves"] if "legal" in str(m.get("src")) and m.get("result")]
+    rng = random.Random("kshot1|%d|%s" % (seed, st["sid"]))
+    order = legal[:]
+    rng.shuffle(order)
+    used, pick = set(), []
+    for m in order:
+        el = elements(m["move"])
+        if el & used:
+            continue
+        used |= el
+        pick.append(m)
+        if len(pick) == k:
+            break
+    if len(pick) < k:
+        return None
+    exo = exo_metrics(st)
+    text = user + "\n\n" + HEAD + "\n\n"
+    spans = []
+    for i, m in enumerate(pick):
+        msg = m["result"].strip()
+        spans += message_spans(msg, len(text), flagged_for(st, m, exo))
+        text += msg + ("\n\n" if i < k - 1 else "")
+    return {"messages": [{"role": "system", "content": st["system"]},
+                         {"role": "user", "content": text, "supervise_spans": spans}],
+            "supervise": "user_spans", "domain": st["variant"], "tier": "kshot1", "sid": st["sid"],
+            "instance": st["problem_id"], "kshot1": {"moves": [m["move"] for m in pick], "exo": sorted(exo),
+                                                       "results_start": len(user) + 2}}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--states", nargs="+", required=True)
+    ap.add_argument("--test-queries", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--families", nargs="+", default=["circuit2", "frame3d2", "grid2", "seir2", "traffic2", "engibench"])
+    ap.add_argument("--per-family", type=int, default=200)
+    ap.add_argument("--dev-per-family", type=int, default=20)
+    ap.add_argument("--k", type=int, default=12)
+    ap.add_argument("--seed", type=int, default=0)
+    a = ap.parse_args()
+    test = {json.loads(l)["problem_id"] for l in open(a.test_queries, encoding="utf-8")}
+    C = collections.Counter()
+    pool = collections.defaultdict(list)
+    seen = set()
+    for p in a.states:
+        op = gzip.open if p.endswith(".gz") else open
+        for l in op(p, "rt", encoding="utf-8"):
+            if not l.strip():
+                continue
+            st = json.loads(l)
+            f = st.get("variant")
+            if f not in a.families or st["sid"] in seen:
+                continue
+            seen.add(st["sid"])
+            C["%s states" % f] += 1
+            if st.get("split") != "train" or st["problem_id"] in test:
+                C["%s not train / test problem" % f] += 1
+                continue
+            if f == "engibench" and "peak_temperature" in st["metrics0"]:
+                C["%s heatconduction2d left out" % f] += 1
+                continue
+            pool[f].append(st)
+    os.makedirs(a.out, exist_ok=True)
+    stats = {}
+    with open(os.path.join(a.out, "train.jsonl"), "w", encoding="utf-8") as ft, \
+            open(os.path.join(a.out, "dev.jsonl"), "w", encoding="utf-8") as fd:
+        for f in a.families:
+            rng = random.Random("kshot1-pick|%d|%s" % (a.seed, f))
+            P = sorted(pool[f], key=lambda s: s["sid"])
+            rng.shuffle(P)
+            by_prob = collections.defaultdict(list)
+            for s in P:
+                by_prob[s["problem_id"]].append(s)
+            probs = list(by_prob)
+            # dev problems first (held out), then training: one state per problem, then more of the same problems
+            dev, train, used_dev = [], [], set()
+            for pid in probs:
+                if len(dev) >= a.dev_per_family:
+                    break
+                r = None
+                for s in by_prob[pid]:
+                    r = build_row(s, a.k, a.seed)
+                    if r:
+                        break
+                if r:
+                    dev.append(r)
+                    used_dev.add(pid)
+            rest = [pid for pid in probs if pid not in used_dev]
+            rounds = 0
+            while len(train) < a.per_family and rounds < 50:
+                added = 0
+                for pid in rest:
+                    if len(train) >= a.per_family:
+                        break
+                    if rounds < len(by_prob[pid]):
+                        r = build_row(by_prob[pid][rounds], a.k, a.seed)
+                        if r:
+                            train.append(r)
+                            added += 1
+                rounds += 1
+                if not added and rounds > max(len(v) for v in by_prob.values()):
+                    break
+            for r in train:
+                ft.write(json.dumps(r, ensure_ascii=False) + "\n")
+            for r in dev:
+                fd.write(json.dumps(r, ensure_ascii=False) + "\n")
+            stats[f] = {"pool_states": len(P), "pool_problems": len(probs), "train": len(train), "dev": len(dev),
+                        "train_problems": len({r["instance"] for r in train}),
+                        "chars_mean": sum(len(r["messages"][1]["content"]) for r in train) / max(1, len(train))}
+            print("  %-10s pool %5d states / %4d problems | train %3d rows (%d problems) | dev %2d | user chars %.0f" % (
+                f, len(P), len(probs), len(train), stats[f]["train_problems"], len(dev), stats[f]["chars_mean"]),
+                flush=True)
+    json.dump({"counts": dict(C), "families": stats, "k": a.k, "seed": a.seed}, open(os.path.join(a.out, "build.json"), "w"),
+              indent=1)
+    print("KSHOT1_BUILD_DONE")
+
+
+if __name__ == "__main__":
+    main()

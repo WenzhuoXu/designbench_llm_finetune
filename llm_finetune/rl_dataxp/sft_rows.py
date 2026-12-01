@@ -141,6 +141,10 @@ def row_sample(row: dict, tok) -> dict:
         if not any(e["mask"]):
             raise ValueError("a consequence row without an answer")
         return dict(e, domain=row.get("domain"), tier=row.get("tier"))
+    if row.get("supervise") == "user_spans":           # kshot1 (11-30): loss on weighted user-side spans
+        from .conseq_format import encode_user_spans
+        e = encode_user_spans(tok, row["messages"])
+        return dict(e, domain=row.get("domain"), tier=row.get("tier"))
     msgs = row["messages"]
     if not msgs or msgs[-1].get("role") != "assistant":
         raise ValueError("the row's last message is not the assistant turn")
