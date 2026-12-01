@@ -225,8 +225,9 @@ def main():
         for st in order:
             if n_sib >= a.sib_per_family and n_r >= a.r_per_family:
                 break
-            if st.get("_reuse") and n_sib < a.sib_per_family:
-                continue                                 # SIB rows only on new states
+            reuse = bool(st.get("_reuse"))               # SIB rows only on new states; a reused state can only be an R prompt
+            if reuse and n_r >= a.r_per_family:
+                continue
             exo = exo_metrics(st)
             m = asked_move(st, random.Random("kshot4-%s|%d|%s" % ("rask" if st.get("_reuse") else "ask", a.seed, st["sid"])),
                            exo)
@@ -237,7 +238,7 @@ def main():
             pool = [x for x in st["moves"] if is_legal(x) and x["move"] != m["move"] and not (elements(x["move"]) & ea)]
             rs = random.Random("kshot4-sib|%d|%s" % (a.seed, st["sid"]))
             sib = rs.sample(pool, min(rs.randint(2, 6), len(pool)))
-            if n_sib < a.sib_per_family:
+            if n_sib < a.sib_per_family and not reuse:
                 fs.write(json.dumps(p_row(st, m, sib, exo, C, "sib", {}), ensure_ascii=False) + "\n")
                 n_sib += 1
             else:
