@@ -41,7 +41,7 @@ export TORCHINDUCTOR_CACHE_DIR=$S/inductor CUDA_CACHE_PATH=$S/nv VLLM_NO_USAGE_S
 # sampler off too; attention is vLLM's precompiled FLASH_ATTN on both), and the node's own CUDA 13.0 toolkit when present
 NV=/usr/local/cuda-13.0; [ -x $NV/bin/nvcc ] || NV=$W/envs/kshot/lib/python3.12/site-packages/nvidia/cu13
 export PATH=$W/envs/kshot/bin:$NV/bin:$PATH CUDA_HOME=$NV FLASHINFER_WORKSPACE_BASE=$W/cache/flashinfer
-export VLLM_ALLREDUCE_USE_FLASHINFER=0 VLLM_USE_FLASHINFER_SAMPLER=0
+export VLLM_ALLREDUCE_USE_FLASHINFER=0 VLLM_USE_FLASHINFER_SAMPLER=0 VLLM_ATTENTION_BACKEND=FLASH_ATTN
 mkdir -p $W/cache/flashinfer
 echo "$(date '+%F %T') orchard_run START job ${SLURM_JOB_ID:-?} on $(hostname) (repo $(cat $REPO/GIT_COMMIT), CUDA_HOME $NV)" | tee -a $R/LOG.txt
 nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader | tee -a $R/LOG.txt

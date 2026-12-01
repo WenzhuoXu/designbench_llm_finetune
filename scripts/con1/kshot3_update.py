@@ -22,6 +22,7 @@ def main():
     for x in ("config", "samples", "adapter_in", "out"):
         ap.add_argument("--" + x.replace("_", "-"), required=True, dest=x)
     ap.add_argument("--opt-in", default=None)
+    ap.add_argument("--model", default=None, help="this cluster's copy of the weights (the config holds drc's)")
     a = ap.parse_args()
     import torch
     from llm_finetune.rl_dataxp import trainer as TR
@@ -29,6 +30,8 @@ def main():
     t0 = time.time()
     cfg = TR.load_config(a.config, [])
     cfg["run_dir"] = a.out
+    if a.model:
+        cfg["model"]["path"] = a.model
     cfg["policy"]["init_adapter"] = a.adapter_in
     cfg.setdefault("rollout", {})["temperature"] = 1.0
     g = cfg["grpo"]
