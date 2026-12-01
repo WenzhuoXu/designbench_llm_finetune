@@ -3,7 +3,7 @@ turns on the same GPUs. The method is unchanged (prompts, seeds, sampler, scorin
 cap 2, AdamW lr 2e-5 constant, one step per update, the run's t_start budget).
 
   gen    one process, GPUs 0..TP-1: one vLLM engine, tensor parallel TP, CUDA graphs on with the three O2 TP fusion passes
-         off (kshot3_rollout.TP_PASSES_OFF), gpu_memory_utilization 0.92, max_num_seqs 256 (all samples in one wave),
+         off (kshot3_rollout.TP_PASSES_OFF), gpu_memory_utilization GMU (0.85), max_num_seqs 256 (all samples in one wave),
          enable_sleep_mode. Start: engine init, sleep (level 1), CTL/ENGINE_ASLEEP; wait for CTL/TRAINER_READY. Per
          update U: wait for upd_{U-1}/DONE, wake, sample with the previous adapter under a new LoRA int id (U),
          score, apply the stop rules, sleep, write upd_U/samples.done.
@@ -52,6 +52,9 @@ def log(run, msg):
         f.write(line + "\n")
 
 
+# job 178718: at 0.92 the engine's wake ran out of memory next to the offloaded trainer's ~7.8 GB per GPU (CUDA
+# context, NCCL, allocator residue); 0.85 leaves ~12 GB for it
+GMU = 0.85
 CTL = {"dir": None}       # this job's control directory: its STOP is the in-job signal between gen and train
 
 
@@ -102,13 +105,13 @@ def gen(a):
     t0 = time.time()
     mode = {"graphs": True, "sleep": True}
     try:
-        llm = make_llm(a.model, a.tp, 256, 0.92, False, enable_sleep_mode=True, compilation_config=TP_PASSES_OFF)
+        llm = make_llm(a.model, a.tp, 256, GMU, False, enable_sleep_mode=True, compilation_config=TP_PASSES_OFF)
     except Exception as e:                                       # noqa: BLE001
         log(a.run, "coloc gen: graph engine failed (%s): starting eager" % str(e)[:200])
         import gc
         gc.collect()
         mode["graphs"] = False
-        llm = make_llm(a.model, a.tp, 256, 0.92, True, enable_sleep_mode=True, compilation_config=TP_PASSES_OFF)
+        llm = make_llm(a.model, a.tp, 256, GMU, True, enable_sleep_mode=True, compilation_config=TP_PASSES_OFF)
     log(a.run, "coloc gen: engine ready %.0f s (TP %d, graphs %s, sleep mode on)" % (time.time() - t0, a.tp,
                                                                                    "on" if mode["graphs"] else "off"))
     try:
@@ -228,7 +231,7 @@ def subprocess_rollout(a, D, prev, u, mode):
     cmd = [sys.executable, os.path.join(HERE, "kshot3_rollout.py"), "--prompts", os.path.join(D, "prompts.jsonl"),
            "--model", a.model, "--adapter", prev, "--out", os.path.join(D, "rollouts.jsonl"), "--seed", str(u),
            "--budget", str(a.budget), "--answer-tokens", str(a.answer_tokens), "--max-num-seqs", "256",
-           "--tp", str(a.tp), "--no-tp-fusion"] + ([] if mode["graphs"] else ["--eager"])
+           "--tp", str(a.tp), "--no-tp-fusion", "--gpu-memory-utilization", str(GMU)] + ([] if mode["graphs"] else ["--eager"])
     logf = open(os.path.join(D, "rollout.log"), "w")
     p = subprocess.Popen(cmd, stdout=logf, stderr=subprocess.STDOUT, start_new_session=True)
     done_at = None
@@ -449,6 +452,9 @@ def train(a):
             log(a.run, "coloc train: KL logging %s (reference %s)" % ("on" if kl_ok else "off", a.kl_ref))
     off = Offloader(policy.model, opt, policy.device)
     off.offload()
+    free, total = torch.cuda.mem_get_info(policy.device)
+    log(a.run, "coloc train: rank %d GPU memory after offload: %.1f GB used by all processes, %.1f GB reserved by "
+               "this one" % (rank, (total - free) / 2 ** 30, torch.cuda.memory_reserved(policy.device) / 2 ** 30))
     dist.barrier()
     if rank == 0:
         log(a.run, "coloc train: %d ranks, adapter %s, optimizer %s, from update %d; loaded and offloaded in %.0f s" % (

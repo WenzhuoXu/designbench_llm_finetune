@@ -45,7 +45,8 @@ nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader | tee -a $R
 CUDA_VISIBLE_DEVICES=$GPUS $PY $SC/kshot3_coloc.py gen --rundir $R --ctl $CTL --model $MODEL --pool $R/pool/pool.jsonl \
   --adapter-in $ADAPTER_IN --tp $NG --hours ${HOURS:-24} $CHECK > $R/logs/coloc_gen_$J.log 2>&1 &
 GP=$!
-CUDA_VISIBLE_DEVICES=$GPUS PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True $PY -m torch.distributed.run --standalone \
+# the trainer's GPU residue while the engine generates must stay small: no NVLink-SHARP buffers for its NCCL
+CUDA_VISIBLE_DEVICES=$GPUS PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True NCCL_NVLS_ENABLE=0 $PY -m torch.distributed.run --standalone \
   --nproc_per_node $NG $SC/kshot3_coloc.py train --rundir $R --ctl $CTL --model $MODEL \
   --config $REPO/configs/rl/kshot3_drc.yaml --adapter-in $ADAPTER_IN --kl-ref $R/xfer/static/kshot2_final \
   > $R/logs/coloc_train_$J.log 2>&1 &
