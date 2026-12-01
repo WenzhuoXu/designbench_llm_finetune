@@ -54,7 +54,7 @@ start_server() {                                   # start_server NAME ADAPTER L
     --tensor-parallel-size 4 --max-model-len 32768 --gpu-memory-utilization 0.90 --max-num-seqs 256 \
     --enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' \
     --compilation-config '{"pass_config":{"fuse_allreduce_rms":false,"enable_sp":false,"fuse_gemm_comms":false}}' \
-    --enable-lora --max-lora-rank 64 --max-loras 1 --lora-modules "$1=$2" ${4:-} > $3 2>&1 &
+    --enable-lora --max-lora-rank 64 --max-loras 1 --lora-modules "$1=$2" ${4:-} >> $3 2>&1 &
   SP=$!
   local T0=$(date +%s)
   until curl -sf "http://127.0.0.1:$PORT/v1/models" >/dev/null 2>&1; do
@@ -136,7 +136,7 @@ if [ ! -e $RUN/DONE ]; then
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True NCCL_NVLS_ENABLE=0 $PY -m torch.distributed.run --standalone \
     --nproc_per_node 4 $SC/kshot4_train.py --config $REPO/configs/rl/kshot2_drc.yaml --model $MODEL \
     --init-adapter $START --rows $KR/pair_rows.jsonl $KR/sib_rows.jsonl $KR/r_rows.jsonl --run-dir $RUN \
-    > $K4/logs/train_$J.log 2>&1
+    >> $K4/logs/train_$J.log 2>&1
   RC=$?
   log "kshot4 train END rc=$RC: $(grep -E '^[0-9-]+ [0-9:]+ (step|KSHOT4)' $RUN/LOG.txt 2>/dev/null | tail -1 | cut -c1-220)"
   [ $RC -eq 0 ] && [ -e $RUN/DONE ] || { log "chain ABORT: training ($(grep -E 'Error|error' $K4/logs/train_$J.log | tail -1 | cut -c1-200))"; exit 8; }
