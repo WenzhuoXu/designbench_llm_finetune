@@ -34,6 +34,14 @@ def main():
         with torch.no_grad():
             for r in rows:
                 e = encode_user_spans(tok, r["messages"])
+                pi = e["prompt_ids"]                    # sanity: the state text itself (tokens 200..2200)
+                lp, _ = policy.logprobs(pi[:200], pi[200:2200], 1.0)
+                print("%-7s %-10s state text, tokens 200..2200: all-token NLL %.3f" % (
+                    mode, r["domain"], float(-lp.float().mean())), flush=True)
+                hf = policy.model(input_ids=torch.tensor([pi[:2200]], device=policy.device)).logits[0, 199:2199].float()
+                nll = torch.nn.functional.cross_entropy(hf, torch.tensor(pi[200:2200], device=policy.device))
+                print("%-7s %-10s state text through model(...).logits: NLL %.3f" % (mode, r["domain"], float(nll)),
+                      flush=True)
                 for cut in (None, 8000):
                     P, C = e["prompt_ids"], e["completion_ids"]
                     m = e["mask"]
