@@ -33,9 +33,9 @@ def main():
         ids, mask = e["completion_ids"], e["mask"]
         print("row %d: %s %s, %d results; prompt %d tokens (weight 0), weighted part %d tokens" % (
             a.line, row["domain"], row["sid"], len(row["kshot1"]["moves"]), len(e["prompt_ids"]), len(ids)))
-        cut = next((i for i in range(1, len(ids)) if tok.decode(ids[i:i + 3]).lstrip().startswith("CHECK RESULT")), len(ids))
-        cut2 = next((i for i in range(cut + 1, len(ids)) if tok.decode(ids[i:i + 3]).lstrip().startswith("CHECK RESULT")),
-                    len(ids))
+        heads = [i for i in range(len(ids)) if tok.decode([ids[i]]).strip().startswith("CHECK")]
+        cut = heads[1] if len(heads) > 1 else 0
+        cut2 = heads[2] if len(heads) > 2 else len(ids)
         print("second result message, token by token (weight  token):")
         for t, w in zip(ids[cut:cut2], mask[cut:cut2]):
             print("  %-5s %r" % (("%g" % w), tok.decode([t])))

@@ -99,8 +99,9 @@ def encode(tok, messages: list) -> dict:
 
 def encode_user_spans(tok, messages: list) -> dict:
     """kshot1 rows (supervise 'user_spans', 11-30): [system, user] with no assistant turn; the loss sits on user-side
-    text. messages[1]['supervise_spans'] = [(start, end, weight)] character ranges of the user content; a token takes
-    the largest weight of the spans it overlaps, 0 outside every span. The text is the chat template of [system, user]
+    text. messages[1]['supervise_spans'] = [(start, end, weight)] character ranges of the user content; a token that
+    overlaps a weight-0 span weighs 0, any other token takes the largest weight of the spans it overlaps, 0 outside
+    every span. The text is the chat template of [system, user]
     without a generation prompt (ends with the user's '<|im_end|>'), tokenised once with offsets (checked equal to the
     template's own token ids); prompt_ids = the tokens before the first token of nonzero weight, completion_ids = the
     rest, mask = their weights."""
@@ -118,9 +119,13 @@ def encode_user_spans(tok, messages: list) -> dict:
     ids, offs = list(enc["input_ids"]), enc["offset_mapping"]
     if ids != ref:
         raise ValueError("tokenising the templated text does not give the template's token ids")
-    spans = [(base + a, base + b, float(w)) for a, b, w in messages[1]["supervise_spans"] if b > a]
+    spans = [(base + a, base + b, float(w)) for a, b, w in messages[1]["supervise_spans"] if b > a and w > 0]
+    zeros = [(base + a, base + b) for a, b, w in messages[1]["supervise_spans"] if b > a and w <= 0]
     w = []
     for s, e in offs:
+        if any(s < b and a < e for a, b in zeros):      # a weight-0 span (move strings, flagged lines) wins
+            w.append(0.0)
+            continue
         ws = [x for a, b, x in spans if s < b and a < e]
         w.append(max(ws) if ws else 0.0)
     first = next((i for i, x in enumerate(w) if x > 0), None)
