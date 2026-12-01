@@ -69,11 +69,11 @@ def render_prompts(tok, P):
     return ids_all
 
 
-def make_llm(model, tp, max_num_seqs):
+def make_llm(model, tp, max_num_seqs, gpu_memory_utilization=0.92, enforce_eager=False):
     from vllm import LLM
-    return LLM(model=model, dtype="bfloat16", max_model_len=32768, gpu_memory_utilization=0.92,
+    return LLM(model=model, dtype="bfloat16", max_model_len=32768, gpu_memory_utilization=gpu_memory_utilization,
                max_num_seqs=max_num_seqs, enable_prefix_caching=True, limit_mm_per_prompt={"image": 0, "video": 0},
-               enable_lora=True, max_lora_rank=64, max_loras=1, tensor_parallel_size=tp)
+               enable_lora=True, max_lora_rank=64, max_loras=1, tensor_parallel_size=tp, enforce_eager=enforce_eager)
 
 
 def rollout(llm, lora, tok, P, ids_all, run_seed, n, budget, answer_tokens, out_path, t0=None):

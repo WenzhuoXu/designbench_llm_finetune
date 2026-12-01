@@ -56,8 +56,9 @@ def gen(a):
     import kshot3_build
     tok = AutoTokenizer.from_pretrained(a.model)
     t0 = time.time()
-    llm = make_llm(a.model, 2, 128)
-    log(a.run, "orchard gen: engine ready %.0f s (tensor parallel 2)" % (time.time() - t0))
+    # coordinator 12-01 after job 178540: eager mode (no CUDA-graph capture) and memory utilisation 0.9 on the H100s
+    llm = make_llm(a.model, 2, 128, gpu_memory_utilization=0.9, enforce_eager=True)
+    log(a.run, "orchard gen: engine ready %.0f s (tensor parallel 2, eager)" % (time.time() - t0))
     t_start = float(open(os.path.join(a.run, "t_start")).read().strip())
     u0 = first_open(a.run)
     u, last_min = u0, 0.0
