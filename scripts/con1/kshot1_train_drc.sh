@@ -3,10 +3,10 @@
 # user_spans rows (repo copy repo_kshot1), then the dev NLL by position (base vs the final adapter).
 # pylib_fla on the path: flash-linear-attention 0.5.2 for the gated delta-rule layers (the env has none; run 1, without
 # it, fell back to the reference PyTorch kernels and was cancelled before its first step). Copy of drc
-# /storage/wxu/con1/kshot1/train_drc.sh (run 3: rows_v2, the seir2 label-defect lines at weight 0).
+# /storage/wxu/con1/kshot1/train_drc.sh (run 4: rows_v3, weight 1 on the first occurrence of each after-value only).
 set -uo pipefail
 C=/storage/wxu/con1; K=$C/kshot1; REPO=$C/repo_kshot1; A=$C/arm
-RUN_DIR=${RUN_DIR:-$K/run3}; ROWS=$K/rows_v2/train.jsonl; DEV=$K/rows_v2/dev.jsonl
+RUN_DIR=${RUN_DIR:-$K/run4}; ROWS=$K/rows_v3/train.jsonl; DEV=$K/rows_v3/dev.jsonl
 PY=/storage/wenwenw/envs/vllm_drc/bin/python
 export PYTHONPATH=$C/pylib:$C/pylib_fla:$REPO HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=${GPU:-4} PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True OMP_NUM_THREADS=4
