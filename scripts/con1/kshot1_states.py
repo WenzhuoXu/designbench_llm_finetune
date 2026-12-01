@@ -40,7 +40,8 @@ def seeded(*parts) -> int:
 def pick_moves(texts, k):
     """k move texts from an ordered (shuffled) list: first greedily on k different elements (phase0_build.elements);
     when the state has fewer elements than k (circuit2's 7 devices, small seir2 / traffic2 instances), the rest from
-    moves on elements already used but with another verb, never the same verb on the same element twice."""
+    moves on elements already used but with another verb; when even the (element, verb) pairs run out (circuit2 has
+    10-11), the rest from further moves of a used pair (other argument values)."""
     from phase0_build import elements
     used, pairs, out = set(), set(), []
     for t in texts:
@@ -61,7 +62,12 @@ def pick_moves(texts, k):
         pairs.add(key)
         out.append(t)
         if len(out) == k:
-            break
+            return out
+    for t in texts:                      # circuit2 (10-11 element / verb pairs): other values of a used pair
+        if t not in out:
+            out.append(t)
+            if len(out) == k:
+                break
     return out
 
 
