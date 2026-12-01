@@ -1,0 +1,34 @@
+# kshot1 stage A on drc GPU 4 (coordinator's order 11-30): the untrained base Qwen3.8-27B with a fresh LoRA (r64, alpha
+# 128, the dx38 target modules), rows = kshot1_build.py's user_spans rows (loss on the weighted CHECK RESULT spans only),
+# lr 1e-4, cosine, 3% warm-up, 16 rows per step, one epoch (1,200 rows = 75 steps), dropout off.
+seed: 0
+
+model:
+  path: /storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
+  torch_dtype: bfloat16
+  attn_implementation: sdpa
+  gradient_checkpointing: true
+
+policy:
+  init_adapter: null
+  require_init_adapter: false
+  lora:
+    r: 64
+    lora_alpha: 128
+    lora_dropout: 0.0
+    target_modules: "model\\.language_model\\.layers\\.\\d+\\.(linear_attn\\.(in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj)|self_attn\\.(q_proj|k_proj|v_proj|o_proj)|mlp\\.(gate_proj|up_proj|down_proj))"
+
+sft:
+  epochs: 1.0
+  rows_per_step: 16
+  lr: 1.0e-4
+  warmup_ratio: 0.03
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  lora_dropout: 0.0
+  temperature: 1.0
+  seed: 42
+  save_every: 5
+  keep_last: 1
+  dev_every: 25
+  keep_adapter_every: 100000
