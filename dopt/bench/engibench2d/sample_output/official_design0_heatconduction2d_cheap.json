@@ -1,0 +1,17 @@
+{
+ "family": "engibench_heatconduction2d",
+ "spec": "heatconduction2d/v2",
+ "mmd": 0.3396969204534217,
+ "coverage": 0.72,
+ "vendi": 1.45292524061895,
+ "dpp": 3.0102085626474863e-06,
+ "viol": 0.0,
+ "volume_error": 4.107825191113079e-17,
+ "per_condition_distance": 0.34394967383921066,
+ "cond_sens": NaN,
+ "train_distance": 0.2682914455163316,
+ "train_distance_ratio": 1.4501321572422328,
+ "generation_seconds": NaN,
+ "n_parameters": NaN,
+ "train_minutes": NaN
+}

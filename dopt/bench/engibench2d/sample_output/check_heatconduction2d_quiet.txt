@@ -1,0 +1,118 @@
+=== problem engibench_heatconduction2d__heatconduction2d-v2__draw07__test37
+DESIGN BRIEF: 2-D heat-conduction layout (EngiBench HeatConduction2D)
+Domain: unit square, x = 0..1 to the right, y = 0..1 upward. The design is the fraction a in [0, 1] of highly conductive material,
+  given at the 101 x 101 nodes of a uniform grid (spacing 0.01) and interpolated linearly (P1 elements, 100 x 100 mesh).
+Physics: steady heat conduction -div(k(a) grad T) = f with a uniform heat source f = 0.01 everywhere;
+  conductivity k(a) = 1e-3 + (1 - 1e-3) * a^5.
+Boundaries: T = 0 on the left edge, the top edge, the right edge, and the bottom edge outside 0.050 <= x <= 0.950;
+  that bottom window (length 0.9) is insulated (zero heat flux).
+Objective: minimise the thermal compliance J = integral of f*T over the domain (+ 1e-8 * integral of |grad a|^2, as the solver computes it).
+Constraint: mean of the node values = 0.5850 within +-0.01 (feasible only if |mean - 0.5850| < 0.01).
+
+=== grammar engibench_heatconduction2d_regions_v1
+  SET_RECT(x0, y0, x1, y1, a)  -- Set the material fraction of every node in the rectangle to a.
+  SET_DISK(cx, cy, r, a)  -- Set the material fraction of every node in the disk to a.
+  ADD_CHANNEL(x0, y0, x1, y1, width, a=1)  -- Straight conductive channel: set to a every node within width/2 of the segment (x0,y0)-(x1,y1). a = 0 cuts a gap.
+  SCALE_RECT(x0, y0, x1, y1, factor)  -- Multiply the material fractions in the rectangle by factor (clipped to [0, 1]).
+  FILTER(radius)  -- Smooth the whole field with the cone filter of the given radius.
+  THRESHOLD(t)  -- Make the design binary: 1 where the fraction >= t, else 0.
+  MATCH_VOLUME([v])  -- Add one uniform offset to every node value (clipped to [0, 1]) so that the mean equals v (omitted: the target).
+
+=== call 1: solve #0  (key 92216c72c5bec7c071d3 )
+EngiBench HeatConduction2D solve (FEniCS P1, 100 x 100 mesh, dolfin-adjoint container)
+  thermal compliance: 8.1457e-05   (minimize)
+  volume fraction: 0.5850   required = 0.5850 ± 0.01   margin +0.0100
+  feasible: yes
+  conductive-material fraction map, 1 digit = 3x3 nodes, digit = floor(10*mean) (0 = empty, 9 = full); top line = top edge (y = 1), left column = x = 0:
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  stored reading0: 8.145697749e-05 feasible True
+
+=== apply BUNDLE[ADD_CHANNEL(0.5, 0.0, 0.5, 0.6, 0.06); MATCH_VOLUME()] -> ok
+=== call 2: solve #1  (key 8a1f46b0b3a7bb08437d )
+EngiBench HeatConduction2D solve (FEniCS P1, 100 x 100 mesh, dolfin-adjoint container)
+  thermal compliance: 9.02456e-05   (minimize)
+  volume fraction: 0.5850   required = 0.5850 ± 0.01   margin +0.0100
+  feasible: yes
+  conductive-material fraction map, 1 digit = 3x3 nodes, digit = floor(10*mean) (0 = empty, 9 = full); top line = top edge (y = 1), left column = x = 0:
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555555555555555555555
+  5555555555555555765555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+  5555555555555555985555555555555555
+
+=== apply BUNDLE[SET_RECT(0, 0, 10, 10, 1); SET_DISK(500, 5, 3, 1)] -> BUNDLE refused as a whole: [1] SET_RECT(0, 0, 10, 10, 1): refused (point (10, 10) outside the domain [0, 1] x [0, 1]); [2] SET_DISK(500, 5, 3, 1): not applied
+
+=== witnesses (private): {
+ "ordinary": {
+  "value": 8.145697749e-05,
+  "feasible": true,
+  "source": "design #0: uniform field at the volume target (EngiBench optimize() start)"
+ },
+ "better": {
+  "value": 1.923186056e-05,
+  "feasible": true,
+  "source": "dataset-optimal design test[37], simulated at the pin (EngiOpt reference_optimum)"
+ }
+}

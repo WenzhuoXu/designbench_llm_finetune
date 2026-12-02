@@ -1,0 +1,10 @@
+{
+  "model": "Qwen3.8-27B",
+  "reasoning_effort": "xhigh",
+  "explicit_thinking_enabled": false,
+  "approved_response_model_ids": [
+    "Qwen3.8-27B"
+  ],
+  "api_base": "http://HOST:PORT/v1",
+  "api_key_env": "BBO_MODEL_API_KEY"
+}
