@@ -32,7 +32,7 @@ SOURCES = {
     "rae2822": dict(kind="zenodo", rec="18958555", dest="raw", family="T2",
                     role="T2 problems, shared prior evaluations and witnesses (XFOIL configurations)"),
     "slic": dict(kind="hf", repo="slic-agent/slic-data", rev="55645752eee51f059a71dc3c248608814dc428ac", dest="raw",
-                 family="T1", role="T1 problems: SLIC training cohort only (train/validation files); its test cohorts "
+                 family="T1", role="T1 problems: SLIC training cohort only (standard/train, hard/train; validation = half of test_iid); its test cohorts "
                                    "are the SLIC benchmark (spec §8b) and never enter a record",
                  licence_files=["LICENSE.md", "ptm-cards/README.md"]),
     "sky130": dict(kind="hf", repo="pphilip/analog-circuits-sky130", rev="5a859d4c4376b6641367b66f5b125750819f985b",
