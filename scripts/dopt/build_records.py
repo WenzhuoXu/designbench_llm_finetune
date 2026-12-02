@@ -432,11 +432,14 @@ def build_analoggym(ctx):
 
 
 # --------------------------------------------------------------------------------------------------------- T1 sky130
+# spec §10: amplifier rows only. Labels that name an amplifier; AnalogToBi's chapter labels (feedback, noise,
+# frequency_response, stability_compensation, output_stage, nanometer_design, nonlinearity_mismatch, ...) and every
+# LDO row (measured with the op-amp AC bench, a label defect) are out.
 AMP_LABELS = {"operational_amplifier", "cmos_amplifier", "cmos_opamp", "differential_amplifier",
               "fully_differential_opamp", "high_perf_opamp", "single_stage_amplifier", "single_transistor_amplifier",
-              "transconductance_amplifier", "current_mirror_amplifier", "output_stage", "stability_compensation",
-              "feedback", "frequency_response", "noise", "nanometer_design", "nonlinearity_mismatch"}
-LDO_LABELS = {"ldo", "voltage_regulator"}
+              "transconductance_amplifier", "current_mirror_amplifier"}
+LDO_LABELS = set()
+OCB_BO_PREFIX = "ocb_sky130_301"  # Ckt-Bench-301: 50,000 BO-curated graphs, a biased sample (spec §10)
 
 
 def build_sky130(ctx):
@@ -475,6 +478,9 @@ def build_sky130(ctx):
         gid = "T1:sig:" + sig
         for r in conv:
             W.archive({"group_id": gid, "source": "sky130", "row_id": r["circuit_id"], "base": bid,
+                       "label": r["topology"], "source_dataset": r["source_dataset"],
+                       "sample_bias": ("OCB Ckt-Bench-301 BO-curated (biased sample)"
+                                       if bid.startswith(OCB_BO_PREFIX) else None),
                        "design": {"netlist_json": json.loads(r["netlist_json"]), "sweep": r["_sp"].get("sweep")},
                        "condition": {"testbench": r["_sp"].get("testbench"), "vdd": r["_sp"].get("vdd"),
                                      "sweep_test": (r["_sp"].get("sweep") or {}).get("test")},
@@ -1027,9 +1033,147 @@ def build_engibench(ctx):
 
 
 # ------------------------------------------------------------------------------------------------- groups and splits
+# spec §10 (repairs after the independent attack, 12-02) as applied to the staged records
+S10_EXCLUDED = {"airfoil_v0": "spec §10: CC BY-NC-SA; Mach 0.4-0.9 transonic, outside XFOIL's validity; EngiBench's "
+                              "own data"}
+S10_SUPPORT = {"rae2822": "spec §10: one airfoil at one condition; witnesses and failure prior only "
+                          "(pool: data/archives/T2/rae2822.jsonl.gz), not problems",
+               "airfrans": "spec §10: condition ranges only (records/T2_airfrans_conditions.jsonl.gz), not problems"}
+CONVENTION = {"slic": "PTM-Spectre-syntax", "analoggym": "SKY130-ngspice", "sky130": "SKY130-ngspice",
+              "loadbench": "SKY130-ngspice", "rae2822": "XFOIL", "airfrans": "XFOIL (source solver: OpenFOAM RANS)",
+              "airfoil_v0": "XFOIL (source solver: EngiBench airfoil)", "engibench_beams2d": "EngiBench",
+              "engibench_heat2d": "EngiBench"}
+NGSPICE_PIN = "44.2"  # spec §10: LOADBench's tested version, pinned for the SKY130-ngspice convention
+
+
+def s10_drop(r):
+    """None if the record stays a problem under spec §10, else the reason it is not one."""
+    src = r["source"]["name"]
+    if src in S10_EXCLUDED:
+        return "excluded: " + S10_EXCLUDED[src]
+    if src in S10_SUPPORT:
+        return "support only: " + S10_SUPPORT[src]
+    if src == "sky130":
+        if r["meta"].get("kind") != "amp":
+            return "sky130 LDO row (op-amp AC bench, label defect; spec §10)"
+        if r["source"].get("label") not in AMP_LABELS:
+            return "sky130 non-amplifier label %s (spec §10)" % r["source"].get("label")
+    return None
+
+
+def source_group(r):
+    src = r["source"]["name"]
+    if src == "slic":
+        return "slic:" + str(r["source"].get("cohort"))
+    if src == "sky130":
+        sd = r["source"].get("source_dataset")
+        if sd == "ocb":
+            return "sky130:ocb_301_bo" if r["source"].get("base_circuit_id", "").startswith(OCB_BO_PREFIX) \
+                else "sky130:ocb_101"
+        return "sky130:" + str(sd)
+    if src == "loadbench":
+        return "loadbench:" + r["meta"]["stages_zip"].replace("OpAmps.zip", "").lower()
+    return src
+
+
+def s10_finish(r):
+    """source_group, convention, pinned solver version and the OCB BO flag on a kept record (key order kept)."""
+    out = collections.OrderedDict()
+    for k, v in r.items():
+        out[k] = v
+        if k == "group_id":
+            out["source_group"] = source_group(r)
+        if k == "solver":
+            out["convention"] = CONVENTION.get(r["source"]["name"])
+    if out["convention"] == "SKY130-ngspice":
+        out["solver"] = dict(out["solver"], version=NGSPICE_PIN)
+    if r["source"]["name"] == "sky130" and r["source"].get("base_circuit_id", "").startswith(OCB_BO_PREFIX):
+        out["meta"] = dict(out["meta"], sample_bias="OCB Ckt-Bench-301: BO-curated graphs, a biased sample (spec §10)")
+    return out
+
+
+def s10_airfrans_conditions(ctx):
+    """AirfRANS as condition ranges (spec §10): one line per case (Re, angle, inflow, NACA parameters, AirfRANS
+    split membership) and the ranges, for the T2 generator."""
+    p = os.path.join(ctx.data, "records", "stage", "airfrans.jsonl.gz")
+    if not os.path.exists(p):
+        return None
+    rows = []
+    for l in gzip.open(p, "rt", encoding="utf-8"):
+        r = json.loads(l)
+        s = r["solver"]["settings"]
+        rows.append({"case": r["source"]["row_id"], "reynolds": s["reynolds"], "alpha_deg": s["alpha_deg"],
+                     "mach": s["mach"], "inflow_m_s": r["source"].get("inflow_m_s"),
+                     "naca": r["design0"]["naca"], "series": r["design0"]["series"],
+                     "max_thickness_c": r["meta"]["max_thickness_c"],
+                     "airfrans_splits": r["source"].get("airfrans_splits")})
+    out = os.path.join(ctx.data, "records", "T2_airfrans_conditions.jsonl.gz")
+    with gzip.open(out + ".tmp", "wt", encoding="utf-8") as fo:
+        for x in rows:
+            fo.write(jdump(x) + "\n")
+    os.replace(out + ".tmp", out)
+
+    def rng(k):
+        v = [x[k] for x in rows]
+        return [min(v), max(v)]
+    return {"file": out, "cases": len(rows), "reynolds": rng("reynolds"), "alpha_deg": rng("alpha_deg"),
+            "inflow_m_s": rng("inflow_m_s"), "max_thickness_c": rng("max_thickness_c"),
+            "series": dict(collections.Counter(x["series"] for x in rows)),
+            "note": "AirfRANS is incompressible RANS (OpenFOAM); mach 0 in XFOIL"}
+
+
+def s10_filter_sky130_archive(ctx):
+    """The sky130 archive under spec §10: op-amp-bench rows of OCB circuits and of AnalogToBi circuits kept as
+    problems; LDO and non-amplifier rows out; BO rows flagged. The previous file is kept as sky130.pre_s10.jsonl.gz."""
+    p = os.path.join(ctx.data, "archives", "T1", "sky130.jsonl.gz")
+    stage = os.path.join(ctx.data, "records", "stage", "sky130.jsonl.gz")
+    if not (os.path.exists(p) and os.path.exists(stage)):
+        return None
+    keep_bases = set()
+    for l in gzip.open(stage, "rt", encoding="utf-8"):
+        r = json.loads(l)
+        if s10_drop(r) is None:
+            keep_bases.add(r["source"]["base_circuit_id"])
+    old = p.replace(".jsonl.gz", ".pre_s10.jsonl.gz")
+    if not os.path.exists(old):
+        os.replace(p, old)
+    c = collections.Counter()
+    with gzip.open(p + ".tmp", "wt", encoding="utf-8") as fo:
+        for l in gzip.open(old, "rt", encoding="utf-8"):
+            a = json.loads(l)
+            b = a["base"]
+            ok = a["condition"].get("testbench") == "OpampTestbench" and (
+                b.startswith("ocb_") or b in keep_bases or a.get("label") in AMP_LABELS)
+            if not ok:
+                c["rows dropped"] += 1
+                continue
+            if b.startswith(OCB_BO_PREFIX):
+                a["sample_bias"] = "OCB Ckt-Bench-301: BO-curated graphs, a biased sample (spec §10)"
+            fo.write(jdump(a) + "\n")
+            c["rows kept"] += 1
+    os.replace(p + ".tmp", p)
+    return dict(c)
+
+
 def assign(ctx):
     stage = os.path.join(ctx.data, "records", "stage")
     files = sorted(glob.glob(os.path.join(stage, "*.jsonl.gz")))
+    dropped = collections.defaultdict(collections.Counter)
+
+    def staged():
+        """Kept records (spec §10) from every stage file; the others are counted in 'dropped'."""
+        for fpath in files:
+            for l in gzip.open(fpath, "rt", encoding="utf-8"):
+                r = json.loads(l)
+                why = s10_drop(r)
+                if why is None:
+                    yield r
+                elif not counting_done[0]:
+                    dropped[r["source"]["name"]][why] += 1
+        counting_done[0] = True
+    counting_done = [False]
+    airfrans_cond = s10_airfrans_conditions(ctx)
+    arch = s10_filter_sky130_archive(ctx)
     # union-find over group keys: records sharing any key are one group
     parent = {}
 
@@ -1044,28 +1188,24 @@ def assign(ctx):
         ra, rb = find(a), find(b)
         if ra != rb:
             parent[max(ra, rb)] = min(ra, rb)
-    for fpath in files:
-        for l in gzip.open(fpath, "rt", encoding="utf-8"):
-            r = json.loads(l)
-            ks = r["group_keys"] or [r["group_id"]]
-            for k in ks[1:]:
-                union(ks[0], k)
-            find(ks[0])
+    for r in staged():
+        ks = r["group_keys"] or [r["group_id"]]
+        for k in ks[1:]:
+            union(ks[0], k)
+        find(ks[0])
     slic = json.load(open(os.path.join(stage, "slic_topologies.json"))) if os.path.exists(
         os.path.join(stage, "slic_topologies.json")) else {}
     ood_keys = {find("T1:sig:" + v["signature"]) for v in slic.values() if v["held_out"]}
     ood_keys |= {find("T1:slic:" + t) for t, v in slic.items() if v["held_out"]}
     gsize = collections.Counter()
     gfam, gsrc, slic_id = {}, collections.defaultdict(set), set()
-    for fpath in files:
-        for l in gzip.open(fpath, "rt", encoding="utf-8"):
-            r = json.loads(l)
-            g = find((r["group_keys"] or [r["group_id"]])[0])
-            gsize[g] += 1
-            gfam[g] = r["family"]
-            gsrc[g].add(r["source"]["name"])
-            if r["source"]["name"] == "slic":
-                slic_id.add(g)
+    for r in staged():
+        g = find((r["group_keys"] or [r["group_id"]])[0])
+        gsize[g] += 1
+        gfam[g] = r["family"]
+        gsrc[g].add(r["source"]["name"])
+        if r["source"]["name"] == "slic":
+            slic_id.add(g)
     split = {}
     for fam in sorted(set(gfam.values())):
         gs = sorted([g for g in gsize if gfam[g] == fam], key=lambda g: sha1(SPLIT_SALT + g))
@@ -1093,28 +1233,39 @@ def assign(ctx):
                     break
             else:
                 split[g] = "train"
-    outs = {"T1": os.path.join(ctx.data, "records", "T1.jsonl.gz"),
-            "T2": os.path.join(ctx.data, "records", "T2.jsonl.gz"),
-            "heldout_sim": os.path.join(ctx.data, "heldout_sim", "records", "engibench.jsonl.gz")}
+    fams = sorted(set(gfam.values()))
+    allouts = {"T1": os.path.join(ctx.data, "records", "T1.jsonl.gz"),
+               "T2": os.path.join(ctx.data, "records", "T2.jsonl.gz"),
+               "heldout_sim": os.path.join(ctx.data, "heldout_sim", "records", "engibench.jsonl.gz")}
+    sup = os.path.join(ctx.data, "records", "superseded_pre_s10")
+    for k, v in allouts.items():  # a family with no problems left (T2 under spec §10) keeps no stale file
+        if k not in fams and os.path.exists(v):
+            os.makedirs(sup, exist_ok=True)
+            os.replace(v, os.path.join(sup, os.path.basename(v)))
+    outs = {k: v for k, v in allouts.items() if k in fams}
     fo = {k: gzip.open(v + ".tmp", "wt", encoding="utf-8") for k, v in outs.items()}
+    slic_untagged = 0
     counts = collections.defaultdict(collections.Counter)
     groups = collections.defaultdict(collections.Counter)
     miss = collections.defaultdict(collections.Counter)
+    sgc = collections.defaultdict(collections.Counter)
     seen_ids = set()
-    for fpath in files:
-        for l in gzip.open(fpath, "rt", encoding="utf-8"):
-            r = json.loads(l)
-            g = find((r["group_keys"] or [r["group_id"]])[0])
-            if r["problem_id"] in seen_ids:
-                raise SystemExit("duplicate problem_id %s" % r["problem_id"])
-            seen_ids.add(r["problem_id"])
-            r["group_id"] = g
-            r["split"] = split[g]
-            fo[r["family"]].write(jdump(r) + "\n")
-            counts[r["family"]][(r["source"]["name"], r["split"])] += 1
-            for k in r["missing"]:
-                miss[r["source"]["name"]][k] += 1
-            miss[r["source"]["name"]]["_records"] += 1
+    for r in staged():
+        g = find((r["group_keys"] or [r["group_id"]])[0])
+        if r["problem_id"] in seen_ids:
+            raise SystemExit("duplicate problem_id %s" % r["problem_id"])
+        seen_ids.add(r["problem_id"])
+        r["group_id"] = g
+        r["split"] = split[g]
+        if r["source"]["name"] == "slic" and "__train__" not in r["source"]["row_id"]:
+            slic_untagged += 1
+        r = s10_finish(r)
+        fo[r["family"]].write(jdump(r) + "\n")
+        counts[r["family"]][(r["source"]["name"], r["split"])] += 1
+        sgc[r["family"]][(r["source_group"], r["split"])] += 1
+        for k in r["missing"]:
+            miss[r["source"]["name"]][k] += 1
+        miss[r["source"]["name"]]["_records"] += 1
     for k, f in fo.items():
         f.close()
         os.replace(outs[k] + ".tmp", outs[k])
@@ -1125,6 +1276,12 @@ def assign(ctx):
             "groups_by_split": {f: dict(c) for f, c in groups.items()},
             "groups_spanning_sources": cross,
             "missing_fields_by_source": {s: dict(c) for s, c in miss.items()},
+            "records_by_source_group": {f: {"%s|%s" % k: v for k, v in sorted(c.items())} for f, c in sgc.items()},
+            "not_problems_under_spec_s10": {s: dict(c) for s, c in dropped.items()},
+            "t2_airfrans_conditions": airfrans_cond,
+            "sky130_archive_s10": arch,
+            "slic_records_without_train_tag": slic_untagged,
+            "conventions": CONVENTION, "ngspice_pin": NGSPICE_PIN,
             "slic_ood_groups_held_out": sorted(ood_keys & set(split)),
             "slic_ood_groups_with_records": sorted(g for g in ood_keys if gsize.get(g)),
             "split_rule": "per family, whole groups in sha1(%r + group_id) order fill heldout_problem then dev up to "
@@ -1132,7 +1289,14 @@ def assign(ctx):
                           "train; SLIC in-distribution groups train; SLIC OOD-matching groups heldout_problem"
                           % (SPLIT_SALT, FRAC_HELDOUT, FRAC_DEV),
             "files": outs}
-    json.dump(summ, open(os.path.join(ctx.data, "records", "SUMMARY.json"), "w"), indent=1)
+    json.dump(summ, open(os.path.join(ctx.data, "records", "SUMMARY.json"), "w"), indent=1, ensure_ascii=False)
+    for s, c in sorted(dropped.items()):
+        print("not problems under spec §10, %s: %s" % (s, dict(c)))
+    for f, c in sgc.items():
+        print("[%s by source_group] %s" % (f, {"%s|%s" % k: v for k, v in sorted(c.items())}))
+    print("SLIC records without the __train__ tag: %d" % slic_untagged)
+    print("AirfRANS condition table: %s" % airfrans_cond)
+    print("sky130 archive under spec §10: %s" % arch)
     for f, c in counts.items():
         print("[%s]" % f)
         for (s, sp), v in sorted(c.items()):
