@@ -95,6 +95,26 @@ def release(llm):
     time.sleep(20)
 
 
+def pool_updates(pool):
+    """How many updates the pool fills under kshot3_build.select's quota per family (select takes prompts
+    (u-1)*q .. u*q-1 of each family and stops the run when one falls short)."""
+    import collections
+    import kshot3_build
+    n = collections.Counter(json.loads(l)["variant"] for l in open(pool, encoding="utf-8") if l.strip())
+    return min(n[f] // q for f, q in kshot3_build.QUOTA.items())
+
+
+def pool_stop(run, u, pool):
+    """The run's end when update u has no prompts left (coordinator 12-01: 992 prompts = 31 updates; kshot3 ends after
+    update 31). A real stop: the text starts with 'stop rule', which the keep loop and the kshot4 chain read as the run
+    being over."""
+    n = pool_updates(pool)
+    if u <= n:
+        return False
+    stop(run, "stop rule: pool exhausted after update %d (the pool fills %d updates)" % (u - 1, n))
+    return True
+
+
 def gen(a):
     from transformers import AutoTokenizer
     from vllm.lora.request import LoRARequest
@@ -102,6 +122,8 @@ def gen(a):
     import kshot3_build
     tok = AutoTokenizer.from_pretrained(a.model)
     os.makedirs(a.ctl, exist_ok=True)
+    if not a.max_updates and pool_stop(a.run, first_open(a.run), a.pool):   # before an engine is started
+        return
     t0 = time.time()
     mode = {"graphs": True, "sleep": True}
     try:
@@ -160,8 +182,14 @@ def gen(a):
                  if "kl_ref_k3" in tr else "")))
             u += 1
             continue
+        if not a.max_updates and pool_stop(a.run, u, a.pool):
+            return
         log(a.run, "update %d START (adapter in %s)" % (u, prev))
-        kshot3_build.select(argparse.Namespace(select=a.pool, update=u, out=os.path.join(D, "prompts.jsonl")))
+        try:
+            kshot3_build.select(argparse.Namespace(select=a.pool, update=u, out=os.path.join(D, "prompts.jsonl")))
+        except SystemExit as e:                                  # a family short of prompts: the run's end, not a crash
+            stop(a.run, "stop rule: pool exhausted at update %d (%s)" % (u, e))
+            return
         P = [json.loads(l) for l in open(os.path.join(D, "prompts.jsonl"), encoding="utf-8") if l.strip()]
         if a.prompts_per_update:
             P = P[:a.prompts_per_update]
