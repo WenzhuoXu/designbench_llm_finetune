@@ -20,10 +20,12 @@ b, kept when the move is legal at s' too. The pair's asked move is drawn uniform
 reversed line (a w1 line moving at both sides, up at one and down at the other); a pair with none is not used.
 Siblings: k ~ U{2..6} (at most the pool) from that pool, the same move strings at both sides, each with its own side's
 stored result. Both sides of a pair go into the same update.
-Half B, copy-wrong SIB questions. One per state, on states in no chosen pair. The state's legal applied moves with >= 1
-moving w1 line in a seeded order; for each, siblings by the phase-0 sampler (k ~ U{2..6}, at least 2 in the pool); the
-first (move, siblings) where, on >= 1 moving w1 line, copy_same_type or copy_mode (phase0_score's copiers, over the
-shown siblings' true directions; type = copy_type.review_type_fns('value'), as phase0_score) gives a wrong word is kept.
+Only the pairs the run can use are kept (ceil(updates * 16 / 5) + 8 per family, unused states first).
+Half B, copy-wrong SIB questions. Per state, every legal applied move with >= 1 moving w1 line, in a seeded order, with
+one sibling draw by the phase-0 sampler (k ~ U{2..6}, at least 2 in the pool); a (move, siblings) is a question when,
+on >= 1 moving w1 line, copy_same_type or copy_mode (phase0_score's copiers, over the shown siblings' true directions;
+type = copy_type.review_type_fns('value'), as phase0_score) gives a wrong word. Order per family: every state's first
+question before any state's second (states unused by kshot2/3/4 first, then states outside the kept pairs).
 States. Training problems (split 'train') of the five families. States used by kshot2 (P rows, R prompts), kshot3 (the
 first --kshot3-updates updates of its pool: QUOTA per family per update, in pool order) and kshot4 (pair rows, SIB rows,
 R prompts) come after every unused state (a pair is unused when both its states are).
@@ -125,7 +127,7 @@ def main():
     ap.add_argument("--kshot3-pool")
     ap.add_argument("--kshot3-updates", type=int, default=31)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--updates", type=int, default=90)
+    ap.add_argument("--updates", type=int, default=80)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     import copy_type
@@ -163,7 +165,7 @@ def main():
         cand = [(pid, t) for pid, ts in sorted(by[f].items()) for t in sorted(ts) if t + 1 in ts]
         rng.shuffle(cand)
         cand.sort(key=lambda pt: int(by[f][pt[0]][pt[1]]["sid"] in used or by[f][pt[0]][pt[1] + 1]["sid"] in used))
-        out, in_pair = [], set()
+        out = []
         for pid, t in cand:
             s0, s1 = by[f][pid][t], by[f][pid][t + 1]
             C[f + " pairs scanned"] += 1
@@ -208,20 +210,22 @@ def main():
             out.append([record(st, m, sib, tt, "pair", sid="pair:%s:%s" % (pair_id, side), pair_id=pair_id, side=side,
                                b=b["move"], reversed=rev, tier=tier, n_eligible=len(elig), n_eligible_rev=len(withrev))
                         for side, st, m, sib, tt in (("s", s0, m0, sib0, t0), ("sb", s1, m1, sib1, t1))])
-            in_pair |= {s0["sid"], s1["sid"]}
-            C[f + " pairs kept (tier %d)" % tier] += 1
-        pairs[f] = out
-        # half B
+            C[f + " pairs found (tier %d)" % tier] += 1
+        need = math.ceil(a.updates * PAIRS_PER_UPDATE / len(FAMILIES)) + 8
+        pairs[f] = out[:need]                    # the pairs the run can use; their states go last in half B
+        in_pair = {r["state_sid"] for pr in pairs[f] for r in pr}
+        C[f + " pairs reserved"] = len(pairs[f])
+        # half B: every copy-wrong (asked move, sibling draw) of a state; states' first questions before any second
         rng = random.Random("kshot5-cw|%d|%s" % (a.seed, f))
-        sts = [st for pid, ts in sorted(by[f].items()) for t, st in sorted(ts.items()) if st["sid"] not in in_pair]
+        sts = [st for pid, ts in sorted(by[f].items()) for t, st in sorted(ts.items())]
         rng.shuffle(sts)
-        sts.sort(key=lambda st: int(st["sid"] in used))
-        out = []
+        sts.sort(key=lambda st: (int(st["sid"] in used), int(st["sid"] in in_pair)))
+        per_state = []
         for st in sts:
             exo = exo_metrics(st)
             ms = [m for m in st["moves"] if is_legal(m) and applied(m)]
             random.Random("kshot5-cw-ask|%d|%s" % (a.seed, st["sid"])).shuffle(ms)
-            got = None
+            qs = []
             for m in ms:
                 t = truth(st, m, exo)
                 if not moving(t):
@@ -233,14 +237,18 @@ def main():
                 sib = rs.sample(pool, min(rs.randint(2, 6), len(pool)))
                 cw = copy_wrong_lines(st, m, sib, t, verb_of, sign_of, phase0_score.mode)
                 if cw:
-                    got = record(st, m, sib, t, "cw", sid="cw:%s" % st["sid"], copy_wrong=cw,
-                                 tier=int(st["sid"] in used))
-                    break
-            if got is None:
+                    qs.append(record(st, m, sib, t, "cw", sid="cw:%s:%s" % (st["sid"], m["move"]), copy_wrong=cw,
+                                     tier=int(st["sid"] in used), in_pair=st["sid"] in in_pair, q_rank=len(qs)))
+            if not qs:
                 C[f + " states without a copy-wrong question"] += 1
                 continue
-            C[f + " copy-wrong questions kept (tier %d)" % got["tier"]] += 1
-            out.append(got)
+            C[f + " states with copy-wrong questions"] += 1
+            C[f + " copy-wrong questions found"] += len(qs)
+            per_state.append(qs)
+        out, rk = [], 0
+        while any(len(q) > rk for q in per_state):
+            out += [q[rk] for q in per_state if len(q) > rk]
+            rk += 1
         cws[f] = out
         stats[f] = {"pairs": len(pairs[f]), "copy_wrong": len(cws[f]),
                     "pairs_unused_states": sum(1 for p in pairs[f] if p[0]["tier"] == 0),
