@@ -472,6 +472,14 @@ def train(a):
             kl_ok = True
         except Exception as e:                   # noqa: BLE001
             log(a.run, "coloc train: rank %d: KL reference adapter not loaded (%s)" % (rank, str(e)[:200]))
+        # PEFT's load_adapter(is_trainable=False) puts the whole model in eval mode, which turns the decoder layers'
+        # gradient checkpointing off (GradientCheckpointingLayer checkpoints only in training mode): jobs 178760 and
+        # 178808 ran out of memory on the first 14k-24k-token sample with every layer's activations kept. Back to
+        # training mode, dropout still 0 (Policy's rule: deterministic log-probs).
+        policy.model.train()
+        for mod in policy.model.modules():
+            if isinstance(mod, torch.nn.Dropout):
+                mod.p = 0.0
         flag = torch.tensor([1.0 if kl_ok else 0.0], dtype=torch.float64, device=policy.device)
         dist.all_reduce_(flag)                   # KL on only when every rank has the reference (same collectives)
         kl_ok = int(round(float(flag[0]))) == dist.world
@@ -516,6 +524,7 @@ def train(a):
                 off.offload("r")
         t_kl = time.time() - tk
         t2 = time.time()
+        policy.model.train()                     # checkpointing on (see the KL reference load above)
         m = train_masked(policy, samples, dist, cfg, opt, sched)
         m.update(samples=len(samples), t_train=round(time.time() - t2, 1), t_onload=round(t_on, 1),
                  checksum_before=c0, checksum_after=policy.checksum(), ranks=dist.world)
