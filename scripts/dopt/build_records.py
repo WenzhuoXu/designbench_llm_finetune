@@ -16,8 +16,9 @@ Rules this file fixes (W1, 12-02):
   group across all sources; AnalogGym's circuits and their sky130 copies are one group by name as well.
   T2 = a geometry group: RAE2822 is one group (every configuration is a perturbation of one baseline); AirfRANS and
   airfoil_v0 shapes are grouped by a rounded thickness/camber signature, joined across sources when equal.
-- splits by group, per family, in the order of sha1(salt + group_id): heldout_problem 10 %, dev 10 % of groups,
-  the rest train. Two fixed exceptions: groups that contain a SLIC in-distribution topology are train (the SLIC
+- splits by group, per family: whole groups in the order of sha1(salt + group_id) fill heldout_problem, then dev,
+  up to 10 % of the family's records each (a group that would overshoot is skipped), the rest train. Two fixed
+  exceptions: groups that contain a SLIC in-distribution topology are train (the SLIC
   benchmark's IID cohort is those topologies; spec §8b), groups that match a SLIC held-out (OOD) topology are
   heldout_problem (never trained). heldout_sim is EngiBench only.
 - fields that need the solver of record stay empty (reading0, witnesses where no same-solver archive exists, limits
@@ -30,6 +31,7 @@ import gzip
 import hashlib
 import io
 import json
+import math
 
 import os
 import re
@@ -538,8 +540,189 @@ def build_sky130(ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ T1 LOADBench
-def build_loadbench(ctx):
-    raise SystemExit("loadbench: written after its layout is read (download pending)")
+LB_ZIPS = ["OneStageOpAmps.zip", "TwoStageOpAmps.zip", "ThreeStageOpAmps.zip", "SymmetricalOpAmps.zip"]
+LB_METRICS = ["dc_gain", "ft", "p", "phasemargin", "sr_neg", "sr_pos", "voffset", "icmr_min", "icmr_max", "vout_min",
+              "vout_max", "area"]
+
+
+def build_loadbench(ctx, quant=(0.2, 0.4, 0.6), n_repair=6, n_headroom=2, pm_min=60.0, early_gens=20):
+    """LOADBench: per op-amp, every row of all_sims.csv and FinalPOFfull.csv is a measurement under one test bench
+    (example_run/CombinedTestBench.cir). Problems per op-amp, for each tightness level q in quant:
+      constraints dc_gain >= Pareto quantile q, ft >= Pareto quantile q, phasemargin >= 60 deg, LOADBench sizing
+                  rules met (all_sims 'feasible')
+      objective   p (supply power, W) min
+      witnesses   Pareto points meeting the constraints: ordinary = median power, better = 5th-percentile power
+      starts      n_repair generation-0 designs (the NSGA-II random population) violating a constraint, n_headroom
+                  designs of generations 0..early_gens meeting them at a power above the ordinary witness's
+    The Pareto front is FinalPOFfull.csv; 14 op-amps ship none, and their front is all_sims' last-generation
+    non-dominated rows. TopologySelectionAndInverseSizingBenchmark.zip repeats 15 of these op-amps and is not read."""
+    import csv
+    import numpy as np
+    meta = ctx.src("loadbench")
+    W = Writer(ctx, "loadbench", "T1")
+    st = collections.Counter()
+
+    def fl(v):
+        try:
+            x = float(v)
+            return x if math.isfinite(x) else None
+        except (TypeError, ValueError):
+            return None
+
+    def metrics(r):
+        return {k: fl(r.get(k)) for k in LB_METRICS}
+
+    def design_of(r):
+        return {k: fl(v) for k, v in r.items() if k.startswith("param_")}
+
+    def meets(m, g, ft):
+        return (m["dc_gain"] is not None and m["dc_gain"] >= g and m["ft"] is not None and m["ft"] >= ft
+                and m["phasemargin"] is not None and m["phasemargin"] >= pm_min)
+
+    for zname in LB_ZIPS:
+        z = zipfile.ZipFile(ctx.raw("loadbench", zname))
+        names = set(z.namelist())
+        tops = sorted({i.filename.split("/")[0] for i in z.infolist() if "/" in i.filename})
+        for top in tops:
+            need = [top + "/example_run/CombinedTestBench.cir", top + "/example_run/params.cir",
+                    top + "/param_match.txt", top + "/all_sims.zip"]
+            if any(n not in names for n in need):
+                st["op-amps skipped: example_run, param_match or all_sims missing"] += 1
+                continue
+            tb = z.read(need[0]).decode("utf-8", "replace")
+            params_cir = z.read(need[1]).decode("utf-8", "replace")
+            pmatch = z.read(need[2]).decode("utf-8", "replace")
+            subs = [s for s in re.findall(r"^\.subckt\s+(\S+)", tb, re.M | re.I) if not s.lower().startswith("tb_")]
+            dut = subs[0] if subs else None
+            sub = re.search(r"^\.subckt\s+%s\b.*?^\.ends\s+%s\b" % (re.escape(dut), re.escape(dut)), tb,
+                            re.S | re.M | re.I) if dut else None
+            if not sub:
+                st["op-amps skipped: op-amp subcircuit not found in CombinedTestBench.cir"] += 1
+                continue
+            subtext = sub.group(0)
+            sig, counts = NL.topology_signature(NL.parse_spice(subtext, top_subckt=dut))
+            gid = "T1:sig:" + sig
+            conds = {k: v for k, v in re.findall(r"^\.param\s+(\w+)\s*=\s*(\S+)", tb, re.M | re.I)}
+            has_pof = (top + "/FinalPOFfull.csv") in names
+            pof_rows = (list(csv.DictReader(io.TextIOWrapper(z.open(top + "/FinalPOFfull.csv"), "utf-8")))
+                        if has_pof else None)
+            inner = zipfile.ZipFile(z.open(top + "/all_sims.zip"))
+            f = io.TextIOWrapper(inner.open("all_sims.csv"), "utf-8")
+            rd = csv.reader(f)
+            hdr = next(rd)
+            i_nd = hdr.index("nondominated") if "nondominated" in hdr else None
+            gen0, early, cur_gen, cur_nd = [], [], None, []
+            for row in rd:
+                g = int(row[0])
+                if g <= early_gens:
+                    d = dict(zip(hdr, row))
+                    (gen0 if g == 0 else early).append(d)
+                elif has_pof:
+                    break
+                if not has_pof:
+                    if g != cur_gen:
+                        cur_gen, cur_nd = g, []
+                    if i_nd is not None and row[i_nd].strip() == "True":
+                        cur_nd.append(dict(zip(hdr, row)))
+            f.close()
+            if not has_pof:
+                pof_rows = [r for r in cur_nd if str(r.get("feasible")).strip() == "True"]
+                st["op-amps without FinalPOFfull.csv (front = all_sims last generation, non-dominated and "
+                   "sizing-rule feasible)"] += 1
+                if not pof_rows:
+                    st["op-amps skipped: no FinalPOFfull.csv and no sizing-rule-feasible design in the last "
+                       "generation"] += 1
+                    continue
+            P = [metrics(r) for r in pof_rows]
+            gains = np.array([p["dc_gain"] for p in P if p["dc_gain"] is not None])
+            fts = np.array([p["ft"] for p in P if p["ft"] is not None])
+            if len(gains) < 10 or len(fts) < 10:
+                st["op-amps skipped: fewer than 10 Pareto points"] += 1
+                continue
+            pool = gen0 + early
+            M = [metrics(r) for r in pool]
+            sz = [str(r.get("feasible")).strip() == "True" for r in pool]
+            n0 = len(gen0)
+            st["op-amps"] += 1
+            front_src = "FinalPOFfull.csv" if has_pof else "all_sims.csv last generation (nondominated)"
+            for qi, q in enumerate(quant):
+                g, ft = float(np.quantile(gains, q)), float(np.quantile(fts, q))
+                ok = [i for i, m in enumerate(P) if meets(m, g, ft) and m["p"] is not None]
+                if len(ok) < 2:
+                    st["specs skipped: fewer than 2 Pareto points meet them"] += 1
+                    continue
+                ok.sort(key=lambda i: P[i]["p"])
+                ordinary, better = ok[len(ok) // 2], ok[max(0, int(0.05 * (len(ok) - 1)))]
+                rep = [i for i in range(n0) if not (meets(M[i], g, ft) and sz[i])]
+                head = [i for i in range(len(pool)) if meets(M[i], g, ft) and sz[i] and M[i]["p"] is not None
+                        and M[i]["p"] > P[ordinary]["p"]]
+                rng = np.random.default_rng(int(sha1("loadbench|%s|%d" % (top, qi))[:8], 16))
+                picks = [("repair", "pool", int(i)) for i in rng.permutation(rep)[:n_repair]] + \
+                        [("headroom", "pool", int(i)) for i in rng.permutation(head)[:n_headroom]]
+                if len(head) < n_headroom:
+                    # too few in the early generations: Pareto points meeting the spec at a power above the
+                    # ordinary witness's (feasible starts with headroom), never the witnesses themselves
+                    hp = [j for j in ok if P[j]["p"] > P[ordinary]["p"] and j not in (ordinary, better)]
+                    picks += [("headroom", "pareto", int(j)) for j in rng.permutation(hp)[:n_headroom - len(head)]]
+                    st["specs whose headroom starts include Pareto points"] += 1
+                cons = [{"name": "dc_gain_dB", "op": ">=", "limit": round(g, 4), "units": "dB"},
+                        {"name": "ft_Hz", "op": ">=", "limit": round(ft, 1), "units": "Hz"},
+                        {"name": "phase_margin_deg", "op": ">=", "limit": pm_min, "units": "deg"},
+                        {"name": "sizing_rules", "op": "==", "limit": True, "units": None,
+                         "note": "LOADBench structural sizing rules (all_sims 'feasible')"}]
+                obj = {"name": "power_W", "units": "W", "direction": "min"}
+
+                def wit(i):
+                    return {"design": design_of(pof_rows[i]), "reading": P[i],
+                            "row_id": "%s/%s#%d" % (top, front_src, i),
+                            "provenance": "LOADBench Pareto point (same test bench)"}
+                for k, (kind, src, i) in enumerate(picks):
+                    rr = pool[i] if src == "pool" else pof_rows[i]
+                    m0 = M[i] if src == "pool" else P[i]
+                    sz0 = sz[i] if src == "pool" else True
+                    rid = ("%s/all_sims.csv#gen%s.%s" % (top, rr.get("generation"), rr.get("point_index"))
+                           if src == "pool" else "%s/%s#%d" % (top, front_src, i))
+                    brief = ("DESIGN BRIEF  op-amp sizing  (LOADBench %s)\n"
+                             "Technology: SkyWater SKY130 (LOADBench reduced_sky130_combined), tt; %s.\n"
+                             "Circuit (ngspice subcircuit):\n%s\n"
+                             "Matched devices:\n%s\n"
+                             "Specifications:\n%s\n"
+                             "Objective: minimize power_W (W) among designs that meet every specification.") % (
+                        top, ", ".join("%s = %s" % kv for kv in conds.items()), subtext.strip(), pmatch.strip(),
+                        fmt_constraints(cons))
+                    r = record(
+                        "T1", source_block(meta, rid, zname,
+                                           {"reported_reading0": m0, "reported_sizing_rules": sz0}),
+                        "%s/q%d/%d" % (top, qi, k), group_id=gid, group_keys=[gid, "T1:loadbench:" + top],
+                        generator={"name": GEN_NAME, "version": GEN_VERSION, "seed": "loadbench|%s|%d" % (top, qi),
+                                   "rule": "gain, ft >= Pareto quantile %.1f; PM >= %g; repair starts generation 0, "
+                                           "headroom starts generations 0-%d" % (q, pm_min, early_gens)},
+                        solver={"name": "ngspice", "version": None,
+                                "settings": {"pdk": "LOADBench reduced_sky130_combined (Zenodo 21759759), tt",
+                                             "testbench": "%s/example_run/CombinedTestBench.cir" % top,
+                                             "extractor": "%s/example_run/standalone_tb_extract.py" % top,
+                                             "conditions": conds}},
+                        brief_text=brief, grammar_id=T1_GRAMMAR,
+                        design0={"format": "loadbench_params", "topology": top, "subckt": dut,
+                                 "params": design_of(rr), "params_template": params_cir, "param_match": pmatch,
+                                 "pdk": "sky130"},
+                        reading0=None,
+                        reading0_missing="the source row is a reading of design0 under this bench "
+                                         "(source.reported_reading0); reading0 is set once the T1 solver adopts it",
+                        objective=obj, constraints=cons,
+                        validity_envelope={"source": "LOADBench NSGA-II parameter ranges (not published per "
+                                                     "parameter; observed ranges in all_sims)"},
+                        witnesses_private={"ordinary": wit(ordinary), "better": wit(better),
+                                           "solver_match": "LOADBench bench; ngspice version pending the T1 build"},
+                        archive_ref={"zip": "data/raw/loadbench/%s" % zname, "all_sims": top + "/all_sims.zip",
+                                     "pareto": front_src, "group_id": gid},
+                        meta={"topology": top, "stages_zip": zname, "start_kind": kind, "start_from": src,
+                              "spec_index": qi,
+                              "devices": counts, "pareto_points": len(P), "front_source": front_src})
+                    W.add(r)
+                    st["records " + kind] += 1
+            st["pareto points read"] += len(P)
+    W.close(st)
 
 
 # -------------------------------------------------------------------------------------------------------- T2 helpers
@@ -893,21 +1076,30 @@ def assign(ctx):
         forced_h = [g for g in gs if g in ood_keys]
         forced_t = [g for g in gs if g in slic_id and g not in ood_keys]
         free = [g for g in gs if g not in forced_h and g not in forced_t]
-        n_total = len(gs)
-        nh = max(0, int(round(FRAC_HELDOUT * n_total)) - len(forced_h))
-        nd = int(round(FRAC_DEV * n_total))
+        n_rec = sum(gsize[g] for g in gs)
+        cap = {"heldout_problem": FRAC_HELDOUT * n_rec, "dev": FRAC_DEV * n_rec}
+        used = {"heldout_problem": sum(gsize[g] for g in forced_h), "dev": 0}
         for g in forced_h:
             split[g] = "heldout_problem"
         for g in forced_t:
             split[g] = "train"
-        for i, g in enumerate(free):
-            split[g] = "heldout_problem" if i < nh else ("dev" if i < nh + nd else "train")
+        # whole groups, in hash order, fill heldout_problem then dev up to their record share; a group that would
+        # overshoot the share is skipped (so one large group cannot become a whole split); the rest are train
+        for g in free:
+            for s in ("heldout_problem", "dev"):
+                if used[s] + gsize[g] <= cap[s]:
+                    split[g] = s
+                    used[s] += gsize[g]
+                    break
+            else:
+                split[g] = "train"
     outs = {"T1": os.path.join(ctx.data, "records", "T1.jsonl.gz"),
             "T2": os.path.join(ctx.data, "records", "T2.jsonl.gz"),
             "heldout_sim": os.path.join(ctx.data, "heldout_sim", "records", "engibench.jsonl.gz")}
     fo = {k: gzip.open(v + ".tmp", "wt", encoding="utf-8") for k, v in outs.items()}
     counts = collections.defaultdict(collections.Counter)
     groups = collections.defaultdict(collections.Counter)
+    miss = collections.defaultdict(collections.Counter)
     seen_ids = set()
     for fpath in files:
         for l in gzip.open(fpath, "rt", encoding="utf-8"):
@@ -920,6 +1112,9 @@ def assign(ctx):
             r["split"] = split[g]
             fo[r["family"]].write(jdump(r) + "\n")
             counts[r["family"]][(r["source"]["name"], r["split"])] += 1
+            for k in r["missing"]:
+                miss[r["source"]["name"]][k] += 1
+            miss[r["source"]["name"]]["_records"] += 1
     for k, f in fo.items():
         f.close()
         os.replace(outs[k] + ".tmp", outs[k])
@@ -929,10 +1124,13 @@ def assign(ctx):
     summ = {"records": {f: {"%s|%s" % k: v for k, v in sorted(c.items())} for f, c in counts.items()},
             "groups_by_split": {f: dict(c) for f, c in groups.items()},
             "groups_spanning_sources": cross,
+            "missing_fields_by_source": {s: dict(c) for s, c in miss.items()},
             "slic_ood_groups_held_out": sorted(ood_keys & set(split)),
             "slic_ood_groups_with_records": sorted(g for g in ood_keys if gsize.get(g)),
-            "split_rule": "sha1(%r + group_id) order; heldout_problem %.2f, dev %.2f of groups; SLIC ID groups train; "
-                          "SLIC OOD-matching groups heldout_problem" % (SPLIT_SALT, FRAC_HELDOUT, FRAC_DEV),
+            "split_rule": "per family, whole groups in sha1(%r + group_id) order fill heldout_problem then dev up to "
+                          "%.2f / %.2f of the family's records (a group that would overshoot is skipped), the rest "
+                          "train; SLIC in-distribution groups train; SLIC OOD-matching groups heldout_problem"
+                          % (SPLIT_SALT, FRAC_HELDOUT, FRAC_DEV),
             "files": outs}
     json.dump(summ, open(os.path.join(ctx.data, "records", "SUMMARY.json"), "w"), indent=1)
     for f, c in counts.items():
@@ -940,6 +1138,9 @@ def assign(ctx):
         for (s, sp), v in sorted(c.items()):
             print("   %-18s %-16s %7d" % (s, sp, v))
         print("   groups by split: %s" % dict(groups[f]))
+    for s, c in sorted(miss.items()):
+        print("missing in %s (of %d records): %s" % (s, c["_records"], {k: v for k, v in sorted(c.items())
+                                                                         if k != "_records"}))
     print("groups spanning sources: %d %s" % (len(cross), list(cross.items())[:10]))
     print("SLIC OOD groups that have records here (all heldout_problem): %s" % summ["slic_ood_groups_with_records"])
     print("ASSIGN_DONE")

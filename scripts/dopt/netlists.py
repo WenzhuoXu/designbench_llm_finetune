@@ -12,8 +12,8 @@ import hashlib
 import re
 from collections import defaultdict
 
-SUPPLY_P = {"vdd", "vdda", "avdd", "vcc", "vdd!", "vdd_", "vddh", "vpwr"}
-SUPPLY_N = {"0", "gnd", "gnda", "agnd", "vss", "vssa", "gnd!", "vss!", "vgnd"}
+SUPPLY_P = {"vdd", "vdda", "avdd", "vcc", "vdd!", "vdd_", "vddh", "vpwr", "sourcepmos"}  # sourcePmos: LOADBench
+SUPPLY_N = {"0", "gnd", "gnda", "agnd", "vss", "vssa", "gnd!", "vss!", "vgnd", "sourcenmos"}
 
 
 def _h(s, n=16):
@@ -101,6 +101,8 @@ def spice_lines(text):
         if not s or s.startswith("*"):
             continue
         s = s.split(";")[0].split("$ ")[0].rstrip()
+        s = re.sub(r"'[^']*'", "''", s)  # quoted and braced parameter expressions may contain spaces
+        s = re.sub(r"\{[^}]*\}", "{}", s)
         if s.startswith("+") and lines:
             lines[-1] += " " + s[1:].strip()
         else:
