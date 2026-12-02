@@ -39,28 +39,58 @@ def _ep_path(out, method, pid, seed):
     return os.path.join(d, f"{pid}__s{seed}.jsonl")
 
 
+def _finished(path) -> bool:
+    """An episode file exists and did not fail (failed ones are rerun)."""
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, "rb") as f:
+            f.seek(max(0, os.path.getsize(path) - 65536))
+            last = f.read().decode(errors="replace").strip().splitlines()[-1]
+        foot = json.loads(last)
+        return foot.get("type") == "footer" and not foot.get("failed")
+    except Exception:
+        return False
+
+
+def _save(ep, path):
+    """Write the log; a failed episode is kept (marked failed, no score)."""
+    from .score import episode_score
+    sc = None if ep.failed else episode_score(ep.log_records())
+    ep.write(path + ".tmp", score=sc)
+    os.replace(path + ".tmp", path)
+    return sc
+
+
+def _archive(path):
+    if not path:
+        return None
+    from .archive import Archive
+    return Archive.load(path)
+
+
 def _run_one(args):
-    problem, method, seed, out = args
+    problem, method, seed, out, archive_path = args
     from .comparators import METHODS
     from .episode import Episode
     from .families import make_env
-    from .score import episode_score
     path = _ep_path(out, method, problem["problem_id"], seed)
-    if os.path.exists(path):
+    if _finished(path):
         return {"path": path, "skipped": True}
     t0 = time.time()
+    ep = None
     try:
         ep = Episode(problem, make_env(problem["family"]), method=method, seed=seed,
-                     episode_id=f"{problem['problem_id']}__{method}__s{seed}")
+                     archive=_archive(archive_path), episode_id=f"{problem['problem_id']}__{method}__s{seed}")
         METHODS[method](ep, _rng(problem["problem_id"], method, seed))
-        recs = ep.log_records()
-        sc = episode_score(recs)
-        tmp = path + ".tmp"
-        ep.write(tmp, score=sc)
-        os.replace(tmp, path)
+        sc = _save(ep, path)
         return {"path": path, "S_B": sc["S_B"], "S_20": sc["S_20"], "wall_s": round(time.time() - t0, 2)}
     except Exception:
-        return {"path": path, "error": traceback.format_exc()}
+        tb = traceback.format_exc()
+        if ep is not None:
+            ep.fail("harness exception: " + tb[-2000:])
+            _save(ep, path)
+        return {"path": path, "error": tb}
 
 
 def cmd_make_problems(a):
@@ -78,7 +108,7 @@ def cmd_make_problems(a):
 
 def cmd_run(a):
     probs = _load_problems(a.problems)
-    jobs = [(p, m, s, a.out) for m in a.methods.split(",") for p in probs for s in range(a.seeds)]
+    jobs = [(p, m, s, a.out, a.archive) for m in a.methods.split(",") for p in probs for s in range(a.seeds)]
     print(f"{len(jobs)} episodes, {a.workers} workers", flush=True)
     n_err = 0
     with ProcessPoolExecutor(a.workers) as ex:
@@ -97,24 +127,25 @@ def cmd_llm(a):
     from .episode import Episode
     from .families import make_env
     from .llm import LLMActor, run_llm_episode
-    from .score import episode_score
     probs = _load_problems(a.problems)
+    archive = _archive(a.archive)
     actor_kw = dict(answer_budget=a.answer_budget, temperature=a.temperature, top_p=a.top_p, top_k=a.top_k,
                     actor_id=a.actor_id, checkpoint=a.checkpoint)
 
     def one(p, seed):
         path = _ep_path(a.out, a.method, p["problem_id"], seed)
-        if os.path.exists(path):
-            return path, None
+        if _finished(path):
+            return path, "skipped"
         actor = LLMActor(a.base_url, a.model, seed=seed, **actor_kw)
-        ep = Episode(p, make_env(p["family"]), method=a.method, actor=actor.meta, seed=seed,
+        ep = Episode(p, make_env(p["family"]), method=a.method, actor=actor.meta, seed=seed, archive=archive,
                      context_cfg={"k_recent": a.k_recent, "rationale_chars": a.rationale_chars},
                      episode_id=f"{p['problem_id']}__{a.method}__s{seed}")
-        run_llm_episode(ep, actor)
-        sc = episode_score(ep.log_records())
-        ep.write(path + ".tmp", score=sc)
-        os.replace(path + ".tmp", path)
-        return path, sc["S_B"]
+        try:
+            run_llm_episode(ep, actor)
+        except Exception:
+            ep.fail("harness exception: " + traceback.format_exc()[-2000:])
+        sc = _save(ep, path)
+        return path, (ep.failed or sc["S_B"])
 
     with ThreadPoolExecutor(a.concurrency) as ex:
         futs = [ex.submit(one, p, s) for p in probs for s in range(a.seeds)]
@@ -132,16 +163,19 @@ def _episode_files(d):
 def cmd_verify(a):
     from .families import make_env
     from .replay import verify_file
+    problems = {p["problem_id"]: p for p in _load_problems(a.problems)} if a.problems else None
     reps = []
     for path in _episode_files(a.episodes):
-        for r in verify_file(path, make_env):
+        for r in verify_file(path, make_env, problems):
             r["path"] = path
             reps.append(r)
     bad = [r for r in reps if not r["ok"]]
-    summary = {"n_episodes": len(reps), "n_ok": len(reps) - len(bad), "failures": bad[:20]}
+    summary = {"n_episodes": len(reps), "n_ok": len(reps) - len(bad),
+               "n_failed_runs": sum(1 for r in reps if r["failed"]),
+               "problems_checked": problems is not None, "failures": bad[:20]}
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
-    print(json.dumps({k: summary[k] for k in ("n_episodes", "n_ok")}))
+    print(json.dumps({k: summary[k] for k in ("n_episodes", "n_ok", "n_failed_runs", "problems_checked")}))
     for r in bad[:5]:
         print("FAIL", r["path"], r["errors"][:3])
     sys.exit(1 if bad else 0)
@@ -155,7 +189,8 @@ def cmd_score(a):
         for recs in read_log(path):
             h, foot = recs[0], recs[-1]
             rows.append({"method": h["method"], "family": h["family"], "problem_id": h["problem_id"],
-                         "score": foot["score"]})
+                         "score": None if foot.get("failed") else foot["score"],
+                         "witnesses": h["problem"].get("witnesses_private")})
             m = meta.setdefault(h["method"], {"actor": h["actor"], "wall_s": 0.0, "solver_s": 0.0, "episodes": 0,
                                               "ledger": {}})
             m["wall_s"] += foot["wall_s"]
@@ -168,11 +203,14 @@ def cmd_score(a):
         v["provenance"] = meta[m]
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(agg, f, indent=1)
-    print(f"{'method':12s} {'S_20':>7s} {'S_B':>7s} {'feas20':>7s} {'feasB':>7s} {'eps':>5s} {'wall_s/ep':>9s}")
-    for m, v in sorted(agg.items(), key=lambda kv: -kv[1]["S_B"]):
+    print(f"{'method':12s} {'S_20':>7s} {'S_B':>7s} {'feas20':>7s} {'feasB':>7s} {'eps':>5s} {'failed':>6s} {'wall_s/ep':>9s}")
+    for m, v in sorted(agg.items(), key=lambda kv: -(kv[1]["S_B"] or -1)):
         pm = meta[m]
+        if v["S_B"] is None:
+            print(f"{m:12s} all {v['n_failed_episodes']} episodes failed")
+            continue
         print(f"{m:12s} {v['S_20']:7.3f} {v['S_B']:7.3f} {v['feasible_rate_20']:7.3f} {v['feasible_rate_B']:7.3f} "
-              f"{pm['episodes']:5d} {pm['wall_s'] / pm['episodes']:9.2f}")
+              f"{pm['episodes']:5d} {v['n_failed_episodes']:6d} {pm['wall_s'] / pm['episodes']:9.2f}")
     if a.plot:
         _plot(agg, a.plot)
 
@@ -183,6 +221,7 @@ def _plot(agg, path):
     import matplotlib.pyplot as plt
     from .comparators import REFERENCES
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+    agg = {m: v for m, v in agg.items() if v.get("q_curve")}
     for m, v in sorted(agg.items()):
         ls = "--" if m in REFERENCES else "-"
         q = v["q_curve"]
@@ -212,13 +251,14 @@ def main(argv=None):
     m.add_argument("--start", type=int, default=0)
     m.add_argument("--split", default="dev")
     m.add_argument("--budget", type=int, default=40)
-    m.add_argument("--think-budget", type=int, default=8192)
+    m.add_argument("--think-budget", type=int, default=8000)
     m.add_argument("--out", required=True)
     r = sp.add_parser("run")
     r.add_argument("--problems", required=True)
     r.add_argument("--methods", default="uniform,greedy,phi_select,evo,cmaes,nsga2,turbo")
     r.add_argument("--seeds", type=int, default=3)
     r.add_argument("--workers", type=int, default=8)
+    r.add_argument("--archive", default=None, help="exact-match archive JSONL (dopt.archive)")
     r.add_argument("--out", required=True)
     l = sp.add_parser("llm")
     l.add_argument("--problems", required=True)
@@ -235,9 +275,11 @@ def main(argv=None):
     l.add_argument("--top-k", type=int, default=20)
     l.add_argument("--k-recent", type=int, default=3)
     l.add_argument("--rationale-chars", type=int, default=400)
+    l.add_argument("--archive", default=None)
     l.add_argument("--out", required=True)
     v = sp.add_parser("verify")
     v.add_argument("--episodes", required=True)
+    v.add_argument("--problems", default=None, help="problems file the episodes must match")
     v.add_argument("--out", required=True)
     s = sp.add_parser("score")
     s.add_argument("--episodes", required=True)

@@ -23,6 +23,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -102,6 +103,7 @@ class Episode:
         self.current = 0
         self.stopped = False
         self.stop_reason: Optional[str] = None
+        self.failed: Optional[str] = None      # endpoint / harness failure: not scored
         self.t0 = time.time()
         self.episode_id = episode_id or f"{problem['problem_id']}__{method}__s{seed}__{uuid.uuid4().hex[:8]}"
         self.header = {
@@ -110,7 +112,8 @@ class Episode:
             "split": problem.get("split"), "method": method, "actor": self.actor, "seed": seed,
             "budget_B": self.B, "think_budget_tokens": self.think_budget,
             "context_cfg": self.context_cfg, "max_decisions": self.max_decisions,
-            "solver": env.solver_id(), "problem": problem,
+            "solver": env.solver_id(), "archive": archive.ident if archive is not None else None,
+            "problem": problem,
             "problem_sha": hashlib.sha256(canonical_json(problem).encode()).hexdigest()[:16],
             "branch": branch, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
@@ -140,7 +143,13 @@ class Episode:
     # ── state queries ───────────────────────────────────────────────────
     @property
     def done(self) -> bool:
-        return self.stopped or self.calls >= self.B or len(self.records) >= self.max_decisions
+        return (self.stopped or self.failed is not None or self.calls >= self.B
+                or len(self.records) >= self.max_decisions)
+
+    def fail(self, reason: str):
+        """End the episode without charging anything: the endpoint or the
+        harness failed, not the actor. The log is kept and marked failed."""
+        self.failed = reason
 
     @property
     def remaining(self) -> int:
@@ -293,7 +302,7 @@ class Episode:
     def footer(self, score: Optional[dict] = None) -> dict:
         inc = self.incumbent()
         return {"type": "footer", "episode_id": self.episode_id, "ledger": self.ledger(),
-                "stopped": self.stopped, "stop_reason": self.stop_reason,
+                "stopped": self.stopped, "stop_reason": self.stop_reason, "failed": self.failed,
                 "incumbent": inc.id if inc else None,
                 "incumbent_objective": inc.result.objective if inc else None,
                 "score": score, "wall_s": round(time.time() - self.t0, 3),
@@ -313,12 +322,15 @@ class Episode:
     @classmethod
     def from_log(cls, records: List[dict], env: DesignEnv, *, upto: Optional[int] = None,
                  resolve: bool = False, archive=None, method: Optional[str] = None,
-                 branch: bool = False) -> Tuple["Episode", List[dict]]:
+                 branch: bool = False, actor: Optional[dict] = None) -> Tuple["Episode", List[dict]]:
         """Re-feed the first `upto` decisions of a log into a fresh Episode.
 
         resolve=False takes solver results from the log (fast prefix restore
         for RL branching); resolve=True re-solves every call (replay
-        verification). Returns (episode, list of mismatches).
+        verification). branch=True gives the episode a fresh id, records
+        {from_episode, at_decision} and credits the header to `actor` (the
+        continuing actor); the prefix decisions keep their own actor fields.
+        Returns (episode, list of mismatches).
         """
         h = records[0]
         assert h["type"] == "header"
@@ -327,7 +339,7 @@ class Episode:
         if upto is not None:
             decs = decs[:upto]
         br = {"from_episode": h["episode_id"], "at_decision": len(decs)} if branch else h.get("branch")
-        ep = cls(h["problem"], env, method=method or h["method"], actor=h["actor"],
+        ep = cls(h["problem"], env, method=method or h["method"], actor=(actor if branch and actor else h["actor"]),
                  context_cfg=h.get("context_cfg"), archive=archive, seed=h["seed"],
                  max_decisions=h.get("max_decisions"),
                  episode_id=None if branch else h["episode_id"], branch=br)
@@ -403,6 +415,8 @@ def _diff_result(a: dict, b: dict, tol: float) -> List[str]:
 def _close(x, y, tol) -> bool:
     if x is None or y is None:
         return x is y
+    if not (math.isfinite(x) and math.isfinite(y)):
+        return (math.isnan(x) and math.isnan(y)) or x == y
     return abs(x - y) <= tol * max(1.0, abs(x), abs(y))
 
 

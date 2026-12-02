@@ -132,8 +132,10 @@ def action_from_json(x: Any) -> Action:
 
 @dataclass
 class ConstraintValue:
-    """value op limit. margin is signed and relative, positive = satisfied
-    (the family fixes the normalisation; the default is relative to |limit|)."""
+    """value op limit. margin is signed and relative to |limit|, positive =
+    satisfied: (limit - value)/|limit| for '<=', (value - limit)/|limit| for '>='.
+    One fixed normalisation for every family (spec_v1 §10); a constraint must
+    therefore be stated with a nonzero limit (write 'x <= 0' as a ratio)."""
     name: str
     op: str            # '<=' or '>='
     value: float
@@ -142,9 +144,12 @@ class ConstraintValue:
     units: str = ""
 
     @staticmethod
-    def make(name: str, op: str, value: float, limit: float, units: str = "",
-             scale: Optional[float] = None) -> "ConstraintValue":
-        s = scale if scale else max(abs(limit), 1e-12)
+    def make(name: str, op: str, value: float, limit: float, units: str = "") -> "ConstraintValue":
+        if op not in ("<=", ">="):
+            raise ValueError(f"constraint {name}: op must be '<=' or '>=', got {op!r}")
+        if limit == 0:
+            raise ValueError(f"constraint {name}: limit 0 has no relative margin; restate it as a ratio")
+        s = abs(limit)
         if not math.isfinite(value):
             m = -1e6
         elif op == "<=":

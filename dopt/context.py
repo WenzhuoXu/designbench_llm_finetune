@@ -51,8 +51,7 @@ def system_text(ep) -> str:
         "",
         "CALLS",
         f"- You have a budget of {ep.B} simulator calls. Every reply costs one call: an "
-        "evaluated design, a refused edit, a reply without a valid ACTION/PARENT, and a "
-        "reply whose thinking does not finish within the thinking budget all count.",
+        "evaluated design, a refused edit and a reply without a valid ACTION/PARENT all count.",
         "- An edit that reproduces a design already in the tree costs nothing; its stored "
         "reading is returned.",
         "- Any design in the tree (#ids below) can be the PARENT of your next edit at no cost.",
@@ -60,8 +59,8 @@ def system_text(ep) -> str:
         "ACTION: STOP ends the episode early.",
         "",
         "REPLY FORMAT",
-        f"Think first; thinking is limited to {ep.think_budget} tokens. After thinking, write "
-        "your rationale for this call, then exactly:",
+        f"Think first; thinking is limited to {ep.think_budget} tokens and is closed at that "
+        "limit. After thinking, write your rationale for this call, then exactly:",
         "ACTION: <one native edit, or BUNDLE[...]>",
         "PARENT: #<id of the design the edit applies to>",
     ]

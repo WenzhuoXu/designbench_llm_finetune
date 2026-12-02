@@ -160,7 +160,7 @@ def _brief(d: dict, n: int, pitch: float, h: float, limit: float) -> str:
     ])
 
 
-def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budget: int = 8192,
+def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budget: int = 8000,
                  seed_base: int = SEED_BASE) -> dict:
     rng = np.random.default_rng([seed_base, index])
     env = ToyTruss2DEnv()

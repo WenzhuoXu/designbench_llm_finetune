@@ -25,14 +25,20 @@ def _match_key(family: str, key: str, solver: dict, scenario) -> str:
 class Archive:
     def __init__(self):
         self.rows: Dict[str, dict] = {}
+        self.ident: Optional[dict] = None    # {path, sha256, n_rows}: logged in every header
 
     @classmethod
     def load(cls, path: str) -> "Archive":
+        import hashlib
+        import os
         a = cls()
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    a.add(json.loads(line))
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for raw in f:
+                h.update(raw)
+                if raw.strip():
+                    a.add(json.loads(raw))
+        a.ident = {"path": os.path.abspath(path), "sha256": h.hexdigest(), "n_rows": len(a.rows)}
         return a
 
     def add(self, row: dict):

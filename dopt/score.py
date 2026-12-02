@@ -125,12 +125,21 @@ def episode_score(records: List[dict]) -> dict:
 
 
 def aggregate(rows: Iterable[dict], curve: bool = True) -> dict:
-    """rows: {'method','family','problem_id','score'} per episode. Returns per
-    method: family means, the family-balanced S at 20 and B, feasible rate, and
-    the family-balanced mean q_j curve."""
+    """rows: {'method','family','problem_id','score', 'witnesses'?} per episode
+    (score None = failed episode: counted, not averaged). Returns per method:
+    family means, the family-balanced S at 20 and B, feasible rates, the
+    family-balanced mean q_j curve, failures, and a per-problem table with the
+    physical objective and violations."""
     by = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    failed = defaultdict(list)
+    wit = {}
     for r in rows:
+        if r["score"] is None:
+            failed[r["method"]].append(r["problem_id"])
+            continue
         by[r["method"]][r["family"]][r["problem_id"]].append(r["score"])
+        if r.get("witnesses"):
+            wit[r["problem_id"]] = r["witnesses"]
     out = {}
     for m, fams in by.items():
         fam_stats = {}
@@ -152,8 +161,33 @@ def aggregate(rows: Iterable[dict], curve: bool = True) -> dict:
                             "feasible_rate_20": sum(x["feas_20"] for x in pm) / k,
                             "S_B_se": _se([x["S_B"] for x in pm]),
                             "q_curve": [sum(x["q"][min(j, len(x["q"]) - 1)] for x in pm) / k for j in range(Bmax)]}
+        per_problem = {}
+        for f, probs in fams.items():
+            ratios = []
+            for pid, eps in probs.items():
+                feas = [e["objective_B"] for e in eps if e["feasible_B"]]
+                vio = defaultdict(list)
+                for e in eps:
+                    for v in e.get("violations_B") or []:
+                        vio[v["name"]].append(v["value"])
+                row = {"family": f, "n_seeds": len(eps), "S_B": sum(e["S_B"] for e in eps) / len(eps),
+                       "S_20": sum(e["S_20"] for e in eps) / len(eps),
+                       "feasible_rate_B": len(feas) / len(eps),
+                       "objective_B_mean_feasible": (sum(feas) / len(feas)) if feas else None,
+                       "objective_units": eps[0].get("objective_units", ""),
+                       "first_feasible_call": [e["first_feasible_call"] for e in eps],
+                       "violations_B": {k: {"n_seeds": len(v), "values": v} for k, v in vio.items()}}
+                w = wit.get(pid)
+                if w:
+                    row["witness_ordinary"], row["witness_better"] = _wit(w["ordinary"]), _wit(w["better"])
+                    if feas:
+                        ratios.append(row["objective_B_mean_feasible"] / row["witness_ordinary"])
+                per_problem[pid] = row
+            fam_stats[f]["objective_B_over_ordinary_median"] = (sorted(ratios)[len(ratios) // 2]
+                                                                if ratios else None)
         nf = len(fam_stats)
-        res = {"families": fam_stats,
+        res = {"families": fam_stats, "per_problem": per_problem,
+               "n_failed_episodes": len(failed.get(m, [])), "failed_problems": failed.get(m, []),
                "S_B": sum(v["S_B"] for v in fam_stats.values()) / nf,
                "S_20": sum(v["S_20"] for v in fam_stats.values()) / nf,
                "feasible_rate_B": sum(v["feasible_rate_B"] for v in fam_stats.values()) / nf,
@@ -164,6 +198,11 @@ def aggregate(rows: Iterable[dict], curve: bool = True) -> dict:
                               for j in range(L)]
             res["S_curve"] = [None] + [s_at(res["q_curve"], P) for P in range(1, L)]
         out[m] = res
+    for m, pids in failed.items():
+        if m not in out:
+            out[m] = {"families": {}, "per_problem": {}, "n_failed_episodes": len(pids),
+                      "failed_problems": pids, "S_B": None, "S_20": None,
+                      "feasible_rate_B": None, "feasible_rate_20": None}
     return out
 
 

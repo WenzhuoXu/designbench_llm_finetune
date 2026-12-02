@@ -1,6 +1,6 @@
 """Reply and action parsing (spec_v1 §4).
 
-A reply is: thinking (within think_budget_tokens), then a rationale, then
+A reply is: thinking (force-closed at think_budget_tokens), then a rationale, then
 
     ACTION: VERB(arg, ...)        or   ACTION: BUNDLE[VERB(...); VERB(...)]
     PARENT: #id
@@ -23,35 +23,12 @@ _EDIT_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*$", re.S)
 _BUNDLE_RE = re.compile(r"^\s*BUNDLE\s*\[(.*)\]\s*$", re.S | re.I)
 
 
-def split_thinking(reasoning: Optional[str], content: Optional[str]) -> Tuple[str, str, bool]:
-    """Return (thinking, answer, closed). vLLM with a reasoning parser returns the
-    thinking in `reasoning`; without one it is inline as <think>...</think>."""
-    content = content or ""
-    if reasoning is not None and reasoning != "":
-        # The parser only puts text into `content` once </think> was emitted.
-        return reasoning, content, bool(content.strip()) or "</think>" in content
-    if "</think>" in content:
-        head, tail = content.split("</think>", 1)
-        return head.replace("<think>", "", 1).strip("\n"), tail, True
-    if "<think>" in content:
-        return content.replace("<think>", "", 1), "", False
-    return "", content, True       # a non-thinking reply
-
-
 def classify_reply(reply: dict, think_budget: int) -> Tuple[str, Optional[str]]:
-    """'ok' or 'unfinished' (spec: a reply that does not finish costs one call
-    and produces no action)."""
-    if reply.get("error"):
-        return "unfinished", f"endpoint error: {reply['error']}"
-    if reply.get("finish_reason") == "length":
-        return "unfinished", "reply cut at the token limit"
-    if not reply.get("think_closed", True):
-        return "unfinished", "thinking never closed"
-    tt = reply.get("think_tokens")
-    if tt is not None and tt > think_budget:
-        return "unfinished", f"thinking used {tt} tokens > budget {think_budget}"
-    if not (reply.get("answer") or "").strip():
-        return "unfinished", "no answer after thinking"
+    """Thinking is force-closed at the budget (spec_v1 §10), so every reply has
+    an answer phase. 'unfinished' remains only for a reply record without one
+    (charged); an answer without a valid ACTION/PARENT is 'malformed'."""
+    if reply.get("answer") is None:
+        return "unfinished", "no answer phase in the reply"
     return "ok", None
 
 

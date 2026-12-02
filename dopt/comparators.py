@@ -22,12 +22,14 @@ Gates (native edits, parent-ID branching):
 References, not gates (full vector, VectorSpace of the env):
   cmaes       pycma, x0 = leader, sigma0 0.18 on the unit cube, default
               popsize 4+3 ln d (AgenticBBO 2610.12183 App. B.3 settings),
-              Deb-style scalar fitness.
+              Deb-style scalar fitness (feasible in (0,1), infeasible >= 1).
   nsga2       pymoo NSGA-II, one objective plus the constraints by constraint
               domination, pop 8, initial population = supplied designs + LHS.
   turbo       SCBO (constrained TuRBO-1, Eriksson & Poloczek 2021) as in the
               BoTorch tutorial: one GP per objective and constraint, Thompson
-              sampling, batch 1, initial data = supplied designs.
+              sampling over 1000 candidates, batch 1, initial data = supplied
+              designs; success = better feasible objective, or less violation
+              while none is feasible.
 Each comparator records its parameters and tuning provenance in the actor
 metadata; the footer records wall and solver time.
 """
@@ -221,12 +223,14 @@ class _Vec:
         return n.result if n is not None else None
 
     def scalar(self, res: Optional[Result]) -> float:
-        """Deb-style: any feasible below any infeasible."""
+        """Deb-style: every feasible point in (0, 1) (a monotone squash of the
+        normalised objective), every infeasible one at 1 + violation, a
+        failure at 1e3."""
         if res is None or res.failure or res.objective is None:
             return 1e3
         if res.feasible:
-            return self.sgn * res.objective / self.obj_ref
-        return 10.0 + res.total_violation()
+            return 0.5 + math.atan(self.sgn * res.objective / self.obj_ref) / math.pi
+        return 1.0 + res.total_violation()
 
     def supplied(self):
         return [n for n in self.ep.nodes if n.source == "supplied"]
@@ -293,7 +297,7 @@ def run_nsga2(ep: Episode, rng: np.random.Generator, pop_size: int = 8) -> Episo
     return ep
 
 
-def run_turbo(ep: Episode, rng: np.random.Generator, n_cand: Optional[int] = None) -> Episode:
+def run_turbo(ep: Episode, rng: np.random.Generator, n_cand: int = 1000) -> Episode:
     import torch
     import botorch
     from botorch.fit import fit_gpytorch_mll
@@ -308,13 +312,14 @@ def run_turbo(ep: Episode, rng: np.random.Generator, n_cand: Optional[int] = Non
     dtype = torch.double
     V = _Vec(ep)
     d = V.vs.dim
-    n_cand = n_cand or min(5000, max(2000, 200 * d))
     st = {"length": 0.8, "min": 0.5 ** 7, "max": 1.6, "succ": 0, "fail": 0,
           "succ_tol": 10, "fail_tol": math.ceil(max(4.0, float(d)))}
     actor = {"kind": "turbo", "params": {"variant": "SCBO (constrained TuRBO-1)", "batch": 1,
                                          "n_candidates": n_cand, "trust_region": dict(st),
                                          "init": "supplied designs"},
-             "provenance": "BoTorch SCBO tutorial defaults; botorch " + botorch.__version__}
+             "provenance": "BoTorch SCBO tutorial defaults except n_candidates (tutorial min(5000, "
+                           "max(2000, 200 d)); 1000 here so exact Thompson samples stay affordable on "
+                           "one CPU core); botorch " + botorch.__version__}
     X, Y, C = [], [], []           # Y: maximise; C: <= 0 feasible
 
     def add(u, res):
@@ -335,6 +340,13 @@ def run_turbo(ep: Episode, rng: np.random.Generator, n_cand: Optional[int] = Non
             return int(idx[np.argmax(np.array(Y)[idx])])
         return int(np.argmin(np.clip(Ct, 0, None).sum(1)))
 
+    def quality(i):
+        """SCBO ordering: feasible by objective; infeasible by total violation."""
+        c = np.array(C[i])
+        if np.all(c <= 0):
+            return (1, Y[i])
+        return (0, -float(np.clip(c, 0, None).sum()))
+
     def fit(x, y):
         y = np.clip(y, -1e3, 1e3)
         m = SingleTaskGP(x, torch.tensor(y, dtype=dtype).unsqueeze(-1), outcome_transform=Standardize(m=1))
@@ -348,7 +360,7 @@ def run_turbo(ep: Episode, rng: np.random.Generator, n_cand: Optional[int] = Non
         Xt = torch.tensor(np.array(X), dtype=dtype)
         Yt, Ct = np.array(Y), np.array(C)
         prev = best_idx()
-        prev_key = (bool(np.all(Ct[prev] <= 0)), Yt[prev], -np.clip(Ct[prev], 0, None).sum())
+        prev_key = quality(prev)
         mo = fit(Xt, Yt)
         cms = [fit(Xt, Ct[:, i]) for i in range(V.m)]
         x_c = Xt[prev]
@@ -370,9 +382,7 @@ def run_turbo(ep: Episode, rng: np.random.Generator, n_cand: Optional[int] = Non
         res = V.evaluate(u, actor, "turbo")
         add(u, res)
         nb = best_idx()
-        Ct2 = np.array(C)
-        new_key = (bool(np.all(Ct2[nb] <= 0)), np.array(Y)[nb], -np.clip(Ct2[nb], 0, None).sum())
-        if nb != prev and new_key > prev_key:
+        if nb != prev and quality(nb) > prev_key:
             st["succ"] += 1; st["fail"] = 0
         else:
             st["fail"] += 1; st["succ"] = 0

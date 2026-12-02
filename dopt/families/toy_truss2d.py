@@ -246,11 +246,8 @@ class ToyTruss2DEnv(DesignEnv):
         out.append("STATUS: " + ("FEASIBLE" if res.feasible else "INFEASIBLE"))
         return "\n".join(out)
 
-    def key(self, d: dict) -> str:
-        from ..env import canonical_json
-        import hashlib
-        state = {"r": d["r"], "mat": d["mat"], "active": d["active"], "dy": d["dy"]}
-        return hashlib.sha256(canonical_json(state).encode()).hexdigest()[:24]
+    # key(): the base class hashes the whole design, which is the complete
+    # solver input (geometry, loads, supports and the editable state).
 
     def describe(self, d: dict) -> str:
         X = np.array(d["nodes"], dtype=float)
