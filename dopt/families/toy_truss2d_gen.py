@@ -7,11 +7,13 @@ Per problem (seeded, independent of the checkout location):
              fully-stressed design (FSD) of the base truss;
   ordinary   witness: aluminium FSD of the base truss, uniformly scaled until
              the deflection limit holds (the textbook sizing route);
-  better     witness: the lightest feasible of FSD with per-member material
-             selection, on {base, base + optional diagonals} x {initial
-             depth, top chord raised by 25% of the depth}, each scaled to the
-             limit. Problems where better is not at least 7% lighter than
-             ordinary are redrawn.
+  better     witness: the lightest feasible optimality-criteria sizing
+             (strength floors + the displacement limit by virtual work, with
+             and without per-member material choice) on {base, base +
+             optional diagonals} x {initial depth, top chord raised by 25% of
+             the depth}. Problems where better is not at least 7% lighter
+             than ordinary are redrawn. (Strength-sized FSD with uniform
+             scaling never cleared 7%: the deflection limit governs.)
   start #0   'repair' (60%): the ordinary design with 2-4 of its most
              utilised members under-built (radius x 0.45-0.8), infeasible;
              'headroom' (40%): the ordinary design over-built (all radii x
@@ -111,6 +113,70 @@ def fsd(d: dict, select: bool, iters: int = 40) -> Optional[dict]:
     return d
 
 
+def oc_sizing(d: dict, limit_mm: float, select: bool, iters: int = 12) -> Optional[dict]:
+    """Optimality-criteria sizing for minimum mass under the strength checks
+    and one displacement limit (virtual work): at the governing node k with
+    the displacement direction e, delta = sum g_i / (E_i A_i), g_i = N_i n_i L_i
+    (n = member forces under a unit load along e at k). Stationarity of
+    sum rho_i L_i A_i + lambda (delta - limit) gives A_i = sqrt(lambda g_i /
+    (E_i rho_i L_i)) for g_i > 0, floored at the strength area; lambda by
+    bisection so delta = 0.995 x limit; per-member material minimises its
+    mass when `select`. Re-analysed until the forces and node settle."""
+    d = fsd(d, select=select)
+    if d is None:
+        return None
+    target = 0.995 * limit_mm / 1000.0
+    for _ in range(iters):
+        an = analyse(d)
+        if an["mechanism"]:
+            return None
+        k = int(np.argmax(an["disp"]))
+        u = an["u"][2 * k:2 * k + 2]
+        e = u / max(np.linalg.norm(u), 1e-300)
+        dv = dict(d, loads=[[k, float(e[0]), float(e[1])]])
+        nv = analyse(dv)["N"]
+        act = [m for m in range(len(d["members"])) if d["active"][m]]
+        L, N = an["L"], an["N"]
+        g = {m: float(N[m] * nv[m] * L[m]) for m in act}
+        mats_all = MAT_NAMES if select else None
+
+        def design_for(lam):
+            out = {}
+            for m in act:
+                best = None
+                for mat in (mats_all or (d["mat"][m],)):
+                    E, _sy, rho = MATS[mat]
+                    a_s = A_COEF * _r_req(float(N[m]), float(L[m]), mat) ** 2
+                    a_k = math.sqrt(lam * g[m] / (E * rho * L[m])) if g[m] > 0 else 0.0
+                    a = min(max(a_s, a_k), A_COEF * R_MAX ** 2)
+                    mass = rho * a * L[m]
+                    if best is None or mass < best[0]:
+                        best = (mass, a, mat)
+                out[m] = best
+            return out
+
+        def delta(sz):
+            return sum(g[m] / (MATS[sz[m][2]][0] * sz[m][1]) for m in act)
+
+        lo, hi = 1e-30, 1e30
+        for _ in range(200):
+            mid = math.sqrt(lo * hi)
+            if delta(design_for(mid)) > target:
+                lo = mid
+            else:
+                hi = mid
+        sz = design_for(hi)
+        nd = copy.deepcopy(d)
+        for m in act:
+            nd["r"][m] = min(R_MAX, math.ceil(math.sqrt(sz[m][1] / A_COEF) * 1e5) / 1e5)
+            nd["mat"][m] = sz[m][2]
+        change = max(abs(nd["r"][m] - d["r"][m]) / d["r"][m] for m in act)
+        d = nd
+        if change < 1e-3:
+            break
+    return d
+
+
 def scale_to_limit(env: ToyTruss2DEnv, d: dict) -> Optional[dict]:
     d = copy.deepcopy(d)
     for _ in range(8):
@@ -125,6 +191,13 @@ def scale_to_limit(env: ToyTruss2DEnv, d: dict) -> Optional[dict]:
         s = math.sqrt(dm.value / dm.limit) * 1.002
         d["r"] = [min(R_MAX, math.ceil(r * s * 1e5) / 1e5) for r in d["r"]]
     return d if env.solve(d).feasible else None
+
+
+def _status(env, d) -> str:
+    res = env.solve(d)
+    if res.failure:
+        return res.failure
+    return ", ".join(f"{c.name} {c.value:.3g} (margin {c.margin:+.3f})" for c in res.constraints)
 
 
 def _reading(env, d) -> dict:
@@ -164,6 +237,7 @@ def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budge
                  seed_base: int = SEED_BASE) -> dict:
     rng = np.random.default_rng([seed_base, index])
     env = ToyTruss2DEnv()
+    why = []
     for attempt in range(40):
         n = int(rng.choice([4, 5, 6]))
         pitch = float(round(rng.uniform(2.0, 3.0), 3))
@@ -173,6 +247,7 @@ def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budge
         d = build_design(n, pitch, h, loads)
         al = fsd(d, select=False)
         if al is None:
+            why.append("aluminium FSD is a mechanism")
             continue
         an = analyse(al)
         limit = float(round(float(np.max(an["disp"])) * 1000 * rng.uniform(0.55, 0.85), 3))
@@ -185,6 +260,7 @@ def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budge
         env.load(prob)
         ordinary = scale_to_limit(env, al)
         if ordinary is None:
+            why.append(f"ordinary: scaling did not reach feasibility (FSD {_status(env, al)})")
             continue
         m_ord = env.solve(ordinary).objective
         cands = []
@@ -195,15 +271,19 @@ def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budge
                     dd["active"] = [1] * len(dd["active"])
                 if raise_top:
                     dd["dy"] = [round(min(dd["dy_bounds"][1], 0.25 * h), 4)] * len(dd["dy"])
-                s = fsd(dd, select=True)
-                s = scale_to_limit(env, s) if s is not None else None
-                if s is not None:
-                    cands.append((env.solve(s).objective, s, f"FSD material-select, optional={with_opt}, "
-                                                             f"top raised={raise_top}, scaled to the limit"))
+                for select in (False, True):
+                    s = oc_sizing(dd, limit, select)
+                    s = scale_to_limit(env, s) if s is not None else None
+                    if s is not None:
+                        cands.append((env.solve(s).objective, s,
+                                      f"optimality-criteria sizing (strength + deflection), material select="
+                                      f"{select}, optional diagonals={with_opt}, top raised={raise_top}"))
         if not cands:
+            why.append("no feasible better candidate")
             continue
         m_bet, better, how = min(cands, key=lambda c: c[0])
         if m_bet > 0.93 * m_ord:
+            why.append(f"better {m_bet:.1f} kg not 7% below ordinary {m_ord:.1f} kg")
             continue
         scenario = "repair" if rng.uniform() < 0.6 else "headroom"
         start = copy.deepcopy(ordinary)
@@ -216,11 +296,13 @@ def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budge
             for k in order[:nd]:
                 start["r"][k] = max(R_MIN, round(start["r"][k] * float(rng.uniform(0.45, 0.8)), 5))
             if env.solve(start).feasible:
+                why.append("repair start still feasible")
                 continue
         else:
             f = float(rng.uniform(1.2, 1.45))
             start["r"] = [min(R_MAX, round(r * f, 5)) for r in start["r"]]
             if not env.solve(start).feasible:
+                why.append("headroom start infeasible")
                 continue
         pid = f"toy_truss2d_{index:04d}"
         prob.update({
@@ -238,7 +320,7 @@ def make_problem(index: int, split: str = "dev", budget_B: int = 40, think_budge
         })
         prob["prior_evals"] = _priors(env, prob, rng)
         return prob
-    raise RuntimeError(f"no acceptable problem for index {index}")
+    raise RuntimeError(f"no acceptable problem for index {index}: " + "; ".join(why[:12]))
 
 
 def _priors(env, prob, rng, k: int = 3) -> list:
