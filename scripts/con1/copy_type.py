@@ -34,6 +34,9 @@ sys.path.insert(0, "/storage/wxu/con1/repo/scripts/con1")
 import facets as F  # noqa: E402
 
 REVIEW = "/storage/wxu/con1/review_tmp/a1_oracle.py"
+if not __import__("os").path.exists(REVIEW):     # Orchard: the same three definitions, copied verbatim next to this file
+    REVIEW = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)),
+                                        "a1_oracle_types.py")
 METRICS = ("regime_phys", "cpl_dir_BA", "cpl_size")
 
 

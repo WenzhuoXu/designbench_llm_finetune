@@ -72,6 +72,9 @@ measure() {                                        # measure NAME ADAPTER DIR
   mkdir -p $D
   if [ -s $D/score_report.txt ]; then log "$N measurement: report exists ($D), skipped"; return 0; fi
   log "$N measurement START (phase-0 SIB, 480 questions, adapter $A sha1 $(sha1sum < $A/adapter_model.safetensors | cut -c1-12))"
+  if [ -s $D/preds_sib.jsonl ] && grep -q "^THINK_CLIENT_DONE ${N}_sib 480 " $D/client.log 2>/dev/null; then
+    log "  answers exist ($(tail -1 $D/client.log | cut -c1-120)): scoring only"
+  else
   gpus_free || return 1
   if ! start_server $N $A $D/vllm.log; then
     log "  graph engine did not start ($(grep -E 'Error|error' $D/vllm.log | tail -1 | cut -c1-200)): starting eager"
@@ -85,6 +88,7 @@ measure() {                                        # measure NAME ADAPTER DIR
   stop_server
   log "  answers rc=$RC: $(tail -1 $D/client.log | cut -c1-200) | lines $(wc -l < $D/preds_sib.jsonl)"
   [ $RC -eq 0 ] || { log "$N measurement ABORT: client rc $RC"; return 1; }
+  fi
   CON1_LIB=$SC OMP_NUM_THREADS=1 PYTHONWARNINGS=ignore $PY $SC/phase0_score.py --questions $E/questions.jsonl \
     --queries $E/queries_v3_inv2cs.jsonl --states $E/test_states.jsonl.gz --sib $D/preds_sib.jsonl \
     --nosib $E/preds_sib_base.jsonl --reps $E/preds_base_v3_dir_8k_rep_drc.jsonl $E/preds_base_v3_dir_8k_rep.jsonl \
