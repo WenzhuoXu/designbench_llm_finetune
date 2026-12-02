@@ -236,9 +236,9 @@ def main():
                 rs = random.Random("kshot5-cw-sib|%d|%s|%s" % (a.seed, st["sid"], m["move"]))
                 sib = rs.sample(pool, min(rs.randint(2, 6), len(pool)))
                 cw = copy_wrong_lines(st, m, sib, t, verb_of, sign_of, phase0_score.mode)
-                if cw:
-                    qs.append(record(st, m, sib, t, "cw", sid="cw:%s:%s" % (st["sid"], m["move"]), copy_wrong=cw,
-                                     tier=int(st["sid"] in used), in_pair=st["sid"] in in_pair, q_rank=len(qs)))
+                if cw:                           # the prompt text is built when the question is written
+                    qs.append({"st": st, "m": m, "sib": sib, "t": t, "cw": cw, "tier": int(st["sid"] in used),
+                               "in_pair": st["sid"] in in_pair, "q_rank": len(qs)})
             if not qs:
                 C[f + " states without a copy-wrong question"] += 1
                 continue
@@ -291,7 +291,10 @@ def main():
                 for r in pr:
                     fo.write(json.dumps(dict(r, update=u), ensure_ascii=False) + "\n")
                     fam_tot["%s pair sides" % r["variant"]] += 1
-            for r in gc:
+            for e in gc:
+                st = e["st"]
+                r = record(st, e["m"], e["sib"], e["t"], "cw", sid="cw:%s:%s" % (st["sid"], e["m"]["move"]),
+                           copy_wrong=e["cw"], tier=e["tier"], in_pair=e["in_pair"], q_rank=e["q_rank"])
                 fo.write(json.dumps(dict(r, update=u), ensure_ascii=False) + "\n")
                 fam_tot["%s copy-wrong" % r["variant"]] += 1
             n_upd = u
