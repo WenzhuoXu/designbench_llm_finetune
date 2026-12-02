@@ -3,7 +3,7 @@ analysis/reflect_20261202/coldstart_v2.md, Stage A). CPU only, no simulation: ev
 state carries its simulated outcome.
 
     python coldstart_build.py --states kshot2/states.jsonl.gz --panel-questions eval/questions.jsonl \\
-        --panel-queries eval/queries_v3_inv2cs.jsonl --out DIR [--per-family 1200] [--hard-share 0.67] [--seed 0]
+        --panel-queries eval/queries_v3_inv2cs.jsonl --out DIR [--per-family 1200] [--hard-share 0.75] [--seed 0]
 
 States: kshot2's scripted training pool (transitions.py walks), split 'train' only, families circuit2 frame3d2 grid2
 seir2 traffic2; the build stops if any of its problems is a phase-0 panel problem (questions.jsonl sids ->
@@ -308,7 +308,7 @@ def main():
     ap.add_argument("--panel-queries", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--per-family", type=int, default=1200)
-    ap.add_argument("--hard-share", type=float, default=0.67)
+    ap.add_argument("--hard-share", type=float, default=0.75)   # above every family's natural share (max .725, traffic2)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     import copy_type
