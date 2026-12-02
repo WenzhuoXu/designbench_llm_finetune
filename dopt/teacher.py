@@ -1,0 +1,113 @@
+"""Teacher actor: DeepSeek-V4.1-Flash-1017 through OpenRouter, playing the
+student's own harness (coldstart_format_v1 §2-3).
+
+- messages are the shared build_messages list, byte-identical to what is
+  stored with the decision (the row prefix is that stored list).
+- Request: model deepseek/deepseek-v4.1-flash-1017; provider pinned to one
+  endpoint (default 'deepseek', the first-party one) with allow_fallbacks
+  false and require_parameters true; no tools; transforms []; temperature
+  1.0; top_p 1.0; max_tokens >= 32k; reasoning.effort set per run (the pilot
+  picks the highest of max/high/low at which >= 90% of first draws fit).
+- Stored per draw: provider, model, id, finish_reason, usage (with cost),
+  the reasoning (reasoning_details text blocks in order, else
+  message.reasoning) and its block types, content, and the Qwen token counts
+  used by acceptance. The request parameters are stored once per decision.
+- A draw that is not accepted gets one redraw at the same prefix, before
+  anything executes and without a solver call; Episode.step_reply picks the
+  draw to execute (accept.choose_draw).
+- The API key is read from key_file only. It is sent in the Authorization
+  header and never logged, printed or stored.
+"""
+
+from __future__ import annotations
+
+import os
+import time
+from typing import List, Optional
+
+from .accept import DEFAULT_SPECIAL, choose_draw
+from .context import context_record, fit_messages, render_ids
+from .llm import ContextOverflow, EndpointError, post_json
+
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+TEACHER_MODEL = "deepseek/deepseek-v4.1-flash-1017"
+
+
+class TeacherActor:
+    def __init__(self, tokenizer, *, key_file: str = "~/.openrouter_key", model: str = TEACHER_MODEL,
+                 provider: str = "deepseek", effort: str = "high", max_tokens: int = 32768,
+                 answer_cap: int = 1024, max_model_len: int = 32768, temperature: float = 1.0,
+                 top_p: float = 1.0, retry_window_s: float = 900.0, timeout_s: float = 1800.0):
+        if max_tokens < 32768:
+            raise ValueError("coldstart_format_v1 §2: max_tokens >= 32k")
+        self.tok = tokenizer
+        self.key_file = os.path.expanduser(key_file)
+        self.answer_cap = answer_cap
+        self.max_model_len = max_model_len
+        self.retry_window_s, self.timeout_s = retry_window_s, timeout_s
+        self.params = {"model": model, "temperature": temperature, "top_p": top_p, "max_tokens": max_tokens,
+                       "reasoning": {"effort": effort}, "transforms": [],
+                       "provider": {"order": [provider], "allow_fallbacks": False, "require_parameters": True},
+                       "usage": {"include": True}}
+        added = [v.content for v in getattr(tokenizer, "added_tokens_decoder", {}).values()]
+        self.special = sorted(set(DEFAULT_SPECIAL) | {s for s in added if s.strip()})
+        self.meta = {"kind": "teacher", "actor_id": f"{model}@{provider}", "request_params": self.params,
+                     "answer_cap": answer_cap, "max_model_len": max_model_len,
+                     "render": "apply_chat_template(preserve_thinking=False)"}
+
+    def _auth(self) -> dict:
+        with open(self.key_file, encoding="utf-8") as f:
+            return {"Authorization": "Bearer " + f.read().strip()}
+
+    def count(self, messages: List[dict]) -> int:
+        return len(render_ids(self.tok, messages))
+
+    def draw(self, messages: List[dict]) -> dict:
+        t0 = time.time()
+        body = dict(self.params, messages=messages)
+        r = post_json(OPENROUTER_URL, body, self._auth(), self.retry_window_s, self.timeout_s)
+        if "choices" not in r or not r["choices"]:
+            raise EndpointError(f"no choices in the response: {str(r.get('error'))[:300]}")
+        ch = r["choices"][0]
+        msg = ch.get("message") or {}
+        details = msg.get("reasoning_details") or []
+        types = [d.get("type") for d in details]
+        texts = [d.get("text") or "" for d in details if d.get("type") == "reasoning.text"]
+        reasoning = "".join(texts) if texts else (msg.get("reasoning") or "")
+        content = msg.get("content") or ""
+        tt = len(self.tok.encode(reasoning.strip() + "\n</think>", add_special_tokens=False))
+        at = len(self.tok.encode(content.strip() + "<|im_end|>", add_special_tokens=False))
+        return {"provider": r.get("provider"), "model": r.get("model"), "id": r.get("id"),
+                "finish_reason": ch.get("finish_reason"), "native_finish_reason": ch.get("native_finish_reason"),
+                "usage": r.get("usage"), "reasoning": reasoning, "reasoning_types": types, "content": content,
+                "think_qwen_tokens": tt, "answer_qwen_tokens": at, "latency_s": round(time.time() - t0, 2),
+                "error": None}
+
+    def reply(self, messages: List[dict], ep) -> dict:
+        rep = {"draws": [], "answer_cap": self.answer_cap, "special_strings": self.special,
+               "request_params": self.params}
+        rep["draws"].append(self.draw(messages))
+        _i, ok, _v = choose_draw(rep, len(ep.nodes), ep.think_budget)
+        if not ok:
+            rep["draws"].append(self.draw(messages))        # one free redraw at the same prefix
+        rep["cost"] = sum(((d.get("usage") or {}).get("cost") or 0.0) for d in rep["draws"])
+        return rep
+
+
+def run_teacher_episode(ep, teacher: TeacherActor, max_new_calls: Optional[int] = None, on_decision=None):
+    start = ep.calls
+    while not ep.done and (max_new_calls is None or ep.calls - start < max_new_calls):
+        msgs, k, n = fit_messages(ep, teacher.count, teacher.max_model_len, ep.think_budget, teacher.answer_cap)
+        if n is not None and n + ep.think_budget + teacher.answer_cap > teacher.max_model_len:
+            ep.fail(f"ContextOverflow: prompt {n} tokens with k=0 does not fit max_model_len {teacher.max_model_len}")
+            break
+        ctx = context_record(msgs, k, n)
+        try:
+            rep = teacher.reply(msgs, ep)
+        except (EndpointError, ContextOverflow) as e:
+            ep.fail(f"{type(e).__name__}: {e}")
+            break
+        rec = ep.step_reply(rep, context=ctx, actor=teacher.meta)
+        if on_decision:
+            on_decision(rec)
+    return ep

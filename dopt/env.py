@@ -74,7 +74,7 @@ class VerbSpec:
 
 
 def fmt_num(v: Any) -> str:
-    """Canonical number text: integers bare, floats with 6 significant digits."""
+    """Display text for readings and index lines: floats with 6 significant digits."""
     if isinstance(v, bool):
         return str(int(v))
     if isinstance(v, int):
@@ -86,6 +86,18 @@ def fmt_num(v: Any) -> str:
     return str(v)
 
 
+def fmt_exact(v: Any) -> str:
+    """Action text: the exact value as written (shortest round-trip repr), so the
+    canonical re-render never changes a value (coldstart_format_v1 §4)."""
+    if isinstance(v, bool):
+        return str(int(v))
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return repr(v)
+    return str(v)
+
+
 @dataclass(frozen=True)
 class Edit:
     """One native edit: verb name plus typed arguments."""
@@ -93,7 +105,7 @@ class Edit:
     args: Tuple[Any, ...]
 
     def text(self) -> str:
-        return f"{self.verb}({', '.join(fmt_num(a) for a in self.args)})"
+        return f"{self.verb}({', '.join(fmt_exact(a) for a in self.args)})"
 
     def to_json(self) -> list:
         return [self.verb, *self.args]

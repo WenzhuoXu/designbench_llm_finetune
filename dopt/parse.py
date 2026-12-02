@@ -17,8 +17,6 @@ from typing import Dict, List, Optional, Tuple
 
 from .env import ArgSpec, Bundle, Edit, VerbSpec
 
-_ACTION_RE = re.compile(r"(?im)^[\s>*_`#-]*ACTION[\s*_`]*:[\s*_`]*")
-_PARENT_RE = re.compile(r"(?i)PARENT[\s*_`]*:[\s*_`]*#?\s*(\d+)")
 _EDIT_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*$", re.S)
 _BUNDLE_RE = re.compile(r"^\s*BUNDLE\s*\[(.*)\]\s*$", re.S | re.I)
 
@@ -32,41 +30,57 @@ def classify_reply(reply: dict, think_budget: int) -> Tuple[str, Optional[str]]:
     return "ok", None
 
 
+_PARENT_FULL = re.compile(r"PARENT:[ \t]*#(\d+)")
+
+
 def parse_answer(answer: str) -> Dict:
-    """Split the post-thinking answer into rationale, action text and parent.
+    """Exact parse (coldstart_format_v1 §3), the same for every actor: a
+    non-empty rationale, then exactly one line 'ACTION: ...', then exactly one
+    line 'PARENT: #id' (blank lines allowed between them), with nothing after.
+    'ACTION: STOP' may stand without a PARENT line.
     Returns {'rationale', 'action_text', 'parent', 'stop', 'error'}."""
     out = {"rationale": "", "action_text": None, "parent": None, "stop": False, "error": None}
-    matches = list(_ACTION_RE.finditer(answer))
-    if not matches:
-        out["error"] = "no ACTION: line"
+    lines = (answer or "").strip().split("\n")
+    a_idx = [i for i, l in enumerate(lines) if l.strip().startswith("ACTION:")]
+    p_idx = [i for i, l in enumerate(lines) if l.strip().startswith("PARENT:")]
+    if len(a_idx) != 1:
+        out["error"] = f"expected exactly one 'ACTION:' line, found {len(a_idx)}"
         return out
-    m = matches[-1]
-    out["rationale"] = answer[:m.start()].strip()
-    rest = answer[m.end():]
-    pm = None
-    for pm_ in _PARENT_RE.finditer(rest):
-        pm = pm_
-    if pm is not None:
-        act = rest[:pm.start()]
-        out["parent"] = int(pm.group(1))
-    else:
-        act = rest
-    act = act.strip().strip("`*_ ").strip()
-    # keep a bundle that spans lines; a single edit ends at its line
-    if not act.upper().startswith("BUNDLE"):
-        act = act.splitlines()[0].strip().strip("`*_ ") if act else ""
-    act = re.sub(r"\s+", " ", act).strip()
+    ai = a_idx[0]
+    act = lines[ai].strip()[len("ACTION:"):].strip()
     out["action_text"] = act
-    if act.upper().rstrip(".") == "STOP":
+    out["rationale"] = "\n".join(lines[:ai]).strip()
+    after_a = [l for l in lines[ai + 1:] if l.strip()]
+    if act.upper() == "STOP" and (not after_a or (len(after_a) == 1 and len(p_idx) == 1
+                                                   and _PARENT_FULL.fullmatch(after_a[0].strip()))):
         out["stop"] = True
         return out
     if not out["rationale"]:
-        out["error"] = "no rationale before ACTION:"
-    elif pm is None:
-        out["error"] = "no PARENT: #id after ACTION:"
+        out["error"] = "no rationale before the ACTION line"
     elif not act:
-        out["error"] = "empty ACTION:"
+        out["error"] = "empty ACTION line"
+    elif len(p_idx) != 1:
+        out["error"] = f"expected exactly one 'PARENT:' line, found {len(p_idx)}"
+    elif p_idx[0] < ai:
+        out["error"] = "the PARENT line comes before the ACTION line"
+    elif any(l.strip() for l in lines[ai + 1:p_idx[0]]):
+        out["error"] = "text between the ACTION and PARENT lines"
+    elif any(l.strip() for l in lines[p_idx[0] + 1:]):
+        out["error"] = "text after the PARENT line"
+    else:
+        m = _PARENT_FULL.fullmatch(lines[p_idx[0]].strip())
+        if not m:
+            out["error"] = "PARENT line is not 'PARENT: #id'"
+        else:
+            out["parent"] = int(m.group(1))
     return out
+
+
+def canonical_answer(rationale: str, action_text: str, parent: Optional[int]) -> str:
+    """History and target form: the rationale verbatim, then the canonical
+    ACTION and PARENT lines."""
+    s = f"{rationale.strip()}\nACTION: {action_text}"
+    return s + (f"\nPARENT: #{parent}" if parent is not None else "")
 
 
 def _split_top(s: str, seps: str) -> List[str]:

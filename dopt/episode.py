@@ -31,7 +31,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .env import (Action, Bundle, DesignEnv, Edit, Result, action_from_json, action_to_json,
                   canonical_json)
-from .parse import classify_reply, parse_action, parse_answer
+from .accept import choose_draw
+from .parse import canonical_answer, classify_reply, parse_action, parse_answer
 
 HARNESS_VERSION = "dopt-harness 1.0 (2026-12-02)"
 
@@ -82,7 +83,8 @@ class Episode:
     def __init__(self, problem: dict, env: DesignEnv, *, method: str, actor: Optional[dict] = None,
                  context_cfg: Optional[dict] = None, archive=None, seed: int = 0,
                  max_decisions: Optional[int] = None, episode_id: Optional[str] = None,
-                 branch: Optional[dict] = None, supplied: Optional[List[dict]] = None):
+                 branch: Optional[dict] = None, supplied: Optional[List[dict]] = None,
+                 think_budget: Optional[int] = None):
         env.load(problem)
         self.problem = problem
         self.env = env
@@ -91,7 +93,7 @@ class Episode:
         self.archive = archive
         self.seed = seed
         self.B = int(problem["budget_B"])
-        self.think_budget = int(problem["think_budget_tokens"])
+        self.think_budget = int(think_budget or problem["think_budget_tokens"])   # per-run override (spec §10)
         self.direction = problem["objective"]["direction"]
         self.grammar = env.grammar()
         self.context_cfg = context_cfg or {}
@@ -176,25 +178,51 @@ class Episode:
         return {"calls_used": self.calls, "budget_B": self.B, "decisions": len(self.records),
                 "by_kind": counts}
 
+    def better(self, a: Result, b: Result) -> bool:
+        return rank_key(a, self.direction) < rank_key(b, self.direction)
+
     # ── the three entry points ──────────────────────────────────────────
     def step_reply(self, reply: dict, *, context: Optional[dict] = None,
                    actor: Optional[dict] = None, _oracle: Optional[dict] = None) -> dict:
-        """LLM path. `reply` holds the raw endpoint output (see llm.py)."""
+        """LLM path. A student reply (llm.py) carries one `answer`; a teacher
+        reply (teacher.py) carries `draws` (a first draw and at most one free
+        redraw at the same prefix, coldstart_format_v1 §3). Both parse with the
+        same exact rule; history shows the canonical re-render."""
         assert not self.done
-        kind, why = classify_reply(reply, self.think_budget)
-        parsed = None
-        if kind == "unfinished":
-            out = self._charge("unfinished", why)
+        accepted, verdicts, executed = None, None, None
+        if "draws" in reply:
+            executed, accepted, verdicts = choose_draw(reply, len(self.nodes), self.think_budget)
+            if executed is None:
+                last = reply["draws"][-1] if reply["draws"] else {}
+                answer = (last.get("content") or "")
+                parsed = parse_answer(answer)
+                why = "; ".join(verdicts[-1]["failures"]) if verdicts else "no draw"
+                out = self._charge("malformed", "format refusal: " + why)
+                return self._record(out, actor=actor, context=context, reply=reply, parsed=parsed,
+                                    shown=answer.strip(), accepted=False, verdicts=verdicts, executed=None)
+            answer = reply["draws"][executed].get("content") or ""
         else:
-            parsed = parse_answer(reply.get("answer") or "")
-            if parsed["stop"]:
-                out = self._stop("actor stopped")
-            elif parsed["error"]:
-                out = self._charge("malformed", parsed["error"])
-            else:
-                out = self._act(parsed["parent"], parsed["action_text"], parsed["rationale"],
-                                response=reply.get("answer"), oracle=_oracle)
-        return self._record(out, actor=actor, context=context, reply=reply, parsed=parsed)
+            kind, why = classify_reply(reply, self.think_budget)
+            if kind == "unfinished":
+                return self._record(self._charge("unfinished", why), actor=actor, context=context,
+                                    reply=reply, parsed=None, shown="")
+            answer = reply.get("answer") or ""
+        parsed = parse_answer(answer)
+        if parsed["stop"]:
+            out = self._stop("actor stopped")
+            shown = canonical_answer(parsed["rationale"], "STOP", None) if parsed["rationale"] else "ACTION: STOP"
+        elif parsed["error"]:
+            out = self._charge("malformed", parsed["error"])
+            shown = answer.strip()
+        else:
+            out = self._act(parsed["parent"], parsed["action_text"], parsed["rationale"],
+                            response=None, oracle=_oracle)
+            shown = canonical_answer(parsed["rationale"], out.get("action_text") or parsed["action_text"],
+                                     parsed["parent"])
+            if out.get("node") is not None and out["kind"] != "revisit":
+                self.nodes[out["node"]].response = shown
+        return self._record(out, actor=actor, context=context, reply=reply, parsed=parsed, shown=shown,
+                            accepted=accepted, verdicts=verdicts, executed=executed)
 
     def step_action(self, parent: int, action, *, rationale: Optional[str] = None,
                     actor: Optional[dict] = None, _oracle: Optional[dict] = None) -> dict:
@@ -278,9 +306,18 @@ class Episode:
                 "parent": parent, "action": act_json, "action_text": act_text,
                 "solve_wall_s": round(time.time() - t_solve, 4)}
 
-    def _record(self, out: dict, *, actor=None, context=None, reply=None, parsed=None) -> dict:
+    def _record(self, out: dict, *, actor=None, context=None, reply=None, parsed=None, shown=None,
+                accepted=None, verdicts=None, executed=None) -> dict:
+        # Row eligibility (coldstart_format_v1 §4): an accepted teacher draw that was
+        # applied and produced a design new to the episode (not refused, not a no-op,
+        # not a duplicate of an evaluated or supplied design).
+        eligible = bool(accepted) and out["kind"] in ("solve", "divergence", "archive")
         rec = {"type": "decision", "t": len(self.records), "actor": actor or self.actor,
-               "context": context, "reply": reply, "parsed": parsed, "outcome": out,
+               "context": context, "reply": reply, "parsed": parsed, "shown": shown,
+               "accepted": accepted, "executed_draw": executed,
+               "verdicts": [{k: v[k] for k in ("parses", "accepted", "failures")} for v in verdicts]
+               if verdicts else None,
+               "eligible": eligible, "outcome": out,
                "node": self.nodes[out["node"]].to_json() if out.get("node") is not None
                and out["kind"] != "revisit" else None,
                "incumbent": (self.incumbent().id if self.incumbent() else None),
@@ -341,7 +378,7 @@ class Episode:
         br = {"from_episode": h["episode_id"], "at_decision": len(decs)} if branch else h.get("branch")
         ep = cls(h["problem"], env, method=method or h["method"], actor=(actor if branch and actor else h["actor"]),
                  context_cfg=h.get("context_cfg"), archive=archive, seed=h["seed"],
-                 max_decisions=h.get("max_decisions"),
+                 max_decisions=h.get("max_decisions"), think_budget=h.get("think_budget_tokens"),
                  episode_id=None if branch else h["episode_id"], branch=br)
         mism: List[dict] = []
         for i, (a, b) in enumerate(zip(ep.nodes, sup)):

@@ -94,8 +94,9 @@ def verify(records: List[dict], env_factory: Callable, problems: Optional[Dict[s
         oracle = None if resolve else {"kind": o["kind"], "node": r["node"]}
         if r.get("reply") is not None:
             if r.get("context") and r["context"].get("hash"):
-                if context_record(build_messages(ep))["hash"] != r["context"]["hash"]:
-                    errors.append({"t": r["t"], "what": "context hash differs from the rebuilt prompt"})
+                rebuilt = build_messages(ep, r["context"].get("k_used"))
+                if context_record(rebuilt)["hash"] != r["context"]["hash"]:
+                    errors.append({"t": r["t"], "what": "stored request differs from the prompt rebuilt from the state"})
             new = ep.step_reply(r["reply"], context=r.get("context"), actor=r.get("actor"), _oracle=oracle)
         elif o["kind"] == "stop":
             new = ep.stop(o.get("reason") or "stop", actor=r.get("actor"))

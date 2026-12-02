@@ -1,26 +1,44 @@
-"""Context builder (spec_v1 §4): the prompt at each decision is rebuilt from the
-episode state alone, so any decision prefix in a log can be replayed exactly.
+"""The one shared prompt function (spec_v1 §4; coldstart_format_v1 §1). It serves
+the teacher, the SFT rows, measurement, the base comparator and RL rollouts.
 
-Order (static first, so the server's prefix cache is shared across decisions
-of one problem):
-  system:  brief, native grammar, call-counting rules, reply format
-  user:    objective and constraints, supplied designs (#0 and the shared prior
-           evaluations, with readings), then the dynamic part: compact factual
-           call index, retained rationales, the last k full responses plus the
-           incumbent's, the current and incumbent designs with readings, and
-           the remaining budget.
-Past thinking never enters the prompt; it stays in the log.
+build_messages(ep, k) gives messages_j for the next decision, from the episode
+state alone:
+  system       brief_text (task data only), objective and constraints, the
+               native grammar, the call-counting rules, and the one
+               output-format instruction: think, then a rationale, then one
+               ACTION line and one PARENT line. No hints, no effort or length
+               instruction.
+  user_0       the supplied designs (#0 and the shared prior evaluations) with
+               their readings, the incumbent and the budget.
+  (assistant_i, user_i) for every earlier LLM decision i:
+    assistant_i  content only: the rationale verbatim plus the canonical
+                 ACTION and PARENT lines (an unparseable reply is shown as
+                 written). Never any reasoning.
+    user_i       the solver's reply to that call, in the user role: the full
+                 native printout for the last k decisions and for the
+                 incumbent's, a one-line factual index entry for older ones.
+                 The last user turn also carries the current design, the
+                 incumbent and the remaining budget.
+No tools, no tool_calls. Rendering (render_ids) is
+tok.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+preserve_thinking=False) with enable_thinking and reasoning_effort unset, so
+past assistant turns render as bare content and the prompt ends in
+'<|im_start|>assistant\\n<think>\\n'.
+
+fit_messages chooses the largest k <= k_recent for which prompt + think budget
++ answer cap fits the serving length; the k used is stored with the request so
+replay rebuilds the same list.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 from .env import fmt_num
 
-DEFAULT_CFG = {"k_recent": 3, "rationale_chars": 400, "version": "ctx1"}
+DEFAULT_CFG = {"k_recent": 3, "version": "ctx2-coldstart-v1"}
 
 
 def cfg_of(ep) -> dict:
@@ -29,43 +47,7 @@ def cfg_of(ep) -> dict:
     return c
 
 
-def system_text(ep) -> str:
-    p = ep.problem
-    lines = [
-        "You are the optimizer for an engineering design problem. You have the problem's "
-        "simulator as a tool: each call evaluates one design and returns its native output.",
-        "",
-        "DESIGN BRIEF",
-        p["brief_text"].strip(),
-        "",
-        "NATIVE EDITS",
-    ]
-    for v in ep.grammar:
-        lines.append(f"- {v.signature()}: {v.doc}".rstrip(": "))
-        for a in v.args:
-            lines.append(f"    {a.describe()}")
-    lines += [
-        "- BUNDLE[EDIT; EDIT; ...]: applies several edits in one call, all or none; "
-        "if any element is refused the whole bundle is refused and the state of each "
-        "element is reported.",
-        "",
-        "CALLS",
-        f"- You have a budget of {ep.B} simulator calls. Every reply costs one call: an "
-        "evaluated design, a refused edit and a reply without a valid ACTION/PARENT all count.",
-        "- An edit that reproduces a design already in the tree costs nothing; its stored "
-        "reading is returned.",
-        "- Any design in the tree (#ids below) can be the PARENT of your next edit at no cost.",
-        "- Your result is the best feasible design in the tree when the budget ends. "
-        "ACTION: STOP ends the episode early.",
-        "",
-        "REPLY FORMAT",
-        f"Think first; thinking is limited to {ep.think_budget} tokens and is closed at that "
-        "limit. After thinking, write your rationale for this call, then exactly:",
-        "ACTION: <one native edit, or BUNDLE[...]>",
-        "PARENT: #<id of the design the edit applies to>",
-    ]
-    return "\n".join(lines)
-
+# ── system and user_0 ───────────────────────────────────────────────────
 
 def _obj_line(p) -> str:
     o = p["objective"]
@@ -77,20 +59,48 @@ def _obj_line(p) -> str:
     return s + ("\nCONSTRAINTS: " + cons if cons else "")
 
 
+def system_text(ep) -> str:
+    p = ep.problem
+    lines = [
+        "You are the optimizer for an engineering design problem. You have the problem's "
+        "simulator as a tool: each call evaluates one design and returns its native output.",
+        "",
+        "DESIGN BRIEF",
+        p["brief_text"].strip(),
+        "",
+        _obj_line(p),
+        "",
+        "NATIVE EDITS",
+    ]
+    for v in ep.grammar:
+        lines.append(f"- {v.signature()}: {v.doc}" if v.doc else f"- {v.signature()}")
+        for a in v.args:
+            lines.append(f"    {a.describe()}")
+    lines += [
+        "- BUNDLE[EDIT; EDIT; ...]: applies several edits in one call, all or none; if any "
+        "element is refused the whole bundle is refused and the state of each element is reported.",
+        "Values are applied exactly as written; a value outside its range is refused.",
+        "",
+        "CALLS",
+        f"- You have a budget of {ep.B} simulator calls. Every reply costs one call: an evaluated "
+        "design, a refused edit and a reply without a valid ACTION and PARENT all count.",
+        "- An edit that reproduces a design already in the tree costs nothing; its stored reading is returned.",
+        "- Any design in the tree (#ids) can be the PARENT of your next edit at no cost.",
+        "- Your result is the best feasible design in the tree when the budget ends. "
+        "ACTION: STOP ends the episode early.",
+        "",
+        "REPLY FORMAT",
+        "Think first. Then write your rationale for this call, then exactly one line",
+        "ACTION: <one native edit, or BUNDLE[...]>",
+        "and exactly one line",
+        "PARENT: #<id of the design the edit applies to>",
+        "with nothing after it.",
+    ]
+    return "\n".join(lines)
+
+
 def _node_block(ep, n, label: str) -> str:
     return f"{label}\n{ep.env.describe(n.design)}\n{n.reading}"
-
-
-def static_user_text(ep) -> str:
-    p = ep.problem
-    parts = [_obj_line(p), "", "SUPPLIED DESIGNS (already evaluated, free)"]
-    for n in ep.nodes:
-        if n.source != "supplied":
-            continue
-        lab = "#0 (initial design)" if n.id == 0 else f"#{n.id} (shared prior evaluation)"
-        parts.append(_node_block(ep, n, lab))
-        parts.append("")
-    return "\n".join(parts).rstrip()
 
 
 def _obj_txt(ep, res) -> str:
@@ -100,95 +110,131 @@ def _obj_txt(ep, res) -> str:
     return f"{fmt_num(res.objective)}{(' ' + u) if u else ''}"
 
 
-def call_index(ep) -> str:
-    rows = ["call | id | parent | action | feasible | objective | worst margin | note"]
-    for r in ep.records:
-        o = r["outcome"]
-        call = str(o["call"]) if o["charged"] else "free"
-        act = o.get("action_text") or ((r.get("parsed") or {}).get("action_text")) or "-"
-        par = f"#{o['parent']}" if o.get("parent") is not None else "-"
-        if o["kind"] in ("solve", "divergence", "archive", "revisit") and o.get("node") is not None:
-            n = ep.nodes[o["node"]]
-            wn, wm = n.result.worst()
-            wtxt = f"{wn} {wm:+.3f}" if wn else "-"
-            note = {"solve": "", "archive": "archived measurement", "divergence": f"solver failure: {n.result.failure}",
-                    "revisit": f"same design as #{n.id}"}[o["kind"]]
-            rows.append(f"{call} | #{n.id} | {par} | {act} | {'yes' if n.result.feasible else 'no'} | "
-                        f"{_obj_txt(ep, n.result)} | {wtxt} | {note}".rstrip(" |"))
-        elif o["kind"] == "stop":
-            continue
-        else:
-            rows.append(f"{call} | - | {par} | {act} | - | - | - | {o['kind']}: {o.get('reason')}")
-    return "\n".join(rows)
-
-
-def _answer_of(r) -> Optional[str]:
-    rep = r.get("reply")
-    if not rep:
-        return None
-    a = (rep.get("answer") or "").strip()
-    return a or None
-
-
-def dynamic_user_text(ep) -> str:
-    cfg = cfg_of(ep)
-    k = int(cfg["k_recent"])
-    parts: List[str] = []
-    if ep.records:
-        parts += ["CALL INDEX", call_index(ep), ""]
-    with_answer = [r for r in ep.records if _answer_of(r)]
-    recent = with_answer[-k:] if k > 0 else []
+def _incumbent_line(ep) -> str:
     inc = ep.incumbent()
-    inc_rec = None
-    if inc is not None and inc.decision is not None:
-        inc_rec = ep.records[inc.decision]
-    full_ts = {r["t"] for r in recent} | ({inc_rec["t"]} if inc_rec is not None and _answer_of(inc_rec) else set())
-    rats = []
-    for r in ep.records:
-        if r["t"] in full_ts:
-            continue
-        pr = r.get("parsed") or {}
-        rat = (pr.get("rationale") or "").strip()
-        if not rat:
-            continue
-        n = int(cfg["rationale_chars"])
-        if len(rat) > n:
-            rat = rat[:n].rstrip() + " ..."
-        o = r["outcome"]
-        tag = f"#{o['node']}" if o.get("node") is not None else o["kind"]
-        rats.append(f"[call {o['call'] if o['charged'] else 'free'} -> {tag}] {rat}")
-    if rats:
-        parts += ["RATIONALES (earlier calls)", *rats, ""]
-
-    def _full(r, title):
-        o = r["outcome"]
-        tag = f"#{o['node']}" if o.get("node") is not None else o["kind"]
-        return f"{title} [call {o['call'] if o['charged'] else 'free'} -> {tag}]\n{_answer_of(r)}"
-
-    if inc_rec is not None and _answer_of(inc_rec) and inc_rec["t"] not in {r["t"] for r in recent}:
-        parts += [_full(inc_rec, "INCUMBENT'S RESPONSE"), ""]
-    for r in recent:
-        parts += [_full(r, "RECENT RESPONSE"), ""]
-
-    cur = ep.nodes[ep.current]
-    parts.append(_node_block(ep, cur, f"CURRENT DESIGN #{cur.id}"))
-    parts.append("")
     if inc is None:
-        parts.append("INCUMBENT: no feasible design yet.")
-    elif inc.id != cur.id:
-        parts.append(_node_block(ep, inc, f"INCUMBENT #{inc.id} (best feasible so far)"))
-    else:
-        parts.append(f"INCUMBENT: #{inc.id} (the current design)")
-    parts += ["", f"BUDGET: {ep.calls} of {ep.B} calls used, {ep.remaining} remaining.",
-              "Reply with your rationale, then ACTION: and PARENT: #id."]
+        return "INCUMBENT: no feasible design yet."
+    return f"INCUMBENT: #{inc.id} (best feasible so far), {ep.problem['objective']['name']} {_obj_txt(ep, inc.result)}"
+
+
+def _budget_line(ep) -> str:
+    return f"BUDGET: {ep.calls} of {ep.B} calls used, {ep.remaining} remaining."
+
+
+def user0_text(ep) -> str:
+    """Fixed for the whole episode: the supplied designs, the call-0 incumbent
+    and the full budget."""
+    parts = ["SUPPLIED DESIGNS (already evaluated, free)"]
+    sup = [n for n in ep.nodes if n.source == "supplied"]
+    for n in sup:
+        lab = "#0 (initial design)" if n.id == 0 else f"#{n.id} (shared prior evaluation)"
+        parts += [_node_block(ep, n, lab), ""]
+    inc = None
+    for n in sup:
+        if n.result.feasible and n.result.objective is not None and (inc is None or ep.better(n.result, inc.result)):
+            inc = n
+    parts.append("INCUMBENT: no feasible design yet." if inc is None else
+                 f"INCUMBENT: #{inc.id} (best feasible so far), {ep.problem['objective']['name']} "
+                 f"{_obj_txt(ep, inc.result)}")
+    parts.append(f"BUDGET: 0 of {ep.B} calls used, {ep.B} remaining.")
     return "\n".join(parts)
 
 
-def build_messages(ep) -> List[dict]:
-    return [{"role": "system", "content": system_text(ep)},
-            {"role": "user", "content": static_user_text(ep) + "\n\n" + dynamic_user_text(ep)}]
+# ── turns ───────────────────────────────────────────────────────────────
+
+def shown_answer(r) -> str:
+    """assistant_i: canonical rationale + ACTION + PARENT, or the reply as written."""
+    sh = r.get("shown")
+    if sh is not None:
+        return sh
+    rep = r.get("reply") or {}
+    return (rep.get("answer") or "").strip()
 
 
-def context_record(messages: List[dict]) -> dict:
+def _result_text(ep, r, full: bool) -> str:
+    o = r["outcome"]
+    k = o["kind"]
+    if k in ("solve", "divergence", "archive"):
+        n = ep.nodes[o["node"]]
+        head = f"CALL {o['call']}: design #{n.id} = {o.get('action_text')} on #{o.get('parent')}"
+        if k == "archive":
+            head += " (answered from an archived measurement)"
+        if full:
+            return head + "\n" + n.reading
+        wn, wm = n.result.worst()
+        w = f" | worst margin {wn} {wm:+.3f}" if wn else ""
+        fail = f" | solver failure: {n.result.failure}" if n.result.failure else ""
+        return (f"{head} | feasible {'yes' if n.result.feasible else 'no'} | "
+                f"{ep.problem['objective']['name']} {_obj_txt(ep, n.result)}{w}{fail}")
+    if k == "revisit":
+        return f"NO CALL: {o.get('action_text')} on #{o.get('parent')} gives a design identical to #{o['node']}; its reading is unchanged."
+    if k == "refused":
+        return f"CALL {o['call']}: refused: {o.get('reason')}"
+    if k == "malformed":
+        return f"CALL {o['call']}: no valid ACTION and PARENT: {o.get('reason')}"
+    if k == "unfinished":
+        return f"CALL {o['call']}: the reply had no answer."
+    return f"{k}: {o.get('reason')}"
+
+
+def build_messages(ep, k: Optional[int] = None) -> List[dict]:
+    cfg = cfg_of(ep)
+    k = int(cfg["k_recent"] if k is None else k)
+    turns = [r for r in ep.records if r.get("reply") is not None and r["outcome"]["kind"] != "stop"]
+    msgs = [{"role": "system", "content": system_text(ep)},
+            {"role": "user", "content": user0_text(ep)}]
+    if not turns:
+        return msgs
+    inc = ep.incumbent()
+    full_t = {r["t"] for r in turns[-k:]} if k > 0 else set()
+    if inc is not None and inc.decision is not None:
+        full_t.add(inc.decision)
+    for i, r in enumerate(turns):
+        msgs.append({"role": "assistant", "content": shown_answer(r)})
+        txt = _result_text(ep, r, r["t"] in full_t)
+        if i == len(turns) - 1:
+            cur = ep.nodes[ep.current]
+            tail = ["", _node_block(ep, cur, f"CURRENT DESIGN #{cur.id}")]
+            if inc is not None and inc.id != cur.id and inc.decision not in full_t:
+                tail += ["", _node_block(ep, inc, f"INCUMBENT #{inc.id} (best feasible so far)")]
+            else:
+                tail += ["", _incumbent_line(ep)]
+            tail.append(_budget_line(ep))
+            txt = txt + "\n" + "\n".join(tail)
+        msgs.append({"role": "user", "content": txt})
+    return msgs
+
+
+# ── rendering and fitting ───────────────────────────────────────────────
+
+TEMPLATE_KWARGS = {"preserve_thinking": False}     # enable_thinking / reasoning_effort unset
+
+
+def render_ids(tok, messages: List[dict]) -> List[int]:
+    """The shared student-side render (coldstart_format_v1 §1)."""
+    ids = tok.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, **TEMPLATE_KWARGS)
+    if isinstance(ids, dict):            # some tokenizers return a BatchEncoding
+        ids = ids["input_ids"]
+    return list(ids)
+
+
+def fit_messages(ep, count: Optional[Callable[[List[dict]], int]], max_len: Optional[int],
+                 think_budget: int, answer_cap: int):
+    """Largest k <= k_recent whose prompt fits max_len with the think budget and
+    answer cap. Returns (messages, k_used, prompt_len or None)."""
+    k0 = int(cfg_of(ep)["k_recent"])
+    last = None
+    for k in range(k0, -1, -1):
+        m = build_messages(ep, k)
+        if count is None or max_len is None:
+            return m, k, None
+        n = count(m)
+        last = (m, k, n)
+        if n + think_budget + answer_cap <= max_len:
+            return m, k, n
+    return last
+
+
+def context_record(messages: List[dict], k_used: Optional[int] = None, prompt_len: Optional[int] = None) -> dict:
     h = hashlib.sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-    return {"hash": h, "messages": messages}
+    return {"hash": h, "messages": messages, "k_used": k_used, "prompt_len": prompt_len}
