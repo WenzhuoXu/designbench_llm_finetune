@@ -68,6 +68,9 @@ def main(argv=None):
     ap.add_argument("--tokenizer", required=True)
     ap.add_argument("--base-url", nargs="+", required=True)
     ap.add_argument("--model", required=True)
+    ap.add_argument("--answer-model", default=None,
+                    help="served model that writes the answer after the forced close (default --model; kshot5: the "
+                         "frozen kshot2 reader answers the trained adapter's think)")
     ap.add_argument("--label", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--budget", type=int, default=1000)
@@ -177,7 +180,7 @@ def main(argv=None):
                 end = "budget"
             think = think.replace("</think>", "").replace("<|im_end|>", "")
             aids = ids + tok.encode(think.strip() + "\n</think>\n\n", add_special_tokens=False)
-            ans, fin, sr, k = call(url, a.model, aids, a.answer_tokens, [IM_END], None, T, seed)
+            ans, fin, sr, k = call(url, a.answer_model or a.model, aids, a.answer_tokens, [IM_END], None, T, seed)
             rec.update(text=ans.replace("<|im_end|>", "").strip(), finish=fin, think=think, think_tokens=n,
                        think_end=end, answer_tokens=k)
         except RuntimeError as e:
