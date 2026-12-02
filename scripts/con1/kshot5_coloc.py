@@ -15,9 +15,10 @@ Method:
            ' down' / ' same', read at line k's direction token in the reader's own answer (facets.pred_facets' word for k,
            located as the last '<k>: <word>' of its CHANGES block, kshot3_score.locate); a line the reader does not
            answer, cannot be located, or whose word token is not one of the three counts 0.
-  train    RLOO over a prompt's 4 thoughts with the sequence KL to kshot2 in the reward (0.001 per nat):
-           r_i = R_i - 0.001 * sum_t (log pi_sampler(t) - log pi_kshot2(t)) over thought i's trained tokens;
-           A_i = r_i - mean_{j != i} r_j; loss = -sum_i A_i sum_t c_t log pi(t) / (64 * 4 * 8000), c_t = the validated
+  train    RLOO over a prompt's 4 thoughts on the reward alone: A_i = R_i - mean_{j != i} R_j. Loss, per trained token
+           t of thought i: -A_i c_t log pi(t) + 0.005 k3_t, k3_t = exp(d_t) - d_t - 1, d_t = log pi_kshot2(t) - log pi(t)
+           (both the trainer's: the frozen kshot2 adapter's log-probs from a no-grad pass, cached; turn_grpo.py:330-332's
+           form; coordinator 12-02 12:30), summed over the update and divided by 64 * 4 * 8000; c_t = the validated
            runner's truncated importance weight min(pi_train(t) / pi_sampler(t), 2), detached (one optimizer step per
            update: the PPO ratio is identically 1). Trained tokens: the thought's sampled tokens (a sampled '</think>'
            included); forced-close and answer tokens carry no loss. AdamW lr 2e-5 constant, betas (.9, .99), clip 1.
@@ -50,7 +51,7 @@ from kshot3_coloc import Offloader, first_open, log, release, ud, wait_for  # no
 
 GMU = 0.85
 N_THOUGHTS, BUDGET, ANSWER_TOKENS, TOPK = 4, 8000, 1024, 20
-BETA = 0.001
+BETA = 0.005                # k3 KL to kshot2 per thinking token, in the loss (coordinator 12-02 12:30)
 CONST = 64 * N_THOUGHTS * BUDGET
 IS_CAP = 2.0
 WORDS = ("up", "down", "same")
@@ -331,13 +332,15 @@ def gen(a):
         tr = json.load(open(os.path.join(D, "train.json")))
         log(a.run, "update %d END (%.0f min): think %.1f, answer %.1f, reward %.1f, train %.1f min (ref %.1f) | "
                    "mean R %.3f (pair %.3f, copy-wrong %.3f) | moving lines: reader right %.3f, p %.3f | groups with "
-                   "spread %.3f, mean spread %.3f | think budget %.3f, closed %.3f | KL to kshot2 %.2f nats / thought "
-                   "| mean |A| %.4f | grad norm %.4f, IS weight %.3f | peak %s GiB | graphs %s, sleep/wake %s" % (
+                   "spread %.3f, mean spread %.3f | think budget %.3f, closed %.3f | KL to kshot2 (k3) %.5f / token, "
+                   "log-ratio %.5f / token | mean |A| %.4f | grad norm %.4f, IS weight %.3f | peak %s GiB | graphs %s, "
+                   "sleep/wake %s" % (
                        u, last_min, times.get("think_s", 0) / 60, times.get("answer_s", 0) / 60,
                        times.get("reward_s", 0) / 60, tr["t_train"] / 60, tr.get("t_ref", 0) / 60, s["mean_R"],
                        s["mean_R_by_kind"].get("pair", float("nan")), s["mean_R_by_kind"].get("cw", float("nan")),
                        s["moving_line_acc"], s["moving_line_p"], s["groups_with_spread"], s["group_R_spread_mean"],
-                       s["think_budget_share"], s["think_closed_share"], tr.get("kl_seq_mean", float("nan")),
+                       s["think_budget_share"], s["think_closed_share"], tr.get("kl_k3_tok", float("nan")),
+                       tr.get("logratio_tok", float("nan")),
                        tr.get("abs_adv_mean", float("nan")), tr.get("grad_norm") or 0, tr.get("is_weight_mean") or 0,
                        tr.get("peak_mem_gib"), "on" if mode["graphs"] else "off",
                        "on" if mode["sleep"] else "off (engine per update)"))
@@ -449,45 +452,51 @@ def train(a):
         for s in S:
             G[s["group"]].append(s)
         mine = [G[k] for k in sorted(G)][rank::dist.world]          # whole groups per rank: RLOO is within a group
-        # 1. sequence KL to kshot2 per thought (sampler log-probs against the frozen adapter's)
+        # 1. the frozen kshot2 adapter's log-probs of each thought's trained tokens (no grad), cached for the KL term
         tr = time.time()
         off.onload("r")
         try:
             for grp in mine:
                 for s in grp:
-                    lr_ = policy.ref_logprobs(s["prompt_ids"], s["completion_ids"], 1.0)
-                    lb = torch.tensor(s["lp_behav"], device=lr_.device, dtype=torch.float32)
-                    s["kl"] = float((lb - lr_.float()).sum())
+                    if s["completion_ids"]:
+                        s["lp_ref"] = policy.ref_logprobs(s["prompt_ids"], s["completion_ids"], 1.0).float()
         finally:
             off.offload("r")
         t_ref = time.time() - tr
-        # 2. RLOO advantages within each group
+        # 2. RLOO advantages within each group, on the reward alone
         for grp in mine:
-            r = [s["R"] - BETA * s["kl"] for s in grp]
+            r = [s["R"] for s in grp]
             n = len(r)
             for s, ri in zip(grp, r):
                 s["A"] = ri - (sum(r) - ri) / (n - 1) if n > 1 else 0.0
-        # 3. one gradient step on the thinking tokens
+        # 3. one gradient step on the thinking tokens: per token -A c_t log pi + BETA k3, k3 = exp(d) - d - 1,
+        #    d = log pi_kshot2 - log pi (both the trainer's; turn_grpo.py:330-332's form), summed / CONST
         t2 = time.time()
         policy.model.train()
         c0 = policy.checksum()
-        st = torch.zeros(8, dtype=torch.float64, device=policy.device)   # tokens, sum w, capped, samples, kl, |A|, A*lp, n
+        st = torch.zeros(8, dtype=torch.float64, device=policy.device)   # tokens, sum w, capped, samples, k3, |A|, log-ratio
         torch.cuda.reset_peak_memory_stats(policy.device)
         for grp in mine:
             for s in grp:
                 if not s["completion_ids"]:
                     continue
                 lp, _ = policy.logprobs(s["prompt_ids"], s["completion_ids"], 1.0)
+                lp = lp.float()
                 lb = torch.tensor(s["lp_behav"], device=lp.device, dtype=torch.float32)
                 with torch.no_grad():
-                    w = torch.clamp(torch.exp(lp.detach().float() - lb), max=IS_CAP)
+                    w = torch.clamp(torch.exp(lp.detach() - lb), max=IS_CAP)
                     st[0] += lp.numel()
                     st[1] += float(w.sum())
-                    st[2] += float((torch.exp(lp.detach().float() - lb) > IS_CAP).sum())
-                (-(s["A"] * (w * lp.float()).sum()) / CONST).backward()
-                st[3] += 1
-                st[4] += s["kl"]
-                st[5] += abs(s["A"])
+                    st[2] += float((torch.exp(lp.detach() - lb) > IS_CAP).sum())
+                d = s["lp_ref"] - lp
+                k3 = torch.exp(d) - d - 1
+                ((-s["A"] * w * lp + BETA * k3).sum() / CONST).backward()
+                with torch.no_grad():
+                    st[3] += 1
+                    st[4] += float(k3.detach().sum())
+                    st[5] += abs(s["A"])
+                    st[6] += float((-d.detach()).sum())
+                del s["lp_ref"]
         dist.all_reduce_grads(policy.params)
         gn = float(torch.nn.utils.clip_grad_norm_(policy.params, float(g["max_grad_norm"])))
         opt.step()
@@ -498,7 +507,8 @@ def train(a):
         dist.all_reduce_(peak, op="max")
         m = {"tokens": int(st[0]), "is_weight_mean": float(st[1]) / max(1.0, float(st[0])),
              "is_capped_share": float(st[2]) / max(1.0, float(st[0])), "trained_samples": int(st[3]),
-             "kl_seq_mean": float(st[4]) / max(1.0, float(st[3])), "abs_adv_mean": float(st[5]) / max(1.0, float(st[3])),
+             "kl_k3_tok": float(st[4]) / max(1.0, float(st[0])), "logratio_tok": float(st[6]) / max(1.0, float(st[0])),
+             "abs_adv_mean": float(st[5]) / max(1.0, float(st[3])),
              "grad_norm": gn, "lr": opt.param_groups[0]["lr"], "peak_mem_gib": round(float(peak[0]), 2),
              "t_train": round(time.time() - t2, 1), "t_ref": round(t_ref, 1), "t_onload": round(t_on, 1),
              "checksum_before": c0, "checksum_after": policy.checksum(), "ranks": dist.world, "samples": len(S),
