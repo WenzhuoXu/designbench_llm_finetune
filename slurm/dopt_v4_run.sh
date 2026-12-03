@@ -57,6 +57,13 @@ family() {   # runs in the background, one per family
   if [ ! -f dopt/FORMAT_V2 ]; then
     log "$F: checkout lacks dopt/FORMAT_V2; no teacher episodes"; wait $GP; rm -f $R/state/$F.started; return 1
   fi
+  # paid generation waits for the coordinator's GO (after the Gemini check of the format diff)
+  while [ ! -f $R/state/GO_TEACHER ]; do
+    [ -f $R/state/$F.gowait ] || { log "$F: gates running; teacher waits for GO ($R/state/GO_TEACHER)"; touch $R/state/$F.gowait; }
+    if [ $(date +%s) -ge $END ]; then log "$F: no GO teacher before the deadline"; wait $GP; return 1; fi
+    sleep 60
+  done
+  log "$F: GO teacher ($(head -c 200 $R/state/GO_TEACHER | tr '\n' ' '))"
   $PY -m dopt.pilot teacher --problems $D/train.jsonl --out $R/teacher_$F --effort "$EFFORT" --think-budget 8000 \
       --k-recent 3 --workers 40 --cap $CAP --ledger $R/cost_ledger.tsv --tokenizer $TOK > $L.teacher.log 2>&1
   log "$F: teacher exit $? ($(tail -1 $L.teacher.log | cut -c1-200))"

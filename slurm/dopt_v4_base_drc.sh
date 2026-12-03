@@ -74,12 +74,36 @@ ready() {   # copy + solver check once; 0 when the family can run
 }
 declare -A PID KS FAILS
 seeds() { cat $OUT/state/$1.seeds 2>/dev/null || echo 0; }
+mkdir -p $OUT/partial
+partial() {   # per-family partial score after each completed seed: $OUT/partial/score_<FAM>.json + summary.md
+  local F=$1
+  $HPY -m dopt.cli score --episodes $OUT/episodes_$F --out $OUT/partial/score_$F.json > /dev/null 2>&1
+  $HPY - $OUT/partial "$FAMS" <<'EOF'
+import json, os, sys, time
+d, fams = sys.argv[1], sys.argv[2].split()
+L = ["# base Qwen3.8-27B on v4 heldout (partial; updated %s)" % time.strftime("%Y-%m-%d %H:%M"), "",
+     "| family | seeds done | episodes | S_20 | S_B | feas@20 | feas@B | objective@20 / ordinary (median) | objective@B / ordinary (median) |",
+     "|---|---|---|---|---|---|---|---|---|"]
+for f in fams:
+    p = os.path.join(d, "score_%s.json" % f)
+    if not os.path.exists(p):
+        continue
+    for m, v in json.load(open(p)).items():
+        for fam, s in (v.get("families") or {}).items():
+            seeds = open(os.path.join(d, "..", "state", "%s.seeds" % f)).read().strip() if os.path.exists(os.path.join(d, "..", "state", "%s.seeds" % f)) else "0"
+            fmt = lambda x: "-" if x is None else "%.3f" % x
+            L.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (fam, seeds, s.get("n_episodes"), fmt(s.get("S_20")), fmt(s.get("S_B")),
+                     fmt(s.get("feasible_rate_20")), fmt(s.get("feasible_rate_B")),
+                     fmt(s.get("objective_20_over_ordinary_median")), fmt(s.get("objective_B_over_ordinary_median"))))
+open(os.path.join(d, "summary.md"), "w").write("\n".join(L) + "\n")
+EOF
+}
 while :; do
   for F in "${!PID[@]}"; do                       # reap finished clients
     kill -0 ${PID[$F]} 2>/dev/null && continue
     wait ${PID[$F]}; rc=$?
     log "$F: seed $(( ${KS[$F]} - 1 )) client exit $rc ($(tail -1 $OUT/logs/$F.client.log | cut -c1-200))"
-    if [ $rc -eq 0 ]; then echo ${KS[$F]} > $OUT/state/$F.seeds
+    if [ $rc -eq 0 ]; then echo ${KS[$F]} > $OUT/state/$F.seeds; partial $F; log "$F: partial score -> $OUT/partial/summary.md"
     else FAILS[$F]=$(( ${FAILS[$F]:-0} + 1 )); [ ${FAILS[$F]} -ge 3 ] && { touch $OUT/state/$F.bad; log "$F: 3 client failures; stopped"; }; fi
     unset "PID[$F]"
   done
