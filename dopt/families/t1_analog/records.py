@@ -92,6 +92,7 @@ class ParamBenchEnv(FamilyEnv):
     def _normalise_constraints(cons: List[dict]) -> List[dict]:
         """Unique names; '== true' rule sets become 'fraction satisfied >= 1'."""
         out, seen = [], {}
+        names = {c.get("name") for c in cons}
         for c in cons:
             c = dict(c)
             if c.get("limit") is None:
@@ -99,8 +100,15 @@ class ParamBenchEnv(FamilyEnv):
             if c.get("op") == "==":
                 c = {"name": c["name"] + "_satisfied_fraction", "op": ">=", "limit": 1.0, "units": "",
                      "metric": c["name"]}
-            else:
-                c["metric"] = c["name"]
+            elif not c.get("metric"):
+                # a filled record keeps "metric"; one written without it is read back by name
+                n0 = c["name"]
+                if n0.endswith("_satisfied_fraction"):
+                    c["metric"] = n0[: -len("_satisfied_fraction")]
+                elif n0.endswith(("_max", "_min")) and n0[:-4] in names:
+                    c["metric"] = n0[:-4]
+                else:
+                    c["metric"] = n0
             n = c["name"]
             if n in seen:
                 c["name"] = n + ("_max" if c["op"] == "<=" else "_min")

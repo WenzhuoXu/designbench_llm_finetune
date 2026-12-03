@@ -450,7 +450,8 @@ def fill_group(args):
             r["budget_B"] = 40
             r["think_budget_tokens"] = DEFAULT_THINK_BUDGET
             r["family"] = "T1"
-            r["constraints"] = [{k: v for k, v in c.items() if k != "metric"} for c in env.cons_spec]
+            # keep "metric": a renamed constraint (x_satisfied_fraction, x_max) must still read x
+            r["constraints"] = [dict(c) for c in env.cons_spec]
             r["source_constraints"] = src.get("constraints")
             r["missing"] = {k: v for k, v in (src.get("missing") or {}).items()
                             if k not in ("budget_B", "think_budget_tokens", "prior_evals", "reading0",
