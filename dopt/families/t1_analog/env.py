@@ -751,22 +751,25 @@ PM_QUALIFY = {"amp": 45.0, "ldo": 30.0}
 
 
 def make_problem(index: int, split: str = "train", base_seed: int = 20261202,
-                 witnesses: bool = True, n_samples: int = 40) -> dict:
+                 witnesses: bool = True, n_samples: int = 40, start: Optional[str] = None) -> dict:
     """Topology TOPOLOGIES[index]; if no sampled sizing of it reaches a stable
-    reference (PM >= 45 deg amp / 30 deg LDO), the next topology is used."""
+    reference (PM >= 45 deg amp / 30 deg LDO), the next topology is used.
+    start: None allocates the start kind by index parity; "repair" / "headroom" forces it
+    (LDO topologies sit at fixed parities of the topology cycle)."""
     seed = seed_for(FAMILY, index, base_seed)
     last = None
     for k in range(len(TOPOLOGIES)):
         name = TOPOLOGIES[(index + k) % len(TOPOLOGIES)]
         try:
             return _make(name, index, seed + k, np.random.default_rng(seed + k), split, witnesses,
-                         n_samples)
+                         n_samples, start)
         except RuntimeError as e:
             last = e
     raise last
 
 
-def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_samples: int) -> dict:
+def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_samples: int,
+          start_kind: Optional[str] = None) -> dict:
     topo = T.load(name)
     cond = dict(topo.conditions)
     cond["TEMP"] = 27.0
@@ -816,11 +819,16 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
             break
     if not any(pm_of(m[1]) >= PM_QUALIFY[topo.kind] for m in meas):
         raise RuntimeError("T1 %s: no sampled sizing is stable (PM >= %g deg)" % (name, PM_QUALIFY[topo.kind]))
+    def _nz(x):
+        # a floored '>=' limit of exactly 0 has no relative margin in the harness; -1 stays
+        # inside the reference's performance
+        return -1.0 if x == 0 else x
+
     if topo.kind == "amp":
         ok = [m for m in meas if m[1]["pm_deg"] >= PM_QUALIFY["amp"]]
         ref_d, ref = max(ok, key=lambda m: m[1]["gain_db"] + 20 * math.log10(m[1]["ugf_hz"])
                          - 10 * math.log10(max(m[1]["power_uw"], 1e-3)))
-        cons = [{"name": "gain_dB", "op": ">=", "limit": float(math.floor(ref["gain_db"] - rng.uniform(0.5, 4))), "units": "dB"},
+        cons = [{"name": "gain_dB", "op": ">=", "limit": _nz(float(math.floor(ref["gain_db"] - rng.uniform(0.5, 4)))), "units": "dB"},
                 {"name": "UGF_MHz", "op": ">=", "limit": float("%.3g" % (ref["ugf_hz"] / 1e6 * rng.uniform(0.6, 0.95))), "units": "MHz"},
                 {"name": "PM_deg", "op": ">=", "limit": float(math.floor(min(60.0, ref["pm_deg"] - rng.uniform(0.5, 3)))), "units": "deg"}]
     else:
@@ -829,10 +837,10 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
                          - 5 * math.log10(max(m[1]["iq_ua"], 1e-3)))
         spec["vout_target"] = float(round(ref["vout_maxload"], 3))
         pm_ref = min(ref["pm_max_deg"], ref["pm_min_deg"])
-        cons = [{"name": "loop_gain_dB", "op": ">=", "limit": float(math.floor(min(ref["loop_gain_db_max"], ref["loop_gain_db_min"]) - rng.uniform(0.5, 4))), "units": "dB"},
+        cons = [{"name": "loop_gain_dB", "op": ">=", "limit": _nz(float(math.floor(min(ref["loop_gain_db_max"], ref["loop_gain_db_min"]) - rng.uniform(0.5, 4)))), "units": "dB"},
                 {"name": "PM_maxload_deg", "op": ">=", "limit": float(math.floor(min(45.0, pm_ref - rng.uniform(0.5, 3)))), "units": "deg"},
                 {"name": "PM_minload_deg", "op": ">=", "limit": float(math.floor(min(45.0, pm_ref - rng.uniform(0.5, 3)))), "units": "deg"},
-                {"name": "PSRR_1kHz_dB", "op": ">=", "limit": float(math.floor(ref["psrr_1k_db"] - rng.uniform(1, 6))), "units": "dB"},
+                {"name": "PSRR_1kHz_dB", "op": ">=", "limit": _nz(float(math.floor(ref["psrr_1k_db"] - rng.uniform(1, 6)))), "units": "dB"},
                 {"name": "line_reg_mV_per_V", "op": "<=", "limit": float("%.3g" % (abs(ref["line_reg_mv_per_v"]) * rng.uniform(1.2, 2.0) + 0.05)), "units": "mV/V"},
                 {"name": "load_reg_mV_per_mA", "op": "<=", "limit": float("%.3g" % (abs(ref["load_reg_mv_per_ma"]) * rng.uniform(1.2, 2.0) + 0.005)), "units": "mV/mA"},
                 {"name": "Vout_error_mV", "op": "<=", "limit": 20.0, "units": "mV"}]
@@ -844,7 +852,7 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
     # ---- start design (mix allocated by index parity): repairable infeasible
     # sample, or a feasible over-biased sizing with headroom
     rng.random()
-    start = "headroom" if index % 2 else "repair"
+    start = start_kind or ("headroom" if index % 2 else "repair")
     scored = []
     for d, _n in meas:
         if d is ref_d:
@@ -903,7 +911,8 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
         source={"name": "AnalogGym", "url": "https://github.com/CODA-Team/AnalogGym",
                 "licence": "BSD-3-Clause", "row_id": name, "commit": "0a9d1390ade361e2b4a2d33181e22367edbb8afc"},
         generator={"name": "t1_analog.make_problem", "version": "v1", "seed": seed, "index": index,
-                   "start": start, "n_samples": n_samples},
+                   "start": start, "start_rule": "forced" if start_kind else "index parity",
+                   "n_samples": n_samples},
         spec=spec, brief_text=env.brief(), design0=design0, objective=objective, constraints=cons,
         validity_envelope={"simulation": "operating point and AC converge; loop crosses 0 dB"},
         budget_B=BUDGET_B, witnesses=wit, extra={"start": start})
