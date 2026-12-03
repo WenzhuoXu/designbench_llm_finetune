@@ -54,11 +54,12 @@ last=-1
 while [ $(date +%s) -lt $END ]; do
   n=0; eps=()
   for i in $IDS; do
+    eps+=(--episodes "$GPT/${i}__s0.jsonl")               # T4 GPT episodes only (batch1 also holds T1, T3)
     f=$(ls $BASE_TRAIN/${i}__*s0.jsonl 2>/dev/null | head -1)
     [ -n "$f" ] && { n=$((n + 1)); eps+=(--episodes "$f"); }
   done
   if [ $n -gt $last ]; then
-    $PY -m dopt.rescore score --episodes $GPT "${eps[@]}" --scale T4=log --pair teacher_gpt62sol:base_qwen38 \
+    $PY -m dopt.rescore score "${eps[@]}" --scale T4=log --pair teacher_gpt62sol:base_qwen38 \
         --out $O/train_T4 > $O/train.log 2>&1
     $RC copy $O gdrive:dopt_backup/trace/scratch/dopt/runs/harness/v41_t4_logscale --contimeout 20s --timeout 300s \
         > /dev/null 2>&1 && d=drive-ok || d=drive-failed
