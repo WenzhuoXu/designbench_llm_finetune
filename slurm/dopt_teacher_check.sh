@@ -7,9 +7,9 @@ ROOT=/trace/home/wxu2/dopt
 S=/trace/scratch/biosimmlab/wxu2/dopt
 PY=$S/envs/harness/bin/python
 TOK=$S/hf/Qwen3.8-27B-tok
-OUT=$S/teacher_check
+OUT=$S/runs/harness/teacher_check
 CALLS=${1:-3}
-export PIP_CACHE_DIR=$S/pipcache HF_HOME=$S/hf/home OMP_NUM_THREADS=1
+export CONDA_PKGS_DIRS=$S/cache/conda_pkgs PIP_CACHE_DIR=$S/cache/pip XDG_CACHE_HOME=$S/cache/xdg HF_HOME=$S/hf/home OMP_NUM_THREADS=1
 mkdir -p $OUT
 $PY -c 'import transformers, huggingface_hub, jinja2' 2>/dev/null || $S/envs/harness/bin/pip install -q transformers huggingface_hub jinja2
 if [ ! -f $TOK/tokenizer.json ]; then

@@ -8,9 +8,9 @@ S=/trace/scratch/biosimmlab/wxu2/dopt           # home quota is tight: the env l
 ENV=$S/envs/harness
 PY=$ENV/bin/python
 RUN=${1:-toy_run1}
-OUT=$ROOT/data/harness/$RUN
+OUT=$S/runs/harness/$RUN                # scratch runs/ (copied off by the coordinator)
 W=${SLURM_CPUS_PER_TASK:-16}
-export MAMBA_ROOT_PREFIX=$S/mamba PIP_CACHE_DIR=$S/pipcache
+export MAMBA_ROOT_PREFIX=$S/mamba CONDA_PKGS_DIRS=$S/cache/conda_pkgs PIP_CACHE_DIR=$S/cache/pip XDG_CACHE_HOME=$S/cache/xdg
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONHASHSEED=0
 echo "=== $(date -Is) $(hostname) run $RUN workers $W"
 if ! $PY -c 'import numpy, scipy, openai, cma, pymoo, torch, botorch, gpytorch, matplotlib' 2>/dev/null; then

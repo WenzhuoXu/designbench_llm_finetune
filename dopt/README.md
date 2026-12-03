@@ -20,7 +20,7 @@ python -m dopt.cli rows    --episodes EP --problems problems.jsonl --tokenizer T
 
 - **`TOK`** is the Qwen3.8-27B tokenizer at snapshot `1d4bf0f2`. On trace it is at `/trace/scratch/biosimmlab/wxu2/dopt/hf/Qwen3.8-27B-tok`.
 - **Compute.** CPU work runs on trace (spec §9).
-  - `slurm/dopt_toy_run.sh` runs the comparators.
+  - `slurm/dopt_toy_run.sh` runs the comparators. Outputs go to `/trace/scratch/biosimmlab/wxu2/dopt/runs/harness/<run>`; every job keeps conda, pip and XDG caches under `.../dopt/cache/`, never in `/trace/home`.
   - `slurm/dopt_teacher_check.sh` checks the teacher endpoint.
   - Code is in `/trace/home/wxu2/dopt/repo/harness`. The env is on scratch, linked as `/trace/home/wxu2/dopt/envs/harness`.
 - **Optional flags.**
