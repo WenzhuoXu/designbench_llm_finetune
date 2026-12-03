@@ -13,6 +13,13 @@ normalised so q ∈ [0, 1] as in the AgenticBBO form the spec cites
 q_0, the baseline every later q_j starts from. An episode that ends early
 (STOP, decision cap) carries its last q forward to B.
 
+q scale (coordinator 12-03, binding rule 6, T4 test-set defect): the problem's optional
+`objective.q_scale` is 'linear' (default, the formula above) or 'log': f is the fractional
+position in log objective, for min f = (ln o - ln x) / (ln o - ln b) (max: (ln x - ln o) /
+(ln b - ln o)), same clip, feasibility and degenerate-pair rules. Log needs o, b > 0; a min
+objective at x <= 0 is beyond any positive witness (f clipped to 1), a max one at x <= 0 is not
+(f = 0). v4.1 T4 heldout rev 2 sets 'log' (added cost spans 2-3 orders of magnitude).
+
 S(P) = 0.7·(1/P)·Σ_{j=1..P} q_j + 0.3·q_P, reported at P = 20 and P = B from
 the same trajectory. Aggregation: seeds within a problem, then problems within
 a family, then families equally.
@@ -40,10 +47,21 @@ def q_of(objective: Optional[float], feasible: bool, problem: dict) -> float:
     if o == b:                      # degenerate witness pair: full credit at or beyond the ordinary witness
         at_least = objective <= o if problem["objective"]["direction"] == "min" else objective >= o
         return 1.0 if at_least else Q_FEAS
-    if problem["objective"]["direction"] == "min":
-        f = (o - objective) / (o - b)
+    scale = problem["objective"].get("q_scale", "linear")
+    mn = problem["objective"]["direction"] == "min"
+    if scale == "log":
+        if o <= 0 or b <= 0:
+            raise ValueError(f"{problem.get('problem_id')}: q_scale log needs positive witnesses (o {o}, b {b})")
+        if objective <= 0:
+            f = 1.0 if mn else 0.0
+        elif mn:
+            f = (math.log(o) - math.log(objective)) / (math.log(o) - math.log(b))
+        else:
+            f = (math.log(objective) - math.log(o)) / (math.log(b) - math.log(o))
+    elif scale == "linear":
+        f = (o - objective) / (o - b) if mn else (objective - o) / (b - o)
     else:
-        f = (objective - o) / (b - o)
+        raise ValueError(f"{problem.get('problem_id')}: unknown objective.q_scale {scale!r}")
     return Q_FEAS + (1.0 - Q_FEAS) * min(1.0, max(0.0, f))
 
 
