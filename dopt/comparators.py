@@ -76,9 +76,13 @@ def _version(pkg: str) -> str:
 
 # ───────────────────────────── gates ──────────────────────────────────
 
+MENU = "env.legal_edits(design): the family's fixed-step single native edits"
+
+
 def run_uniform(ep: Episode, rng: np.random.Generator) -> Episode:
-    actor = {"kind": "uniform", "params": {}, "provenance": "no tuning"}
-    cur = 0
+    actor = {"kind": "uniform", "params": {"menu": MENU, "bundles": "none", "start": "leader"},
+             "provenance": "no tuning"}
+    cur = ep.leader().id
     while not ep.done:
         ed = _edits(ep, ep.nodes[cur].design, rng)
         e = ed[int(rng.integers(len(ed)))]
@@ -89,7 +93,8 @@ def run_uniform(ep: Episode, rng: np.random.Generator) -> Episode:
 
 
 def run_greedy(ep: Episode, rng: np.random.Generator) -> Episode:
-    actor = {"kind": "greedy", "params": {"acceptance": "first improvement"}, "provenance": "no tuning"}
+    actor = {"kind": "greedy", "params": {"acceptance": "first improvement", "menu": MENU, "bundles": "none",
+                                          "start": "leader"}, "provenance": "no tuning"}
     cur = ep.leader()
     while not ep.done:
         ed = _edits(ep, cur.design, rng)
@@ -127,10 +132,12 @@ def make_phi(ep: Episode, alpha=5.0, tau=0.05, M=5.0) -> Callable[[Result], floa
 
 
 def run_phi_select(ep: Episode, rng: np.random.Generator, K: int = 6) -> Episode:
-    actor = {"kind": "phi_select", "params": {"K": K, "alpha": 5.0, "tau": 0.05, "M": 5.0},
+    actor = {"kind": "phi_select", "params": {"K": K, "alpha": 5.0, "tau": 0.05, "M": 5.0, "menu": MENU,
+                                              "bundles": "none", "start": "leader",
+                                              "move": "to the best of K sampled children only if its phi beats the current design"},
              "provenance": "dataxp potential_v2 constants; K fixed a priori, not tuned on these runs"}
     phi = make_phi(ep)
-    cur = 0
+    cur = ep.leader().id
     while not ep.done:
         ed = _edits(ep, ep.nodes[cur].design, rng)
         pick = rng.choice(len(ed), size=min(K, len(ed)), replace=False)
@@ -142,13 +149,16 @@ def run_phi_select(ep: Episode, rng: np.random.Generator, K: int = 6) -> Episode
             if _ok(n):
                 kids.append(n)
         if kids:
-            cur = max(kids, key=lambda n: (phi(n.result), -n.id)).id
+            best = max(kids, key=lambda n: (phi(n.result), -n.id))
+            if phi(best.result) > phi(ep.nodes[cur].result):       # elitist: move only on improvement
+                cur = best.id
     return ep
 
 
 def run_evo(ep: Episode, rng: np.random.Generator, mu: int = 4, lam: int = 8) -> Episode:
     actor = {"kind": "evo", "params": {"mu": mu, "lambda": lam, "edits_per_child": "1 + Bern(0.3) + Bern(0.1)",
-                                       "selection": "plus, feasibility-first rank", "parents": "binary tournament"},
+                                       "selection": "plus, feasibility-first rank", "parents": "binary tournament",
+                                       "menu": MENU, "bundles": "1-3 menu edits per child, applied atomically"},
              "provenance": "standard (mu+lambda) settings fixed a priori, not tuned on these runs"}
     pop = sorted(ep.nodes, key=lambda n: (_rk(ep, n), n.id))[:mu]
     while not ep.done:

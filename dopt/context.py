@@ -38,7 +38,14 @@ from typing import Callable, List, Optional
 
 from .env import fmt_num
 
-DEFAULT_CFG = {"k_recent": 3, "version": "ctx2-coldstart-v1"}
+DEFAULT_CFG = {"k_recent": 3, "version": "ctx3-format-v2"}
+
+# One serving length for teacher k-fitting, measurement, RL and the SFT trainer (format v2 #4).
+MAX_MODEL_LEN = 65536
+# The forced-close text the student path appends after thinking (kshot3); its ids count when fitting k.
+CLOSE_TEXT = "\n</think>\n\n"
+MARGIN_LINE = ("In readings, margin = (value − limit)/|limit| for >=, (limit − value)/|limit| for <=: "
+               "a fraction of the limit, positive = satisfied.")
 
 
 def cfg_of(ep) -> dict:
@@ -65,10 +72,10 @@ def system_text(ep) -> str:
         "You are the optimizer for an engineering design problem. You have the problem's "
         "simulator as a tool: each call evaluates one design and returns its native output.",
         "",
-        "DESIGN BRIEF",
         p["brief_text"].strip(),
         "",
         _obj_line(p),
+        MARGIN_LINE,
         "",
         "NATIVE EDITS",
     ]
@@ -86,8 +93,8 @@ def system_text(ep) -> str:
         "design, a refused edit and a reply without a valid ACTION and PARENT all count.",
         "- An edit that reproduces a design already in the tree costs nothing; its stored reading is returned.",
         "- Any design in the tree (#ids) can be the PARENT of your next edit at no cost.",
-        "- Your result is the best feasible design in the tree when the budget ends. "
-        "ACTION: STOP ends the episode early.",
+        "- The episode runs until the budget is used. Your result is the best feasible design in the "
+        "tree at that point.",
         "",
         "REPLY FORMAT",
         "Think first. Then write your rationale for this call, then exactly one line",
@@ -142,6 +149,26 @@ def user0_text(ep) -> str:
 
 # ── turns ───────────────────────────────────────────────────────────────
 
+def _val(v) -> str:
+    return "-" if v is None else fmt_num(v)
+
+
+def _constraint_values(res) -> str:
+    """Every constraint value of a reading (solver facts, format v2 #2)."""
+    cs = list(res.constraints or [])
+    return (" | " + ", ".join(f"{c.name} {_val(c.value)}" for c in cs)) if cs else ""
+
+
+def _worst_txt(res) -> str:
+    """The worst margin with its constraint's value and limit beside it (format v2 #1)."""
+    wn, wm = res.worst()
+    if not wn:
+        return ""
+    c = next((c for c in res.constraints if c.name == wn), None)
+    vl = f" (value {_val(c.value)}, limit {c.op} {_val(c.limit)})" if c is not None else ""
+    return f" | worst margin {wn} {wm:+.3f}{vl}"
+
+
 def shown_answer(r) -> str:
     """assistant_i: canonical rationale + ACTION + PARENT, or the reply as written."""
     sh = r.get("shown")
@@ -161,11 +188,10 @@ def _result_text(ep, r, full: bool) -> str:
             head += " (answered from an archived measurement)"
         if full:
             return head + "\n" + n.reading
-        wn, wm = n.result.worst()
-        w = f" | worst margin {wn} {wm:+.3f}" if wn else ""
         fail = f" | solver failure: {n.result.failure}" if n.result.failure else ""
         return (f"{head} | feasible {'yes' if n.result.feasible else 'no'} | "
-                f"{ep.problem['objective']['name']} {_obj_txt(ep, n.result)}{w}{fail}")
+                f"{ep.problem['objective']['name']} {_obj_txt(ep, n.result)}"
+                f"{_constraint_values(n.result)}{_worst_txt(n.result)}{fail}")
     if k == "revisit":
         return f"NO CALL: {o.get('action_text')} on #{o.get('parent')} gives a design identical to #{o['node']}; its reading is unchanged."
     if k == "refused":
@@ -181,6 +207,7 @@ def build_messages(ep, k: Optional[int] = None) -> List[dict]:
     cfg = cfg_of(ep)
     k = int(cfg["k_recent"] if k is None else k)
     turns = [r for r in ep.records if r.get("reply") is not None and r["outcome"]["kind"] != "stop"]
+    # (format v2 has no STOP reply; the filter keeps older logs replayable)
     msgs = [{"role": "system", "content": system_text(ep)},
             {"role": "user", "content": user0_text(ep)}]
     if not turns:

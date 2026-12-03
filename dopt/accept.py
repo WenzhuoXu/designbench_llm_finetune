@@ -5,8 +5,10 @@ A draw is accepted only if:
   - finish_reason is 'stop';
   - its reasoning is non-empty plain reasoning text (no summary or encrypted
     reasoning blocks);
-  - its content parses exactly (parse.parse_answer) and PARENT names an
-    existing design;
+  - its content parses exactly (parse.parse_answer), PARENT names an
+    existing design, and the ACTION passes parse.parse_action's syntax and
+    argument-type checks (format v2 #3; range errors and illegal states stay
+    charged apply refusals, so recovery is still taught);
   - neither reasoning nor content holds a think tag or any string of a Qwen
     special token;
   - no language mixing (no CJK, kana, Hangul, Cyrillic, Arabic, Hebrew, Thai
@@ -21,20 +23,30 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Tuple
 
-from .parse import parse_answer
+from .parse import parse_action, parse_answer
 
 DEFAULT_SPECIAL = ("<think>", "</think>", "<|im_start|>", "<|im_end|>", "<|endoftext|>",
                    "<tool_call>", "</tool_call>", "<tool_response>", "</tool_response>")
 _SCRIPT = re.compile(r"[\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f"
                      r"\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff66-\uff9f]")
 _SELF = re.compile(r"deep\s*-?\s*seek", re.I)
+OVER_BUDGET = "thinking "          # prefix of the over-budget failure text below
 
 
-def draw_parse(draw: dict, n_nodes: int) -> dict:
+def draw_parse(draw: dict, n_nodes: int, grammar=None) -> dict:
     p = parse_answer(draw.get("content") or "")
-    if p["error"] is None and not p["stop"] and not (0 <= p["parent"] < n_nodes):
+    if p["error"] is None and not (0 <= p["parent"] < n_nodes):
         p = dict(p, error=f"PARENT #{p['parent']} does not exist")
+    if p["error"] is None and grammar is not None:
+        _a, err = parse_action(p["action_text"], grammar, check_range=False)
+        if err:
+            p = dict(p, error=f"ACTION: {err}")
     return p
+
+
+def over_budget_only(failures: List[str]) -> bool:
+    """The draw failed only because its thinking ran over the budget (format v2 #7)."""
+    return bool(failures) and all(f.startswith(OVER_BUDGET) for f in failures)
 
 
 def draw_failures(draw: dict, parsed: dict, think_budget: int, answer_cap: int,
@@ -69,7 +81,8 @@ def draw_failures(draw: dict, parsed: dict, think_budget: int, answer_cap: int,
     return f
 
 
-def choose_draw(reply: dict, n_nodes: int, think_budget: int) -> Tuple[Optional[int], bool, List[dict]]:
+def choose_draw(reply: dict, n_nodes: int, think_budget: int,
+                grammar=None) -> Tuple[Optional[int], bool, List[dict]]:
     """(index of the draw to execute or None, accepted, per-draw verdicts).
     The first accepted draw is executed (accepted=True). Otherwise the latest
     draw that parses is executed without a row (accepted=False). If none
@@ -78,7 +91,7 @@ def choose_draw(reply: dict, n_nodes: int, think_budget: int) -> Tuple[Optional[
     special = reply.get("special_strings")
     verdicts = []
     for d in reply["draws"]:
-        p = draw_parse(d, n_nodes)
+        p = draw_parse(d, n_nodes, grammar)
         fails = draw_failures(d, p, think_budget, cap, special)
         verdicts.append({"parses": p["error"] is None, "accepted": not fails, "failures": fails, "parsed": p})
     for i, v in enumerate(verdicts):

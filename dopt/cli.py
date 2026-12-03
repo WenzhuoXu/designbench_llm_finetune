@@ -23,6 +23,8 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_compl
 
 import numpy as np
 
+from .context import MAX_MODEL_LEN
+
 
 def _load_problems(path):
     with open(path, encoding="utf-8") as f:
@@ -126,7 +128,9 @@ def cmd_run(a):
 def cmd_llm(a):
     from .episode import Episode
     from .families import make_env
+    from .fmt import require_format_v2
     from .llm import LLMActor, load_tokenizer, run_llm_episode
+    require_format_v2()
     probs = _load_problems(a.problems)
     archive = _archive(a.archive)
     tok = load_tokenizer(a.tokenizer)
@@ -163,8 +167,10 @@ def cmd_teacher(a):
     --max-new-calls bounds an episode (endpoint check / short continuation)."""
     from .episode import Episode
     from .families import make_env
+    from .fmt import require_format_v2
     from .llm import load_tokenizer
     from .teacher import TeacherActor, run_teacher_episode
+    require_format_v2()
     probs = _load_problems(a.problems)
     if a.problem_ids:
         keep = set(a.problem_ids.split(","))
@@ -290,7 +296,8 @@ def cmd_score(a):
             h, foot = recs[0], recs[-1]
             rows.append({"method": h["method"], "family": h["family"], "problem_id": h["problem_id"],
                          "score": None if foot.get("failed") else foot["score"],
-                         "witnesses": h["problem"].get("witnesses_private")})
+                         "witnesses": h["problem"].get("witnesses_private"),
+                         "solver_s": foot.get("solver_s"), "wall_s": foot.get("wall_s")})
             m = meta.setdefault(h["method"], {"actor": h["actor"], "wall_s": 0.0, "solver_s": 0.0, "episodes": 0,
                                               "ledger": {}})
             m["wall_s"] += foot["wall_s"]
@@ -371,7 +378,7 @@ def main(argv=None):
     l.add_argument("--concurrency", type=int, default=16)
     l.add_argument("--tokenizer", required=True, help="student tokenizer (Qwen3.8-27B) for the shared render")
     l.add_argument("--answer-cap", type=int, default=1024)
-    l.add_argument("--max-model-len", type=int, default=65536)
+    l.add_argument("--max-model-len", type=int, default=MAX_MODEL_LEN)
     l.add_argument("--think-budget", type=int, default=None, help="per-run override of think_budget_tokens")
     l.add_argument("--temperature", type=float, default=0.6)
     l.add_argument("--top-p", type=float, default=0.95)
@@ -389,7 +396,7 @@ def main(argv=None):
     t.add_argument("--effort", default="high", choices=["max", "high", "low", "medium", "minimal"])
     t.add_argument("--max-tokens", type=int, default=32768)
     t.add_argument("--answer-cap", type=int, default=1024)
-    t.add_argument("--max-model-len", type=int, default=65536)
+    t.add_argument("--max-model-len", type=int, default=MAX_MODEL_LEN)
     t.add_argument("--think-budget", type=int, default=None)
     t.add_argument("--k-recent", type=int, default=3)
     t.add_argument("--seeds", type=int, default=1)
@@ -401,9 +408,9 @@ def main(argv=None):
     w.add_argument("--episodes", required=True)
     w.add_argument("--problems", default=None)
     w.add_argument("--tokenizer", required=True)
-    w.add_argument("--quota", type=int, default=None)
+    w.add_argument("--quota", type=int, default=750, help="rows per family (format v2: 750, repair first)")
     w.add_argument("--cap-per-source-group", type=int, default=None)
-    w.add_argument("--balance", choices=["first_episode", "strata"], default="first_episode")
+    w.add_argument("--balance", choices=["first_episode", "strata"], default="strata")
     w.add_argument("--exclude-problems-of", default=None,
                    help="comma-separated problem files (held out): their problems and groups give no rows")
     w.add_argument("--out", required=True)

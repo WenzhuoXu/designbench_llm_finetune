@@ -27,15 +27,60 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import Dict, List, Optional
 
+from .context import MAX_MODEL_LEN
+
 
 # ── selection ───────────────────────────────────────────────────────────
+
+def sub_type(p: dict) -> str:
+    """Problem sub-type for selection: an explicit field, else the second part of
+    a 'family/type/...' group id (T3 bridge/cantilever/tower), else T1 amp vs ldo
+    from the problem id, else the source name."""
+    for k in ("sub_type", "subtype", "problem_type"):
+        if p.get(k):
+            return str(p[k])
+    g = str(p.get("group_id") or "")
+    parts = [x for x in g.replace(":", "/").split("/") if x]
+    if len(parts) >= 2:
+        return parts[1]
+    pid = p["problem_id"].lower()
+    if "_ldo" in pid or "ldo_" in pid:
+        return "ldo"
+    s = p.get("source")
+    return str(s.get("name") if isinstance(s, dict) else s)
+
+
+def _round_robin_pick(probs: List[dict], n: int) -> List[dict]:
+    """Round-robin over sub-type, then over group, in sha256(problem_id) order (format v2 #9)."""
+    import hashlib
+    h = lambda s: hashlib.sha256(str(s).encode()).hexdigest()
+    by_t: Dict[str, Dict[str, List[dict]]] = defaultdict(lambda: defaultdict(list))
+    for p in sorted(probs, key=lambda p: h(p["problem_id"])):
+        by_t[sub_type(p)][str(p.get("group_id") or p["problem_id"])].append(p)
+    streams = []
+    for t in sorted(by_t, key=h):
+        groups = [list(v) for _g, v in sorted(by_t[t].items(), key=lambda kv: h(kv[0]))]
+        s = []
+        while any(groups):
+            for g in groups:
+                if g:
+                    s.append(g.pop(0))
+        streams.append(s)
+    out = []
+    while any(streams) and len(out) < n:
+        for s in streams:
+            if s and len(out) < n:
+                out.append(s.pop(0))
+    return out
+
 
 def select(src: str, out: str, n_repair: int = 5, n_headroom: int = 5, think_budget: int = 8000):
     rows = []
     for fam_file in sorted(glob.glob(os.path.join(src, "*", "problems.jsonl"))):
         probs = [json.loads(l) for l in open(fam_file, encoding="utf-8") if l.strip()]
+        probs = [p for p in probs if p.get("split") == "train"]          # teacher episodes: train only
         for kind, n in (("repair", n_repair), ("headroom", n_headroom)):
-            pick = sorted([p for p in probs if p.get("start") == kind], key=lambda p: p["problem_id"])[:n]
+            pick = _round_robin_pick([p for p in probs if p.get("start") == kind], n)
             if len(pick) < n:
                 raise SystemExit(f"{fam_file}: only {len(pick)} {kind} starts")
             for p in pick:
@@ -99,7 +144,13 @@ def teacher_worker(job: dict, spent, lock) -> dict:
     if _done(path):
         return {"path": path, "skipped": True}
     tok = _tok(cfg["tokenizer"])
-    teacher = TeacherActor(tok, key_file=cfg["key_file"], provider=cfg["provider"], effort=cfg["effort"],
+    from .families import family_of
+    effort = cfg["effort"]
+    if isinstance(effort, dict):                      # per-family effort (format v2 #8)
+        effort = effort.get(family_of(p["family"])) or effort.get("*")
+        if not effort:
+            raise SystemExit(f"no effort level for family {p['family']}")
+    teacher = TeacherActor(tok, key_file=cfg["key_file"], provider=cfg["provider"], effort=effort,
                            max_tokens=cfg["max_tokens"], answer_cap=cfg["answer_cap"],
                            max_model_len=cfg["max_model_len"])
     env = make_env(p["family"])
@@ -126,8 +177,8 @@ def teacher_worker(job: dict, spent, lock) -> dict:
             if spent.value >= cfg["cap"]:
                 ep.fail(f"cost cap ${cfg['cap']} reached")
                 break
-            msgs, k, n = fit_messages(ep, teacher.count, teacher.max_model_len, ep.think_budget, teacher.answer_cap)
-            if n is not None and n + ep.think_budget + teacher.answer_cap > teacher.max_model_len:
+            msgs, k, n = fit_messages(ep, teacher.count, teacher.max_model_len, ep.think_budget, teacher.fit_cap)
+            if n is not None and n + ep.think_budget + teacher.fit_cap > teacher.max_model_len:
                 ep.fail(f"ContextOverflow: prompt {n} tokens at k=0 > max_model_len {teacher.max_model_len}")
                 break
             ctx = context_record(msgs, k, n)
@@ -170,17 +221,28 @@ def ledger_total(path: str) -> float:
     return tot
 
 
+def parse_effort(spec: str):
+    """'low' -> one level; 'max,high,low' -> calibration levels; 'T1=high,T2=high,T3=low,T4=low'
+    -> one per-family mapping (format v2 #8)."""
+    if "=" in spec:
+        return [{k.strip(): v.strip() for k, v in (x.split("=", 1) for x in spec.split(",") if x.strip())}]
+    return spec.split(",")
+
+
 def run_teacher(a):
     from multiprocessing import Manager
+    from .fmt import require_format_v2
+    require_format_v2()
     probs = [json.loads(l) for l in open(a.problems, encoding="utf-8") if l.strip()]
     if a.problem_ids:
         keep = set(a.problem_ids.split(","))
         probs = [p for p in probs if p["problem_id"] in keep]
+    probs = [p for p in probs if p.get("split", "train") == "train"]     # teacher episodes: train only
     base = {"method": a.method, "tokenizer": a.tokenizer, "key_file": a.key_file,
             "provider": a.provider, "max_tokens": a.max_tokens, "answer_cap": a.answer_cap,
             "max_model_len": a.max_model_len, "k_recent": a.k_recent, "think_budget": a.think_budget,
             "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger}
-    levels = a.effort.split(",")
+    levels = parse_effort(a.effort)
     # several levels (calibration): one sub-directory per level, all in one process pool
     cfgs = [dict(base, effort=lv, out=os.path.join(a.out, lv) if len(levels) > 1 else a.out) for lv in levels]
     os.makedirs(os.path.dirname(a.ledger) or ".", exist_ok=True)
@@ -227,9 +289,15 @@ def first_draws(ep_dir: str):
     return out
 
 
-def effort_report(root: str, budget: int = 8000, order=("max", "xhigh", "high", "low")) -> dict:
-    rep = {"budget": budget, "levels": {}, "rule": ">= 90% of first draws fit (finish stop, "
-                                                   "Qwen ids of reasoning+'\\n</think>' <= budget)"}
+def effort_report(root: str, budget: int = 8000, answer_cap: int = 1024,
+                  order=("max", "xhigh", "high", "low")) -> dict:
+    """Fit = finish stop, thinking within the budget AND answer within the cap
+    (coldstart_format_v1 §121 item 2). The level is chosen per family (format v2
+    #8): the highest level with >= 90% fit, else the best-fitting level."""
+    rep = {"budget": budget, "answer_cap": answer_cap, "levels": {},
+           "rule": ">= 90% of first draws fit (finish stop, Qwen ids of reasoning+'\\n</think>' <= budget, "
+                   "Qwen ids of content+'<|im_end|>' <= answer cap), per family; fallback: best-fitting level"}
+    from .families import family_of
     for lvl_dir in sorted(glob.glob(os.path.join(root, "*"))):
         lvl = os.path.basename(lvl_dir)
         fd = first_draws(lvl_dir)
@@ -237,18 +305,19 @@ def effort_report(root: str, budget: int = 8000, order=("max", "xhigh", "high", 
             continue
         fam = defaultdict(list)
         fits = defaultdict(list)
-        errors = 0
         for f, draws, _r in fd:
+            f = family_of(f)
             d0 = draws[0]
             if d0.get("think_qwen_tokens") is not None:
                 fam[f].append(d0["think_qwen_tokens"])
-            ok = d0.get("finish_reason") == "stop" and (d0.get("think_qwen_tokens") or 10 ** 9) <= budget
+            ok = (d0.get("finish_reason") == "stop" and (d0.get("think_qwen_tokens") or 10 ** 9) <= budget
+                  and (d0.get("answer_qwen_tokens") or 10 ** 9) <= answer_cap)
             fits[f].append(ok)
         allfit = [x for v in fits.values() for x in v]
         rep["levels"][lvl] = {
             "first_draws": len(allfit), "fit_rate": sum(allfit) / len(allfit) if allfit else None,
-            "per_family": {f: {"fit_rate": sum(fits[f]) / len(fits[f]), "think_qwen": _quant(fam[f])}
-                           for f in sorted(fits)},
+            "per_family": {f: {"fit_rate": sum(fits[f]) / len(fits[f]), "n": len(fits[f]),
+                               "think_qwen": _quant(fam[f])} for f in sorted(fits)},
             "think_qwen_all": _quant([x for v in fam.values() for x in v])}
     chosen = None
     for lvl in order:
@@ -256,7 +325,23 @@ def effort_report(root: str, budget: int = 8000, order=("max", "xhigh", "high", 
         if L and L["fit_rate"] is not None and L["fit_rate"] >= 0.9:
             chosen = lvl
             break
-    rep["chosen"] = chosen
+    rep["chosen_pooled"] = chosen
+    per_family = {}
+    fams = sorted({f for L in rep["levels"].values() for f in L["per_family"]})
+    for f in fams:
+        pick = None
+        for lvl in order:
+            L = rep["levels"].get(lvl, {}).get("per_family", {}).get(f)
+            if L and L["fit_rate"] >= 0.9:
+                pick = lvl
+                break
+        if pick is None:          # none reaches 0.90: the best-fitting level
+            cands = [(rep["levels"][lvl]["per_family"][f]["fit_rate"], -order.index(lvl), lvl)
+                     for lvl in order if f in rep["levels"].get(lvl, {}).get("per_family", {})]
+            pick = max(cands)[2] if cands else None
+        per_family[f] = pick
+    rep["chosen_per_family"] = per_family
+    rep["effort_arg"] = ",".join(f"{f}={v}" for f, v in per_family.items() if v)
     return rep
 
 
@@ -279,7 +364,12 @@ def report(pilot: str, out: str, teacher_method: str = "teacher_dsv41f"):
             failed = foot.get("failed") if foot["type"] == "footer" else "no footer"
             rows.append({"method": h["method"], "family": fam, "problem_id": h["problem_id"],
                          "score": None if failed else foot["score"],
-                         "witnesses": h["problem"].get("witnesses_private")})
+                         "witnesses": h["problem"].get("witnesses_private"),
+                         "solver_s": foot.get("solver_s") if foot["type"] == "footer" else None,
+                         "wall_s": foot.get("wall_s") if foot["type"] == "footer" else None})
+            meta[h["method"]].setdefault("actor", {k: h["actor"].get(k) for k in ("kind", "params", "provenance",
+                                                                                   "actor_id", "request_params")
+                                                   if k in (h.get("actor") or {})})
             m = meta[h["method"]]
             m["episodes"] += 1
             m["failed"] += bool(failed)
@@ -307,7 +397,9 @@ def report(pilot: str, out: str, teacher_method: str = "teacher_dsv41f"):
         for m, v in agg.items():
             fs = v["families"].get(f)
             if fs:
-                line[m] = {k: fs[k] for k in ("S_20", "S_B", "feasible_rate_20", "feasible_rate_B", "n_episodes")}
+                line[m] = {k: fs.get(k) for k in ("S_20", "S_B", "feasible_rate_20", "feasible_rate_B", "n_episodes",
+                                                  "objective_20_over_ordinary_median",
+                                                  "objective_B_over_ordinary_median")}
         gates = {m: line[m] for m in GATES if m in line}
         if gates:
             bg20 = max(gates, key=lambda m: gates[m]["S_20"])
@@ -327,8 +419,11 @@ def report(pilot: str, out: str, teacher_method: str = "teacher_dsv41f"):
         teacher_stats[f]["think_qwen_first_draw"] = _quant(a["think_first"])
         teacher_stats[f]["think_qwen_all_draws"] = _quant(a["think_all"])
     res = {"per_family": table, "overall": {m: {k: v.get(k) for k in ("S_20", "S_B", "feasible_rate_20",
-                                                                       "feasible_rate_B", "n_failed_episodes")}
+                                                                       "feasible_rate_B", "n_failed_episodes",
+                                                                       "solver_s_total", "solver_s_per_episode",
+                                                                       "wall_s_total")}
                                             for m, v in agg.items()},
+           "per_problem": {m: v.get("per_problem") for m, v in agg.items()},
            "teacher": teacher_stats, "episodes": dict(meta),
            "spend_usd": ledger_total(os.path.join(pilot, "cost_ledger.tsv"))}
     for name in ("verify_teacher.json", "verify_comparators.json", "rows.jsonl.report.json", "effort_report.json"):
@@ -386,7 +481,7 @@ def main(argv=None):
     t.add_argument("--effort", required=True)
     t.add_argument("--max-tokens", type=int, default=32768)
     t.add_argument("--answer-cap", type=int, default=1024)
-    t.add_argument("--max-model-len", type=int, default=65536)
+    t.add_argument("--max-model-len", type=int, default=MAX_MODEL_LEN)
     t.add_argument("--k-recent", type=int, default=3)
     t.add_argument("--think-budget", type=int, default=None)
     t.add_argument("--max-new-calls", type=int, default=None, help="stop after this many decisions")
@@ -397,6 +492,7 @@ def main(argv=None):
     e = sp.add_parser("effort")
     e.add_argument("--dirs", required=True)
     e.add_argument("--budget", type=int, default=8000)
+    e.add_argument("--answer-cap", type=int, default=1024)
     e.add_argument("--out", required=True)
     r = sp.add_parser("report")
     r.add_argument("--pilot", required=True)
@@ -407,12 +503,14 @@ def main(argv=None):
     elif a.cmd == "teacher":
         run_teacher(a)
     elif a.cmd == "effort":
-        rep = effort_report(a.dirs, a.budget)
+        rep = effort_report(a.dirs, a.budget, a.answer_cap)
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(rep, f, indent=1)
-        print(json.dumps({lvl: {"fit_rate": v["fit_rate"], "think_p50": v["think_qwen_all"]["p50"],
-                                "think_p90": v["think_qwen_all"]["p90"]} for lvl, v in rep["levels"].items()}))
-        print("chosen effort:", rep["chosen"])
+        print(json.dumps({lvl: {"fit_rate": v["fit_rate"],
+                                "per_family": {f: round(x["fit_rate"], 3) for f, x in v["per_family"].items()},
+                                "think_p50": v["think_qwen_all"]["p50"], "think_p90": v["think_qwen_all"]["p90"]}
+                          for lvl, v in rep["levels"].items()}))
+        print("chosen per family:", rep["chosen_per_family"], "->", rep["effort_arg"])
     else:
         report(a.pilot, a.out)
 

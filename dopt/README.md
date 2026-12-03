@@ -103,11 +103,11 @@ Register a family in `dopt/families/__init__.py`.
 | `malformed` | 1 | the answer does not parse exactly; for the teacher, a format refusal after the redraw |
 | `unfinished` | 1 | a student reply record without an answer phase |
 | `revisit` | 0 | the edit reproduces a design already in the tree; its stored reading is returned |
-| `stop` | 0 | `ACTION: STOP`; the score carries the incumbent forward |
+| `stop` | 0 | programmatic only (a gate at a local optimum); an LLM reply `ACTION: STOP` is malformed (format v2) |
 
 - Choosing any existing design as `PARENT` is free.
 - Comparator probes and discarded siblings are ordinary `solve` calls.
-- An episode runs until B calls are used, until STOP, or until 3·B decisions.
+- An episode runs until B calls are used or until 3·B decisions (format v2: no STOP reply). The score carries the incumbent forward to B.
 
 ## Episode log (JSONL, one episode per file)
 

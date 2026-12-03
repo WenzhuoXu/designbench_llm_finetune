@@ -37,6 +37,9 @@ def q_of(objective: Optional[float], feasible: bool, problem: dict) -> float:
         return 0.0
     w = problem["witnesses_private"]
     o, b = _wit(w["ordinary"]), _wit(w["better"])
+    if o == b:                      # degenerate witness pair: full credit at or beyond the ordinary witness
+        at_least = objective <= o if problem["objective"]["direction"] == "min" else objective >= o
+        return 1.0 if at_least else Q_FEAS
     if problem["objective"]["direction"] == "min":
         f = (o - objective) / (o - b)
     else:
@@ -69,6 +72,8 @@ def trajectory(records: List[dict]) -> dict:
     obj = [inc["objective"] if inc else None]
     first_feasible_call = 0 if inc else None
     calls = 0
+    P20 = min(PREFIX, B)
+    least_20 = None
     for r in records:
         if r["type"] != "decision":
             continue
@@ -85,13 +90,17 @@ def trajectory(records: List[dict]) -> dict:
                 inc = res
                 if first_feasible_call is None:
                     first_feasible_call = calls
+        if calls == P20:
+            least_20 = least
         q.append(q_of(inc["objective"], True, p) if inc else 0.0)
         obj.append(inc["objective"] if inc else None)
-    while len(q) < B + 1:            # carried forward on early stop
+    if least_20 is None:
+        least_20 = least
+    while len(q) < B + 1:            # carried forward to B
         q.append(q[-1])
         obj.append(obj[-1])
     return {"q": q, "objective": obj, "calls_used": calls, "B": B,
-            "first_feasible_call": first_feasible_call, "least_violating": least}
+            "first_feasible_call": first_feasible_call, "least_violating": least, "least_violating_20": least_20}
 
 
 def _least(res: dict, cur: Optional[dict]) -> dict:
@@ -116,11 +125,12 @@ def episode_score(records: List[dict]) -> dict:
            "objective_B": tr["objective"][B], "objective_20": tr["objective"][min(PREFIX, B)],
            "objective_units": p["objective"].get("units", ""),
            "first_feasible_call": tr["first_feasible_call"], "calls_used": tr["calls_used"], "B": B}
-    if q[B] == 0 and tr["least_violating"] is not None:
-        out["violations_B"] = [{k: c[k] for k in ("name", "op", "value", "limit", "units")}
-                               for c in tr["least_violating"]["constraints"] if c["margin"] < 0]
-    else:
-        out["violations_B"] = []
+    for tag, P, lv in (("B", B, tr["least_violating"]), ("20", min(PREFIX, B), tr["least_violating_20"])):
+        if q[P] == 0 and lv is not None:
+            out["violations_" + tag] = [{k: c[k] for k in ("name", "op", "value", "limit", "units")}
+                                        for c in lv["constraints"] if c["margin"] < 0]
+        else:
+            out["violations_" + tag] = []
     return out
 
 
@@ -133,7 +143,12 @@ def aggregate(rows: Iterable[dict], curve: bool = True) -> dict:
     by = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     failed = defaultdict(list)
     wit = {}
+    cost = defaultdict(lambda: {"episodes": 0, "solver_s": 0.0, "wall_s": 0.0})
     for r in rows:
+        c = cost[r["method"]]
+        c["episodes"] += 1
+        c["solver_s"] += float(r.get("solver_s") or 0.0)
+        c["wall_s"] += float(r.get("wall_s") or 0.0)
         if r["score"] is None:
             failed[r["method"]].append(r["problem_id"])
             continue
@@ -163,35 +178,40 @@ def aggregate(rows: Iterable[dict], curve: bool = True) -> dict:
                             "q_curve": [sum(x["q"][min(j, len(x["q"]) - 1)] for x in pm) / k for j in range(Bmax)]}
         per_problem = {}
         for f, probs in fams.items():
-            ratios = []
+            ratios = {"20": [], "B": []}
             for pid, eps in probs.items():
-                feas = [e["objective_B"] for e in eps if e["feasible_B"]]
-                vio = defaultdict(list)
-                for e in eps:
-                    for v in e.get("violations_B") or []:
-                        vio[v["name"]].append(v["value"])
                 row = {"family": f, "n_seeds": len(eps), "S_B": sum(e["S_B"] for e in eps) / len(eps),
                        "S_20": sum(e["S_20"] for e in eps) / len(eps),
-                       "feasible_rate_B": len(feas) / len(eps),
-                       "objective_B_mean_feasible": (sum(feas) / len(feas)) if feas else None,
                        "objective_units": eps[0].get("objective_units", ""),
-                       "first_feasible_call": [e["first_feasible_call"] for e in eps],
-                       "violations_B": {k: {"n_seeds": len(v), "values": v} for k, v in vio.items()}}
+                       "first_feasible_call": [e["first_feasible_call"] for e in eps]}
                 w = wit.get(pid)
                 if w:
                     row["witness_ordinary"], row["witness_better"] = _wit(w["ordinary"]), _wit(w["better"])
-                    if feas:
-                        ratios.append(row["objective_B_mean_feasible"] / row["witness_ordinary"])
+                for tag in ("20", "B"):
+                    feas = [e["objective_" + tag] for e in eps if e["feasible_" + tag]
+                            and e.get("objective_" + tag) is not None]
+                    vio = defaultdict(list)
+                    for e in eps:
+                        for v in e.get("violations_" + tag) or []:
+                            vio[v["name"]].append(v["value"])
+                    row["feasible_rate_" + tag] = len(feas) / len(eps)
+                    row[f"objective_{tag}_mean_feasible"] = (sum(feas) / len(feas)) if feas else None
+                    row["violations_" + tag] = {k: {"n_seeds": len(v), "values": v} for k, v in vio.items()}
+                    if w and feas and row["witness_ordinary"]:
+                        ratios[tag].append(row[f"objective_{tag}_mean_feasible"] / row["witness_ordinary"])
                 per_problem[pid] = row
-            fam_stats[f]["objective_B_over_ordinary_median"] = (sorted(ratios)[len(ratios) // 2]
-                                                                if ratios else None)
+            for tag in ("20", "B"):
+                rs = sorted(ratios[tag])
+                fam_stats[f][f"objective_{tag}_over_ordinary_median"] = rs[len(rs) // 2] if rs else None
         nf = len(fam_stats)
         res = {"families": fam_stats, "per_problem": per_problem,
                "n_failed_episodes": len(failed.get(m, [])), "failed_problems": failed.get(m, []),
                "S_B": sum(v["S_B"] for v in fam_stats.values()) / nf,
                "S_20": sum(v["S_20"] for v in fam_stats.values()) / nf,
                "feasible_rate_B": sum(v["feasible_rate_B"] for v in fam_stats.values()) / nf,
-               "feasible_rate_20": sum(v["feasible_rate_20"] for v in fam_stats.values()) / nf}
+               "feasible_rate_20": sum(v["feasible_rate_20"] for v in fam_stats.values()) / nf,
+               "solver_s_total": cost[m]["solver_s"], "wall_s_total": cost[m]["wall_s"],
+               "solver_s_per_episode": cost[m]["solver_s"] / max(1, cost[m]["episodes"])}
         if curve:
             L = max(len(v["q_curve"]) for v in fam_stats.values())
             res["q_curve"] = [sum(v["q_curve"][min(j, len(v["q_curve"]) - 1)] for v in fam_stats.values()) / nf

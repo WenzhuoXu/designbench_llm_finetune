@@ -5,21 +5,25 @@
 #      under this checkout, exactly; otherwise the family waits (log says CODE MISMATCH)
 #   2. relay the family dir to Drive (gbk keep) and write a RELAYED marker there (the drc base arm waits for it)
 #   3. gates on heldout: uniform, greedy, phi_select, evo; 3 seeds          -> $R/gates_<FAM>
-#   4. teacher on train: deepinfra/fp8, effort low, think 8000, B 40, k 3   -> $R/teacher_<FAM>
-#      one spend cap for the whole run ($CAP, ledger $R/cost_ledger.tsv)
+#   4. teacher on train (prompt format v2; refuses without dopt/FORMAT_V2): deepinfra/fp8, effort per
+#      family ($EFFORT), think 8000, B 40, k 3; one spend cap for the run ($CAP, ledger $R/cost_ledger.tsv)
+#      -> $R/teacher_<FAM>
 #   5. replay-verify both
-# When the teacher runs of all four families are done (or at the deadline): rows (format v1,
-# strata balance, 500/family; pilot1 T2/T3 episodes added; heldout problems and groups excluded),
-# then Drive backup of $R.
-#   bash slurm/dopt_v4_run.sh            (FAMS="T2 T3 T1 T4" HOURS=11 CAP=15 by default)
+# When the teacher runs of all four families are done (or at the deadline): rows (format v2: all
+# eligible rows up to 750 per family, repair first; heldout problems and groups excluded; pilot1
+# episodes are not used, their prompts predate v2). A family short of 750 is topped up with second
+# episodes on its repair starts, then its headroom starts, within the cap; rows are rebuilt.
+# Then Drive backup of $R.
+#   bash slurm/dopt_v4_run.sh            (FAMS="T2 T3 T1 T4" HOURS=11 CAP=40 by default)
 set -uo pipefail
 S=/trace/scratch/biosimmlab/wxu2/dopt
 PY=$S/envs/harness/bin/python
 TOK=$S/hf/Qwen3.8-27B-tok
 V4=$S/data/families/v4
 R=$S/runs/harness/v4
-P1=$S/runs/harness/pilot1
-CAP=${CAP:-15}
+CAP=${CAP:-40}
+EFFORT=${EFFORT:-"T1=high,T2=high,T3=low,T4=low"}
+QUOTA=${QUOTA:-750}
 FAMS=${FAMS:-"T2 T3 T1 T4"}
 HOURS=${HOURS:-11}
 GW=${GATE_WORKERS:-12}
@@ -50,7 +54,10 @@ family() {   # runs in the background, one per family
   $PY -m dopt.cli run --problems $D/heldout.jsonl --methods uniform,greedy,phi_select,evo --seeds 3 \
       --workers $GW --out $R/gates_$F > $L.gates.log 2>&1 &
   local GP=$!
-  $PY -m dopt.pilot teacher --problems $D/train.jsonl --out $R/teacher_$F --effort low --think-budget 8000 \
+  if [ ! -f dopt/FORMAT_V2 ]; then
+    log "$F: checkout lacks dopt/FORMAT_V2; no teacher episodes"; wait $GP; rm -f $R/state/$F.started; return 1
+  fi
+  $PY -m dopt.pilot teacher --problems $D/train.jsonl --out $R/teacher_$F --effort "$EFFORT" --think-budget 8000 \
       --k-recent 3 --workers 40 --cap $CAP --ledger $R/cost_ledger.tsv --tokenizer $TOK > $L.teacher.log 2>&1
   log "$F: teacher exit $? ($(tail -1 $L.teacher.log | cut -c1-200))"
   wait $GP; log "$F: gates exit $?"
@@ -77,16 +84,42 @@ done
 wait
 log "teacher spend: \$$($PY -c "from dopt.pilot import ledger_total; print(round(ledger_total('$R/cost_ledger.tsv'), 4))")"
 
-# rows: v4 teacher episodes + pilot1 T2/T3; heldout problems and groups excluded
-EPS=""; PROBS=$P1/problems.jsonl; HELD=""
-for F in $FAMS; do
-  [ -f $R/state/$F.done ] || continue
-  EPS="$EPS,$R/teacher_$F"; PROBS="$PROBS,$V4/$F/train.jsonl"; HELD="$HELD,$V4/$F/heldout.jsonl"
+# rows: v4 teacher episodes only; heldout problems and groups excluded
+build_rows() {
+  EPS=""; PROBS=""; HELD=""
+  for F in $FAMS; do
+    [ -f $R/state/$F.done ] || continue
+    EPS="$EPS,$R/teacher_$F"; PROBS="$PROBS,$V4/$F/train.jsonl"; HELD="$HELD,$V4/$F/heldout.jsonl"
+  done
+  EPS="${EPS#,}"; PROBS="${PROBS#,}"; HELD="${HELD#,}"
+  [ -n "$EPS" ] || return 1
+  mkdir -p $R/rows
+  $PY -m dopt.cli rows --episodes "$EPS" --problems "$PROBS" ${HELD:+--exclude-problems-of "$HELD"} \
+      --tokenizer $TOK --balance strata --quota $QUOTA --out $R/rows/rows_v4.jsonl > $R/logs/rows.log 2>&1
+  log "rows exit $?: $(tail -c 800 $R/logs/rows.log)"
+}
+build_rows
+# top-up: second episodes for short families, repair starts first, then headroom starts (within the cap)
+for KIND in repair headroom; do
+  SHORT=$($PY -c "
+import json
+r = json.load(open('$R/rows/rows_v4.jsonl.report.json'))['balance']
+print(' '.join(f for f, v in r.items() if v.get('short_by', 0) > 0))" 2>/dev/null)
+  [ -n "$SHORT" ] || break
+  for F in $SHORT; do
+    IDS=$($PY -c "
+import json
+print(','.join(p['problem_id'] for p in map(json.loads, open('$V4/$F/train.jsonl')) if p.get('start') == '$KIND'))")
+    [ -n "$IDS" ] || continue
+    log "$F: short of $QUOTA rows; second episodes on $KIND starts"
+    $PY -m dopt.pilot teacher --problems $V4/$F/train.jsonl --problem-ids "$IDS" --seeds 2 --out $R/teacher_$F \
+        --effort "$EFFORT" --think-budget 8000 --k-recent 3 --workers 40 --cap $CAP --ledger $R/cost_ledger.tsv \
+        --tokenizer $TOK >> $R/logs/$F.teacher.log 2>&1
+    $PY -m dopt.cli verify --episodes $R/teacher_$F --problems $V4/$F/train.jsonl --workers 6 \
+        --out $R/verify_teacher_$F.json >> $R/logs/$F.verify.log 2>&1
+  done
+  build_rows
 done
-EPS="${EPS#,},$P1/teacher:T2+T3"; HELD="${HELD#,}"
-mkdir -p $R/rows
-$PY -m dopt.cli rows --episodes "$EPS" --problems "$PROBS" ${HELD:+--exclude-problems-of "$HELD"} \
-    --tokenizer $TOK --balance strata --quota 500 --out $R/rows/rows_v4.jsonl > $R/logs/rows.log 2>&1
-log "rows exit $?: $(tail -c 600 $R/logs/rows.log)"
+log "teacher spend (this run): \$$($PY -c "from dopt.pilot import ledger_total; print(round(ledger_total('$R/cost_ledger.tsv'), 4))")"
 ~/bin/gbk.sh $R trace/scratch/dopt/runs/harness/v4 keep
 log "done"

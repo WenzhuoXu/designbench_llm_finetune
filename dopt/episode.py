@@ -10,7 +10,10 @@ Call accounting
                      PARENT / rationale).
   free:              revisit (the edit reproduces a design already in the tree,
                      supplied or evaluated: its stored reading is returned),
-                     stop (ACTION: STOP; the score carries the incumbent).
+                     stop (programmatic only, e.g. a gate at a local optimum;
+                     LLM replies have no STOP in format v2: 'ACTION: STOP' is
+                     malformed). Episodes end at B or max_decisions, and the
+                     score carries the incumbent forward to B.
   Choosing any existing design as PARENT is always free.
 
 The log is a list of JSON records (header, supplied nodes, decisions, footer).
@@ -191,7 +194,7 @@ class Episode:
         assert not self.done
         accepted, verdicts, executed = None, None, None
         if "draws" in reply:
-            executed, accepted, verdicts = choose_draw(reply, len(self.nodes), self.think_budget)
+            executed, accepted, verdicts = choose_draw(reply, len(self.nodes), self.think_budget, self.grammar)
             if executed is None:
                 last = reply["draws"][-1] if reply["draws"] else {}
                 answer = (last.get("content") or "")
@@ -208,10 +211,7 @@ class Episode:
                                     reply=reply, parsed=None, shown="")
             answer = reply.get("answer") or ""
         parsed = parse_answer(answer)
-        if parsed["stop"]:
-            out = self._stop("actor stopped")
-            shown = canonical_answer(parsed["rationale"], "STOP", None) if parsed["rationale"] else "ACTION: STOP"
-        elif parsed["error"]:
+        if parsed["error"]:
             out = self._charge("malformed", parsed["error"])
             shown = answer.strip()
         else:

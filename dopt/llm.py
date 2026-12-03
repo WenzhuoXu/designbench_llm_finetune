@@ -23,9 +23,9 @@ import urllib.request
 import zlib
 from typing import List, Optional
 
-from .context import context_record, fit_messages, render_ids
+from .context import CLOSE_TEXT, MAX_MODEL_LEN, TEMPLATE_KWARGS, context_record, fit_messages, render_ids
 
-CLOSE_TEXT = "\n</think>\n\n"
+# CLOSE_TEXT and MAX_MODEL_LEN live in context.py (one definition for every actor)
 
 
 class EndpointError(RuntimeError):
@@ -67,7 +67,7 @@ def post_json(url: str, body: dict, headers: dict, retry_window_s: float, timeou
 
 class LLMActor:
     def __init__(self, base_url: str, model: str, tokenizer, *, answer_cap: int = 1024,
-                 max_model_len: int = 32768, temperature: float = 0.6, top_p: float = 0.95,
+                 max_model_len: int = MAX_MODEL_LEN, temperature: float = 0.6, top_p: float = 0.95,
                  top_k: int = 20, min_p: float = 0.0, seed: int = 0, actor_id: Optional[str] = None,
                  checkpoint: Optional[str] = None, keep_token_ids: bool = True,
                  retry_window_s: float = 1800.0, timeout_s: float = 6 * 3600):
@@ -88,7 +88,8 @@ class LLMActor:
         self.meta = {"kind": "llm", "actor_id": actor_id or model, "model": model, "checkpoint": checkpoint,
                      "base_url": base_url, "sampling": self.sampling, "answer_cap": answer_cap,
                      "max_model_len": max_model_len, "seed": seed, "think_mode": "forced_close_kshot3",
-                     "close_text": CLOSE_TEXT, "render": "apply_chat_template(preserve_thinking=False)"}
+                     "close_text": CLOSE_TEXT, "render": "apply_chat_template",
+                     "chat_template_kwargs": dict(TEMPLATE_KWARGS)}
 
     def count(self, messages: List[dict]) -> int:
         return len(render_ids(self.tok, messages))
@@ -153,7 +154,8 @@ def run_llm_episode(ep, actor: LLMActor, max_new_calls: Optional[int] = None, on
     calls from a restored prefix) with the student actor."""
     start = ep.calls
     while not ep.done and (max_new_calls is None or ep.calls - start < max_new_calls):
-        msgs, k, n = fit_messages(ep, actor.count, actor.max_model_len, ep.think_budget, actor.answer_cap)
+        msgs, k, n = fit_messages(ep, actor.count, actor.max_model_len, ep.think_budget,
+                                  actor.answer_cap + len(actor.close_ids))
         ctx = context_record(msgs, k, n)
         try:
             rep = actor.reply(msgs, ep.think_budget, decision_seed(ep, actor.seed))

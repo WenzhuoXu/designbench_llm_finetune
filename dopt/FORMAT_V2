@@ -1,0 +1,14 @@
+format v2 (coordinator order 12-03, code-checked Gemini review of pilot1 + roundtable 20261202-235828-01f5)
+ 1 margin definition line in the system text; worst margin printed with its value and limit
+ 2 every constraint value on the call-index lines (k_recent 3)
+ 3 teacher acceptance runs parse_action (syntax and argument types; range errors stay charged refusals)
+ 4 one MAX_MODEL_LEN = 65536 (context.py) for every actor; k fitted with answer_cap + forced-close ids
+ 5 no bare "DESIGN BRIEF" line
+ 6 no ACTION: STOP (P6): 'ACTION: STOP' is malformed; episodes end at B or max_decisions
+ 7 teacher: up to 4 redraws while the only failure is over-budget thinking (plus the one free redraw)
+ 8 teacher effort per family (T1/T2 high, T3/T4 low), calibration fit includes the answer cap
+ 9 rows: no min-supply downsampling; all eligible rows up to 750 per family, repair rows first
+10 teacher draws store raw_response
+11 physical-unit objective at 20/B, violations and solver_s per method in the reports
+12 gates uniform and phi_select start from the leader; phi_select moves only on improvement
+render kwargs {"preserve_thinking": false} only (template default effort)

@@ -23,9 +23,11 @@ Selection, on solver quantities only (witnesses are never read):
       held so far, after it the incumbent objective.
 Episodes are replay-verified and truncated at the first mismatched decision.
 Only split == 'train' problems give rows.
-Balance: equal row quotas per family; within a family the first episode of
-every problem first, a second episode only to fill the quota; an optional cap
-per source group.
+Balance (format v2 #9, coordinator 12-03): all eligible rows up to a stated
+per-family quota (750), repair rows first, then improve rows in the strata order
+(start kind, group, decision index); never downsampled to the smallest family;
+short_by reports a family's gap. Render kwargs {"preserve_thinking": False}
+only (template-default effort), the same as the base arm and the measurement.
 """
 
 from __future__ import annotations
@@ -142,32 +144,43 @@ def _round_robin(streams: List[List[dict]]) -> List[dict]:
     return out
 
 
+def _strata_order(rs: List[dict], j_bin: int) -> List[dict]:
+    """Alternate start kinds; within a start kind, alternate groups (group_id,
+    else problem_id); within a group, alternate decision-index bins of width
+    j_bin, so late decisions (long prompts) are drawn as often as early ones;
+    within a bin, a fixed hash order over (episode, j). Deterministic."""
+    by_start = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for r in rs:
+        g = r.get("group_id") or r["problem_id"]
+        by_start[r.get("start") or "-"][g][r["j"] // j_bin].append(r)
+    start_streams = []
+    for s in sorted(by_start):
+        group_streams = []
+        for g in sorted(by_start[s], key=lambda g: _h(g)):
+            bins = by_start[s][g]
+            group_streams.append(_round_robin([sorted(bins[b], key=lambda r: _h(r["episode_id"], r["j"]))
+                                               for b in sorted(bins)]))
+        start_streams.append(_round_robin(group_streams))
+    return _round_robin(start_streams)
+
+
 def balance_strata(rows: List[dict], quota: int, j_bin: int = 5) -> dict:
-    """quota rows per family (family_of id). Within a family: alternate start
-    kinds; within a start kind, alternate groups (group_id, else problem_id);
-    within a group, alternate decision-index bins of width j_bin, so late
-    decisions (long prompts) are drawn as often as early ones; within a bin, a
-    fixed hash order over (episode, j). Deterministic."""
+    """Up to `quota` rows per family (family_of id), never downsampled to the
+    smallest family (format v2 #9). Repair rows (decisions before any feasible
+    design is held) come first, then improve rows; each part in the strata order
+    (start kind, group, decision index j). short_by reports a family's gap to
+    the quota (filled by more episodes, never by downsampling others)."""
     fam = defaultdict(list)
     for r in rows:
         fam[r.get("family_id") or family_of(r["family"])].append(r)
     picked, report = [], {}
     for f, rs in sorted(fam.items()):
-        by_start = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-        for r in rs:
-            g = r.get("group_id") or r["problem_id"]
-            by_start[r.get("start") or "-"][g][r["j"] // j_bin].append(r)
-        start_streams = []
-        for s in sorted(by_start):
-            group_streams = []
-            for g in sorted(by_start[s], key=lambda g: _h(g)):
-                bins = by_start[s][g]
-                group_streams.append(_round_robin([sorted(bins[b], key=lambda r: _h(r["episode_id"], r["j"]))
-                                                   for b in sorted(bins)]))
-            start_streams.append(_round_robin(group_streams))
-        take = _round_robin(start_streams)[:quota]
+        rep_rows = [r for r in rs if r["phase"] == "repair"]
+        imp_rows = [r for r in rs if r["phase"] != "repair"]
+        take = (_strata_order(rep_rows, j_bin) + _strata_order(imp_rows, j_bin))[:quota]
         picked += take
-        report[f] = {"supply": len(rs), "taken": len(take), "quota": quota,
+        report[f] = {"supply": len(rs), "supply_repair": len(rep_rows), "supply_improve": len(imp_rows),
+                     "taken": len(take), "quota": quota, "short_by": max(0, quota - len(take)),
                      "by_start": dict(Counter(r.get("start") for r in take)),
                      "groups": len({r.get("group_id") or r["problem_id"] for r in take}),
                      "phase": dict(Counter(r["phase"] for r in take)),
@@ -192,13 +205,14 @@ def length_stats(rows: List[dict]) -> dict:
 
 
 def balance(rows: List[dict], quota: Optional[int] = None, cap_per_source_group: Optional[int] = None) -> dict:
-    """Equal row quotas per family (default: the smallest family's supply),
-    first episodes of every problem before second ones, an optional cap per
-    source group. Deterministic order (hash of problem id, then seed, then j)."""
+    """Per-family row quota (None = every eligible row; never the smallest
+    family's supply, format v2 #9), first episodes of every problem before
+    second ones, an optional cap per source group. Deterministic order (hash of
+    problem id, then seed, then j)."""
     fam = defaultdict(list)
     for r in rows:
-        fam[r["family"]].append(r)
-    q = quota if quota is not None else (min(len(v) for v in fam.values()) if fam else 0)
+        fam[r.get("family_id") or family_of(r["family"])].append(r)
+    q = quota if quota is not None else max((len(v) for v in fam.values()), default=0)
     picked, report = [], {}
     for f, rs in sorted(fam.items()):
         rank = defaultdict(dict)
