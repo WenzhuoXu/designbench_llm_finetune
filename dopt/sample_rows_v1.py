@@ -242,8 +242,9 @@ def run(episodes: str, tokenizer: str, base_url: str, model: str, out: str, per_
         recs = read_log(path)[0]
         h = recs[0]
         fam = family_of(h["problem"]["family"])
-        if fam not in grammars:
-            grammars[fam] = make_env(h["problem"]["family"]).grammar()
+        env = make_env(h["problem"]["family"])
+        env.load(h["problem"])                    # the grammar depends on the problem (stations, members)
+        grammars[h["episode_id"]] = env.grammar()
         for r, ph in choose(recs, per_episode):
             draw = r["reply"]["draws"][r["executed_draw"]]
             gpt_out = (draw.get("content") or "").strip()
@@ -264,7 +265,7 @@ def run(episodes: str, tokenizer: str, base_url: str, model: str, out: str, per_
             return dict(it, gen={"error": f"{type(e).__name__}: {str(e)[:300]}"},
                         check={"kept": False, "drop_reasons": ["generation error"]})
         return dict(it, gen=g, check=checks(g["thinking"], g["closed"], it["gpt_action"],
-                                            grammars[it["family_id"]]))
+                                            grammars[it["episode_id"]]))
 
     with ThreadPoolExecutor(concurrency) as ex:
         res = list(ex.map(one, items))
