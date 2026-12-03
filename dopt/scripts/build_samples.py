@@ -32,7 +32,7 @@ def sample_actions(rec: dict, env, rng) -> list:
     fam = rec["family"]
     d0 = rec["design0"]
     acts = []
-    if fam == "T1_analog":
+    if fam == "T1":
         devs = env.free_devices()
         a = devs[int(rng.integers(len(devs)))]
         dv = env.topo.devices[a]
@@ -46,13 +46,13 @@ def sample_actions(rec: dict, env, rng) -> list:
         acts.append("BUNDLE[SET_W(%s, %.3f); SET_M(%s, %d)]" % (
             b, min(100, max(0.42, d0["params"][env.topo.devices[b].W] * 0.8)), b,
             max(1, int(d0["params"][env.topo.devices[b].M]) + 1)))
-    elif fam == "T2_airfoil":
+    elif fam == "T2":
         acts += ["MOVE_CP(upper, %d, %.4f)" % (int(rng.integers(1, 6)), rng.uniform(-0.008, 0.008)),
                  "SET_THICKNESS(%.3f)" % rng.uniform(0.9, 1.1),
                  "SET_CAMBER(%.3f, %.2f)" % (rng.uniform(0.0, 0.05), rng.uniform(0.3, 0.5)),
                  "BUNDLE[SET_LE_RADIUS(%.4f); MOVE_CP(lower, 2, %.4f)]" % (rng.uniform(0.006, 0.015),
                                                                           rng.uniform(-0.005, 0.005))]
-    elif fam == "T3_frame":
+    elif fam == "T3":
         M = env.M
         inst = [m for m in range(M) if d0["installed"][m]]
         opt = [m for m in range(M) if not d0["installed"][m]]
@@ -66,7 +66,7 @@ def sample_actions(rec: dict, env, rng) -> list:
         ax = next(a for a in range(3) if not env.geo["locked"][nd, a])
         acts.append("BUNDLE[MOVE_JOINT(%d, %s, %.4f); SET_RADIUS(%d, %.5f)]" % (
             M + j, "xyz"[ax], float(env.geo["off_step"]), m, min(0.12, d0["r"][m] * 1.1)))
-    elif fam == "T4_thermal":
+    elif fam == "T4":
         mov = [n for n, c in env.comps.items() if not c.get("fixed")]
         n = mov[int(rng.integers(len(mov)))]
         x, y, _ = d0["components"][n]
@@ -131,7 +131,7 @@ def main():
     ap.add_argument("--split", default="train")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    fam = ALIASES.get(a.family, a.family)
+    fam = ALIASES.get(a.family, a.family).split("_")[0]
     os.makedirs(a.out, exist_ok=True)
     jobs = [(fam, i, a.split) for i in range(a.start, a.start + a.n)]
     t0 = time.perf_counter()

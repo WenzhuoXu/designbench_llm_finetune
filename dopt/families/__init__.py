@@ -45,6 +45,7 @@ def _lazy(mod: str, cls: str) -> Callable[[], DesignEnv]:
 
 for _name, (_mod, _cls) in TRAINED.items():
     register(_name, _lazy(_mod, _cls))
+    register(_name.split("_")[0], _lazy(_mod, _cls))      # spec ids T1..T4 (records carry these)
 
 
 def make_problem(family: str, index: int, **kw) -> dict:
@@ -53,7 +54,12 @@ def make_problem(family: str, index: int, **kw) -> dict:
     return importlib.import_module(TRAINED[family][0]).make_problem(index, **kw)
 
 
+def family_of(name: str) -> str:
+    """Spec family id (T1..T4) for a registry or record name."""
+    return ALIASES.get(name, name).split("_")[0]
+
+
 def load_env(record: dict) -> DesignEnv:
-    env = make_env(ALIASES.get(record["family"], record["family"]))
+    env = make_env(record["family"])
     env.load(record)
     return env

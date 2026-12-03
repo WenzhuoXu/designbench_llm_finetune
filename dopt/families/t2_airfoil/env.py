@@ -37,7 +37,7 @@ from ...env import ArgSpec, Edit, Result, VectorSpace, VerbSpec
 from ..common import (FamilyEnv, constraint, make_record, num, seed_for, static_problem,
                       witness_entry)
 
-FAMILY = "T2_airfoil"
+FAMILY = "T2"
 N_CST = 5
 BUDGET_B = 40
 XFOIL_VERSION = "6.99"

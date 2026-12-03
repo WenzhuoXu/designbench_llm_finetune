@@ -40,7 +40,7 @@ from ...env import ArgSpec, Edit, Result, VectorSpace, VerbSpec
 from ..common import (FamilyEnv, constraint, make_record, num, seed_for, static_problem,
                       witness_entry)
 
-FAMILY = "T4_thermal"
+FAMILY = "T4"
 BUDGET_B = 40
 SOLVER_VERSION = "scikit-fem P1 steady conduction v1"
 
