@@ -12,8 +12,8 @@ ENGIBENCH_PIN=0a028c03d02b266cb4394968c386e45781f4605b
 ENGIOPT_PIN=${ENGIOPT_PIN:-9cc4bfa23f926327b96b3269a59dd4399788cff8}
 ENV=$WORK/envs/engibench_py310
 IMG_DIR=$WORK/images
-export PIP_CACHE_DIR=$SCR/cache/pip
-export APPTAINER_CACHEDIR=$SCR/cache/apptainer
+export PIP_CACHE_DIR=$WORK/cache/pip
+export APPTAINER_CACHEDIR=$WORK/cache/apptainer
 export APPTAINER_TMPDIR=${TMPDIR:-/tmp}
 export HF_HOME=$WORK/data/hf
 mkdir -p "$PIP_CACHE_DIR" "$APPTAINER_CACHEDIR" "$IMG_DIR" "$HF_HOME" "$WORK/repo" "$WORK/envs" "$WORK/data/engibench"

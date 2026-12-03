@@ -12,9 +12,9 @@ export ABBO_IMAGES="${ABBO_IMAGES:-$ABBO_ROOT/images}"
 # Exact export of the pinned commit; the venv's editable install points here.
 export ABBO_SRC="${ABBO_SRC:-$ABBO_ENV/src/agentic-bbo}"
 export PYTHONDONTWRITEBYTECODE=1
-export APPTAINER_CACHEDIR="${APPTAINER_CACHEDIR:-/trace/scratch/biosimmlab/wxu2/cache/apptainer}"
-export PIP_CACHE_DIR="${PIP_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/cache/pip}"
-export UV_CACHE_DIR="${UV_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/cache/uv}"
+export APPTAINER_CACHEDIR="${APPTAINER_CACHEDIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/apptainer}"
+export PIP_CACHE_DIR="${PIP_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/pip}"
+export UV_CACHE_DIR="${UV_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/uv}"
 # `module load python/...` on trace sets PYTHONPATH, which breaks the venv.
 unset PYTHONPATH PYTHONHOME
 # The docker shim must precede any real docker on PATH; the venv provides python/bbo-score.

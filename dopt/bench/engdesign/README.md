@@ -40,7 +40,7 @@ sbatch -p cpuonly-debug -c 8 --mem=32G -t 01:30:00 \
 ```
 
 Re-runnable: it skips the build when the image exists, then rewrites `manifest.txt`. Caches go
-to `/trace/scratch/biosimmlab/wxu2/cache/{apptainer,pip}`, the build sandbox to node-local `/tmp`.
+to `/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/{apptainer,pip}`, the build sandbox to node-local `/tmp`.
 On another cluster: copy `engdesign.sif`, or run `install.sh` with `SCR`/`ENV`/`REPO` set
 (needs apptainer with fakeroot or root). Clusters without apptainer (Orchard: enroot + pyxis)
 were not tried.

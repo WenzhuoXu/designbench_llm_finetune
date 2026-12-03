@@ -43,7 +43,7 @@ Home is at its quota, so everything large is on scratch; the documented home pat
 | Images | `/trace/scratch/biosimmlab/wxu2/dopt_bench/images/agentic-bbo-frontier-agent_v2.sif` (147 MB), `.../agentbbo-surrogate-http-py37_v1.sif` (123 MB) |
 | Data (`data/agenticbbo` symlink) | `/trace/scratch/biosimmlab/wxu2/dopt_bench/data/agenticbbo/dbtune_assets/` (knob JSONs + `SYSBENCH_all.joblib`, 45.7 MB) |
 | Runs (`runs/agenticbbo` symlink) | `/trace/scratch/biosimmlab/wxu2/dopt_bench/runs/agenticbbo/` |
-| Caches | apptainer `/trace/scratch/biosimmlab/wxu2/cache/apptainer`, uv `.../cache/uv`, pip `.../cache/pip` |
+| Caches | apptainer `/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/apptainer`, uv `.../cache/uv`, pip `.../cache/pip` |
 
 ## 3. Installation (deliverable 1)
 

@@ -6,7 +6,7 @@ WORK=${WORK:-/trace/scratch/biosimmlab/wxu2/dopt_bench}
 module load anaconda3/2023.03-1 2>/dev/null || true
 unset PYTHONPATH PYTHONHOME
 export HF_HOME=$WORK/data/hf CONTAINER_RUNTIME=apptainer OMP_NUM_THREADS=1 MPLBACKEND=Agg
-export APPTAINER_CACHEDIR=/trace/scratch/biosimmlab/wxu2/cache/apptainer
+export APPTAINER_CACHEDIR=$WORK/cache/apptainer
 export PYTHONPATH=$WORK/code
 PY=$WORK/envs/engibench_py310/bin/python
 OUT=$WORK/data/engibench

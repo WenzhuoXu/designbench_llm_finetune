@@ -14,7 +14,7 @@
 #
 # Paths (override by env var): SLIC_STORE holds repo/, envs/, data/, runs/ (default: trace scratch, because the 25 GB
 # trace home is full); BENCH_ROOT (default /trace/home/wxu2/dopt/bench) gets symlinks {repo/slic-agent, envs/slic,
-# data/slic, runs/slic} -> SLIC_STORE when the two differ; SCR is the cache root. Elsewhere set SLIC_STORE=BENCH_ROOT=<dir>.
+# data/slic, runs/slic} -> SLIC_STORE when the two differ; caches go to $SLIC_STORE/cache (BENCH_CACHE). Elsewhere set SLIC_STORE=BENCH_ROOT=<dir>.
 # Pins (override by env var): SLIC_COMMIT, SLIC_DATA_REVISION.
 # Needs: git, curl, a conda (on trace: module anaconda3/2023.03-1; elsewhere set CONDA_MODULE or put conda on PATH),
 # internet access to github.com, conda.anaconda.org, pypi.org, download.pytorch.org, huggingface.co.
@@ -42,13 +42,13 @@ SLIC_COMMIT=${SLIC_COMMIT:-6f266231252c6462d7785a879ed1b728b3edd900}            
 SLIC_DATA_REVISION=${SLIC_DATA_REVISION:-55645752eee51f059a71dc3c248608814dc428ac}   # slic-data, lastModified 2026-12-01
 CONDA_MODULE=${CONDA_MODULE:-anaconda3/2023.03-1}
 
-export PIP_CACHE_DIR=${PIP_CACHE_DIR:-$SCR/cache/pip}
-export CONDA_PKGS_DIRS=${CONDA_PKGS_DIRS:-$SCR/cache/conda_pkgs}
-export HF_HOME=${HF_HOME:-$SCR/cache/hf}
-export XDG_CACHE_HOME=${XDG_CACHE_HOME:-$SCR/cache/xdg}   # conda notices etc. stay off home
+CACHE=${BENCH_CACHE:-$STORE/cache}
+export PIP_CACHE_DIR=${PIP_CACHE_DIR:-$CACHE/pip}
+export HF_HOME=${HF_HOME:-$CACHE/hf}
+export XDG_CACHE_HOME=${XDG_CACHE_HOME:-$CACHE/xdg}   # conda notices etc. stay off home
 export CONDA_REGISTER_ENVS=false CONDA_NUMBER_CHANNEL_NOTICES=0
 export PYTHONNOUSERSITE=1
-mkdir -p "$PIP_CACHE_DIR" "$CONDA_PKGS_DIRS" "$HF_HOME" "$XDG_CACHE_HOME" "$(dirname "$ENV")" "$DATA" "$RUNS" "$(dirname "$REPO")"
+mkdir -p "$PIP_CACHE_DIR" "$HF_HOME" "$XDG_CACHE_HOME" "$(dirname "$ENV")" "$DATA" "$RUNS" "$(dirname "$REPO")"
 echo "[install] profile=$PROFILE hopper=$HOPPER store=$STORE env=$ENV data=$DATA host=$(hostname) $(date -Is)"
 
 # ---------------------------------------------------------------- 1. repository at the pinned commit
@@ -67,6 +67,10 @@ fi
 # ---------------------------------------------------------------- 2. conda env: python, pip, ngspice (environment.yml)
 if type module >/dev/null 2>&1; then module load "$CONDA_MODULE" 2>/dev/null || true; fi
 unset PYTHONPATH PYTHONHOME   # a loaded python module's PYTHONPATH breaks the env's pip
+# Set after the module load, unconditionally: trace's anaconda3 module exports CONDA_PKGS_DIRS='$HOME/.conda/pkgs/'
+# unexpanded, which conda then creates as a literal '$HOME' folder under the working directory.
+export CONDA_PKGS_DIRS=$CACHE/conda_pkgs
+mkdir -p "$CONDA_PKGS_DIRS"
 command -v conda >/dev/null 2>&1 || { echo "[install] no conda on PATH" >&2; exit 1; }
 echo "[install] conda: $(conda --version) at $(command -v conda)"
 if [ ! -x "$ENV/bin/python" ] || [ ! -x "$ENV/bin/ngspice" ]; then

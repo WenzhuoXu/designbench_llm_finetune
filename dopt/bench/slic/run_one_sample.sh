@@ -9,7 +9,7 @@ ENV=$S/envs/slic
 REPO=$S/repo/slic-agent
 CFG=$S/scripts/slic/configs
 export SLIC_REPO=$REPO SLIC_RUNS=$S/runs/slic QWEN38_27B_PATH=${QWEN38_27B_PATH:-/path/to/Qwen3.8-27B}
-export PATH=$ENV/bin:$PATH PYTHONNOUSERSITE=1 HF_HOME=${HF_HOME:-/trace/scratch/biosimmlab/wxu2/cache/hf}
+export PATH=$ENV/bin:$PATH PYTHONNOUSERSITE=1 HF_HOME=${HF_HOME:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/hf}
 unset PYTHONPATH PYTHONHOME CIRCUITOP_DISABLE_THINKING
 OUT=$SLIC_RUNS/one_sample
 mkdir -p "$OUT"

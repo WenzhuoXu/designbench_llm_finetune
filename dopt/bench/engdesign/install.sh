@@ -15,8 +15,8 @@ REPO=${REPO:-$BENCH/repo/EngDesign}                 # git clone, HEAD c8ec338
 ENV=${ENV:-$SCR/envs/engdesign}                     # def file, manifest, image
 IMG_DIR=${IMG_DIR:-$ENV}
 SIF=$IMG_DIR/engdesign.sif
-export APPTAINER_CACHEDIR=${APPTAINER_CACHEDIR:-/trace/scratch/biosimmlab/wxu2/cache/apptainer}
-export PIP_CACHE_DIR=${PIP_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/cache/pip}
+export APPTAINER_CACHEDIR=${APPTAINER_CACHEDIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/apptainer}
+export PIP_CACHE_DIR=${PIP_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/pip}
 unset PYTHONPATH PYTHONHOME   # trace modules set these; they must not leak into the build
 
 mkdir -p "$ENV" "$IMG_DIR" "$APPTAINER_CACHEDIR" "$PIP_CACHE_DIR"
