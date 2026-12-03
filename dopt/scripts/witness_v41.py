@@ -539,10 +539,12 @@ def cmd_write(a):
         direction = rec["objective"]["direction"]
         env = env_for(rec)
         old = rec["witnesses_private"]["better"]
+        top = best_known(cands, pid, direction, 5)
         pool = [(c["resolve"]["objective"], c["design"], {"source": "episode" if c["provenance"][0].startswith("episode") else "v4",
                                                             "provenance": c["provenance"]})
-                for c in best_known(cands, pid, direction, 5)]
-        for sp in [os.path.join(sd, pid + ".json") for sd in a.search]:
+                for c in top]
+        seed_prov = ["seed %.6g: %s" % (c["resolve"]["objective"], c["provenance"][0]) for c in top[:3]]
+        for i, sp in enumerate([os.path.join(sd, pid + ".json") for sd in a.search]):
             if not os.path.exists(sp):
                 continue
             s = json.load(open(sp))
@@ -551,7 +553,9 @@ def cmd_write(a):
                     "source": "search", "provenance": ["witness_v41 search: %d calls (%d x the old search's %d), "
                                                        "seeded from the best %d known designs"
                                                        % (s["calls_used"], s["budget"] // max(1, s["old_calls"]),
-                                                          s["old_calls"], len(s["seed_objectives"]))]}))
+                                                          s["old_calls"], len(s["seed_objectives"]))]
+                    + (["seeded also from the result of the search in %s" % a.search[0]] if i else [])
+                    + seed_prov + ["seed objectives used: %s" % ", ".join("%.6g" % v for v in s["seed_objectives"])]}))
         pool.sort(key=lambda x: x[0] * (1 if direction == "min" else -1))
         chosen = None
         for obj, d, prov in pool:                 # re-solved here; only feasible counts
