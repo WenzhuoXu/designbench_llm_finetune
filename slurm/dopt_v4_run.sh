@@ -68,10 +68,15 @@ family() {   # runs in the background, one per family
   touch $R/state/$F.done
 }
 
-log "start $(hostname) families: $FAMS cap \$$CAP"
+log "start $(hostname) families: $FAMS cap \$$CAP effort $EFFORT"
 while :; do
   for F in $FAMS; do
-    if [ -f $V4/$F/READY ] && [ ! -f $R/state/$F.started ]; then
+    # a family starts when its READY has landed AND the families' code that wrote it is merged into
+    # this checkout ($R/state/<FAM>.code_ok, written after the merge)
+    if [ -f $V4/$F/READY ] && [ ! -f $R/state/$F.code_ok ] && [ ! -f $R/state/$F.waitlog ]; then
+      log "$F: READY seen ($(head -c 200 $V4/$F/READY | tr '\n' ' ')); waiting for code_ok"; touch $R/state/$F.waitlog
+    fi
+    if [ -f $V4/$F/READY ] && [ -f $R/state/$F.code_ok ] && [ ! -f $R/state/$F.started ]; then
       touch $R/state/$F.started
       family $F &
     fi
