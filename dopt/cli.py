@@ -126,19 +126,20 @@ def cmd_run(a):
 def cmd_llm(a):
     from .episode import Episode
     from .families import make_env
-    from .llm import LLMActor, run_llm_episode
+    from .llm import LLMActor, load_tokenizer, run_llm_episode
     probs = _load_problems(a.problems)
     archive = _archive(a.archive)
-    actor_kw = dict(answer_budget=a.answer_budget, temperature=a.temperature, top_p=a.top_p, top_k=a.top_k,
-                    actor_id=a.actor_id, checkpoint=a.checkpoint)
+    tok = load_tokenizer(a.tokenizer)
+    actor_kw = dict(answer_cap=a.answer_cap, max_model_len=a.max_model_len, temperature=a.temperature,
+                    top_p=a.top_p, top_k=a.top_k, actor_id=a.actor_id, checkpoint=a.checkpoint)
 
     def one(p, seed):
         path = _ep_path(a.out, a.method, p["problem_id"], seed)
         if _finished(path):
             return path, "skipped"
-        actor = LLMActor(a.base_url, a.model, seed=seed, **actor_kw)
+        actor = LLMActor(a.base_url, a.model, tok, seed=seed, **actor_kw)
         ep = Episode(p, make_env(p["family"]), method=a.method, actor=actor.meta, seed=seed, archive=archive,
-                     context_cfg={"k_recent": a.k_recent, "rationale_chars": a.rationale_chars},
+                     context_cfg={"k_recent": a.k_recent}, think_budget=a.think_budget,
                      episode_id=f"{p['problem_id']}__{a.method}__s{seed}")
         try:
             run_llm_episode(ep, actor)
@@ -154,6 +155,68 @@ def cmd_llm(a):
                 print(f.result(), flush=True)
             except Exception:
                 print("ERROR", traceback.format_exc(), flush=True)
+
+
+def cmd_teacher(a):
+    """Teacher episodes (DeepSeek via OpenRouter) through the student's harness.
+    --max-new-calls bounds an episode (endpoint check / short continuation)."""
+    from .episode import Episode
+    from .families import make_env
+    from .llm import load_tokenizer
+    from .teacher import TeacherActor, run_teacher_episode
+    probs = _load_problems(a.problems)
+    if a.problem_ids:
+        keep = set(a.problem_ids.split(","))
+        probs = [p for p in probs if p["problem_id"] in keep]
+    tok = load_tokenizer(a.tokenizer)
+    teacher = TeacherActor(tok, key_file=a.key_file, provider=a.provider, effort=a.effort,
+                           max_tokens=a.max_tokens, answer_cap=a.answer_cap, max_model_len=a.max_model_len)
+    total = 0.0
+    for p in probs:
+        for seed in range(a.seeds):
+            path = _ep_path(a.out, a.method, p["problem_id"], seed)
+            if _finished(path):
+                continue
+            ep = Episode(p, make_env(p["family"]), method=a.method, actor=teacher.meta, seed=seed,
+                         context_cfg={"k_recent": a.k_recent}, think_budget=a.think_budget,
+                         episode_id=f"{p['problem_id']}__{a.method}__s{seed}")
+            try:
+                run_teacher_episode(ep, teacher, max_new_calls=a.max_new_calls,
+                                    on_decision=lambda r: print(json.dumps({
+                                        "t": r["t"], "kind": r["outcome"]["kind"], "call": r["outcome"]["call"],
+                                        "accepted": r["accepted"], "eligible": r["eligible"],
+                                        "draws": len(r["reply"]["draws"]),
+                                        "failures": [v["failures"] for v in (r["verdicts"] or [])],
+                                        "think_qwen": [d["think_qwen_tokens"] for d in r["reply"]["draws"]],
+                                        "provider": [d.get("provider") for d in r["reply"]["draws"]],
+                                        "cost": r["reply"].get("cost")}), flush=True))
+            except Exception:
+                ep.fail("harness exception: " + traceback.format_exc()[-2000:])
+            cost = sum((r["reply"] or {}).get("cost") or 0.0 for r in ep.records)
+            total += cost
+            sc = _save(ep, path)
+            print(json.dumps({"episode": ep.episode_id, "failed": ep.failed, "calls": ep.calls,
+                              "ledger": ep.ledger()["by_kind"], "cost_usd": round(cost, 4),
+                              "S_B": None if sc is None else sc["S_B"]}), flush=True)
+            if a.max_cost and total >= a.max_cost:
+                print(f"cost cap {a.max_cost} reached", flush=True)
+                return
+    print(json.dumps({"total_cost_usd": round(total, 4)}))
+
+
+def cmd_rows(a):
+    from .families import make_env
+    from .llm import load_tokenizer
+    from .rows import build
+    problems = {p["problem_id"]: p for p in _load_problems(a.problems)} if a.problems else None
+    tok = load_tokenizer(a.tokenizer)
+    res = build(_episode_files(a.episodes), tok, make_env, problems, a.quota, a.cap_per_source_group)
+    with open(a.out, "w", encoding="utf-8", newline="\n") as f:
+        for r in res["rows"]:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    with open(a.out + ".report.json", "w", encoding="utf-8") as f:
+        json.dump({"balance": res["balance"], "episodes": res["episodes"]}, f, indent=1)
+    print(json.dumps({"rows": len(res["rows"]), "balance": res["balance"]}))
 
 
 def _episode_files(d):
@@ -269,14 +332,40 @@ def main(argv=None):
     l.add_argument("--checkpoint", default=None)
     l.add_argument("--seeds", type=int, default=1)
     l.add_argument("--concurrency", type=int, default=16)
-    l.add_argument("--answer-budget", type=int, default=2048)
+    l.add_argument("--tokenizer", required=True, help="student tokenizer (Qwen3.8-27B) for the shared render")
+    l.add_argument("--answer-cap", type=int, default=1024)
+    l.add_argument("--max-model-len", type=int, default=32768)
+    l.add_argument("--think-budget", type=int, default=None, help="per-run override of think_budget_tokens")
     l.add_argument("--temperature", type=float, default=0.6)
     l.add_argument("--top-p", type=float, default=0.95)
     l.add_argument("--top-k", type=int, default=20)
     l.add_argument("--k-recent", type=int, default=3)
-    l.add_argument("--rationale-chars", type=int, default=400)
     l.add_argument("--archive", default=None)
     l.add_argument("--out", required=True)
+    t = sp.add_parser("teacher")
+    t.add_argument("--problems", required=True)
+    t.add_argument("--problem-ids", default=None, help="comma-separated subset")
+    t.add_argument("--tokenizer", required=True)
+    t.add_argument("--key-file", default="~/.openrouter_key")
+    t.add_argument("--provider", default="deepinfra/fp8")
+    t.add_argument("--effort", default="high", choices=["max", "high", "low", "medium", "minimal"])
+    t.add_argument("--max-tokens", type=int, default=32768)
+    t.add_argument("--answer-cap", type=int, default=1024)
+    t.add_argument("--max-model-len", type=int, default=32768)
+    t.add_argument("--think-budget", type=int, default=None)
+    t.add_argument("--k-recent", type=int, default=3)
+    t.add_argument("--seeds", type=int, default=1)
+    t.add_argument("--max-new-calls", type=int, default=None)
+    t.add_argument("--max-cost", type=float, default=None, help="stop after this many USD")
+    t.add_argument("--method", default="teacher_dsv41f")
+    t.add_argument("--out", required=True)
+    w = sp.add_parser("rows")
+    w.add_argument("--episodes", required=True)
+    w.add_argument("--problems", default=None)
+    w.add_argument("--tokenizer", required=True)
+    w.add_argument("--quota", type=int, default=None)
+    w.add_argument("--cap-per-source-group", type=int, default=None)
+    w.add_argument("--out", required=True)
     v = sp.add_parser("verify")
     v.add_argument("--episodes", required=True)
     v.add_argument("--problems", default=None, help="problems file the episodes must match")
@@ -286,8 +375,8 @@ def main(argv=None):
     s.add_argument("--out", required=True)
     s.add_argument("--plot", default=None)
     a = p.parse_args(argv)
-    {"make-problems": cmd_make_problems, "run": cmd_run, "llm": cmd_llm, "verify": cmd_verify,
-     "score": cmd_score}[a.cmd](a)
+    {"make-problems": cmd_make_problems, "run": cmd_run, "llm": cmd_llm, "teacher": cmd_teacher,
+     "rows": cmd_rows, "verify": cmd_verify, "score": cmd_score}[a.cmd](a)
 
 
 if __name__ == "__main__":

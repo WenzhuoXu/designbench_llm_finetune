@@ -140,9 +140,11 @@ class ToyTruss2DEnv(DesignEnv):
         return [
             VerbSpec("SET_RADIUS", (m, ArgSpec("r", "float", "m", R_MIN, R_MAX)),
                      "set a member's tube outer radius"),
-            VerbSpec("SCALE_RADIUS", (m, f), "multiply a member's radius (result clamped to the radius range)"),
+            VerbSpec("SCALE_RADIUS", (m, f), "multiply a member's radius (refused if the result leaves "
+                                             f"[{R_MIN}, {R_MAX}] m)"),
             VerbSpec("SCALE_GROUP", (ArgSpec("group", "enum", choices=GROUPS), f),
-                     "multiply the radius of every installed member of a group (clamped)"),
+                     "multiply the radius of every installed member of a group (refused if any result "
+                     "leaves the radius range)"),
             VerbSpec("SET_MATERIAL", (m, ArgSpec("material", "enum", choices=MAT_NAMES)),
                      "change a member's material"),
             VerbSpec("INSTALL_MEMBER", (m,), "install a ground-structure member (keeps its stored radius and material)"),
@@ -154,17 +156,27 @@ class ToyTruss2DEnv(DesignEnv):
         ]
 
     def apply_edit(self, d: dict, e: Edit) -> Tuple[Optional[dict], Optional[str]]:
+        """Executes the written values exactly or refuses: no clip, no snap
+        (coldstart_format_v1 §4)."""
         v, a = e.verb, e.args
         if v == "SET_RADIUS":
-            d["r"][a[0]] = _round_r(a[1])
+            d["r"][a[0]] = float(a[1])
         elif v == "SCALE_RADIUS":
-            d["r"][a[0]] = _round_r(d["r"][a[0]] * a[1])
+            nr = d["r"][a[0]] * a[1]
+            if not R_MIN <= nr <= R_MAX:
+                return None, (f"member {a[0]} radius would be {nr * 1000:.4g} mm, outside "
+                              f"[{R_MIN * 1000:.0f}, {R_MAX * 1000:.0f}] mm")
+            d["r"][a[0]] = nr
         elif v == "SCALE_GROUP":
             hit = [k for k in range(self.M) if d["active"][k] and (a[0] == "all" or d["groups"][k] == a[0])]
             if not hit:
                 return None, f"no installed member in group {a[0]}"
+            out = [k for k in hit if not R_MIN <= d["r"][k] * a[1] <= R_MAX]
+            if out:
+                return None, (f"members {out} would leave the radius range "
+                              f"[{R_MIN * 1000:.0f}, {R_MAX * 1000:.0f}] mm")
             for k in hit:
-                d["r"][k] = _round_r(d["r"][k] * a[1])
+                d["r"][k] = d["r"][k] * a[1]
         elif v == "SET_MATERIAL":
             if d["mat"][a[0]] == a[1]:
                 return None, f"member {a[0]} is already {a[1]}"
@@ -178,7 +190,7 @@ class ToyTruss2DEnv(DesignEnv):
                 return None, f"member {a[0]} is not installed"
             d["active"][a[0]] = 0
         elif v == "MOVE_JOINT":
-            d["dy"][a[0]] = float(round(min(self.dy_hi, max(self.dy_lo, a[1])), 4))
+            d["dy"][a[0]] = float(a[1])          # range checked by the grammar
         else:
             return None, f"unknown verb {v}"
         return d, None
@@ -272,8 +284,7 @@ class ToyTruss2DEnv(DesignEnv):
         for k in range(self.M):
             if d["active"][k]:
                 for f in (0.8, 0.9, 1.1, 1.25):
-                    nr = _round_r(d["r"][k] * f)
-                    if nr != d["r"][k]:
+                    if R_MIN <= d["r"][k] * f <= R_MAX:
                         out.append(Edit("SCALE_RADIUS", (k, f)))
                 for mname in MAT_NAMES:
                     if mname != d["mat"][k]:
@@ -287,8 +298,9 @@ class ToyTruss2DEnv(DesignEnv):
                 if self.dy_lo <= v <= self.dy_hi:
                     out.append(Edit("MOVE_JOINT", (j, v)))
         for g in GROUPS:
-            if any(d["active"][k] and (g == "all" or d["groups"][k] == g) for k in range(self.M)):
-                for f in (0.9, 1.1):
+            mem = [k for k in range(self.M) if d["active"][k] and (g == "all" or d["groups"][k] == g)]
+            for f in (0.9, 1.1):
+                if mem and all(R_MIN <= d["r"][k] * f <= R_MAX for k in mem):
                     out.append(Edit("SCALE_GROUP", (g, f)))
         return out
 

@@ -1,51 +1,96 @@
-# dopt — episode harness, score and comparators
+# dopt: episode harness, score, comparators and cold-start rows
 
-Implements `analysis/scope_20261202/spec_v1.md` §3–6 (frozen 2026-12-02). One code
-path (`Episode`) serves the LLM, the gates and the references, so every actor is
-charged the same way and every episode has the same log format.
+This package implements:
+- `analysis/scope_20261202/spec_v1.md` §3–6, together with §10, which overrides §1–8;
+- `analysis/scope_20261202/coldstart_format_v1.md`.
+
+One code path, `Episode`, serves the student LLM, the teacher, the gates and the references. Every actor is therefore charged the same way, and every episode has the same log format.
 
 ## Run
 
 ```bash
 python -m dopt.cli make-problems --family toy_truss2d --n 24 --out problems.jsonl
-python -m dopt.cli run    --problems problems.jsonl --methods uniform,greedy,phi_select,evo,cmaes,nsga2,turbo --seeds 3 --out EP
-python -m dopt.cli llm    --problems problems.jsonl --base-url http://HOST:8000/v1 --model Qwen/Qwen3.8-27B --out EP
-python -m dopt.cli verify --episodes EP --out verify.json
-python -m dopt.cli score  --episodes EP --out summary.json --plot s_curves.png
+python -m dopt.cli run     --problems problems.jsonl --methods uniform,greedy,phi_select,evo,cmaes,nsga2,turbo --seeds 3 --out EP
+python -m dopt.cli llm     --problems problems.jsonl --base-url http://HOST:8000/v1 --model Qwen/Qwen3.8-27B --tokenizer TOK --out EP
+python -m dopt.cli teacher --problems problems.jsonl --tokenizer TOK --effort high --out EP     # key: ~/.openrouter_key
+python -m dopt.cli verify  --episodes EP --problems problems.jsonl --out verify.json
+python -m dopt.cli score   --episodes EP --out summary.json --plot s_curves.png
+python -m dopt.cli rows    --episodes EP --problems problems.jsonl --tokenizer TOK --out rows.jsonl
 ```
 
-CPU job on trace (spec §9): `slurm/dopt_toy_run.sh` (code in `/trace/home/wxu2/dopt/repo/harness`,
-env on scratch, linked as `/trace/home/wxu2/dopt/envs/harness`). `verify --problems` also checks each
-log's problem against the problems file; `run/llm --archive` enables exact-match archive answers.
+- **`TOK`** is the Qwen3.8-27B tokenizer at snapshot `1d4bf0f2`. On trace it is at `/trace/scratch/biosimmlab/wxu2/dopt/hf/Qwen3.8-27B-tok`.
+- **Compute.** CPU work runs on trace (spec §9).
+  - `slurm/dopt_toy_run.sh` runs the comparators.
+  - `slurm/dopt_teacher_check.sh` checks the teacher endpoint.
+  - Code is in `/trace/home/wxu2/dopt/repo/harness`. The env is on scratch, linked as `/trace/home/wxu2/dopt/envs/harness`.
+- **Optional flags.**
+  - `--think-budget` overrides the record's `think_budget_tokens` for a run.
+  - `--max-new-calls` bounds a run to a short continuation.
+  - `--archive` enables exact-match archive answers.
 
 ## A family (`DesignEnv`, spec §3)
 
-`load, grammar, apply, solve, render, key` as in the spec, plus three helpers:
-`describe(design)` (native printout of a design), `legal_edits(design, rng)`
-(finite list of single native edits; the gates draw from it) and
-`vector_space / to_vector / from_vector` (the references' full vector).
-Designs must be JSON-serialisable; the toy family stores the complete solver
-input in the design so `solve` is a pure function of it. Families override
-`apply_edit`; the base `apply` makes bundles all-or-nothing and reports every
-element's state in the refusal. Register a family in `dopt/families/__init__.py`.
+A family implements `load, grammar, apply, solve, render, key` as in the spec. It also provides three helpers:
+- `describe(design)`: a native printout of a design.
+- `legal_edits(design, rng)`: a finite list of single native edits. The gates draw from it.
+- `vector_space / to_vector / from_vector`: the full vector the references search over.
 
-## Reply contract (spec §4, §10)
+Rules:
+- Designs must be JSON-serialisable.
+- Families override `apply_edit`. The base `apply` makes bundles all-or-nothing and reports every element's state in the refusal.
+- `apply` executes the written values exactly or refuses. It never clips, snaps or normalises (format §4). A family that needs grid values states the grid in its grammar and refuses off-grid values.
+- Constraint margins use one normalisation, relative to |limit| (spec §10).
 
-```
-<thinking, force-closed at think_budget_tokens (default 8,000)>
-<rationale>
-ACTION: VERB(args) | BUNDLE[VERB(...); VERB(...)] | STOP
-PARENT: #id
-```
+Register a family in `dopt/families/__init__.py`.
 
-The LLM actor (`llm.py`) uses the kshot3 form over the vLLM HTTP API: the chat
-prompt is rendered to ids with `/tokenize`; `/v1/completions` samples up to the
-budget, stopping at the `</think>` id; the answer is continued from token ids
-(prompt + thinking + the sampled `</think>`, or the forced close ids of
-`"\n</think>\n\n"`), never from retokenised text. `think_end` is `closed`,
-`budget` or `im_end`. Endpoint errors and context overflow are not the model's
-calls: the episode ends as `failed` (logged, not scored, rerun by the CLI).
-Every constraint margin uses one normalisation, relative to |limit| (§10).
+## Prompt (one shared function, format §1)
+
+`context.build_messages(ep, k)` builds the message list:
+
+- **Order:** `[system, user_0, (assistant_i, user_i)*]`.
+- **system:**
+  - the brief, objective and constraints;
+  - the native grammar;
+  - the call-counting rules;
+  - the only output-format instruction: think, then a rationale, then one `ACTION:` line, then one `PARENT: #id` line with nothing after it.
+- **user_0:** the supplied designs with their readings, the call-0 incumbent and the budget.
+- **assistant_i:** content only. It is the rationale verbatim plus the canonical ACTION and PARENT lines. Actions are re-rendered with their exact written values.
+- **user_i:** the solver's reply, in the user role.
+  - It is the full native printout for the last k decisions and for the incumbent's decision.
+  - It is a one-line index entry for older decisions.
+  - The last user turn also carries the current design, the incumbent and the remaining budget.
+- **Rules:**
+  - No tools and no `tool_calls`.
+  - Past thinking is never present.
+
+`context.render_ids(tok, messages)` renders the prompt with `apply_chat_template(..., tokenize=True, add_generation_prompt=True, preserve_thinking=False)`. `enable_thinking` and `reasoning_effort` stay unset. The same function serves the teacher rows, measurement, the base comparator and RL. `fit_messages` takes the largest k ≤ `k_recent` (default 3) for which prompt + think budget + answer cap fits the serving length. The k used is stored with the request.
+
+## Actors
+
+**Student (`llm.py`, the kshot3 form).**
+- The prompt ids come from `render_ids` on the client.
+- `/v1/completions` samples up to the thinking budget (default 8,000), stopping at the `</think>` id.
+- The answer continues from token ids: the sampled `</think>`, or the forced close ids of `"\n</think>\n\n"` (weight 0 in training). It is capped at `answer_cap` (default 1,024).
+- `think_end` is `closed`, `budget` or `im_end`.
+- Exact token ids are logged.
+
+**Teacher (`teacher.py`).**
+- Model: `deepseek/deepseek-v4.1-flash-1017` on OpenRouter.
+- Provider: pinned (default `deepinfra/fp8`, native fp8; the first-party `deepseek` endpoint is excluded by the OpenRouter account's data policy), with `allow_fallbacks: false` and `require_parameters: true`.
+- No tools; `transforms: []`.
+- Sampling: T 1.0, top_p 1.0, max_tokens ≥ 32k. Reasoning effort is set per run.
+- The messages sent are the stored `messages_j`.
+- Acceptance (`accept.py`). A draw is accepted only if all of these hold:
+  - finish_reason is `stop`;
+  - reasoning is non-empty plain text;
+  - the content parses exactly and the PARENT exists;
+  - there are no think tags or Qwen special-token strings;
+  - there is no language mixing and no self-naming;
+  - Qwen-token reasoning ≤ the think budget, and the answer ≤ the answer cap.
+- A rejected draw gets one free redraw at the same prefix. If no draw is accepted, the latest draw that parses is executed without a row. If neither parses, the decision is a format refusal and is charged one call.
+- The API key is read from the key file only and never stored.
+
+**Endpoint failures.** For both actors, endpoint failures and context overflow end the episode as `failed`. The episode is logged, not scored, and the CLI reruns it.
 
 ## Call accounting
 
@@ -53,77 +98,92 @@ Every constraint margin uses one normalisation, relative to |limit| (§10).
 |---|---|---|
 | `solve` | 1 | design evaluated live |
 | `divergence` | 1 | solver returned a failure (e.g. mechanism) |
-| `archive` | 1 | exact match of key, solver name/version/settings and scenario in the archive; provenance in the node |
+| `archive` | 1 | exact match on key, solver name/version/settings and scenario; provenance kept in the node |
 | `refused` | 1 | unknown parent, verb, arity, type or range; apply refusal; any refused bundle element |
-| `unfinished` | 1 | a reply record without an answer phase (the forced close makes this rare) |
-| `malformed` | 1 | no `ACTION:`, no `PARENT:`, or no rationale in the answer |
+| `malformed` | 1 | the answer does not parse exactly; for the teacher, a format refusal after the redraw |
+| `unfinished` | 1 | a student reply record without an answer phase |
 | `revisit` | 0 | the edit reproduces a design already in the tree; its stored reading is returned |
 | `stop` | 0 | `ACTION: STOP`; the score carries the incumbent forward |
 
-Choosing any existing design as `PARENT` is free. Comparator probes and
-discarded siblings are ordinary `solve` calls. The episode runs until B calls are
-used, STOP, or 3·B decisions (bounds free revisits).
+- Choosing any existing design as `PARENT` is free.
+- Comparator probes and discarded siblings are ordinary `solve` calls.
+- An episode runs until B calls are used, until STOP, or until 3·B decisions.
 
-## Episode log (JSONL, one record per line, one episode per file)
+## Episode log (JSONL, one episode per file)
 
-1. `header`: `episode_id, harness, problem_id, family, split, method, actor`
-   (model, checkpoint, sampling, or comparator params and tuning provenance),
-   `seed, budget_B, think_budget_tokens, context_cfg, max_decisions, solver,
-   problem` (the full record, witnesses included — the log is never shown to an
-   actor), `problem_sha, branch` (`{from_episode, at_decision}` for a branch),
-   `created`.
-2. `supplied` × (1 + k): `node` = `#0` and the shared prior evaluations.
-3. `decision` × T, in order:
-   - `t, actor`
-   - `context`: `{hash, messages}`, the exact prompt (LLM decisions; null for
-     comparators). Past thinking is never in it.
-   - `reply`: `reasoning` (archived thinking), `answer`, `think_end`,
-     `think_tokens, think_budget, forced_close, finish_reason` (answer phase),
-     `prompt_tokens, answer_tokens, token_ids {think, close, answer}` (exact ids;
-     close ids carry loss mask 0 in training), `ids_method, usage, latency_s,
-     seed` (per episode id and decision, so branches never share seeds).
-   - `parsed`: `rationale, action_text, parent, stop, error`.
-   - `outcome`: `kind, charged, call` (calls used after this decision), `node,
-     parent, action` (structured edit / bundle / `{vector, label}`),
-     `action_text, reason` (refusal / failure / revisit text), `solve_wall_s`.
-   - `node`: the new design node (`id, parent, action, design, key, result,
-     reading, call, source, decision, rationale, response, provenance`); null
-     for refusals, revisits and stops.
+1. **`header`** has these fields:
+   - `episode_id, harness, problem_id, family, split, method`;
+   - `actor`: model, checkpoint and sampling, or teacher request parameters, or comparator params and tuning provenance;
+   - `seed, budget_B, think_budget_tokens, context_cfg, max_decisions, solver`;
+   - `archive`: path and sha256;
+   - `problem`: the full record. The log is never shown to an actor;
+   - `problem_sha, branch, created`.
+2. **`supplied`**: one record for `#0` and one for each shared prior evaluation.
+3. **`decision`**, one per decision in order, with these fields:
+   - `t, actor`;
+   - `context`: `{hash, messages, k_used, prompt_len}`. This is the stored request and the row prefix;
+   - `reply`:
+     - student: `reasoning, answer, think_end, think_tokens, think_budget, forced_close, finish_reason, prompt_tokens, answer_tokens, token_ids {think, close, answer}, ids_method, usage, latency_s, seed`;
+     - teacher: `draws[]`, each with `provider, model, id, finish_reason, usage` (including cost), `reasoning, reasoning_types, content, think_qwen_tokens, answer_qwen_tokens, latency_s`; plus `request_params, answer_cap, special_strings, cost`;
+   - `parsed`, `shown` (the assistant turn later prompts carry), `accepted, executed_draw, verdicts`;
+   - `eligible`: true only for an accepted teacher draw that was applied and produced a design new to the episode;
+   - `outcome`: `kind, charged, call, node, parent, action, action_text, reason`;
+   - `node`: the new design node, or null;
    - `incumbent, remaining, wall_s`.
-4. `footer`: `ledger` (`calls_used, budget_B, decisions, by_kind`), `stopped,
-   stop_reason, failed, incumbent, incumbent_objective, score, wall_s, solver_s`.
+4. **`footer`**: `ledger, stopped, stop_reason, failed, incumbent, incumbent_objective, score, wall_s, solver_s`.
 
-`Result` = `objective, constraints[{name, op, value, limit, margin, units}],
-feasible, diagnostics, failure, solver_seconds`; margin is signed and relative,
-positive = satisfied.
+## Replay, branching, continuations
 
-## Replay and branching
+**`replay.verify`** checks:
+- the header problem against the problems file;
+- the supplied designs, re-solved live;
+- every LLM decision's stored request against a prompt rebuilt from the state, with the same `k_used`;
+- a re-run of each logged reply, action or design through a fresh `Episode`, with every call re-solved live;
+- archive answers, against the archive named in the header.
 
-`replay.verify` rebuilds each LLM prompt from the state before the decision and
-compares its hash, re-feeds the logged reply / action / design through a fresh
-`Episode`, re-solves every call live, and compares kind, charge, call index,
-node id, parent, refusal text, design key, objective, constraint values,
-feasibility, failure, ledger and score.
+It compares kind, charge, call index, node, parent, refusal text, design key, objective, constraint values, feasibility, failure, ledger and score.
 
-Replay also re-solves the supplied designs, checks the header problem against
-the problems file, and replays archive answers against the archive named
-(path + sha256) in the header.
+**Branching.** `Episode.from_log(records, env, upto=t, branch=True, actor=...)` restores the prefix from logged results. The new episode gets a fresh id and records `{from_episode, at_decision}`.
 
-`Episode.from_log(records, env, upto=t, branch=True, actor=...)` restores the
-state after the first `t` decisions from logged results (no solver calls) and
-returns an episode with a fresh id whose header carries `branch =
-{from_episode, at_decision: t}` and the continuing actor; siblings continue
-from the same visible prefix with distinct decision seeds.
+**Continuations.** `run_llm_episode(ep, actor, max_new_calls=k)` runs a short continuation from that prefix. Decision seeds are keyed by episode id, so siblings never share seeds.
+
+## Cold-start rows (`rows.py`, format §5–9)
+
+Each row is one kept, eligible teacher decision:
+
+- **Fields:**
+  - `messages` = the stored `messages_j` + `{assistant, reasoning_content, content}`;
+  - `supervise: token_ids`;
+  - `prompt_ids` = `render_ids(stored messages)`;
+  - `completion_ids` = `encode(reasoning.strip()+'\n</think>\n\n'+content.strip()+'<|im_end|>')`;
+  - `mask` all 1;
+  - `phase`: `repair` or `improve`;
+  - `domain` = the family;
+  - group and source fields.
+- **Split:** rows come from `split == 'train'` only.
+- **Replay:** episodes are replay-verified and truncated at the first mismatched decision.
+- **Selection** uses solver quantities only:
+  - In episodes that reach feasibility, or that improve the best feasible objective over call 0, every eligible decision is kept.
+  - In all other episodes, only eligible decisions that raised the best raw worst-margin (before feasibility) or the incumbent objective (after it) are kept.
+- **Balance:**
+  - equal row quotas per family;
+  - first episodes of every problem before any second ones;
+  - an optional cap per source group.
 
 ## Score (spec §5)
 
-q_j for the best feasible design held after j counted calls (supplied designs
-held from call 0): 0 while none is feasible; 0.5 at feasibility; 0.5 + 0.5·f
-with f the clipped fraction from the `ordinary` to the `better` witness.
-S(P) = 0.7·mean(q_1..q_P) + 0.3·q_P at P = 20 and P = B; early stops carry q
-forward. Aggregate: seeds → problems → families (equal weight). Also reported:
-feasible rate, a per-problem table (physical objective at B, witnesses,
-violations of the least-violating design when none is feasible, calls to first
-feasibility), the family median of objective / ordinary witness, failed
-episodes per method (counted, never silently dropped), ledger counts, wall and
-solver time, and each method's parameters and tuning provenance.
+q_j is computed for the best feasible design held after j counted calls. Supplied designs are held from call 0.
+- q_j is 0 while no design is feasible.
+- It is 0.5 at feasibility.
+- It is 0.5 + 0.5·f, where f is the clipped fraction from the `ordinary` to the `better` witness.
+
+S(P) = 0.7·mean(q_1..q_P) + 0.3·q_P, reported at P = 20 and P = B. Early stops carry q forward. Aggregation runs seeds → problems → families, with families weighted equally.
+
+Also reported:
+- feasible rate;
+- a per-problem table: objective at B, witnesses, violations, calls to first feasibility;
+- the family median of objective / ordinary witness;
+- failed episodes per method;
+- ledger counts;
+- wall and solver time;
+- tuning provenance.
