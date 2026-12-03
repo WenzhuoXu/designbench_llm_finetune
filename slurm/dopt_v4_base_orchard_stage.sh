@@ -40,7 +40,8 @@ P0=$(port); P1=$(port)
 SPS=()
 for i in 0 1; do
   G=$([ $i -eq 0 ] && echo 0,1 || echo 2,3); P=$([ $i -eq 0 ] && echo $P0 || echo $P1)
-  ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$G; exec setsid $VPY -m vllm.entrypoints.openai.api_server \
+  ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$G PATH=$(dirname $VPY):$PATH   # ninja etc. from the env
+    exec setsid $VPY -m vllm.entrypoints.openai.api_server \
       --model $MODEL --served-model-name base --host 127.0.0.1 --port $P --dtype bfloat16 --tensor-parallel-size 2 \
       --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs 96 --enable-prefix-caching \
       --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm_$i.log 2>&1 &
