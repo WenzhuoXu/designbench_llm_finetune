@@ -99,12 +99,12 @@ The witness is the best of all of these. It is re-solved before it is written, a
 
 | family | v4.1 better / v4 better | base S_B v4 → v4.1 | gate S_B v4 → v4.1 (evo / greedy / phi_select / uniform) |
 |---|---|---|---|
-| T1 | 0.022–0.90 (median 0.15) | 0.848 → 0.719 | .339/.404/.357/.325 → .302/.355/.328/.305 |
+| T1 | 0.022–0.90 (median 0.18) | 0.848 → 0.719 | .339/.404/.357/.325 → .302/.355/.328/.305 |
 | T3 | 0.63–0.87 | 0.922 → 0.772 | .253/.258/.251/.250 → .251/.253/.251/.250 |
 | T4 | 0.004–0.083 | 0.952 → 0.928 | .257/.277/.250/.250 → .253/.266/.250/.250 |
 
 T4 stays near 1 for a different reason than a weak witness:
 - q is linear in cost between ordinary ($5.2–67) and better ($0.008–0.24);
-- base ends at $0.01–6.2, which on most problems is within 1 % of that span from better.
+- base ends at $0.01–6.2 (mean over 3 seeds). On 9 of 10 problems that is within 5 % of the span from better, and on 4 of them within 1 %.
 
 Per-problem tables: `/trace/scratch/biosimmlab/wxu2/dopt/data/families/v4.1/report/REPORT.md`. The files are on trace and Orchard under `.../data/families/v4.1/<F>/` and on Drive under `gdrive:dopt_backup/trace/scratch/dopt/data/families/v4.1`.
