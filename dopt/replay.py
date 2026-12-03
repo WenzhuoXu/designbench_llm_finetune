@@ -74,6 +74,8 @@ def verify(records: List[dict], env_factory: Callable, problems: Optional[Dict[s
     errors: List[dict] = []
     if problems is not None:
         p = problems.get(h["problem_id"])
+        if isinstance(p, list):      # one id in several problem files (e.g. v2 and v4): the one this episode ran
+            p = next((x for x in p if problem_sha(x) == h["problem_sha"]), p[0] if p else None)
         if p is None:
             errors.append({"t": None, "what": f"problem {h['problem_id']} not in the problems file"})
         elif problem_sha(p) != h["problem_sha"] or problem_sha(h["problem"]) != h["problem_sha"]:

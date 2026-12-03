@@ -36,7 +36,7 @@ family() {   # runs in the background, one per family
   local F=$1 D=$V4/$1 L=$R/logs/$1
   log "$F: READY seen"
   if [ ! -f $R/state/$F.checked ]; then
-    if $PY -m dopt.solver_check $D/train.jsonl $D/heldout.jsonl --n 2 --out $R/state/$F.check.json > $L.check.log 2>&1; then
+    if $PY -m dopt.solver_check $D/train.jsonl $D/heldout.jsonl --per source --n 1 --out $R/state/$F.check.json > $L.check.log 2>&1; then
       touch $R/state/$F.checked; log "$F: solver check exact"
     else
       log "$F: CODE MISMATCH (see $L.check.log); family waits"; rm -f $R/state/$F.started; return 1

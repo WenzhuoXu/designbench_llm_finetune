@@ -213,7 +213,8 @@ def cmd_rows(a):
     if a.problems:
         problems = {}
         for pf in a.problems.split(","):
-            problems.update({p["problem_id"]: p for p in _load_problems(pf)})
+            for p in _load_problems(pf):
+                problems.setdefault(p["problem_id"], []).append(p)
     exclude = {"groups": set(), "problems": set()}
     for pf in (a.exclude_problems_of.split(",") if a.exclude_problems_of else []):
         for p in _load_problems(pf):
