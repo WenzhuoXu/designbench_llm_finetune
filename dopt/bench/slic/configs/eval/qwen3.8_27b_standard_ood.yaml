@@ -1,0 +1,21 @@
+# Qwen3.8-27B (thinking on), standard family, held-out topologies: 280 tasks (7 topologies x 40).
+# Repo format of configs/eval/standard_ood.yaml; protocol keys as released. See qwen3.8_27b_standard_iid.yaml for the notes.
+model_path: ${QWEN38_27B_PATH}
+tasks: data/standard/test_ood.parquet
+run_tag: qwen3.8_27b_think_standard_ood
+output_dir: ${SLIC_RUNS}/qwen3.8_27b_think_standard_ood
+protocol:
+  max_turns: 8
+  history_length: 1
+  samples_per_task: 3
+  temperature: 0.7
+  batch_size: 140                      # divides 280
+  pass_at_ks: [1, 3]
+  reward_preset: sparse_constraint_done_4spec_hint
+  think_prefilled: true
+  max_response_length: 2048
+  tech_node: 65nm
+  tensor_parallel: 4                   # infrastructure, not verified on hardware
+env: {}
+overrides:
+  - trainer.n_gpus_per_node=4

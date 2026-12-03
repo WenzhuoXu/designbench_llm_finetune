@@ -1,0 +1,4 @@
+<think>Hand-written turn-1 reply for the one-sample check (not a model output). Gain is 49.4 dB against 61.7 dB and power is 2290 uW against 85.2 uW; most bias current flows in the X1 reference branch. Cut the reference current and lengthen the input pair to raise output resistance and gain.</think>
+<action>decrease @70 iref 50%</action>
+<action>increase @10 l_MM30 100%</action>
+<action>increase @30 l_MM30 100%</action>

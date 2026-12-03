@@ -1,0 +1,24 @@
+# Qwen3.8-27B (thinking on), standard family, in-distribution test set: 832 tasks (33 topologies x 24 + the telescopic one x 40).
+# Repo format of configs/eval/standard_iid.yaml; every protocol key is the release's value. `slic eval` loads the checkpoint
+# into an in-process vLLM engine (verl rollout.name=vllm); it cannot call an external OpenAI-compatible endpoint.
+# QWEN38_27B_PATH: local HF-format directory of the model (config.json, tokenizer, safetensors).
+model_path: ${QWEN38_27B_PATH}
+tasks: data/standard/test_iid.parquet
+run_tag: qwen3.8_27b_think_standard_iid
+output_dir: ${SLIC_RUNS}/qwen3.8_27b_think_standard_iid   # results.json, rollouts/, sim_workdir/
+protocol:
+  max_turns: 8
+  history_length: 1
+  samples_per_task: 3
+  temperature: 0.7
+  batch_size: 208                      # divides 832
+  pass_at_ks: [1, 3]
+  reward_preset: sparse_constraint_done_4spec_hint
+  think_prefilled: true                # safe whether or not the template prefills <think>: the projection adds it only when missing
+  max_response_length: 2048            # the release's per-turn cap (thinking + action); a larger value is a protocol change
+  tech_node: 65nm
+  # infrastructure, not protocol (not verified on hardware): a 27B bf16 checkpoint needs several GPUs
+  tensor_parallel: 4
+env: {}                                # do NOT set CIRCUITOP_DISABLE_THINKING (it passes enable_thinking=False to the template)
+overrides:
+  - trainer.n_gpus_per_node=4          # verl worker group size; must cover tensor_parallel

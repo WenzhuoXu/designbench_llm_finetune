@@ -15,6 +15,7 @@ MODEL=${MODEL:-Qwen/Qwen3.8-27B}
 TP=${TP:-2}
 DP=${DP:-2}                      # 4 GPUs = 2 x TP2 replicas
 MAXLEN=${MAXLEN:-131072}         # AgenticBBO's Codex path assumes a 65,536-token window plus thinking room
+MM_LIMIT=${MM_LIMIT:-'{"image":4,"video":0}'}   # EngDesign-Open sends images on 11 tasks (22 PNGs); Qwen3.8-27B is multimodal
 PORT=${PORT:-8000}
 RELAY_PORT=${RELAY_PORT:-8001}
 LOGDIR=${LOGDIR:-$PWD/logs}
@@ -32,7 +33,7 @@ setsid "$VLLM_ENV/bin/vllm" serve "$MODEL" \
   --max-model-len "$MAXLEN" --gpu-memory-utilization 0.92 --enable-prefix-caching \
   --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder \
   --generation-config auto \
-  --limit-mm-per-prompt '{"image":0,"video":0}' > "$LOGDIR/vllm.log" 2>&1 &
+  --limit-mm-per-prompt "$MM_LIMIT" > "$LOGDIR/vllm.log" 2>&1 &
 VLLM_PID=$!
 
 for i in $(seq 1 180); do

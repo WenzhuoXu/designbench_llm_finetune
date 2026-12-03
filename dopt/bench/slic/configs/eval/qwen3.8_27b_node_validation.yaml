@@ -1,0 +1,23 @@
+# Qwen3.8-27B (thinking on), technology-node sweep on in-distribution topologies: nodes/validation_<node>.parquet, 408 tasks
+# each (12 per in-distribution topology; the first half of standard/test_iid). Repo format of configs/eval/node_validation.yaml.
+# Set tasks, tech_node and run_tag TOGETHER per node (22nm 32nm 45nm 90nm 130nm); the 65 nm point is standard/validation.parquet
+# with tech_node=65nm (configs/eval/node_validation.yaml's own note).
+model_path: ${QWEN38_27B_PATH}
+tasks: data/nodes/validation_22nm.parquet
+run_tag: qwen3.8_27b_think_validation_22nm
+output_dir: ${SLIC_RUNS}/qwen3.8_27b_think_validation_22nm
+protocol:
+  max_turns: 8
+  history_length: 1
+  samples_per_task: 3
+  temperature: 0.7
+  batch_size: 204                      # divides 408
+  pass_at_ks: [1, 3]
+  reward_preset: sparse_constraint_done_4spec_hint
+  think_prefilled: true
+  max_response_length: 2048
+  tech_node: 22nm                      # must match the task file's node
+  tensor_parallel: 4                   # infrastructure, not verified on hardware
+env: {}
+overrides:
+  - trainer.n_gpus_per_node=4

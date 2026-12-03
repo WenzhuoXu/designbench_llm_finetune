@@ -16,9 +16,9 @@ Clients use `http://127.0.0.1:${RELAY_PORT}/v1`, model `Qwen3.8-27B`, any API ke
 | benchmark | client | profile | notes |
 |---|---|---|---|
 | EngiBench Beams2D / HeatConduction2D | our episode harness (W3) over `dopt.bench.engibench2d` | base_url + model; no `reasoning_effort` (template default xhigh) | spec §4 contract (thinking budget, rationale, ACTION/PARENT) is the harness's |
-| SLIC | released agent loop | `slic/` (see its README) | |
+| SLIC | official `slic eval` loads the model into its own in-process vLLM (release pins vLLM 0.19.1), so it takes no endpoint; `slic solve` (one episode) does | `slic/configs/eval/qwen3.8_27b_*.yaml`; `slic/configs/solve/qwen3.8_27b_endpoint.yaml` | an endpoint for `slic solve` must run **without** `--reasoning-parser` (the projection needs `<think>…</think>` in `content`) and with `--generation-config vllm` (protocol top-k −1); the protocol caps each turn at 2,048 tokens, thinking included |
 | AgenticBBO-Bench | Codex 0.153.4 through the harness's Chat Completions bridge | `agenticbbo/qwen38_27b_vllm.json` (`reasoning_effort: xhigh`) | needs the relay; Codex context window 65,536 |
-| EngDesign-Open | repo's model client, patched | `engdesign/engdesign_qwen_vllm.patch` | |
+| EngDesign-Open | repo's OpenAI client (its DeepSeek route), patched | `engdesign/engdesign_qwen_vllm.patch`, `engdesign/run_open67.sh` | needs `--reasoning-parser qwen3` (JSON is parsed from `content`); images sent on the 11 image tasks (`ENGDESIGN_SEND_IMAGES=1`, served with `MM_LIMIT` image 4), as the paper did for its multimodal models; no paper value for `max_tokens` |
 
 ## Where the clients run
 
