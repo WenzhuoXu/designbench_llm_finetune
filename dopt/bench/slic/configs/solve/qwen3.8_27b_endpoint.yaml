@@ -1,0 +1,28 @@
+# Qwen3.8-27B (thinking on) behind an OpenAI-compatible endpoint: one CircuitOp episode, streamed turn by turn.
+# Repo format of configs/solve/example.yaml. `slic solve` runs the evaluation pipeline (same env, prompts, projection and
+# protocol sampling as `slic eval`), but one task and one sample per call, with no Pass@k aggregation; it is not the
+# official evaluator (`slic eval` loads the checkpoint itself and has no endpoint option).
+#
+# The server must differ from the shared dopt endpoint (dopt/bench/endpoints/serve_qwen38_vllm.sh) in three flags:
+#   - NO --reasoning-parser: slic reads only message content (delta.content); the projection requires <think>...</think>
+#     in that text, so with a reasoning parser every turn is rejected as "Missing <think></think> tags".
+#   - --generation-config vllm: slic sends temperature 0.7 / top_p 0.9 / max_tokens 2048 but no top_k; with
+#     --generation-config auto the model's top_k=20 would apply, while `slic eval` samples with top_k=-1.
+#   - --limit-mm-per-prompt '{"image":0,"video":0}': Qwen3.5-architecture checkpoints (README "Solve one task").
+#   vllm serve $QWEN38_27B_PATH --served-model-name Qwen3.8-27B --port PORT --tensor-parallel-size 2 \
+#        --max-model-len 16384 --generation-config vllm --limit-mm-per-prompt '{"image":0,"video":0}'
+# Run (from the repo root, env on PATH):
+#   slic solve --config qwen3.8_27b_endpoint.yaml --index 0 --jsonl $SLIC_RUNS/solve/standard_iid_00000_s0.jsonl
+task:
+  tasks: data/standard/test_iid.parquet      # or standard/test_ood.parquet; nodes/*_<node>.parquet with tech_node below
+  index: 0
+model:
+  provider: local
+  base_url: http://HOST:PORT/v1
+  name: Qwen3.8-27B
+  # temperature / top_p / max_tokens omitted: the evaluation protocol's 0.7 / 0.9 / 2048 (web_ui/streaming_inference.py)
+  # seed: 0                                  # set for a repeatable episode on a local vLLM server
+max_turns: 8
+reward_preset: sparse_constraint_done_4spec_hint
+tech_node: 65nm
+print_netlist: false

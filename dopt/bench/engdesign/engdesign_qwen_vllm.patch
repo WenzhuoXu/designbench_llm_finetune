@@ -1,0 +1,100 @@
+--- a/evaluation/evaluate_llm.py
++++ b/evaluation/evaluate_llm.py
+@@ -15,7 +15,7 @@
+ 
+ client = None
+ 
+-def init_client(model: str, api_key: str):
++def init_client(model: str, api_key: str, base_url: Optional[str] = None):
+     """
+     Initialize an instructor client based on model name.
+ 
+@@ -47,6 +47,21 @@
+     elif model.startswith("claude"):
+         return instructor.from_anthropic(Anthropic(api_key=api_key), mode=instructor.Mode.ANTHROPIC_JSON)
+ 
++    elif model.startswith("Qwen"):
++        # Open-weight thinking model behind an OpenAI-compatible server (vLLM).
++        # Same route as DeepSeek: OpenAI client with a custom base_url, and the JSON
++        # answer parsed from the message text (MD_JSON): no function calling and no
++        # guided decoding are required from the server.
++        if os.environ.get("ENGDESIGN_SEND_IMAGES") not in ("0", "1"):
++            raise ValueError("Set ENGDESIGN_SEND_IMAGES=1 (served model accepts images) "
++                             "or 0 (text only, as the DeepSeek route does)")
++        qwen_openai = OpenAI(
++            api_key=api_key,
++            base_url=base_url or os.environ.get("ENGDESIGN_BASE_URL", "http://HOST:PORT/v1"),
++            timeout=float(os.environ.get("ENGDESIGN_TIMEOUT", "7200")),
++        )
++        return instructor.from_openai(qwen_openai, mode=instructor.Mode.MD_JSON)
++
+     else:
+         raise ValueError(f"Unsupported model name: {model}")
+ 
+@@ -194,6 +209,41 @@
+             return response, completion_tokens
+         
+ 
++        elif model.startswith("Qwen"):
++            # vLLM must run with a reasoning parser (--reasoning-parser qwen3): the thinking
++            # is returned in message.reasoning_content, only message.content is parsed.
++            if image_paths and os.environ.get("ENGDESIGN_SEND_IMAGES") == "1":
++                content = [
++                    {"type": "text", "text": prompt}
++                ] + [
++                    {
++                        "type": "image_url",
++                        "image_url": {
++                            "url": f"data:image/{img_path.split('.')[-1]};base64,{encode_image_to_base64(img_path)}"
++                        }
++                    }
++                    for img_path in image_paths
++                ]
++            else:
++                content = prompt
++            messages = [
++                {"role": "user", "content": content}
++            ]
++            extra_args = {}
++            if os.environ.get("ENGDESIGN_MAX_TOKENS"):
++                extra_args["max_tokens"] = int(os.environ["ENGDESIGN_MAX_TOKENS"])
++            response = client.chat.completions.create(
++                        model=model,
++                        response_model=response_structure,
++                        messages=messages,
++                        extra_body={"chat_template_kwargs": {"enable_thinking": True}},
++                        **extra_args,
++                    )
++
++            completion_tokens = response._raw_response.usage.completion_tokens
++            return response, completion_tokens
++
++
+         elif model.startswith("claude"):
+             content = []
+             # Add any images if provided
+@@ -364,6 +414,7 @@
+     parser = argparse.ArgumentParser(description='Run task evaluation across multiple task folders')
+     parser.add_argument('--model', type=str, default='gpt-4o', help='Model to use (default: gpt-4o)')
+     parser.add_argument('--api_key', type=str, required=True, help='API key for OpenAI or Gemini')
++    parser.add_argument('--base_url', type=str, default=None, help='OpenAI-compatible server for open models, e.g. http://HOST:PORT/v1')
+     parser.add_argument('--reasoning_effort', type=str, default='medium', help='Reasoning effort to use (default: medium)')
+     parser.add_argument('--k', type=int, default=3, help='Number of trials to run (default: 3)')
+     parser.add_argument('--task_dir', type=str, required=True, help='Directory containing task folders')
+@@ -372,7 +423,7 @@
+     args = parser.parse_args()
+ 
+     global client
+-    client = init_client(args.model, args.api_key)
++    client = init_client(args.model, args.api_key, args.base_url)
+     
+     if args.only_task:
+         # Subprocess mode: only run a single specified task
+@@ -398,6 +449,7 @@
+             "--model", args.model,
+             "--api_key", args.api_key,
+             "--reasoning_effort", args.reasoning_effort,
++            "--base_url", args.base_url or "",
+             "--k", str(args.k),
+             "--task_dir", args.task_dir,
+             "--only_task", subfolder

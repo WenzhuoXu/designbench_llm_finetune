@@ -1,0 +1,24 @@
+# Qwen3.8-27B (thinking on), technology-node sweep on the held-out topologies: nodes/test_ood_<node>.parquet, 280 tasks each.
+# Repo format of configs/eval/node_ood.yaml. Set tasks, tech_node and run_tag TOGETHER per node on the command line:
+#   slic eval --config <this> --tasks data/nodes/test_ood_22nm.parquet --set tech_node=22nm --set run_tag=qwen3.8_27b_think_test_ood_22nm \
+#             --set output_dir=$SLIC_RUNS/qwen3.8_27b_think_test_ood_22nm
+# Nodes: 22nm 32nm 45nm 90nm 130nm (the 65 nm point is qwen3.8_27b_standard_ood.yaml).
+model_path: ${QWEN38_27B_PATH}
+tasks: data/nodes/test_ood_22nm.parquet
+run_tag: qwen3.8_27b_think_test_ood_22nm
+output_dir: ${SLIC_RUNS}/qwen3.8_27b_think_test_ood_22nm
+protocol:
+  max_turns: 8
+  history_length: 1
+  samples_per_task: 3
+  temperature: 0.7
+  batch_size: 140                      # divides 280
+  pass_at_ks: [1, 3]
+  reward_preset: sparse_constraint_done_4spec_hint
+  think_prefilled: true
+  max_response_length: 2048
+  tech_node: 22nm                      # must match the task file's node
+  tensor_parallel: 4                   # infrastructure, not verified on hardware
+env: {}
+overrides:
+  - trainer.n_gpus_per_node=4

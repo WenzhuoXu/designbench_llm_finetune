@@ -1,0 +1,32 @@
+# Apptainer translation of agentic-bbo bbo/tasks/dbtune/docker_surrogate/Dockerfile (a93ba3f)
+# (docker-compose service `dbtune`, tag agentbbo-surrogate-http-py37:v1).
+# install.sh substitutes @CTX@ with the build context (bbo/tasks/dbtune) and builds:
+#   apptainer build --fakeroot agentbbo-surrogate-http-py37_v1.sif dbtune_surrogate_py37.def
+# The checkpoint directory is bind-mounted read-only at /app/assets at run time,
+# exactly as docker-compose.yml does (${BBO_DBTUNE_ASSETS}:/app/assets:ro).
+Bootstrap: docker
+From: python:3.7-slim-bullseye
+
+%files
+    @CTX@/docker_surrogate/requirements.txt /app/requirements.txt
+    @CTX@/docker_surrogate/server.py /app/server.py
+    @CTX@/knob_space.py /app/knob_space.py
+    @CTX@/assets /app/assets
+
+%environment
+    export PYTHONDONTWRITEBYTECODE=1
+    export PYTHONUNBUFFERED=1
+    export PORT="${PORT:-8090}"
+    export SURROGATE_ASSETS_DIR="${SURROGATE_ASSETS_DIR:-/app/assets}"
+
+%post
+    set -e
+    pip install --no-cache-dir -r /app/requirements.txt
+
+%runscript
+    cd /app
+    exec python /app/server.py "$@"
+
+%labels
+    org.agentic-bbo.source bbo/tasks/dbtune/docker_surrogate/Dockerfile@a93ba3f
+    org.agentic-bbo.docker-tag agentbbo-surrogate-http-py37:v1
