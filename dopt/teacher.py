@@ -74,9 +74,19 @@ class TeacherActor:
     def draw(self, messages: List[dict]) -> dict:
         t0 = time.time()
         body = dict(self.params, messages=messages)
-        r = post_json(OPENROUTER_URL, body, self._auth(), self.retry_window_s, self.timeout_s)
-        if "choices" not in r or not r["choices"]:
-            raise EndpointError(f"no choices in the response: {str(r.get('error'))[:300]}")
+        wait, t_end = 10.0, time.time() + self.retry_window_s
+        while True:
+            r = post_json(OPENROUTER_URL, body, self._auth(), self.retry_window_s, self.timeout_s)
+            if r.get("choices"):
+                break
+            err = r.get("error") or {}
+            code = err.get("code") if isinstance(err, dict) else None
+            msg = str(err.get("message") if isinstance(err, dict) else err)
+            retryable = code in (408, 429, 500, 502, 503, 504) or "timed out" in msg.lower()
+            if not retryable or time.time() + wait > t_end:   # an in-body provider error (e.g. 504 timeout): retry
+                raise EndpointError(f"no choices in the response: {str(r.get('error'))[:300]}")
+            time.sleep(wait)
+            wait = min(120.0, wait * 1.5)
         ch = r["choices"][0]
         msg = ch.get("message") or {}
         details = msg.get("reasoning_details") or []
