@@ -139,9 +139,18 @@ class ParamBenchEnv(FamilyEnv):
                                  ("SET_RZ", ("R", "RN"), "set a resistor (kohm, or a parallel count of poly units)")):
             els = self.elements(kinds)
             if els:
-                units = sorted({UNIT[k] for k in kinds if any(v == k for v in self.kinds.values())})
-                out.append(VerbSpec(verb, (ArgSpec("element", "enum", choices=tuple(els)),
-                                           ArgSpec("value", "float", "/".join(units), 0.0, None)), doc))
+                # each element's own range: on the ArgSpec when all share one, else in the doc only
+                kind_of = {self.owner[p]: k for p, k in self.kinds.items() if k in kinds}
+                rng = {e: tuple(self.bounds[kind_of[e]]) for e in els}
+                units = sorted({UNIT[kind_of[e]] for e in els})
+                if len(set(rng.values())) == 1:
+                    lo, hi = rng[els[0]]
+                    arg = ArgSpec("value", "float", "/".join(units), float(lo), float(hi))
+                else:
+                    arg = ArgSpec("value", "float", "/".join(units), None, None,
+                                  doc="; ".join("%s in %s, %g..%g" % (e, UNIT[kind_of[e]], rng[e][0], rng[e][1])
+                                                for e in els))
+                out.append(VerbSpec(verb, (ArgSpec("element", "enum", choices=tuple(els)), arg), doc))
         if len(devs) > 1:
             out.append(VerbSpec("MATCH", (ArgSpec("devA", "enum", choices=devs),
                                           ArgSpec("devB", "enum", choices=devs)),
@@ -703,7 +712,7 @@ class AnalogGymAmpEnv(ParamBenchEnv):
             "CLoad6 vout3 0 'PARAM_CLOAD'",
             ".control", "set wr_singlescale", "option numdgt=7",
             "dc temp %g %g %g" % (t0, t1, ts), "wrdata dct.txt v(vout6) i(vvdddc)",
-            "ac dec 20 0.1 1e9", "wrdata ac.txt vdb(opout) vp(opout) vdb(cm3) vdb(ppsr1) vdb(npsr1)",
+            "ac dec 20 1e-4 1e9", "wrdata ac.txt vdb(opout) vp(opout) vdb(cm3) vdb(ppsr1) vdb(npsr1)",
             "tran 1u 401u", "wrdata tran.txt v(visr) v(vout3)",
             "quit", ".endc", ".end"])
 
@@ -867,7 +876,7 @@ class Sky130RowEnv(ParamBenchEnv):
         o = self.out_node
         body += [".control", "set wr_singlescale", "option numdgt=7", "op",
                  "let q_idd = -i(vdd)", "print q_idd", "let q_vout = v(%s)" % o, "print q_vout",
-                 "ac dec 50 1 10e9", "wrdata ac.txt vdb(%s) vp(%s)" % (o, o),
+                 "ac dec 50 1e-4 10e9", "wrdata ac.txt vdb(%s) vp(%s)" % (o, o),
                  "alter @vsig[acmag] = 0", "alter @vdd[acmag] = 1",
                  "ac dec 10 1 1e6", "wrdata psrr.txt vdb(%s)" % o, "quit", ".endc", ".end"]
         return "\n".join(body)
