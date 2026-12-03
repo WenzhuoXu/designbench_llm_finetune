@@ -1,0 +1,2 @@
+# scripts here run on Linux clusters: keep LF in every checkout
+* text eol=lf
