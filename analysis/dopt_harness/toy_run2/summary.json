@@ -1,0 +1,5254 @@
+{
+ "cmaes": {
+  "families": {
+   "toy_truss2d": {
+    "n_problems": 24,
+    "n_episodes": 72,
+    "S_B": 0.25939236111111114,
+    "S_20": 0.25354166666666667,
+    "feasible_rate_B": 0.5277777777777778,
+    "feasible_rate_20": 0.513888888888889,
+    "S_B_se": 0.05055713764292534,
+    "q_curve": [
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889
+    ],
+    "objective_B_over_ordinary_median": 1.6503661018887164
+   }
+  },
+  "per_problem": {
+   "toy_truss2d_0000": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6927846211941129,
+       1.0048114159275592,
+       0.7264142378839612
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       36.67039282069445,
+       41.259679425353426
+      ]
+     }
+    },
+    "witness_ordinary": 148.79640529428133,
+    "witness_better": 116.91377176665122
+   },
+   "toy_truss2d_0001": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7201867414294343,
+       0.7201867414294343,
+       0.7201867414294343
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       81.27649184329871,
+       81.27649184329871,
+       81.27649184329871
+      ]
+     }
+    },
+    "witness_ordinary": 332.21291185641843,
+    "witness_better": 266.3242490210624
+   },
+   "toy_truss2d_0002": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 215.47861792229097,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 128.32522261525403,
+    "witness_better": 101.56292612927729
+   },
+   "toy_truss2d_0003": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.079187606673189,
+       0.6536057281406332,
+       0.22757309088339617
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.929982909301964
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       44.199515004553156
+      ]
+     }
+    },
+    "witness_ordinary": 194.56598677219782,
+    "witness_better": 169.0456978461754
+   },
+   "toy_truss2d_0004": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 222.895435956863,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 139.02324726683847,
+    "witness_better": 120.72750315708724
+   },
+   "toy_truss2d_0005": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.0013167846700732,
+       0.6487809861192644,
+       0.6891840095487017
+      ]
+     }
+    },
+    "witness_ordinary": 201.2972462685415,
+    "witness_better": 168.0165126016567
+   },
+   "toy_truss2d_0006": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 338.63451559806316,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 184.32645284278024,
+    "witness_better": 165.06457363818134
+   },
+   "toy_truss2d_0007": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.4494310910515367,
+       0.6043517988016848,
+       0.6495016498160116
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.4192060999127886
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       49.8845035348678
+      ]
+     }
+    },
+    "witness_ordinary": 223.8791874194913,
+    "witness_better": 173.7855494737514
+   },
+   "toy_truss2d_0008": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.09958333333333332,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 220.94332431154834,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     24,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       1.3591329747946108,
+       1.3439895500575032
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       25.76677453840351,
+       22.416370450403846
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.9888515738202931
+      ]
+     }
+    },
+    "witness_ordinary": 142.20549190913997,
+    "witness_better": 113.72472450145719
+   },
+   "toy_truss2d_0009": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6237501493887533,
+       1.3557802079952392,
+       0.6411687680855342
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.3392082105949549
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       41.66671955167126
+      ]
+     }
+    },
+    "witness_ordinary": 161.44590470182288,
+    "witness_better": 136.67115797134863
+   },
+   "toy_truss2d_0010": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 685.8154038825569,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 406.65505912020654,
+    "witness_better": 275.6194206127717
+   },
+   "toy_truss2d_0011": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 489.7865498106858,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 296.7744849159002,
+    "witness_better": 220.9591250330812
+   },
+   "toy_truss2d_0012": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 365.30781625013543,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 249.96802222592865,
+    "witness_better": 209.22551816711604
+   },
+   "toy_truss2d_0013": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 372.64810216531873,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 258.9259633595691,
+    "witness_better": 212.0089703312212
+   },
+   "toy_truss2d_0014": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 221.60493390715615,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 137.3229034492581,
+    "witness_better": 119.88892497614538
+   },
+   "toy_truss2d_0015": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 377.971560014723,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 246.87047309885364,
+    "witness_better": 176.45805549353173
+   },
+   "toy_truss2d_0016": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 237.5109667356202,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 121.35391383467586,
+    "witness_better": 104.21200640331573
+   },
+   "toy_truss2d_0017": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.9501610446466667,
+       1.1644328618839688,
+       1.4863048201470321
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       50.748834738127485
+      ]
+     }
+    },
+    "witness_ordinary": 346.9270606730376,
+    "witness_better": 244.3582814464991
+   },
+   "toy_truss2d_0018": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.541663490714163,
+       0.541663490714163,
+       0.8695408064691104
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       93.86729691631265,
+       93.86729691631265
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.43663862172833023
+      ]
+     }
+    },
+    "witness_ordinary": 381.84155129189264,
+    "witness_better": 331.8098882884348
+   },
+   "toy_truss2d_0019": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 668.7906609759895,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 444.2706323353917,
+    "witness_better": 322.53356687121095
+   },
+   "toy_truss2d_0020": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.12583333333333332,
+    "S_20": 0.085,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 476.5013178997352,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     15
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.14919585618325745,
+       0.5184870940559239
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       45.50082290219185,
+       36.135672182715275
+      ]
+     }
+    },
+    "witness_ordinary": 226.05713577605633,
+    "witness_better": 179.26858990624584
+   },
+   "toy_truss2d_0021": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 280.5345511681095,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 152.07332513519623,
+    "witness_better": 118.9785843012029
+   },
+   "toy_truss2d_0022": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.2302467658962446,
+       1.3850836154817945,
+       1.0466792106617244
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.9737504146822554
+      ]
+     }
+    },
+    "witness_ordinary": 258.16382956730746,
+    "witness_better": 160.2039501441065
+   },
+   "toy_truss2d_0023": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.158201090331555,
+       0.14828181911467378,
+       1.146185367053736
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 2,
+      "values": [
+       0.3110961463080821,
+       0.16161865315126206
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       67.34730738293533
+      ]
+     }
+    },
+    "witness_ordinary": 223.22691208332841,
+    "witness_better": 186.4650320487642
+   }
+  },
+  "n_failed_episodes": 0,
+  "failed_problems": [],
+  "S_B": 0.25939236111111114,
+  "S_20": 0.25354166666666667,
+  "feasible_rate_B": 0.5277777777777778,
+  "feasible_rate_20": 0.513888888888889,
+  "q_curve": [
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889
+  ],
+  "S_curve": [
+   null,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.2524074074074074,
+   0.25269097222222225,
+   0.2529411764705882,
+   0.2531635802469136,
+   0.25336257309941523,
+   0.25354166666666667,
+   0.25370370370370376,
+   0.25385101010101013,
+   0.2539855072463769,
+   0.25639467592592596,
+   0.2566944444444445,
+   0.2569711538461539,
+   0.2572273662551441,
+   0.25746527777777783,
+   0.25768678160919545,
+   0.2578935185185186,
+   0.2580869175627241,
+   0.2582682291666668,
+   0.2584385521885523,
+   0.25859885620915046,
+   0.25875000000000015,
+   0.2588927469135804,
+   0.2590277777777779,
+   0.25915570175438607,
+   0.25927706552706564,
+   0.25939236111111125
+  ],
+  "provenance": {
+   "actor": {
+    "kind": "cmaes"
+   },
+   "wall_s": 31.860999999999997,
+   "solver_s": 1.6161000000000005,
+   "episodes": 72,
+   "ledger": {
+    "solve": 2880
+   }
+  }
+ },
+ "evo": {
+  "families": {
+   "toy_truss2d": {
+    "n_problems": 24,
+    "n_episodes": 72,
+    "S_B": 0.26404513888888886,
+    "S_20": 0.25232638888888886,
+    "feasible_rate_B": 0.5555555555555556,
+    "feasible_rate_20": 0.513888888888889,
+    "S_B_se": 0.049588258386902256,
+    "q_curve": [
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.27083333333333337,
+     0.27083333333333337,
+     0.27083333333333337,
+     0.27083333333333337,
+     0.27083333333333337,
+     0.27083333333333337,
+     0.2777777777777778
+    ],
+    "objective_B_over_ordinary_median": 1.3388381051301839
+   }
+  },
+  "per_problem": {
+   "toy_truss2d_0000": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.9032664518818802,
+       1.063543085685906,
+       1.0158575972794541
+      ]
+     }
+    },
+    "witness_ordinary": 148.79640529428133,
+    "witness_better": 116.91377176665122
+   },
+   "toy_truss2d_0001": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.05291666666666667,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 380.07723479366234,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     40,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.871425957129616,
+       1.054425408126836
+      ]
+     }
+    },
+    "witness_ordinary": 332.21291185641843,
+    "witness_better": 266.3242490210624
+   },
+   "toy_truss2d_0002": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 195.71036202041648,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 128.32522261525403,
+    "witness_better": 101.56292612927729
+   },
+   "toy_truss2d_0003": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.9569441465707014,
+       0.9569441465707014,
+       1.0798758729905118
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       30.810555582515658
+      ]
+     }
+    },
+    "witness_ordinary": 194.56598677219782,
+    "witness_better": 169.0456978461754
+   },
+   "toy_truss2d_0004": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 198.53322901643273,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 139.02324726683847,
+    "witness_better": 120.72750315708724
+   },
+   "toy_truss2d_0005": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.8361068145158012,
+       0.70501283333649,
+       0.8614676406838265
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       51.184039499263875,
+       43.29333553066158,
+       46.21846981653664
+      ]
+     }
+    },
+    "witness_ordinary": 201.2972462685415,
+    "witness_better": 168.0165126016567
+   },
+   "toy_truss2d_0006": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 235.92820179056136,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 184.32645284278024,
+    "witness_better": 165.06457363818134
+   },
+   "toy_truss2d_0007": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6495016498160149,
+       0.8354097307416121,
+       1.3198713432068663
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       41.74245148257983
+      ]
+     }
+    },
+    "witness_ordinary": 223.8791874194913,
+    "witness_better": 173.7855494737514
+   },
+   "toy_truss2d_0008": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.11125,
+    "S_20": 0.055833333333333325,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 269.2845711982188,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     20,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.9896231172550002,
+       0.9896231172549993
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       28.387189995986695,
+       25.011578460824406
+      ]
+     }
+    },
+    "witness_ordinary": 142.20549190913997,
+    "witness_better": 113.72472450145719
+   },
+   "toy_truss2d_0009": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.41750453392275144,
+       0.611268388116303,
+       0.5051804860465331
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       59.12257387637552,
+       49.70227682631683,
+       43.01812778327321
+      ]
+     }
+    },
+    "witness_ordinary": 161.44590470182288,
+    "witness_better": 136.67115797134863
+   },
+   "toy_truss2d_0010": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 572.600086604415,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 406.65505912020654,
+    "witness_better": 275.6194206127717
+   },
+   "toy_truss2d_0011": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 446.2006238855788,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 296.7744849159002,
+    "witness_better": 220.9591250330812
+   },
+   "toy_truss2d_0012": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 314.31917698825066,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 249.96802222592865,
+    "witness_better": 209.22551816711604
+   },
+   "toy_truss2d_0013": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 332.5175520193905,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 258.9259633595691,
+    "witness_better": 212.0089703312212
+   },
+   "toy_truss2d_0014": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 173.63272287018512,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 137.3229034492581,
+    "witness_better": 119.88892497614538
+   },
+   "toy_truss2d_0015": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 316.3179760448921,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 246.87047309885364,
+    "witness_better": 176.45805549353173
+   },
+   "toy_truss2d_0016": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 197.1911214211065,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 121.35391383467586,
+    "witness_better": 104.21200640331573
+   },
+   "toy_truss2d_0017": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.07041666666666667,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 375.4293949206554,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     34,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       1.470081382487108,
+       1.4089637628796072
+      ]
+     }
+    },
+    "witness_ordinary": 346.9270606730376,
+    "witness_better": 244.3582814464991
+   },
+   "toy_truss2d_0018": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7859245827879231,
+       0.6418514284091875,
+       0.9397346763338941
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       79.87986120605261,
+       63.34232453616204
+      ]
+     }
+    },
+    "witness_ordinary": 381.84155129189264,
+    "witness_better": 331.8098882884348
+   },
+   "toy_truss2d_0019": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 594.8064515609044,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 444.2706323353917,
+    "witness_better": 322.53356687121095
+   },
+   "toy_truss2d_0020": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7070517415377651,
+       0.6297131823060232,
+       0.617181889978134
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       35.838523520511245,
+       37.79333941634708,
+       36.35453907875903
+      ]
+     }
+    },
+    "witness_ordinary": 226.05713577605633,
+    "witness_better": 179.26858990624584
+   },
+   "toy_truss2d_0021": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 220.08969116851142,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 152.07332513519623,
+    "witness_better": 118.9785843012029
+   },
+   "toy_truss2d_0022": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.1025,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 263.5539254897651,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     23,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.7626132368738574,
+       0.7626132368738578
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       40.20375921506602
+      ]
+     }
+    },
+    "witness_ordinary": 258.16382956730746,
+    "witness_better": 160.2039501441065
+   },
+   "toy_truss2d_0023": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.5392524310457614,
+       0.6831613688770425,
+       0.46660840712864005
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       56.661362080336204,
+       63.66840260213366
+      ]
+     }
+    },
+    "witness_ordinary": 223.22691208332841,
+    "witness_better": 186.4650320487642
+   }
+  },
+  "n_failed_episodes": 0,
+  "failed_problems": [],
+  "S_B": 0.26404513888888886,
+  "S_20": 0.25232638888888886,
+  "feasible_rate_B": 0.5555555555555556,
+  "feasible_rate_20": 0.513888888888889,
+  "q_curve": [
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.27083333333333337,
+   0.27083333333333337,
+   0.27083333333333337,
+   0.27083333333333337,
+   0.27083333333333337,
+   0.27083333333333337,
+   0.2777777777777778
+  ],
+  "S_curve": [
+   null,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.2523263888888889,
+   0.2525462962962963,
+   0.2527462121212121,
+   0.2552234299516908,
+   0.25558449074074074,
+   0.2559166666666667,
+   0.25622329059829063,
+   0.25650720164609053,
+   0.2567708333333334,
+   0.25701628352490424,
+   0.25724537037037043,
+   0.25745967741935494,
+   0.2576605902777779,
+   0.2578493265993267,
+   0.26025326797385634,
+   0.26055555555555565,
+   0.2608410493827162,
+   0.26111111111111124,
+   0.2613669590643276,
+   0.26160968660968675,
+   0.26404513888888903
+  ],
+  "provenance": {
+   "actor": {
+    "kind": "evo"
+   },
+   "wall_s": 4.499000000000001,
+   "solver_s": 1.5151000000000006,
+   "episodes": 72,
+   "ledger": {
+    "solve": 2375,
+    "divergence": 505,
+    "revisit": 35
+   }
+  }
+ },
+ "greedy": {
+  "families": {
+   "toy_truss2d": {
+    "n_problems": 24,
+    "n_episodes": 72,
+    "S_B": 0.2877443355816842,
+    "S_20": 0.2697569444444445,
+    "feasible_rate_B": 0.611111111111111,
+    "feasible_rate_20": 0.5555555555555556,
+    "S_B_se": 0.047473806869905016,
+    "q_curve": [
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.2569444444444445,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2777777777777778,
+     0.2777777777777778,
+     0.2777777777777778,
+     0.2777777777777778,
+     0.2777777777777778,
+     0.2777777777777778,
+     0.2777777777777778,
+     0.27784259907809955,
+     0.284787043522544,
+     0.2849955469799398,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2919399914243842,
+     0.2988844358688287,
+     0.29889561529038966,
+     0.29889561529038966,
+     0.29889561529038966,
+     0.29889561529038966,
+     0.3058400597348341,
+     0.3058400597348341
+    ],
+    "objective_B_over_ordinary_median": 1.1968182487933483
+   }
+  },
+  "per_problem": {
+   "toy_truss2d_0000": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7264142378839624,
+       1.1917733590283728,
+       1.219039244339129
+      ]
+     }
+    },
+    "witness_ordinary": 148.79640529428133,
+    "witness_better": 116.91377176665122
+   },
+   "toy_truss2d_0001": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.2010795335232256,
+       0.9263271493023526,
+       1.2010795335232212
+      ]
+     }
+    },
+    "witness_ordinary": 332.21291185641843,
+    "witness_better": 266.3242490210624
+   },
+   "toy_truss2d_0002": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 150.8726890733982,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 128.32522261525403,
+    "witness_better": 101.56292612927729
+   },
+   "toy_truss2d_0003": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.055833333333333325,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 442.4009125992349,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     39
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.6536057281406331,
+       0.8924593991657135
+      ]
+     }
+    },
+    "witness_ordinary": 194.56598677219782,
+    "witness_better": 169.0456978461754
+   },
+   "toy_truss2d_0004": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 162.39230835862847,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 139.02324726683847,
+    "witness_better": 120.72750315708724
+   },
+   "toy_truss2d_0005": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.820173362626515,
+       0.8530655283371521,
+       0.9002954677317021
+      ]
+     }
+    },
+    "witness_ordinary": 201.2972462685415,
+    "witness_better": 168.0165126016567
+   },
+   "toy_truss2d_0006": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 258.3736203152748,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 184.32645284278024,
+    "witness_better": 165.06457363818134
+   },
+   "toy_truss2d_0007": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.10541666666666666,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 297.9997080842021,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     22
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.7858969962773803,
+       1.010845774197351
+      ]
+     }
+    },
+    "witness_ordinary": 223.8791874194913,
+    "witness_better": 173.7855494737514
+   },
+   "toy_truss2d_0008": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.2283333333333333,
+    "S_20": 0.09083333333333332,
+    "feasible_rate_B": 0.6666666666666666,
+    "objective_B_mean_feasible": 189.72942523334535,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     24,
+     14
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 1,
+      "values": [
+       0.8178703448388439
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       23.693181760990683
+      ]
+     }
+    },
+    "witness_ordinary": 142.20549190913997,
+    "witness_better": 113.72472450145719
+   },
+   "toy_truss2d_0009": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6112683881163066,
+       0.5051804860465295,
+       1.108790531249628
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       37.593795886366344,
+       50.44092306594069
+      ]
+     }
+    },
+    "witness_ordinary": 161.44590470182288,
+    "witness_better": 136.67115797134863
+   },
+   "toy_truss2d_0010": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 481.91303986029635,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 406.65505912020654,
+    "witness_better": 275.6194206127717
+   },
+   "toy_truss2d_0011": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 399.99829629950113,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 296.7744849159002,
+    "witness_better": 220.9591250330812
+   },
+   "toy_truss2d_0012": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 296.5951799493408,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 249.96802222592865,
+    "witness_better": 209.22551816711604
+   },
+   "toy_truss2d_0013": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 296.27142194352433,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 258.9259633595691,
+    "witness_better": 212.0089703312212
+   },
+   "toy_truss2d_0014": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 156.14665530046838,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 137.3229034492581,
+    "witness_better": 119.88892497614538
+   },
+   "toy_truss2d_0015": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5041973872937542,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 290.6824230008088,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 246.87047309885364,
+    "witness_better": 176.45805549353173
+   },
+   "toy_truss2d_0016": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 182.8591768619908,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 121.35391383467586,
+    "witness_better": 104.21200640331573
+   },
+   "toy_truss2d_0017": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.37749999999999995,
+    "S_20": 0.2808333333333333,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 415.20863721372854,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     34,
+     6,
+     5
+    ],
+    "violations_B": {},
+    "witness_ordinary": 346.9270606730376,
+    "witness_better": 244.3582814464991
+   },
+   "toy_truss2d_0018": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6967048521867,
+       0.6554128237641456,
+       0.9489924529692363
+      ]
+     }
+    },
+    "witness_ordinary": 381.84155129189264,
+    "witness_better": 331.8098882884348
+   },
+   "toy_truss2d_0019": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 591.8393684907775,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 444.2706323353917,
+    "witness_better": 322.53356687121095
+   },
+   "toy_truss2d_0020": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6297131823060234,
+       0.804827238086711,
+       0.45430399409713057
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       32.96049596783159
+      ]
+     }
+    },
+    "witness_ordinary": 226.05713577605633,
+    "witness_better": 179.26858990624584
+   },
+   "toy_truss2d_0021": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 231.38875721329563,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 152.07332513519623,
+    "witness_better": 118.9785843012029
+   },
+   "toy_truss2d_0022": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.1345833333333333,
+    "S_20": 0.1025,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 284.98187784315456,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     12,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.9227620166173681,
+       0.7626132368738572
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       37.85886435228757
+      ]
+     }
+    },
+    "witness_ordinary": 258.16382956730746,
+    "witness_better": 160.2039501441065
+   },
+   "toy_truss2d_0023": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6138235990568183,
+       0.61382359905682,
+       0.46660840712864005
+      ]
+     }
+    },
+    "witness_ordinary": 223.22691208332841,
+    "witness_better": 186.4650320487642
+   }
+  },
+  "n_failed_episodes": 0,
+  "failed_problems": [],
+  "S_B": 0.2877443355816842,
+  "S_20": 0.2697569444444445,
+  "feasible_rate_B": 0.611111111111111,
+  "feasible_rate_20": 0.5555555555555556,
+  "q_curve": [
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.2569444444444445,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2777777777777778,
+   0.2777777777777778,
+   0.2777777777777778,
+   0.2777777777777778,
+   0.2777777777777778,
+   0.2777777777777778,
+   0.2777777777777778,
+   0.27784259907809955,
+   0.284787043522544,
+   0.2849955469799398,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2919399914243842,
+   0.2988844358688287,
+   0.29889561529038966,
+   0.29889561529038966,
+   0.29889561529038966,
+   0.29889561529038966,
+   0.3058400597348341,
+   0.3058400597348341
+  ],
+  "S_curve": [
+   null,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25305555555555553,
+   0.2565972222222222,
+   0.25763888888888886,
+   0.2584201388888889,
+   0.25902777777777775,
+   0.2595138888888889,
+   0.2599116161616161,
+   0.26273148148148145,
+   0.26335470085470086,
+   0.26631944444444444,
+   0.2670833333333333,
+   0.2677517361111111,
+   0.26834150326797385,
+   0.2688657407407407,
+   0.2693347953216374,
+   0.2697569444444444,
+   0.2701604959889961,
+   0.2728139754223392,
+   0.2734034403952267,
+   0.2761723244658861,
+   0.276803031144226,
+   0.2773852219242321,
+   0.2779242874612748,
+   0.2784248483171001,
+   0.2788908877345927,
+   0.2793258578575857,
+   0.27973276539199854,
+   0.2801142412055106,
+   0.2804725972727492,
+   0.28303618076086917,
+   0.2834925654645675,
+   0.2839204279597292,
+   0.2843251627524498,
+   0.2847085957139745,
+   0.2872803426546803,
+   0.2877443355816841
+  ],
+  "provenance": {
+   "actor": {
+    "kind": "greedy"
+   },
+   "wall_s": 3.1950000000000007,
+   "solver_s": 1.5427000000000002,
+   "episodes": 72,
+   "ledger": {
+    "divergence": 319,
+    "solve": 2561,
+    "revisit": 7
+   }
+  }
+ },
+ "nsga2": {
+  "families": {
+   "toy_truss2d": {
+    "n_problems": 24,
+    "n_episodes": 72,
+    "S_B": 0.25,
+    "S_20": 0.25,
+    "feasible_rate_B": 0.5,
+    "feasible_rate_20": 0.5,
+    "S_B_se": 0.05212860351426869,
+    "q_curve": [
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25
+    ],
+    "objective_B_over_ordinary_median": 1.5712590506930884
+   }
+  },
+  "per_problem": {
+   "toy_truss2d_0000": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7465011999023826,
+       0.7465011999023828,
+       0.726414237883961
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       38.75687621153632,
+       35.81632457043743,
+       36.11378676444888
+      ]
+     }
+    },
+    "witness_ordinary": 148.79640529428133,
+    "witness_better": 116.91377176665122
+   },
+   "toy_truss2d_0001": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7201867414294347,
+       0.7201867414294347,
+       0.7201867414294347
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       77.72194129083843,
+       78.45165917524741
+      ]
+     }
+    },
+    "witness_ordinary": 332.21291185641843,
+    "witness_better": 266.3242490210624
+   },
+   "toy_truss2d_0002": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 206.2823271103439,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 128.32522261525403,
+    "witness_better": 101.56292612927729
+   },
+   "toy_truss2d_0003": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6536057281406331,
+       0.8585895831710979,
+       0.6536057281406331
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       42.74495227856439,
+       32.3888711271617,
+       42.56720775603539
+      ]
+     }
+    },
+    "witness_ordinary": 194.56598677219782,
+    "witness_better": 169.0456978461754
+   },
+   "toy_truss2d_0004": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 208.88129924247457,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 139.02324726683847,
+    "witness_better": 120.72750315708724
+   },
+   "toy_truss2d_0005": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6697607572640477,
+       0.5076709409418713,
+       0.6659402636634283
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       60.593593491756764,
+       61.1044554875045,
+       60.73861382702811
+      ]
+     }
+    },
+    "witness_ordinary": 201.2972462685415,
+    "witness_better": 168.0165126016567
+   },
+   "toy_truss2d_0006": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 316.69565743396697,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 184.32645284278024,
+    "witness_better": 165.06457363818134
+   },
+   "toy_truss2d_0007": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6500863913122334,
+       0.6495016498160125,
+       0.6495016498160148
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       48.71820945112172,
+       49.681570417737426,
+       46.02179195121393
+      ]
+     }
+    },
+    "witness_ordinary": 223.8791874194913,
+    "witness_better": 173.7855494737514
+   },
+   "toy_truss2d_0008": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       1.0832984576387124
+      ]
+     },
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.9363219949166997,
+       0.8178703448388409
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       32.525122039749284,
+       31.914115828495586
+      ]
+     }
+    },
+    "witness_ordinary": 142.20549190913997,
+    "witness_better": 113.72472450145719
+   },
+   "toy_truss2d_0009": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.5146493569772868,
+       0.5370076432702072,
+       0.7711018259170822
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       43.44952040704841,
+       53.41755006913577,
+       37.26975211304246
+      ]
+     }
+    },
+    "witness_ordinary": 161.44590470182288,
+    "witness_better": 136.67115797134863
+   },
+   "toy_truss2d_0010": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 641.3372117820446,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 406.65505912020654,
+    "witness_better": 275.6194206127717
+   },
+   "toy_truss2d_0011": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 466.3095954388876,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 296.7744849159002,
+    "witness_better": 220.9591250330812
+   },
+   "toy_truss2d_0012": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 355.579815903116,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 249.96802222592865,
+    "witness_better": 209.22551816711604
+   },
+   "toy_truss2d_0013": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 362.6584023807777,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 258.9259633595691,
+    "witness_better": 212.0089703312212
+   },
+   "toy_truss2d_0014": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 205.53211509892785,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 137.3229034492581,
+    "witness_better": 119.88892497614538
+   },
+   "toy_truss2d_0015": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 359.4436339555627,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 246.87047309885364,
+    "witness_better": 176.45805549353173
+   },
+   "toy_truss2d_0016": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 220.0504259405367,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 121.35391383467586,
+    "witness_better": 104.21200640331573
+   },
+   "toy_truss2d_0017": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.1644328618839734,
+       1.2583760651688056,
+       1.283576158020779
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       49.16737881405953,
+       49.981922759052324,
+       49.409765474544265
+      ]
+     }
+    },
+    "witness_ordinary": 346.9270606730376,
+    "witness_better": 244.3582814464991
+   },
+   "toy_truss2d_0018": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.5416634907141599,
+       0.6418514284091831,
+       0.5416634907141701
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       92.6822316281716,
+       85.72911698775431,
+       90.91018973710327
+      ]
+     }
+    },
+    "witness_ordinary": 381.84155129189264,
+    "witness_better": 331.8098882884348
+   },
+   "toy_truss2d_0019": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 635.5959190756533,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 444.2706323353917,
+    "witness_better": 322.53356687121095
+   },
+   "toy_truss2d_0020": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.45430399409713373,
+       0.6297131823060232,
+       0.4698203040685897
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       49.07927495375635,
+       38.96480467228469,
+       47.28632655471647
+      ]
+     }
+    },
+    "witness_ordinary": 226.05713577605633,
+    "witness_better": 179.26858990624584
+   },
+   "toy_truss2d_0021": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 269.9600363945483,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 152.07332513519623,
+    "witness_better": 118.9785843012029
+   },
+   "toy_truss2d_0022": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6302588734494687,
+       0.6302588734494687,
+       0.6302588734494691
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       45.25458091905723,
+       44.87493074518538,
+       48.33189804424361
+      ]
+     }
+    },
+    "witness_ordinary": 258.16382956730746,
+    "witness_better": 160.2039501441065
+   },
+   "toy_truss2d_0023": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.41924977737641955,
+       0.41924977737641894,
+       0.5392524310457579
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       76.89666541962629,
+       77.49051984394553,
+       61.60643325949389
+      ]
+     }
+    },
+    "witness_ordinary": 223.22691208332841,
+    "witness_better": 186.4650320487642
+   }
+  },
+  "n_failed_episodes": 0,
+  "failed_problems": [],
+  "S_B": 0.25,
+  "S_20": 0.25,
+  "feasible_rate_B": 0.5,
+  "feasible_rate_20": 0.5,
+  "q_curve": [
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25
+  ],
+  "S_curve": [
+   null,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25
+  ],
+  "provenance": {
+   "actor": {
+    "kind": "nsga2"
+   },
+   "wall_s": 7.079000000000001,
+   "solver_s": 1.6812000000000005,
+   "episodes": 72,
+   "ledger": {
+    "revisit": 571,
+    "solve": 2880
+   }
+  }
+ },
+ "phi_select": {
+  "families": {
+   "toy_truss2d": {
+    "n_problems": 24,
+    "n_episodes": 72,
+    "S_B": 0.25256944444444446,
+    "S_20": 0.25,
+    "feasible_rate_B": 0.513888888888889,
+    "feasible_rate_20": 0.5,
+    "S_B_se": 0.051654001405294886,
+    "q_curve": [
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445
+    ],
+    "objective_B_over_ordinary_median": 1.464179935544657
+   }
+  },
+  "per_problem": {
+   "toy_truss2d_0000": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.878961227839594,
+       1.0158575972794548,
+       1.3066284312833585
+      ]
+     }
+    },
+    "witness_ordinary": 148.79640529428133,
+    "witness_better": 116.91377176665122
+   },
+   "toy_truss2d_0001": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.201079533523218,
+       1.1252917834834921,
+       1.12158731993606
+      ]
+     }
+    },
+    "witness_ordinary": 332.21291185641843,
+    "witness_better": 266.3242490210624
+   },
+   "toy_truss2d_0002": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 205.08879067452142,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 128.32522261525403,
+    "witness_better": 101.56292612927729
+   },
+   "toy_truss2d_0003": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.9285417511886089,
+       0.8406885271374088,
+       1.1235355189382146
+      ]
+     }
+    },
+    "witness_ordinary": 194.56598677219782,
+    "witness_better": 169.0456978461754
+   },
+   "toy_truss2d_0004": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 202.24253056607222,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 139.02324726683847,
+    "witness_better": 120.72750315708724
+   },
+   "toy_truss2d_0005": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.9298132658314093,
+       0.749429739592922,
+       0.8201733626265083
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       49.32570774264737
+      ]
+     }
+    },
+    "witness_ordinary": 201.2972462685415,
+    "witness_better": 168.0165126016567
+   },
+   "toy_truss2d_0006": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 269.88709384251723,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 184.32645284278024,
+    "witness_better": 165.06457363818134
+   },
+   "toy_truss2d_0007": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       1.319871343206863,
+       0.5367782229884381
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       40.41318306424541,
+       40.9841608025518
+      ]
+     }
+    },
+    "witness_ordinary": 223.8791874194913,
+    "witness_better": 173.7855494737514
+   },
+   "toy_truss2d_0008": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6587180656438658,
+       1.0391042731177516,
+       0.6587180656438661
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       24.751579315226955,
+       24.250235874230942
+      ]
+     }
+    },
+    "witness_ordinary": 142.20549190913997,
+    "witness_better": 113.72472450145719
+   },
+   "toy_truss2d_0009": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.8528550717759769,
+       1.2442079624251745,
+       0.7573188520248791
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       39.23923958507307,
+       41.91228533703537,
+       38.64958284357074
+      ]
+     }
+    },
+    "witness_ordinary": 161.44590470182288,
+    "witness_better": 136.67115797134863
+   },
+   "toy_truss2d_0010": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 611.5037987671873,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 406.65505912020654,
+    "witness_better": 275.6194206127717
+   },
+   "toy_truss2d_0011": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 395.4082975849811,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 296.7744849159002,
+    "witness_better": 220.9591250330812
+   },
+   "toy_truss2d_0012": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 359.4076709109343,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 249.96802222592865,
+    "witness_better": 209.22551816711604
+   },
+   "toy_truss2d_0013": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 370.84290702878593,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 258.9259633595691,
+    "witness_better": 212.0089703312212
+   },
+   "toy_truss2d_0014": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 212.2768660764926,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 137.3229034492581,
+    "witness_better": 119.88892497614538
+   },
+   "toy_truss2d_0015": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 340.00233109747427,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 246.87047309885364,
+    "witness_better": 176.45805549353173
+   },
+   "toy_truss2d_0016": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 188.6975982566621,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 121.35391383467586,
+    "witness_better": 104.21200640331573
+   },
+   "toy_truss2d_0017": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.4089637628796032,
+       1.4700813824871086,
+       1.1644328618839754
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       44.00711680248731
+      ]
+     }
+    },
+    "witness_ordinary": 346.9270606730376,
+    "witness_better": 244.3582814464991
+   },
+   "toy_truss2d_0018": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7859245827879213,
+       0.6418514284091866,
+       0.5416634907141686
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       67.76464775743952,
+       82.29988327996362,
+       75.76232222439093
+      ]
+     }
+    },
+    "witness_ordinary": 381.84155129189264,
+    "witness_better": 331.8098882884348
+   },
+   "toy_truss2d_0019": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 651.9474871759621,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 444.2706323353917,
+    "witness_better": 322.53356687121095
+   },
+   "toy_truss2d_0020": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.9544205882736692,
+       0.8673205265598612,
+       0.6297131823060236
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       41.970575161683776,
+       31.774201478587305
+      ]
+     }
+    },
+    "witness_ordinary": 226.05713577605633,
+    "witness_better": 179.26858990624584
+   },
+   "toy_truss2d_0021": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 251.33001547964918,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 152.07332513519623,
+    "witness_better": 118.9785843012029
+   },
+   "toy_truss2d_0022": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.06166666666666667,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 307.210938310397,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     37,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.8106590582411648,
+       0.630258873449469
+      ]
+     }
+    },
+    "witness_ordinary": 258.16382956730746,
+    "witness_better": 160.2039501441065
+   },
+   "toy_truss2d_0023": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.564596172625655,
+       0.46660840712864016,
+       0.4192497773764185
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       54.00205584869323,
+       61.73613572511918
+      ]
+     }
+    },
+    "witness_ordinary": 223.22691208332841,
+    "witness_better": 186.4650320487642
+   }
+  },
+  "n_failed_episodes": 0,
+  "failed_problems": [],
+  "S_B": 0.25256944444444446,
+  "S_20": 0.25,
+  "feasible_rate_B": 0.513888888888889,
+  "feasible_rate_20": 0.5,
+  "q_curve": [
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445
+  ],
+  "S_curve": [
+   null,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.2522147147147147,
+   0.25233918128654975,
+   0.25245726495726495,
+   0.25256944444444446
+  ],
+  "provenance": {
+   "actor": {
+    "kind": "phi_select"
+   },
+   "wall_s": 3.2270000000000003,
+   "solver_s": 1.5626,
+   "episodes": 72,
+   "ledger": {
+    "solve": 2535,
+    "divergence": 345,
+    "revisit": 17
+   }
+  }
+ },
+ "turbo": {
+  "families": {
+   "toy_truss2d": {
+    "n_problems": 24,
+    "n_episodes": 72,
+    "S_B": 0.2788368055555555,
+    "S_20": 0.25635416666666666,
+    "feasible_rate_B": 0.6250000000000001,
+    "feasible_rate_20": 0.5277777777777778,
+    "S_B_se": 0.04650267442678718,
+    "q_curve": [
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2569444444444445,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2638888888888889,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2708333333333333,
+     0.2777777777777778,
+     0.28472222222222227,
+     0.28472222222222227,
+     0.28472222222222227,
+     0.31250000000000006,
+     0.31250000000000006
+    ],
+    "objective_B_over_ordinary_median": 1.8373502207342358
+   }
+  },
+  "per_problem": {
+   "toy_truss2d_0000": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.055833333333333325,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 766.9056802630524,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     39
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       1.3072435036441037,
+       1.18749409574657
+      ]
+     }
+    },
+    "witness_ordinary": 148.79640529428133,
+    "witness_better": 116.91377176665122
+   },
+   "toy_truss2d_0001": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.055833333333333325,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 730.2975034791519,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     39,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.7201867414294345,
+       1.0385055657806022
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       76.4886343667112
+      ]
+     }
+    },
+    "witness_ordinary": 332.21291185641843,
+    "witness_better": 266.3242490210624
+   },
+   "toy_truss2d_0002": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 215.47861792229097,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 128.32522261525403,
+    "witness_better": 101.56292612927729
+   },
+   "toy_truss2d_0003": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.6536057281406332,
+       0.6536057281406332,
+       0.6536057281406329
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       44.199515004553156,
+       44.199515004553156,
+       37.99497021822729
+      ]
+     }
+    },
+    "witness_ordinary": 194.56598677219782,
+    "witness_better": 169.0456978461754
+   },
+   "toy_truss2d_0004": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 222.895435956863,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 139.02324726683847,
+    "witness_better": 120.72750315708724
+   },
+   "toy_truss2d_0005": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.319352873418268,
+       0.9570154840242974,
+       0.5259990553810266
+      ]
+     }
+    },
+    "witness_ordinary": 201.2972462685415,
+    "witness_better": 168.0165126016567
+   },
+   "toy_truss2d_0006": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 338.52736428408645,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 184.32645284278024,
+    "witness_better": 165.06457363818134
+   },
+   "toy_truss2d_0007": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.11125,
+    "S_20": 0.055833333333333325,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 751.8843227308616,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     20,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.6495016498160215,
+       0.5079364574663037
+      ]
+     }
+    },
+    "witness_ordinary": 223.8791874194913,
+    "witness_better": 173.7855494737514
+   },
+   "toy_truss2d_0008": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.13166666666666665,
+    "S_20": 0.09666666666666666,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 556.1360286015658,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     13
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 1,
+      "values": [
+       0.8178703448388441
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       33.93408439867988
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.6151190545596695
+      ]
+     }
+    },
+    "witness_ordinary": 142.20549190913997,
+    "witness_better": 113.72472450145719
+   },
+   "toy_truss2d_0009": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.09375,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 1018.9978202771725,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     26,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.21187175587226437,
+       1.1131662273943628
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       66.07527477068012
+      ]
+     }
+    },
+    "witness_ordinary": 161.44590470182288,
+    "witness_better": 136.67115797134863
+   },
+   "toy_truss2d_0010": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 676.6589884299191,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 406.65505912020654,
+    "witness_better": 275.6194206127717
+   },
+   "toy_truss2d_0011": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 484.293338150265,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 296.7744849159002,
+    "witness_better": 220.9591250330812
+   },
+   "toy_truss2d_0012": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 365.30781625013543,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 249.96802222592865,
+    "witness_better": 209.22551816711604
+   },
+   "toy_truss2d_0013": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 372.64810216531873,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 258.9259633595691,
+    "witness_better": 212.0089703312212
+   },
+   "toy_truss2d_0014": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 221.60493390715615,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 137.3229034492581,
+    "witness_better": 119.88892497614538
+   },
+   "toy_truss2d_0015": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 374.7770492572583,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 246.87047309885364,
+    "witness_better": 176.45805549353173
+   },
+   "toy_truss2d_0016": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 222.96964037110513,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 121.35391383467586,
+    "witness_better": 104.21200640331573
+   },
+   "toy_truss2d_0017": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.06749999999999999,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 1340.63266383287,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     35,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       1.1644328618839688,
+       1.3809629926415974
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       50.748834738127485,
+       41.75647232596032
+      ]
+     }
+    },
+    "witness_ordinary": 346.9270606730376,
+    "witness_better": 244.3582814464991
+   },
+   "toy_truss2d_0018": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.541663490714163,
+       0.541663490714163,
+       0.6418514284091857
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       93.86729691631265,
+       93.86729691631265,
+       62.65334181136459
+      ]
+     }
+    },
+    "witness_ordinary": 381.84155129189264,
+    "witness_better": 331.8098882884348
+   },
+   "toy_truss2d_0019": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 668.7906609759895,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 444.2706323353917,
+    "witness_better": 322.53356687121095
+   },
+   "toy_truss2d_0020": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.055833333333333325,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 1013.0345422177247,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     39,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       1.227606191438972,
+       1.258158587358069
+      ]
+     }
+    },
+    "witness_ordinary": 226.05713577605633,
+    "witness_better": 179.26858990624584
+   },
+   "toy_truss2d_0021": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 280.5345511681095,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 152.07332513519623,
+    "witness_better": 118.9785843012029
+   },
+   "toy_truss2d_0022": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.055833333333333325,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 704.0845281036836,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     39,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.8106590582411647,
+       0.8518072395377101
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       39.15552140280344
+      ]
+     }
+    },
+    "witness_ordinary": 258.16382956730746,
+    "witness_better": 160.2039501441065
+   },
+   "toy_truss2d_0023": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.06458333333333333,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.3333333333333333,
+    "objective_B_mean_feasible": 1507.3283811557233,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     36,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 2,
+      "values": [
+       0.8210546293132589,
+       0.8221866417169482
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       59.40312878883255
+      ]
+     }
+    },
+    "witness_ordinary": 223.22691208332841,
+    "witness_better": 186.4650320487642
+   }
+  },
+  "n_failed_episodes": 0,
+  "failed_problems": [],
+  "S_B": 0.2788368055555555,
+  "S_20": 0.25635416666666666,
+  "feasible_rate_B": 0.6250000000000001,
+  "feasible_rate_20": 0.5277777777777778,
+  "q_curve": [
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2569444444444445,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2638888888888889,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2708333333333333,
+   0.2777777777777778,
+   0.28472222222222227,
+   0.28472222222222227,
+   0.28472222222222227,
+   0.31250000000000006,
+   0.31250000000000006
+  ],
+  "S_curve": [
+   null,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25245726495726495,
+   0.25277777777777777,
+   0.2530555555555556,
+   0.2532986111111111,
+   0.2535130718954248,
+   0.25370370370370376,
+   0.253874269005848,
+   0.2563541666666667,
+   0.256712962962963,
+   0.25703914141414147,
+   0.25733695652173916,
+   0.25760995370370376,
+   0.2578611111111112,
+   0.26036324786324794,
+   0.2607510288065844,
+   0.2611111111111112,
+   0.26144636015325673,
+   0.26175925925925925,
+   0.26205197132616487,
+   0.26232638888888893,
+   0.2625841750841751,
+   0.262826797385621,
+   0.26527777777777783,
+   0.26784336419753096,
+   0.2682995495495496,
+   0.26873172514619886,
+   0.2779736467236468,
+   0.2788368055555556
+  ],
+  "provenance": {
+   "actor": {
+    "kind": "turbo"
+   },
+   "wall_s": 11119.802000000003,
+   "solver_s": 2.0971000000000006,
+   "episodes": 72,
+   "ledger": {
+    "solve": 2880
+   }
+  }
+ },
+ "uniform": {
+  "families": {
+   "toy_truss2d": {
+    "n_problems": 24,
+    "n_episodes": 72,
+    "S_B": 0.25,
+    "S_20": 0.25,
+    "feasible_rate_B": 0.5,
+    "feasible_rate_20": 0.5,
+    "S_B_se": 0.05212860351426869,
+    "q_curve": [
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25,
+     0.25
+    ],
+    "objective_B_over_ordinary_median": 1.609063827629708
+   }
+  },
+  "per_problem": {
+   "toy_truss2d_0000": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.8754963372023113,
+       0.7264142378839612,
+       0.7264142378839612
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       41.259679425353426,
+       41.259679425353426
+      ]
+     }
+    },
+    "witness_ordinary": 148.79640529428133,
+    "witness_better": 116.91377176665122
+   },
+   "toy_truss2d_0001": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7201867414294345,
+       0.7201867414294343,
+       0.7201867414294347
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       80.02156319517279,
+       81.27649184329871
+      ]
+     }
+    },
+    "witness_ordinary": 332.21291185641843,
+    "witness_better": 266.3242490210624
+   },
+   "toy_truss2d_0002": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 211.40371760633153,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 128.32522261525403,
+    "witness_better": 101.56292612927729
+   },
+   "toy_truss2d_0003": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.4293967731783876,
+       1.2166151014141449,
+       0.6536057281406332
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 1,
+      "values": [
+       44.199515004553156
+      ]
+     }
+    },
+    "witness_ordinary": 194.56598677219782,
+    "witness_better": 169.0456978461754
+   },
+   "toy_truss2d_0004": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 203.95714995953236,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 139.02324726683847,
+    "witness_better": 120.72750315708724
+   },
+   "toy_truss2d_0005": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.4815332513738684,
+       0.6697607572640493,
+       0.5761890993482893
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       67.89509436405983,
+       63.002301045619284,
+       44.531565140359945
+      ]
+     }
+    },
+    "witness_ordinary": 201.2972462685415,
+    "witness_better": 168.0165126016567
+   },
+   "toy_truss2d_0006": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 338.63451559806316,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 184.32645284278024,
+    "witness_better": 165.06457363818134
+   },
+   "toy_truss2d_0007": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7249264565762727,
+       0.6495016498160116,
+       0.6495016498160116
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       1.4844583556362183
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       47.18603466328132,
+       49.8845035348678,
+       49.8845035348678
+      ]
+     }
+    },
+    "witness_ordinary": 223.8791874194913,
+    "witness_better": 173.7855494737514
+   },
+   "toy_truss2d_0008": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.3418185345012426,
+       0.734888469286608,
+       0.8178703448388441
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       0.9303499991087075
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       27.40419469151298,
+       33.93408439867988
+      ]
+     }
+    },
+    "witness_ordinary": 142.20549190913997,
+    "witness_better": 113.72472450145719
+   },
+   "toy_truss2d_0009": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.4383797606188875,
+       0.5101572611066958,
+       0.26446552415771307
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       66.48105962336695,
+       53.76578081460869,
+       51.61242261321878
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       1.4342027995698008
+      ]
+     }
+    },
+    "witness_ordinary": 161.44590470182288,
+    "witness_better": 136.67115797134863
+   },
+   "toy_truss2d_0010": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 609.6243854500581,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 406.65505912020654,
+    "witness_better": 275.6194206127717
+   },
+   "toy_truss2d_0011": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 488.1784452386866,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 296.7744849159002,
+    "witness_better": 220.9591250330812
+   },
+   "toy_truss2d_0012": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 351.7348965502187,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 249.96802222592865,
+    "witness_better": 209.22551816711604
+   },
+   "toy_truss2d_0013": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 363.19854723896964,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 258.9259633595691,
+    "witness_better": 212.0089703312212
+   },
+   "toy_truss2d_0014": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 220.96131664528806,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 137.3229034492581,
+    "witness_better": 119.88892497614538
+   },
+   "toy_truss2d_0015": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 370.78627165895097,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 246.87047309885364,
+    "witness_better": 176.45805549353173
+   },
+   "toy_truss2d_0016": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 207.66411084292744,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 121.35391383467586,
+    "witness_better": 104.21200640331573
+   },
+   "toy_truss2d_0017": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.1644328618839688,
+       1.3845300557221922,
+       1.4593673057653107
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       50.748834738127485,
+       45.3182250875313
+      ]
+     }
+    },
+    "witness_ordinary": 346.9270606730376,
+    "witness_better": 244.3582814464991
+   },
+   "toy_truss2d_0018": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.5965084589724365,
+       0.4970497461600747,
+       0.7859245827879212
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       77.81197994095304,
+       81.88943548399347,
+       72.88991835374559
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       1.4029691926380647
+      ]
+     }
+    },
+    "witness_ordinary": 381.84155129189264,
+    "witness_better": 331.8098882884348
+   },
+   "toy_truss2d_0019": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 662.1499933413357,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 444.2706323353917,
+    "witness_better": 322.53356687121095
+   },
+   "toy_truss2d_0020": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.4895798262435561,
+       0.5923915897547031,
+       0.4543039940971343
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 3,
+      "values": [
+       44.23826467445058,
+       37.832470254144226,
+       50.950890057715974
+      ]
+     }
+    },
+    "witness_ordinary": 226.05713577605633,
+    "witness_better": 179.26858990624584
+   },
+   "toy_truss2d_0021": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.5,
+    "S_20": 0.5,
+    "feasible_rate_B": 1.0,
+    "objective_B_mean_feasible": 272.4947914992197,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     0,
+     0,
+     0
+    ],
+    "violations_B": {},
+    "witness_ordinary": 152.07332513519623,
+    "witness_better": 118.9785843012029
+   },
+   "toy_truss2d_0022": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       1.2940016605769098,
+       0.9227620166173676,
+       0.8489944895045133
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       48.19885116146033,
+       57.16684858294643
+      ]
+     }
+    },
+    "witness_ordinary": 258.16382956730746,
+    "witness_better": 160.2039501441065
+   },
+   "toy_truss2d_0023": {
+    "family": "toy_truss2d",
+    "n_seeds": 3,
+    "S_B": 0.0,
+    "S_20": 0.0,
+    "feasible_rate_B": 0.0,
+    "objective_B_mean_feasible": null,
+    "objective_units": "kg",
+    "first_feasible_call": [
+     null,
+     null,
+     null
+    ],
+    "violations_B": {
+     "FOS_yield_min": {
+      "n_seeds": 3,
+      "values": [
+       0.7798628826016935,
+       0.41924977737642033,
+       0.46660840712864016
+      ]
+     },
+     "deflection_max": {
+      "n_seeds": 2,
+      "values": [
+       70.14708043709105,
+       58.90820436643718
+      ]
+     },
+     "FOS_buckling_min": {
+      "n_seeds": 1,
+      "values": [
+       1.3624071258062451
+      ]
+     }
+    },
+    "witness_ordinary": 223.22691208332841,
+    "witness_better": 186.4650320487642
+   }
+  },
+  "n_failed_episodes": 0,
+  "failed_problems": [],
+  "S_B": 0.25,
+  "S_20": 0.25,
+  "feasible_rate_B": 0.5,
+  "feasible_rate_20": 0.5,
+  "q_curve": [
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25
+  ],
+  "S_curve": [
+   null,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.24999999999999994,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25,
+   0.25
+  ],
+  "provenance": {
+   "actor": {
+    "kind": "uniform"
+   },
+   "wall_s": 3.815,
+   "solver_s": 1.7670000000000003,
+   "episodes": 72,
+   "ledger": {
+    "solve": 2573,
+    "divergence": 307,
+    "revisit": 16
+   }
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "balance": {
+  "toy_truss2d": {
+   "supply": 1,
+   "taken": 1,
+   "quota": 1,
+   "repair": 1,
+   "improve": 0
+  }
+ },
+ "episodes": [
+  {
+   "episode_id": "toy_truss2d_0000__teacher_dsv41f__s0",
+   "skipped": null,
+   "truncated_at": null,
+   "n_rows": 1
+  }
+ ]
+}

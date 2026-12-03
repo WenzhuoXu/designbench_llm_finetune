@@ -4,7 +4,8 @@ student's own harness (coldstart_format_v1 §2-3).
 - messages are the shared build_messages list, byte-identical to what is
   stored with the decision (the row prefix is that stored list).
 - Request: model deepseek/deepseek-v4.1-flash-1017; provider pinned to one
-  endpoint (default 'deepseek', the first-party one) with allow_fallbacks
+  endpoint (default "deepinfra/fp8"; the first-party "deepseek" endpoint is excluded by
+  the account's data policy) with allow_fallbacks
   false and require_parameters true; no tools; transforms []; temperature
   1.0; top_p 1.0; max_tokens >= 32k; reasoning.effort set per run (the pilot
   picks the highest of max/high/low at which >= 90% of first draws fit).
@@ -35,7 +36,7 @@ TEACHER_MODEL = "deepseek/deepseek-v4.1-flash-1017"
 
 class TeacherActor:
     def __init__(self, tokenizer, *, key_file: str = "~/.openrouter_key", model: str = TEACHER_MODEL,
-                 provider: str = "deepseek", effort: str = "high", max_tokens: int = 32768,
+                 provider: str = "deepinfra/fp8", effort: str = "high", max_tokens: int = 32768,
                  answer_cap: int = 1024, max_model_len: int = 32768, temperature: float = 1.0,
                  top_p: float = 1.0, retry_window_s: float = 900.0, timeout_s: float = 1800.0):
         if max_tokens < 32768:

@@ -347,7 +347,7 @@ def main(argv=None):
     t.add_argument("--problem-ids", default=None, help="comma-separated subset")
     t.add_argument("--tokenizer", required=True)
     t.add_argument("--key-file", default="~/.openrouter_key")
-    t.add_argument("--provider", default="deepseek")
+    t.add_argument("--provider", default="deepinfra/fp8")
     t.add_argument("--effort", default="high", choices=["max", "high", "low", "medium", "minimal"])
     t.add_argument("--max-tokens", type=int, default=32768)
     t.add_argument("--answer-cap", type=int, default=1024)

@@ -212,10 +212,15 @@ TEMPLATE_KWARGS = {"preserve_thinking": False}     # enable_thinking / reasoning
 
 def render_ids(tok, messages: List[dict]) -> List[int]:
     """The shared student-side render (coldstart_format_v1 §1)."""
-    ids = tok.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, **TEMPLATE_KWARGS)
-    if isinstance(ids, dict):            # some tokenizers return a BatchEncoding
-        ids = ids["input_ids"]
-    return list(ids)
+    out = tok.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, **TEMPLATE_KWARGS)
+    # transformers >= 5 returns a BatchEncoding (a UserDict, not a dict) by default
+    ids = out["input_ids"] if hasattr(out, "keys") and "input_ids" in out.keys() else out
+    if len(ids) and isinstance(ids[0], (list, tuple)):
+        ids = ids[0]
+    ids = [int(x) for x in ids]
+    if len(ids) < 8:
+        raise ValueError(f"render_ids produced {len(ids)} ids; expected a full prompt")
+    return ids
 
 
 def fit_messages(ep, count: Optional[Callable[[List[dict]], int]], max_len: Optional[int],
