@@ -3,8 +3,9 @@ student's own harness (coldstart_format_v1 §2-3).
 
 - messages are the shared build_messages list, byte-identical to what is
   stored with the decision (the row prefix is that stored list).
-- Request: model deepseek/deepseek-v4.1-flash-1017; provider pinned to one
-  endpoint (default "deepinfra/fp8"; the first-party "deepseek" endpoint is excluded by
+- Request: model deepseek/deepseek-v4.1-flash-1017 (teacher selection 12-03: other
+  models through --model); provider pinned to one endpoint, or an ordered list of
+  endpoints (default "deepinfra/fp8"; the first-party "deepseek" endpoint is excluded by
   the account's data policy) with allow_fallbacks
   false and require_parameters true; no tools; transforms []; temperature
   1.0; top_p 1.0; max_tokens >= 32k; reasoning.effort set per run (the pilot
@@ -53,13 +54,16 @@ class TeacherActor:
         self.close_len = len(tokenizer.encode(CLOSE_TEXT, add_special_tokens=False))
         self.fit_cap = answer_cap + self.close_len
         self.retry_window_s, self.timeout_s = retry_window_s, timeout_s
+        order = [x.strip() for x in provider.split(",") if x.strip()] if isinstance(provider, str) else list(provider)
         self.params = {"model": model, "temperature": temperature, "top_p": top_p, "max_tokens": max_tokens,
-                       "reasoning": {"effort": effort}, "transforms": [],
-                       "provider": {"order": [provider], "allow_fallbacks": False, "require_parameters": True},
+                       "transforms": [],
+                       "provider": {"order": order, "allow_fallbacks": False, "require_parameters": True},
                        "usage": {"include": True}}
+        if effort and effort != "default":       # 'default': the model's own template effort (no reasoning field)
+            self.params["reasoning"] = {"effort": effort}
         added = [v.content for v in getattr(tokenizer, "added_tokens_decoder", {}).values()]
         self.special = sorted(set(DEFAULT_SPECIAL) | {s for s in added if s.strip()})
-        self.meta = {"kind": "teacher", "actor_id": f"{model}@{provider}", "request_params": self.params,
+        self.meta = {"kind": "teacher", "actor_id": f"{model}@{','.join(order)}", "request_params": self.params,
                      "answer_cap": answer_cap, "max_model_len": max_model_len, "fit_extra_ids": self.close_len,
                      "render": "apply_chat_template", "chat_template_kwargs": dict(TEMPLATE_KWARGS),
                      "redraws": {"free": FREE_REDRAWS, "over_budget": OVER_BUDGET_REDRAWS}}

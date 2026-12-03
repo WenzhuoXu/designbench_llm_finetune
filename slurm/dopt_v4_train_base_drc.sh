@@ -17,7 +17,7 @@ VPY=${VPY:-/storage/wenwenw/envs/vllm_drc/bin/python}       # vLLM 0.29.0
 MODEL=/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 GPU=4
 UTIL=${UTIL:-0.85}
-FAMS=${FAMS:-"T2 T4 T3 T1"}
+FAMS=${FAMS:-"T2"}                              # 12-03 09:50: drc claims T2; Orchard stage 15 runs T4 T3 T1
 SEQS=${SEQS:-12}
 DREL=trace/scratch/dopt/data/families/v4
 RC=${RCLONE:-rclone}
@@ -48,6 +48,13 @@ for F in $FAMS; do
   log "$F: $(wc -l < $IN/$F/train.jsonl) train problems, solver check exact"
 done
 log "train base arm: $(wc -l < $OUT/problems_train.jsonl) problems ($FAMS), seed 0, GPU $GPU, $SEQS sequences"
+# claims (12-03 09:50: Orchard stage 15 runs the other train problems): drc's problem ids, on Drive for the
+# Orchard login helper; Orchard leaves these to drc
+mkdir -p $OUT/state
+$HPY -c "import json,sys; [print(json.loads(l)['problem_id']) for l in open(sys.argv[1]) if l.strip()]" \
+  $OUT/problems_train.jsonl > $OUT/state/drc_claims.txt
+$RC copyto $OUT/state/drc_claims.txt gdrive:dopt_backup/drc/storage/dopt/runs/v4_train_base/state/drc_claims.txt \
+  && log "claims: $(wc -l < $OUT/state/drc_claims.txt) problems on Drive" || log "claims: Drive copy FAILED"
 
 exec 9>/storage/wxu/con1/arm/gpu4.lock
 flock 9; log "holding gpu4.lock"

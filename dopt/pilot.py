@@ -29,6 +29,8 @@ from typing import Dict, List, Optional
 
 from .context import MAX_MODEL_LEN
 
+TEACHER_MODEL_DEFAULT = "deepseek/deepseek-v4.1-flash-1017"
+
 
 # ── selection ───────────────────────────────────────────────────────────
 
@@ -139,7 +141,60 @@ def _done(path) -> bool:
     return foot.get("type") == "footer" and not foot.get("failed")
 
 
-def teacher_worker(job: dict, spent, lock) -> dict:
+KEY_URL = "https://openrouter.ai/api/v1/key"
+DECISIONS_PER_EPISODE = 41      # B 40 calls plus about one free revisit (v4 Flash T2: 2,001 decisions / 50 episodes)
+
+
+def key_usage(key_file: str) -> Optional[float]:
+    """Dollar usage of the OpenRouter key (GET /key). The key is read from key_file only and sent in the
+    Authorization header; it is never printed, logged or stored."""
+    import urllib.request
+    try:
+        with open(os.path.expanduser(key_file), encoding="utf-8") as f:
+            h = {"Authorization": "Bearer " + f.read().strip()}
+        with urllib.request.urlopen(urllib.request.Request(KEY_URL, headers=h), timeout=30) as r:
+            return float(json.loads(r.read())["data"]["usage"])
+    except Exception:
+        return None
+
+
+def _hold_file(cfg) -> Optional[str]:
+    """<ledger>.hold present: no paid calls against that ledger (12-03: the Flash bulk ledger's top-ups)."""
+    hf = cfg["ledger"] + ".hold"
+    return hf if os.path.exists(hf) else None
+
+
+def _reserve(cfg, spent, lock, st) -> Optional[str]:
+    """Checked before every teacher call. None: go (one in-flight slot reserved); else why the episode stops.
+    Stops at the run's spend cap (projected: spend + in-flight calls at the mean cost per decision), at the
+    key's total usage stop (/key, refreshed every 60 s, plus this run's spend since the read), on a hold
+    file, and once the model has shown it returns no reasoning text."""
+    hf = _hold_file(cfg)
+    if hf:
+        return f"held ({hf})"
+    if spent.value >= cfg["cap"]:
+        return f"cost cap ${cfg['cap']} reached"
+    if st is None:
+        return None
+    with lock:
+        if st["noreason"]:
+            return "stopped: the model returned no reasoning text"
+        now = time.time()
+        if now - st["key_t"] > 60.0:
+            u = key_usage(cfg["key_file"])
+            if u is not None:
+                st["key_usage"], st["key_spent"], st["key_t"] = u, spent.value, now
+        est = st["key_usage"] + (spent.value - st["key_spent"])
+        if est >= cfg["key_stop"]:
+            return f"key usage ${est:.2f} reached the stop ${cfg['key_stop']} (hard total $49)"
+        c = st["spent_run"] / st["n_dec"] if st["n_dec"] else 0.0
+        if spent.value + (st["inflight"] + 1) * c > cfg["cap"]:
+            return f"cost cap ${cfg['cap']} reached (projected with {st['inflight']} calls in flight)"
+        st["inflight"] = st["inflight"] + 1
+    return None
+
+
+def teacher_worker(job: dict, spent, lock, st=None, prog=None) -> dict:
     from .episode import Episode
     from .families import make_env
     from .replay import read_log
@@ -157,7 +212,8 @@ def teacher_worker(job: dict, spent, lock) -> dict:
         effort = effort.get(family_of(p["family"])) or effort.get("*")
         if not effort:
             raise SystemExit(f"no effort level for family {p['family']}")
-    teacher = TeacherActor(tok, key_file=cfg["key_file"], provider=cfg["provider"], effort=effort,
+    teacher = TeacherActor(tok, key_file=cfg["key_file"], model=cfg.get("model") or TEACHER_MODEL_DEFAULT,
+                           provider=cfg["provider"], effort=effort,
                            max_tokens=cfg["max_tokens"], answer_cap=cfg["answer_cap"],
                            max_model_len=cfg["max_model_len"])
     env = make_env(p["family"])
@@ -181,27 +237,47 @@ def teacher_worker(job: dict, spent, lock) -> dict:
         while not ep.done:
             if cfg.get("max_new_calls") and len(ep.records) >= cfg["max_new_calls"]:
                 break
-            if spent.value >= cfg["cap"]:
-                ep.fail(f"cost cap ${cfg['cap']} reached")
-                break
             msgs, k, n = fit_messages(ep, teacher.count, teacher.max_model_len, ep.think_budget, teacher.fit_cap)
             if n is not None and n + ep.think_budget + teacher.fit_cap > teacher.max_model_len:
                 ep.fail(f"ContextOverflow: prompt {n} tokens at k=0 > max_model_len {teacher.max_model_len}")
                 break
             ctx = context_record(msgs, k, n)
+            why = _reserve(cfg, spent, lock, st)
+            if why:
+                ep.fail(why)
+                break
             try:
                 rep = teacher.reply(msgs, ep)
             except Exception as e:      # endpoint failures: the episode fails, nothing is charged
+                if st is not None:
+                    with lock:
+                        st["inflight"] = st["inflight"] - 1
                 ep.fail(f"{type(e).__name__}: {str(e)[:500]}")
                 break
             c = float(rep.get("cost") or 0.0)
             with lock:
                 spent.value += c
+                if st is not None:
+                    st["inflight"] = st["inflight"] - 1
+                    st["spent_run"] = st["spent_run"] + c
+                    st["n_dec"] = st["n_dec"] + 1
                 with open(cfg["ledger"], "a", encoding="utf-8") as f:
                     f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}\t{ep.episode_id}\t{len(ep.records)}\t"
                             f"{len(rep['draws'])}\t{c:.6f}\n")
             ep.step_reply(rep, context=ctx, actor=teacher.meta)
             ep.write(partial)
+            if prog is not None:
+                prog[ep.episode_id] = len(ep.records)
+            if st is not None and not st["gate_done"]:       # the run's first decision (teacher selection)
+                if not any((d.get("reasoning") or "").strip() for d in rep["draws"]):
+                    types = sorted({t for d in rep["draws"] for t in (d.get("reasoning_types") or [])})
+                    st["noreason"] = f"{ep.episode_id}: no reasoning text in {len(rep['draws'])} draws " \
+                                     f"(reasoning block types {types}; providers " \
+                                     f"{sorted({str(d.get('provider')) for d in rep['draws']})})"
+                    ep.fail("no reasoning text from the model")
+                st["gate_done"] = True
+                if ep.failed:
+                    break
     except Exception:
         ep.fail("harness exception: " + traceback.format_exc()[-1500:])
     sc = None if ep.failed else episode_score(ep.log_records())
@@ -236,37 +312,120 @@ def parse_effort(spec: str):
     return spec.split(",")
 
 
+def _admit(ex, jobs, spent, lock, st, prog, a):
+    """Teacher selection: a gate decision first (reasoning check, first cost), then episodes are admitted
+    while the run's spend plus the projected cost of the running and the next episode stays within the
+    cap (mean cost per decision x remaining decisions x margin), so the cap buys finished episodes."""
+    D = DECISIONS_PER_EPISODE
+    eid = lambda j: f"{j['problem']['problem_id']}__{j['cfg']['method']}__s{j['seed']}"
+    pending = [j for j in jobs if not _done(_ep_path(j["cfg"]["out"], j["cfg"]["method"],
+                                                     j["problem"]["problem_id"], j["seed"]))]
+    running = {}
+
+    def reap():
+        for f in [f for f in running if f.done()]:
+            try:
+                print(json.dumps(f.result()), flush=True)
+            except Exception:
+                print("ERROR", traceback.format_exc(), flush=True)
+            del running[f]
+
+    if a.require_reasoning and pending:
+        j = pending.pop(0)
+        f = ex.submit(teacher_worker, j, spent, lock, st, prog)
+        running[f] = eid(j)
+        while not st["gate_done"] and not f.done():
+            time.sleep(5)
+        if not st["gate_done"]:                  # the gate episode ended before a decision (endpoint error)
+            reap()
+            print(json.dumps({"gate": "no decision; nothing else started"}), flush=True)
+            pending = []
+        elif st["noreason"]:
+            with open(os.path.join(a.out, "NO_REASONING"), "w", encoding="utf-8") as fh:
+                fh.write(st["noreason"] + "\n")
+            print(json.dumps({"no_reasoning": st["noreason"]}), flush=True)
+            pending = []
+        else:
+            print(json.dumps({"gate": "reasoning text present", "first_decision_cost": round(st["spent_run"], 6)}),
+                  flush=True)
+    closed = False
+    while running or (pending and not closed):
+        reap()
+        if st["noreason"] or os.path.exists(a.ledger + ".hold") or spent.value >= a.cap:
+            closed = True
+        while pending and not closed and len(running) < a.workers:
+            c = st["spent_run"] / st["n_dec"] if st["n_dec"] else None
+            if a.admission and c is None:
+                if running:
+                    break                    # wait for a cost estimate
+            elif a.admission:
+                rem = sum(max(0, D - prog.get(e, 0)) for e in running.values())
+                proj = spent.value + (rem + D) * c * a.admission_margin
+                if proj > a.cap:
+                    closed = True
+                    print(json.dumps({"admission_closed": True, "spent": round(spent.value, 4),
+                                      "mean_cost_per_decision": round(c, 6), "projected": round(proj, 4),
+                                      "cap": a.cap, "running": len(running), "not_started": len(pending)}),
+                          flush=True)
+                    break
+            j = pending.pop(0)
+            f = ex.submit(teacher_worker, j, spent, lock, st, prog)
+            running[f] = eid(j)
+        time.sleep(10)
+    reap()
+
+
 def run_teacher(a):
     from multiprocessing import Manager
     from .fmt import require_format_v2
     require_format_v2()
+    hold = a.ledger + ".hold"
+    if os.path.exists(hold):
+        print(json.dumps({"held": hold, "jobs": 0, "note": "no paid calls against this ledger"}), flush=True)
+        return
+    u0 = key_usage(a.key_file)
+    if u0 is None:
+        raise SystemExit("OpenRouter /key usage unreadable: no paid calls")
+    if u0 >= a.key_stop:
+        print(json.dumps({"key_usage": round(u0, 4), "key_stop": a.key_stop, "jobs": 0}), flush=True)
+        return
     probs = [json.loads(l) for l in open(a.problems, encoding="utf-8") if l.strip()]
     if a.problem_ids:
         keep = set(a.problem_ids.split(","))
         probs = [p for p in probs if p["problem_id"] in keep]
     probs = [p for p in probs if p.get("split", "train") == "train"]     # teacher episodes: train only
-    base = {"method": a.method, "tokenizer": a.tokenizer, "key_file": a.key_file,
+    base = {"method": a.method, "tokenizer": a.tokenizer, "key_file": a.key_file, "model": a.model,
             "provider": a.provider, "max_tokens": a.max_tokens, "answer_cap": a.answer_cap,
             "max_model_len": a.max_model_len, "k_recent": a.k_recent, "think_budget": a.think_budget,
-            "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger}
+            "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger, "key_stop": a.key_stop}
     levels = parse_effort(a.effort)
     # several levels (calibration): one sub-directory per level, all in one process pool
     cfgs = [dict(base, effort=lv, out=os.path.join(a.out, lv) if len(levels) > 1 else a.out) for lv in levels]
     os.makedirs(os.path.dirname(a.ledger) or ".", exist_ok=True)
+    os.makedirs(a.out, exist_ok=True)
     with Manager() as mgr:
         spent = mgr.Value("d", ledger_total(a.ledger))
         lock = mgr.Lock()
+        st = mgr.dict(key_usage=u0, key_spent=spent.value, key_t=time.time(), inflight=0, spent_run=0.0,
+                      n_dec=0, noreason="", gate_done=not a.require_reasoning)
+        prog = mgr.dict()
         jobs = [{"problem": p, "seed": s, "cfg": c} for c in cfgs for p in probs for s in range(a.seeds)]
-        print(json.dumps({"jobs": len(jobs), "effort": levels, "already_spent": round(spent.value, 4),
-                          "cap": a.cap}), flush=True)
+        print(json.dumps({"jobs": len(jobs), "model": a.model, "provider": a.provider, "effort": levels,
+                          "already_spent": round(spent.value, 4), "cap": a.cap, "key_usage": round(u0, 4),
+                          "key_stop": a.key_stop, "admission": a.admission,
+                          "require_reasoning": a.require_reasoning}), flush=True)
         with ProcessPoolExecutor(a.workers) as ex:
-            futs = [ex.submit(teacher_worker, j, spent, lock) for j in jobs]
-            for f in as_completed(futs):
-                try:
-                    print(json.dumps(f.result()), flush=True)
-                except Exception:
-                    print("ERROR", traceback.format_exc(), flush=True)
-        print(json.dumps({"spent_total": round(spent.value, 4)}), flush=True)
+            if a.admission or a.require_reasoning:
+                _admit(ex, jobs, spent, lock, st, prog, a)
+            else:
+                futs = [ex.submit(teacher_worker, j, spent, lock, st, prog) for j in jobs]
+                for f in as_completed(futs):
+                    try:
+                        print(json.dumps(f.result()), flush=True)
+                    except Exception:
+                        print("ERROR", traceback.format_exc(), flush=True)
+        print(json.dumps({"spent_total": round(spent.value, 4), "spent_run": round(st["spent_run"], 4),
+                          "decisions_run": st["n_dec"], "key_usage_end": key_usage(a.key_file)}), flush=True)
 
 
 # ── effort calibration ──────────────────────────────────────────────────
@@ -487,7 +646,15 @@ def main(argv=None):
     t.add_argument("--method", default="teacher_dsv41f")
     t.add_argument("--tokenizer", required=True)
     t.add_argument("--key-file", default="~/.openrouter_key")
-    t.add_argument("--provider", default="deepinfra/fp8")
+    t.add_argument("--provider", default="deepinfra/fp8", help="one endpoint or an ordered comma list")
+    t.add_argument("--model", default=TEACHER_MODEL_DEFAULT)
+    t.add_argument("--key-stop", type=float, default=46.0,
+                   help="no new call once the key's total usage reaches this (hard total $49, 12-03)")
+    t.add_argument("--require-reasoning", action="store_true",
+                   help="gate decision first; a model with no reasoning text stops after it")
+    t.add_argument("--admission", action="store_true",
+                   help="admit episodes only while the projected spend stays within --cap")
+    t.add_argument("--admission-margin", type=float, default=1.2)
     t.add_argument("--effort", required=True)
     t.add_argument("--max-tokens", type=int, default=32768)
     t.add_argument("--answer-cap", type=int, default=1024)
