@@ -1,0 +1,159 @@
+Bootstrap: localimage
+From: {{ BASE }}
+
+# dopt B1 image: the Orchard B1 stack (envs/kshot + envs/verl + repo_verl) in one site-packages, no layering.
+# Base: the published vllm/vllm-openai:v0.29.0 (CUDA 13.0.2, python 3.12, torch 2.13.0+cu130, flashinfer 0.6.18),
+# converted to a local sif by trace_build_image.sh. On top:
+#   1. every distribution of the live envs/verl env at the exact version it imports today (pins.txt, --no-deps),
+#      so transformers 5.12.1, accelerate 1.16.0, tensordict 0.10.0, TransferQueue 0.1.11, fla 0.5.2,
+#      nvidia-cutlass-dsl 4.6.2, NCCL 2.29.7 ... are the live versions;
+#   2. flash-attn 2.8.3: the wheel Orchard built from source for this torch (envs/build_flash_attn.sh);
+#   3. veRL at 4f8f090a, editable from /opt/verl (the archived repo_verl tree, as in the live env);
+#   4. causal-conv1d 1.7.0 built for sm_90 (the live env lacks it; Qwen3.5 GDN's short conv uses it when present);
+#   5. ROCR_VISIBLE_DEVICES / GPU_DEVICE_ORDINAL / HIP_VISIBLE_DEVICES dropped (veRL's worker refuses ROCR together
+#      with CUDA; Orchard's Slurm sets them): by a .pth in site-packages at every python start, by dopt-env, and in
+#      %environment. Every pin is checked after install and the build fails on any mismatch.
+# Build: slurm/envkit/trace_build_image.sh on trace (apptainer --fakeroot).
+
+%arguments
+  BASE=/trace/group/biosimmlab/wxu2/envimg/base/vllm-openai_v0.29.0.sif
+  STAGE=/trace/group/biosimmlab/wxu2/envimg/stage
+
+%files
+  {{ STAGE }}/pins.txt /opt/dopt/pins.txt
+  {{ STAGE }}/freeze_verl_effective.txt /opt/dopt/freeze_live_verl_effective.txt
+  {{ STAGE }}/flash_attn-2.8.3-cp312-cp312-linux_x86_64.whl /opt/dopt/wheels/flash_attn-2.8.3-cp312-cp312-linux_x86_64.whl
+  {{ STAGE }}/causal_conv1d-1.7.0 /opt/dopt/src/causal_conv1d-1.7.0
+  {{ STAGE }}/repo_verl /opt/verl
+  {{ STAGE }}/dopt-env /opt/dopt/bin/dopt-env
+  {{ STAGE }}/check_image.py /opt/dopt/check_image.py
+
+%post
+  set -eu
+  export DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1 PIP_BREAK_SYSTEM_PACKAGES=1 PIP_ROOT_USER_ACTION=ignore
+  export UV_NO_CACHE=1 UV_BREAK_SYSTEM_PACKAGES=1 UV_LINK_MODE=copy
+  # the vLLM image sets UV_OVERRIDE=/etc/uv-overrides.txt (it forces nvidia-nccl-cu13 2.30.7 over any pin):
+  # the live stack's versions must win here
+  echo "base UV_OVERRIDE=${UV_OVERRIDE:-<unset>}:"; cat /etc/uv-overrides.txt 2>/dev/null || true
+  unset UV_OVERRIDE
+  PY=$(command -v python3)
+  PYR=$(readlink -f $PY)
+  echo "BASE python: $PY -> $PYR ($($PY -V 2>&1)); site: $($PY -c 'import site; print(site.getsitepackages())')"
+  echo "BASE nvcc: $(command -v nvcc || ls /usr/local/cuda/bin/nvcc 2>/dev/null || echo none)"
+  $PY -m pip list --format=freeze > /opt/dopt/freeze_base_vllm_image.txt 2>/dev/null || true
+
+  # nvcc + CUDA headers: FlashInfer JIT-compiles kernels at run time and causal-conv1d is built here
+  if [ ! -x /usr/local/cuda/bin/nvcc ]; then
+    apt-get update
+    apt-get install -y --no-install-recommends cuda-nvcc-13-0 cuda-cudart-dev-13-0 cuda-crt-13-0 \
+        cuda-nvrtc-dev-13-0 libcublas-dev-13-0 libcurand-dev-13-0 || true
+    rm -rf /var/lib/apt/lists/*
+  fi
+  command -v uv >/dev/null || $PY -m pip install -q uv
+
+  # 1. the live env's distributions at their live versions (no resolver: the set is the one B1 runs today)
+  uv pip install --python $PY --system --break-system-packages --no-deps \
+      --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cu130 \
+      -r /opt/dopt/pins.txt
+  # uv kept a base-image distribution whose version differs from its pin (v1 of this image: nvidia-nccl-cu13 2.30.7
+  # from the vLLM image against the pin 2.29.7, which torch 2.13.0 requires): reinstall every mismatch explicitly
+  pinsdiff() { $PY - <<'PYEOF'
+import importlib.metadata as md
+bad = []
+for line in open("/opt/dopt/pins.txt"):
+    line = line.strip()
+    if "==" not in line:
+        continue
+    name, want = line.split("==", 1)
+    try:
+        got = md.version(name)
+    except md.PackageNotFoundError:
+        got = None
+    if got != want:
+        bad.append(line)
+print(" ".join(bad))
+PYEOF
+  }
+  MIS=$(pinsdiff)
+  if [ -n "$MIS" ]; then
+    echo "re-pinning: $MIS"
+    uv pip install --python $PY --system --break-system-packages --no-deps --reinstall \
+        --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cu130 $MIS
+  fi
+  MIS=$(pinsdiff)
+  [ -z "$MIS" ] || { echo "PIN MISMATCH after reinstall: $MIS"; exit 1; }
+  echo "all $(grep -c '==' /opt/dopt/pins.txt) pins match"
+  # 2. flash-attn 2.8.3 (Orchard's source build for torch 2.13+cu130, sm_90)
+  uv pip install --python $PY --system --break-system-packages --no-deps \
+      /opt/dopt/wheels/flash_attn-2.8.3-cp312-cp312-linux_x86_64.whl
+  # 3. veRL 4f8f090a, editable like the live env
+  $PY -m pip install --no-deps --no-build-isolation -e /opt/verl
+  # 4. causal-conv1d 1.7.0 from source, sm_90 only (setup.py patched by trace_build_image.sh)
+  export CUDA_HOME=/usr/local/cuda PATH=/usr/local/cuda/bin:$PATH
+  export CAUSAL_CONV1D_FORCE_BUILD=TRUE DOPT_SM90_ONLY=1 TORCH_CUDA_ARCH_LIST=9.0 MAX_JOBS=${DOPT_MAX_JOBS:-16} NVCC_THREADS=2
+  $PY -m pip install --no-deps --no-build-isolation -v /opt/dopt/src/causal_conv1d-1.7.0 2>&1 | tail -20
+  rm -rf /opt/dopt/src/causal_conv1d-1.7.0/build
+  # 4b. remove what the live stack does not have: the vLLM image's extra pip distributions (flashinfer-jit-cache and
+  #     flashinfer-cubin switch FlashInfer from JIT-compiled to prebuilt kernels; DeepEP, nixl, mooncake, lmcache,
+  #     cupy, runai streamer, timm, modelscope, cloud SDKs, pytest). v2 of this image kept them and vLLM's first
+  #     attention call failed on an H100 ("torch_call_dispatcher aten::new_empty API call failed"). Ubuntu's own
+  #     python packages under /usr/lib/python3/dist-packages stay.
+  $PY - > /opt/dopt/removed_from_base.txt <<'PYEOF'
+import importlib.metadata as md, re
+norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
+pins = {norm(l.split("==")[0]) for l in open("/opt/dopt/pins.txt") if "==" in l}
+keep = pins | {"causal-conv1d", "flash-attn", "verl", "pip", "setuptools", "wheel", "uv"}
+out = set()
+for d in md.distributions(path=["/usr/local/lib/python3.12/dist-packages"]):
+    n = norm(d.metadata["Name"] or "")
+    if n and n not in keep:
+        out.add("%s==%s" % (n, d.version))
+print("\n".join(sorted(out)))
+PYEOF
+  echo "removing $(wc -l < /opt/dopt/removed_from_base.txt) base-image distributions not in the live stack:"
+  cat /opt/dopt/removed_from_base.txt | tr '\n' ' '; echo
+  [ -s /opt/dopt/removed_from_base.txt ] && $PY -m pip uninstall -y $(sed 's/==.*//' /opt/dopt/removed_from_base.txt)
+
+  # 5. drop the AMD device variables in every python process, whatever starts the container: apptainer exec does not
+  #    apply an `unset` in %environment to variables inherited from the host (v1 of this image), pyxis does not read
+  #    %environment at all. veRL's worker refuses ROCR_VISIBLE_DEVICES next to CUDA_VISIBLE_DEVICES.
+  SP=$($PY -c 'import site; print(site.getsitepackages()[0])')
+  echo 'import os; [os.environ.pop(k, None) for k in ("ROCR_VISIBLE_DEVICES", "GPU_DEVICE_ORDINAL", "HIP_VISIBLE_DEVICES")]' \
+    > $SP/00_dopt_drop_amd_env.pth
+  # stable interpreter path for scripts (VENV=/opt/dopt -> VPY=/opt/dopt/bin/python)
+  ln -sf $PYR /opt/dopt/bin/python
+  ln -sf $PYR /opt/dopt/bin/python3
+  [ -e /usr/bin/python ] || ln -sf $PYR /usr/bin/python
+  chmod 755 /opt/dopt/bin/dopt-env
+  $PY -m pip list --format=freeze > /opt/dopt/freeze_image.txt 2>/dev/null
+  $PY -m pip check > /opt/dopt/pip_check.txt 2>&1 || true
+  echo "dopt_b1 image built $(date -u '+%F %T') UTC; veRL $(cat /opt/verl/.git_head 2>/dev/null)" > /opt/dopt/BUILD_INFO
+
+  # enroot/pyxis read /etc/environment, not /.singularity.d: the GPU hook needs NVIDIA_* there
+  grep -q '^NVIDIA_VISIBLE_DEVICES=' /etc/environment || echo 'NVIDIA_VISIBLE_DEVICES=all' >> /etc/environment
+  grep -q '^NVIDIA_DRIVER_CAPABILITIES=' /etc/environment || echo 'NVIDIA_DRIVER_CAPABILITIES=compute,utility' >> /etc/environment
+
+%environment
+  # veRL's worker (single_controller/base/worker.py) refuses ROCR_VISIBLE_DEVICES next to CUDA_VISIBLE_DEVICES;
+  # Orchard's Slurm sets these AMD-only variables on NVIDIA nodes.
+  unset ROCR_VISIBLE_DEVICES GPU_DEVICE_ORDINAL HIP_VISIBLE_DEVICES
+  export DOPT_IMAGE=dopt_b1
+  export PATH=/opt/dopt/bin:/usr/local/cuda/bin:$PATH
+  export CUDA_HOME=/usr/local/cuda
+  export PYTHONNOUSERSITE=1
+  export VLLM_NO_USAGE_STATS=1
+  unset UV_OVERRIDE
+
+%runscript
+  exec /opt/dopt/bin/dopt-env "$@"
+
+%labels
+  org.dopt.image dopt_b1
+  org.dopt.base vllm/vllm-openai:v0.29.0
+  org.dopt.verl_commit 4f8f090af34bb5962e78dccb0f061a5dd52df13d
+
+%help
+  dopt B1 stack (veRL 4f8f090a, vLLM 0.29.0, torch 2.13.0+cu130, transformers 5.12.1, flash-attn 2.8.3,
+  causal-conv1d 1.7.0). apptainer: apptainer exec --nv dopt_b1.sif python ...  (ROCR vars are unset at start)
+  pyxis/enroot (Orchard): srun --container-image=dopt_b1.sqsh ... /opt/dopt/bin/dopt-env python ...
+  Version records: /opt/dopt/freeze_image.txt, /opt/dopt/freeze_live_verl_effective.txt, /opt/dopt/pip_check.txt.

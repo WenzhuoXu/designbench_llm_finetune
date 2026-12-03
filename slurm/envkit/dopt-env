@@ -1,0 +1,13 @@
+#!/bin/bash
+# /opt/dopt/bin/dopt-env: entry of the dopt_b1 image.
+#   apptainer runs it as the runscript (apptainer has already sourced /.singularity.d/env/*.sh);
+#   under pyxis/enroot (Orchard) call it explicitly: srun --container-image=dopt_b1.sqsh ... /opt/dopt/bin/dopt-env CMD
+# It loads the image environment (docker ENV + %environment), drops the AMD-only device variables Orchard's Slurm
+# sets (veRL's worker refuses ROCR_VISIBLE_DEVICES next to CUDA_VISIBLE_DEVICES), then runs CMD (default: bash).
+if [ -z "${DOPT_IMAGE:-}" ]; then
+  for f in /.singularity.d/env/*.sh; do [ -r "$f" ] && . "$f"; done
+fi
+unset ROCR_VISIBLE_DEVICES GPU_DEVICE_ORDINAL HIP_VISIBLE_DEVICES
+export PYTHONNOUSERSITE=1
+[ $# -eq 0 ] && exec bash
+exec "$@"
