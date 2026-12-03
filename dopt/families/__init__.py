@@ -48,6 +48,11 @@ for _name, (_mod, _cls) in TRAINED.items():
     register(_name.split("_")[0], _lazy(_mod, _cls))      # spec ids T1..T4 (records carry these)
 
 
+# ── held-out simulators (evaluation only; spec_v1 §1 split i) ───────────────
+register("engibench_beams2d", _lazy("dopt.families.engibench2d", "Beams2D"))
+register("engibench_heatconduction2d", _lazy("dopt.families.engibench2d", "HeatConduction2D"))
+
+
 def make_problem(family: str, index: int, **kw) -> dict:
     """Problem record (spec_v1 §2) from a trained family's generator."""
     family = ALIASES.get(family, family)

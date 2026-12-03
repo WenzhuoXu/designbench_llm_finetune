@@ -114,7 +114,8 @@ def post_json(url: str, body: dict, headers: dict, retry_window_s: float, timeou
 class LLMActor:
     def __init__(self, base_url: str, model: str, tokenizer, *, answer_cap: int = 1024,
                  max_model_len: int = MAX_MODEL_LEN, temperature: float = 0.6, top_p: float = 0.95,
-                 top_k: int = 20, min_p: float = 0.0, seed: int = 0, actor_id: Optional[str] = None,
+                 top_k: int = 20, min_p: float = 0.0, presence_penalty: float = 0.0,
+                 seed: int = 0, actor_id: Optional[str] = None,
                  checkpoint: Optional[str] = None, keep_token_ids: bool = True,
                  retry_window_s: float = 1800.0, timeout_s: float = 6 * 3600):
         roots = []
@@ -128,6 +129,8 @@ class LLMActor:
         self.answer_cap = answer_cap
         self.max_model_len = max_model_len
         self.sampling = {"temperature": temperature, "top_p": top_p, "top_k": top_k, "min_p": min_p}
+        if presence_penalty:         # only when a model card asks for it (Qwen3.5 thinking mode: 1.5)
+            self.sampling["presence_penalty"] = presence_penalty
         self.seed = seed
         self.keep_ids = keep_token_ids
         self.retry_window_s, self.timeout_s = retry_window_s, timeout_s

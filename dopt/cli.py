@@ -135,8 +135,8 @@ def cmd_llm(a):
     archive = _archive(a.archive)
     tok = load_tokenizer(a.tokenizer)
     actor_kw = dict(answer_cap=a.answer_cap, max_model_len=a.max_model_len, temperature=a.temperature,
-                    top_p=a.top_p, top_k=a.top_k, actor_id=a.actor_id, checkpoint=a.checkpoint,
-                    keep_token_ids=not a.no_token_ids)
+                    top_p=a.top_p, top_k=a.top_k, presence_penalty=a.presence_penalty,
+                    actor_id=a.actor_id, checkpoint=a.checkpoint, keep_token_ids=not a.no_token_ids)
 
     def one(p, seed):
         from .replay import read_log
@@ -399,6 +399,7 @@ def main(argv=None):
     l.add_argument("--temperature", type=float, default=0.6)
     l.add_argument("--top-p", type=float, default=0.95)
     l.add_argument("--top-k", type=int, default=20)
+    l.add_argument("--presence-penalty", type=float, default=0.0, help="only when the model card recommends it")
     l.add_argument("--k-recent", type=int, default=3)
     l.add_argument("--archive", default=None)
     l.add_argument("--no-token-ids", action="store_true", help="do not log token ids (lean measurement logs)")
