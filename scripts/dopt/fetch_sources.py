@@ -30,13 +30,13 @@ SOURCES = {
     "loadbench": dict(kind="zenodo", rec="21759759", dest="raw", family="T1",
                       role="T1 shared prior evaluations and witnesses (measured ngspice/Sky130 op-amp archives)"),
     "rae2822": dict(kind="zenodo", rec="18958555", dest="raw", family="T2",
-                    role="T2 problems, shared prior evaluations and witnesses (XFOIL configurations)"),
+                    role="T2 witnesses and failure prior only (spec_v1 §10; XFOIL configurations)"),
     "slic": dict(kind="hf", repo="slic-agent/slic-data", rev="55645752eee51f059a71dc3c248608814dc428ac", dest="raw",
                  family="T1", role="T1 problems: SLIC training cohort only (standard/train, hard/train; validation = half of test_iid); its test cohorts "
                                    "are the SLIC benchmark (spec §8b) and never enter a record",
                  licence_files=["LICENSE.md", "ptm-cards/README.md"]),
     "sky130": dict(kind="hf", repo="pphilip/analog-circuits-sky130", rev="5a859d4c4376b6641367b66f5b125750819f985b",
-                   dest="raw", family="T1", role="T1 problems and starts (sky130 netlists with ngspice metrics)",
+                   dest="raw", family="T1", role="T1 amplifier rows only (spec_v1 §10; sky130 netlists with ngspice metrics)",
                    licence_files=["LICENSE", "NOTICE", "LICENSES/LICENSE-AnalogGym", "LICENSES/LICENSE-AnalogToBi",
                                   "LICENSES/LICENSE-OCB"]),
     "analoggym": dict(kind="git", url="https://github.com/CODA-Team/AnalogGym",
@@ -46,9 +46,11 @@ SOURCES = {
     "airfrans": dict(kind="url", url="https://data.isir.upmc.fr/extrality/NeurIPS_2022/Dataset.zip",
                      code=("https://github.com/Extrality/AirfRANS", "6acde648d5a9d81a3a90366abb6c04b7b02fe2a8"),
                      licence="odbl-1.0", dest="raw", family="T2",
-                     role="T2 problems (NACA cases; geometry and condition only, re-evaluated in XFOIL)"),
+                     # the server has no revision: the file is pinned by the sha256 of the 12-02 download
+                     sha256="6b301d75dee77fc6c7de6e551c44332be4acc84e30b253e9c60cfa756f6c96db",
+                     role="T2 condition ranges only (spec_v1 §10; NACA cases, geometry and condition)"),
     "airfoil_v0": dict(kind="hf", repo="IDEALLab/airfoil_v0", rev="8c97a4306cb7246deb3ec560f0c15d9d1eb66e48",
-                       dest="raw", family="T2", role="T2 problems and starts (airfoil shapes, re-evaluated in XFOIL)"),
+                       dest="raw", family="T2", role="EXCLUDED (spec_v1 §10: CC BY-NC-SA, transonic, EngiBench data); file kept"),
     "engibench_beams2d": dict(kind="hf", repo="IDEALLab/beams_2d_50_100_v0",
                               rev="ccb64d4f09cf66a5ed9ba2081438d695b9e2438d", dest="heldout_sim", family="heldout_sim",
                               role="EngiBench Beams2D: evaluation side only (split heldout_sim); never in a training path"),
@@ -177,7 +179,8 @@ def run(root, name, threads):
             lic_paths.append(save_licence(root, name, "https://raw.githubusercontent.com/%s/%s/%s" % (
                 S["url"].split("github.com/")[1], S["rev"], p), p))
     elif S["kind"] == "url":
-        rows = fetch_list([(S["url"], os.path.join(base, os.path.basename(S["url"])), None, None)], 1)
+        rows = fetch_list([(S["url"], os.path.join(base, os.path.basename(S["url"])),
+                            "sha256" if S.get("sha256") else None, S.get("sha256"))], 1)
         curl_head = subprocess.run(["curl", "-sSI", "-A", UA, S["url"]], capture_output=True, text=True).stdout
         meta.update(url=S["url"], licence=S["licence"], http_head=curl_head, code_repo=S["code"][0],
                     code_revision=S["code"][1])
