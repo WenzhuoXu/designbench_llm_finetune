@@ -42,7 +42,7 @@ from .env import fmt_num
 DEFAULT_CFG = {"k_recent": 3, "version": "ctx3-format-v2"}
 
 # One serving length for teacher k-fitting, measurement, RL and the SFT trainer (format v2 #4).
-MAX_MODEL_LEN = 65536
+MAX_MODEL_LEN = 131072
 # The forced-close text the student path appends after thinking (kshot3); its ids count when fitting k.
 CLOSE_TEXT = "\n</think>\n\n"
 MARGIN_LINE = ("In readings, margin = (value − limit)/|limit| for >=, (limit − value)/|limit| for <=: "

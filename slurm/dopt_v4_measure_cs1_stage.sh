@@ -2,7 +2,7 @@
 # Stage 30 of the Orchard dopt_sft chain (coordinator 12-03): the cold-start model's one measurement.
 # Base Qwen3.8-27B + the SFT adapter (dopt_sft/run1/adapter, PEFT r 64 / alpha 32) served by vLLM 0.29
 # (--enable-lora, the adapter as one lora module "cs1"), two TP2 servers (GPUs 0,1 and 2,3), CUDA graphs
-# on, max-model-len 65536, max-num-seqs at the KV cap. The v4 heldout episodes exactly as the base arm:
+# on, max-model-len 131072, max-num-seqs at the KV cap. The v4 heldout episodes exactly as the base arm:
 # the same 40 problems, 3 seeds, B 40, thinking force-closed at 8,000, T 0.6 / top-p 0.95 / top-k 20,
 # template-default render ({preserve_thinking: False}: the prompt of the base arm and of the rows), the
 # same client (format v2 checkout, per-decision checkpoints), replay-verified. Output:
@@ -38,7 +38,7 @@ mkdir -p $OUT/logs $OUT/state $OUT/partial $TMPDIR $W/cache
 cd $H
 ASHA=$(sha1sum < $ADAPTER/adapter_model.safetensors | cut -c1-12)
 RANK=$($HPY -c "import json; c=json.load(open('$ADAPTER/adapter_config.json')); print(c.get('r'), c.get('lora_alpha'))")
-log "cs1 measurement: adapter $ADAPTER (sha1 $ASHA, r/alpha $RANK), families $FAMS on $(hostname)"
+log "cs1 measurement: adapter $ADAPTER (sha1 $ASHA, r/alpha $RANK), families $FAMS max_model_len ${MAXLEN:-131072} on $(hostname)"
 
 port() { $HPY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
 P0=$(port); P1=$(port)
@@ -48,7 +48,7 @@ for i in 0 1; do
   ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$G PATH=$(dirname $VPY):$PATH
     exec setsid $VPY -m vllm.entrypoints.openai.api_server \
       --model $MODEL --served-model-name base --host 127.0.0.1 --port $P --dtype bfloat16 --tensor-parallel-size 2 \
-      --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs $MAX_SEQS --enable-prefix-caching \
+      --max-model-len ${MAXLEN:-131072} --gpu-memory-utilization 0.90 --max-num-seqs $MAX_SEQS --enable-prefix-caching \
       --enable-lora --max-lora-rank 64 --max-loras 1 --lora-modules cs1=$ADAPTER \
       --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm_$i.log 2>&1 &
   SPS+=($!)
@@ -139,7 +139,7 @@ while :; do
     $HPY -m dopt.cli llm --problems $IN/$F/heldout.jsonl --base-url http://127.0.0.1:$P/v1 --model cs1 \
       --tokenizer $MODEL --method $METHOD --actor-id "Qwen/Qwen3.8-27B@1d4bf0f2+run1-adapter@$ASHA" \
       --checkpoint "$ADAPTER sha1 $ASHA r/alpha $RANK" --seeds 3 \
-      --concurrency ${CONC:-30} --think-budget 8000 --answer-cap 1024 --max-model-len 65536 \
+      --concurrency ${CONC:-30} --think-budget 8000 --answer-cap 1024 --max-model-len ${MAXLEN:-131072} \
       --temperature 0.6 --top-p 0.95 --top-k 20 --no-token-ids --out $OUT/episodes_$F >> $OUT/logs/$F.client.log 2>&1 &
     PID[$F]=$!
   done

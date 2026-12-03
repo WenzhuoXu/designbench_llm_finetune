@@ -3,7 +3,7 @@
 # all four families (drc stopped 12-03 03:45: its state marks T2, T4, T3 and T1 "claimed by orchard").
 # Same episodes, seeds and settings as drc (dopt_v4_base_drc.sh), so the merged result is one measurement:
 # B 40, thinking force-closed at 8,000, template-default effort (render kwargs {preserve_thinking: False}),
-# 3 seeds, T 0.6 / top-p 0.95 / top-k 20, max-model-len 65536, the harness checkout's format v2 (FORMAT_V2).
+# 3 seeds, T 0.6 / top-p 0.95 / top-k 20, max-model-len 131072, the harness checkout's format v2 (FORMAT_V2).
 # Two vLLM servers, TP 2 each (GPUs 0,1 and 2,3), CUDA graphs on, bound to 127.0.0.1; each family gets
 # its own server. Inputs come from the trace relay on Drive (RELAYED marker), copied here by this script
 # or by the login-node helper (dopt_v4_orchard_relay.sh). Exits when its families are done, or once the
@@ -35,7 +35,7 @@ export VLLM_CACHE_ROOT=$W/cache/vllm VLLM_NO_USAGE_STATS=1 XDG_CACHE_HOME=$W/cac
 export TMPDIR=/tmp/dopt_base_${SLURM_JOB_ID:-$$}
 mkdir -p $OUT/logs $OUT/state $OUT/partial $IN $TMPDIR $W/cache
 cd $H
-log "orchard base arm: families $FAMS on $(hostname); gpus $(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader | tr '\n' ' ')"
+log "orchard base arm: families $FAMS max_model_len ${MAXLEN:-131072} on $(hostname); gpus $(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader | tr '\n' ' ')"
 
 port() { $HPY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
 P0=$(port); P1=$(port)
@@ -45,7 +45,7 @@ for i in 0 1; do
   ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$G PATH=$(dirname $VPY):$PATH   # ninja etc. from the env
     exec setsid $VPY -m vllm.entrypoints.openai.api_server \
       --model $MODEL --served-model-name base --host 127.0.0.1 --port $P --dtype bfloat16 --tensor-parallel-size 2 \
-      --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs $MAX_SEQS --enable-prefix-caching \
+      --max-model-len ${MAXLEN:-131072} --gpu-memory-utilization 0.90 --max-num-seqs $MAX_SEQS --enable-prefix-caching \
       --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm_$i.log 2>&1 &
   SPS+=($!)
 done
@@ -143,7 +143,7 @@ while :; do
       log "$F: seeds 0-2 start on 127.0.0.1:$P"
       $HPY -m dopt.cli llm --problems $IN/$F/heldout.jsonl --base-url http://127.0.0.1:$P/v1 --model base \
         --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds 3 \
-        --concurrency ${CONC:-30} --think-budget 8000 --answer-cap 1024 --max-model-len 65536 \
+        --concurrency ${CONC:-30} --think-budget 8000 --answer-cap 1024 --max-model-len ${MAXLEN:-131072} \
         --temperature 0.6 --top-p 0.95 --top-k 20 --no-token-ids --out $OUT/episodes_$F >> $OUT/logs/$F.client.log 2>&1 &
       PID[$F]=$!
     done

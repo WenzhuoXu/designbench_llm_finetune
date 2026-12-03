@@ -3,7 +3,7 @@
 # (design_v2 §10 gap; spec §7: prefixes from teacher AND base-model episodes, replay-verified).
 # Not a measurement; it never mixes with the heldout runs. Same client and settings as the heldout base
 # arm: template-default effort (render kwargs {preserve_thinking: False}), B 40, thinking force-closed at
-# 8,000, T 0.6 / top-p 0.95 / top-k 20, max-model-len 65536; seed 0 only. vLLM --max-num-seqs 12 (the KV
+# 8,000, T 0.6 / top-p 0.95 / top-k 20, max-model-len 131072; seed 0 only. vLLM --max-num-seqs 12 (the KV
 # cap of one RTX PRO 6000 at 20-50k-token prompts + 8k thinking) and 12 client episodes at a time, in the
 # family order T2, T4, T3, T1 (one problems file, submitted in that order). Per-decision checkpoints:
 # restarting this script resumes every unfinished episode. Replay verify per family, Drive backup (keep).
@@ -55,7 +55,7 @@ USED=$(nvidia-smi -i $GPU --query-gpu=memory.used --format=csv,noheader,nounits 
 while [ "${USED:-99999}" -ge 5000 ]; do sleep 120; USED=$(nvidia-smi -i $GPU --query-gpu=memory.used --format=csv,noheader,nounits | tr -d ' '); done
 PORT=$($HPY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 ( unset PYTHONPATH LD_LIBRARY_PATH; exec setsid $VPY -m vllm.entrypoints.openai.api_server --model $MODEL --served-model-name base \
-  --host 127.0.0.1 --port $PORT --dtype bfloat16 --max-model-len 65536 --gpu-memory-utilization $UTIL \
+  --host 127.0.0.1 --port $PORT --dtype bfloat16 --max-model-len ${MAXLEN:-131072} --gpu-memory-utilization $UTIL \
   --max-num-seqs $SEQS --enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm.log 2>&1 &
 SP=$!
 trap 'kill -TERM -- -$SP 2>/dev/null; sleep 10; kill -KILL -- -$SP 2>/dev/null' EXIT
@@ -68,7 +68,7 @@ done
 log "server ready on 127.0.0.1:$PORT"
 $HPY -m dopt.cli llm --problems $OUT/problems_train.jsonl --base-url http://127.0.0.1:$PORT/v1 --model base \
   --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds 1 \
-  --concurrency $SEQS --think-budget 8000 --answer-cap 1024 --max-model-len 65536 \
+  --concurrency $SEQS --think-budget 8000 --answer-cap 1024 --max-model-len ${MAXLEN:-131072} \
   --temperature 0.6 --top-p 0.95 --top-k 20 --no-token-ids --out $OUT/episodes > $OUT/logs/client.log 2>&1
 log "client exit $? ($(tail -1 $OUT/logs/client.log | cut -c1-200))"
 kill -TERM -- -$SP 2>/dev/null; sleep 15

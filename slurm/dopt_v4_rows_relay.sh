@@ -28,21 +28,26 @@ import json, sys
 rep = json.load(open(sys.argv[1]))
 b, sl = rep["balance"], rep.get("supply_lengths", {})
 L = ["# v4 cold-start rows (format v2 + A-E; pilot1 excluded; heldout problems and groups excluded)", "",
-     "| family | supply (repair / improve) | taken | quota | short_by | taken repair / improve | first / top-up | groups | prompt p50 / p90 / max | completion p50 / p90 / max |",
-     "|---|---|---|---|---|---|---|---|---|---|"]
-tot = 0
+     "max_model_len %s (teacher k-fitting, measurement and SFT)" % rep.get("max_model_len"), "",
+     "| family | supply (repair / improve) | taken | quota | short_by | taken repair / improve | first / top-up | groups | prompt p50 / p90 / max | completion p50 / p90 / max | longest row | rows > 65,536 |",
+     "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+tot = over = 0
 for f, v in sorted(b.items()):
     ln = v.get("lengths", {}); p, c = ln.get("prompt", {}), ln.get("completion", {})
     ph, fv = v.get("phase", {}), v.get("first_vs_topup", {})
     tot += v["taken"]
-    L.append("| %s | %s (%s / %s) | %s | %s | %s | %s / %s | %s / %s | %s | %s / %s / %s | %s / %s / %s |" % (
+    L.append("| %s | %s (%s / %s) | %s | %s | %s | %s / %s | %s / %s | %s | %s / %s / %s | %s / %s / %s | %s | %s |" % (
         f, v["supply"], v.get("supply_repair"), v.get("supply_improve"), v["taken"], v["quota"], v.get("short_by"),
         ph.get("repair", 0), ph.get("improve", 0), fv.get("first", 0), fv.get("topup", 0), v.get("groups"),
-        p.get("p50"), p.get("p90"), p.get("max"), c.get("p50"), c.get("p90"), c.get("max")))
-L += ["", "total rows: %d" % tot, "", "Supply length quantiles (all eligible rows before selection):", ""]
+        p.get("p50"), p.get("p90"), p.get("max"), c.get("p50"), c.get("p90"), c.get("max"),
+        ln.get("total_max"), ln.get("n_total_over_65536")))
+    over += ln.get("n_total_over_65536") or 0
+L += ["", "total rows: %d; taken rows over 65,536 tokens (prompt + completion): %d" % (tot, over),
+      "", "Supply length quantiles (all eligible rows before selection):", ""]
 for f, v in sorted(sl.items()):
-    L.append("- %s: prompt p50/p90/max %s/%s/%s, completion %s/%s/%s" % (
-        f, v["prompt"]["p50"], v["prompt"]["p90"], v["prompt"]["max"], v["completion"]["p50"], v["completion"]["p90"], v["completion"]["max"]))
+    L.append("- %s: prompt p50/p90/max %s/%s/%s, completion %s/%s/%s, longest row %s, rows > 65,536: %s" % (
+        f, v["prompt"]["p50"], v["prompt"]["p90"], v["prompt"]["max"], v["completion"]["p50"], v["completion"]["p90"], v["completion"]["max"],
+        v.get("total_max"), v.get("n_total_over_65536")))
 sk = [e for e in rep.get("episodes", []) if e.get("skipped")]
 L += ["", "episodes skipped: %d (%s)" % (len(sk), sorted({e["skipped"][:60] for e in sk}))]
 open(sys.argv[2], "w").write("\n".join(L) + "\n")

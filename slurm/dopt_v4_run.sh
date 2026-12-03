@@ -75,7 +75,7 @@ family() {   # runs in the background, one per family
   touch $R/state/$F.done
 }
 
-log "start $(hostname) families: $FAMS cap \$$CAP effort $EFFORT"
+log "start $(hostname) families: $FAMS cap \$$CAP effort $EFFORT max_model_len $($PY -c 'from dopt.context import MAX_MODEL_LEN; print(MAX_MODEL_LEN)')"
 while :; do
   for F in $FAMS; do
     # a family starts when its READY has landed AND the families' code that wrote it is merged into

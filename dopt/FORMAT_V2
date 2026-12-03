@@ -19,3 +19,5 @@ Gemini checkpoint review of format v2 (coordinator 12-03):
  D rows: improve rows round-robin over groups; repair rows capped at quota - 150 when improve rows exist; first episodes before top-up episodes; quota None = all; source-group cap enforced
  E pilot.sub_type checks 3-part group ids first, then T1 amp/ldo; per-family effort in the report
 commit: 16155bf (format v2 + A-E); base format v2 cccc16e
+12-03 05:40 (coordinator): #4 MAX_MODEL_LEN = 131072 (was 65536; T3 128-member frames overflowed at k=0).
+ Every prompt that fit at 65536 is byte-identical; only decisions that would have shed k or failed change.

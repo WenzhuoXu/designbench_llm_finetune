@@ -254,7 +254,7 @@ def cmd_rows(a):
         for r in res["rows"]:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     with open(a.out + ".report.json", "w", encoding="utf-8") as f:
-        json.dump({"balance": res["balance"], "supply_lengths": res["supply_lengths"],
+        json.dump({"max_model_len": res["max_model_len"], "balance": res["balance"], "supply_lengths": res["supply_lengths"],
                    "excluded": {k: len(v) for k, v in exclude.items()}, "episodes": res["episodes"]}, f, indent=1)
     print(json.dumps({"rows": len(res["rows"]), "balance": res["balance"]}))
 

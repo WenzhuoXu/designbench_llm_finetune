@@ -231,7 +231,8 @@ def length_stats(rows: List[dict]) -> dict:
     cl = [len(r["completion_ids"]) for r in rows]
     return {"prompt": {"p50": _q(pl, .5), "p90": _q(pl, .9), "max": max(pl, default=None)},
             "completion": {"p50": _q(cl, .5), "p90": _q(cl, .9), "max": max(cl, default=None)},
-            "total_max": max((a + b for a, b in zip(pl, cl)), default=None)}
+            "total_max": max((a + b for a, b in zip(pl, cl)), default=None),
+            "n_total_over_65536": sum(1 for a, b in zip(pl, cl) if a + b > 65536)}
 
 
 def balance(rows: List[dict], quota: Optional[int] = None, cap_per_source_group: Optional[int] = None) -> dict:
@@ -298,6 +299,7 @@ def build(paths: Iterable, tok, env_factory: Callable, problems: Optional[Dict[s
         b = balance_strata(rows, quota, cap_per_source_group=cap_per_source_group)
     else:
         b = balance(rows, quota, cap_per_source_group)
-    return {"rows": b["rows"], "balance": b["report"], "episodes": eps,
+    from .context import MAX_MODEL_LEN
+    return {"rows": b["rows"], "balance": b["report"], "episodes": eps, "max_model_len": MAX_MODEL_LEN,
             "supply_lengths": {f: length_stats([r for r in rows if r["domain"] == f])
                                for f in sorted({r["domain"] for r in rows})}}
