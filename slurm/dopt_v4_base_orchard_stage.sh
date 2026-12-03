@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stage 10 of the Orchard dopt_sft chain (coordinator 12-03): the base Qwen3.8-27B arm on v4 heldout for
-# the families drc has not claimed (drc runs T2; its state marks T4, T3 and T1 "claimed by orchard").
+# all four families (drc stopped 12-03 03:45: its state marks T2, T4, T3 and T1 "claimed by orchard").
 # Same episodes, seeds and settings as drc (dopt_v4_base_drc.sh), so the merged result is one measurement:
 # B 40, thinking force-closed at 8,000, template-default effort (render kwargs {preserve_thinking: False}),
 # 3 seeds, T 0.6 / top-p 0.95 / top-k 20, max-model-len 65536, the harness checkout's format v2 (FORMAT_V2).
@@ -17,8 +17,10 @@ IN=$W/dopt/data/families/v4
 VPY=$W/envs/kshot/bin/python                    # vLLM 0.29.0 (as on drc)
 MODEL=$W/hf/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 ROWS=$W/dopt_sft/rows/rows.jsonl
-FAMS=${FAMS:-"T4 T3 T1"}                       # drc keeps T2 (re-partition 12-03 03:25)
-PER_SERVER=${PER_SERVER:-2}                     # families (30 sequences each) per TP2 server
+FAMS=${FAMS:-"T4 T3 T1 T2"}                    # all four (12-03 03:45: drc at its floor would end T2 near 09:15)
+PER_SERVER=${PER_SERVER:-2}                     # families (30 episodes each) per TP2 server
+MAX_SEQS=${MAX_SEQS:-30}                        # live sequences per server, sized to its KV: 1.34M tokens /
+                                                # ~45k per sequence (prompt up to ~37k + 8k thinking); the rest queue
 DREL=trace/scratch/dopt/data/families/v4
 ORCH_REL=orchard/project/dopt/runs/v4_heldout_base
 RC=${RCLONE:-rclone}
@@ -43,7 +45,7 @@ for i in 0 1; do
   ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$G PATH=$(dirname $VPY):$PATH   # ninja etc. from the env
     exec setsid $VPY -m vllm.entrypoints.openai.api_server \
       --model $MODEL --served-model-name base --host 127.0.0.1 --port $P --dtype bfloat16 --tensor-parallel-size 2 \
-      --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs 96 --enable-prefix-caching \
+      --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs $MAX_SEQS --enable-prefix-caching \
       --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm_$i.log 2>&1 &
   SPS+=($!)
 done

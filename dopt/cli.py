@@ -139,18 +139,34 @@ def cmd_llm(a):
                     keep_token_ids=not a.no_token_ids)
 
     def one(p, seed):
+        from .replay import read_log
         path = _ep_path(a.out, a.method, p["problem_id"], seed)
         if _finished(path):
             return path, "skipped"
         actor = LLMActor(a.base_url, a.model, tok, seed=seed, **actor_kw)
-        ep = Episode(p, make_env(p["family"]), method=a.method, actor=actor.meta, seed=seed, archive=archive,
-                     context_cfg={"k_recent": a.k_recent}, think_budget=a.think_budget,
-                     episode_id=f"{p['problem_id']}__{a.method}__s{seed}")
+        env = make_env(p["family"])
+        # per-decision checkpoint: a restarted client resumes from the logged decisions (no solver calls;
+        # the next decision's sampling seed depends only on the episode id and the decision index)
+        partial = path + ".partial"
+        ep = None
+        if os.path.exists(partial):
+            try:
+                ep, mism = Episode.from_log(read_log(partial)[0], env, resolve=False, archive=archive)
+                if mism:
+                    ep = None
+            except Exception:
+                ep = None
+        if ep is None:
+            ep = Episode(p, env, method=a.method, actor=actor.meta, seed=seed, archive=archive,
+                         context_cfg={"k_recent": a.k_recent}, think_budget=a.think_budget,
+                         episode_id=f"{p['problem_id']}__{a.method}__s{seed}")
         try:
-            run_llm_episode(ep, actor)
+            run_llm_episode(ep, actor, on_decision=lambda r: ep.write(partial))
         except Exception:
             ep.fail("harness exception: " + traceback.format_exc()[-2000:])
         sc = _save(ep, path)
+        if not ep.failed and os.path.exists(partial):
+            os.remove(partial)
         return path, (ep.failed or sc["S_B"])
 
     with ThreadPoolExecutor(a.concurrency) as ex:
