@@ -1,16 +1,16 @@
 #!/bin/bash
-# Stage 15 of the Orchard dopt_sft chain (coordinator order 12-03 09:50): the base Qwen3.8-27B on v4 TRAIN
-# problems, the on-policy source of the B1 prefix pool (B1 starts from the base model; the SFT stage on
-# Flash rows is held). Runs right after stage 10 exits. Settings as stage 10: two vLLM servers TP 2 (GPUs
-# 0,1 and 2,3), max-model-len 131072, max-num-seqs 30 per server, format v2 (FORMAT_V2), B 40, thinking
-# force-closed at 8,000, template-default effort, T 0.6 / top-p 0.95 / top-k 20; seed 0 only.
-# Problems: every train problem of T1, T3 and T4, plus the T2 train problems drc has not claimed. drc
-# (dopt_v4_train_base_drc.sh, FAMS=T2) claims problems in $OUT/state/drc_claims.txt (one problem id per
-# line, copied here from Drive by the login helper); without that file T2 is left out, so drc and Orchard
-# never run the same problem. Per-decision checkpoints: a restart resumes every unfinished episode.
-# Output: $OUT/episodes_<F>/base_qwen38/<pid>__s0.jsonl; finished episodes reach Drive under
-# orchard/project/dopt/runs/v4_train_base (this stage every 20 min when the node has a Drive route, and the
-# login helper dopt_v4_orchard_train_relay.sh every 10 min). Partial summary: finished episodes only.
+# Stage 15 of the Orchard dopt_sft chain (coordinator orders 12-03 09:50 and 10:10): the base Qwen3.8-27B on
+# v4 TRAIN problems, the on-policy source of the B1 prefix pool (B1 starts from the base model; the cold start
+# is dropped). Runs right after stage 10 exits. Settings as stage 10: two vLLM servers TP 2 (GPUs 0,1 and
+# 2,3), max-model-len 131072, max-num-seqs 30 per server, format v2 (FORMAT_V2), B 40, thinking force-closed
+# at 8,000, template-default effort, T 0.6 / top-p 0.95 / top-k 20; seed 0 only.
+# Problems (10:10): 12 train problems per family for T1, T3 and T4 (36), 6 repair + 6 headroom starts each,
+# every group once before any repeats within a start kind (dopt.pilot pick-train). All T2 stays with drc,
+# whose claims ($OUT/state/drc_claims.txt, copied from Drive by the login helper) are excluded as well.
+# The stage exits when those episodes are done. Per-decision checkpoints: a restart resumes every
+# unfinished episode. Output: $OUT/episodes_<F>/base_qwen38/<pid>__s0.jsonl; finished episodes reach Drive
+# under orchard/project/dopt/runs/v4_train_base (this stage every 20 min when the node has a Drive route,
+# the login helper every 10 min) and trace (dopt_v4_train_sync_trace.sh). Partial summary: finished only.
 set -uo pipefail
 W=/project/community/wxu2
 B=$W/dopt/solvers
@@ -19,8 +19,9 @@ OUT=$W/dopt/runs/v4_train_base
 IN=$W/dopt/data/families/v4
 VPY=$W/envs/kshot/bin/python                    # vLLM 0.29.0 (as stage 10 and drc)
 MODEL=$W/hf/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
-FAMS=${FAMS:-"T4 T1 T3 T2"}
-PER_SERVER=${PER_SERVER:-2}                     # families per TP2 server
+FAMS=${FAMS:-"T4 T1 T3"}                     # all T2 stays with drc (10:10)
+NREP=${NREP:-6}; NHEAD=${NHEAD:-6}              # per family (10:10)
+PER_SERVER=${PER_SERVER:-2}                     # families per TP2 server (T4+T1 on one, T3 on the other)
 MAX_SEQS=${MAX_SEQS:-30}                        # live sequences per server (as stage 10); the rest queue
 REL=orchard/project/dopt/runs/v4_train_base
 RC=${RCLONE:-rclone}
@@ -36,20 +37,17 @@ export TMPDIR=/tmp/dopt_trainbase_${SLURM_JOB_ID:-$$}
 mkdir -p $OUT/logs $OUT/state $OUT/partial $TMPDIR $W/cache
 cd $H
 
-# problems per family: train, minus drc's claims (T2 only when the claims file is present)
+# problems per family: NREP repair + NHEAD headroom train starts, groups first, minus drc's claims
 RUN=""
 for F in $FAMS; do
   [ -s $IN/$F/train.jsonl ] || { log "$F: $IN/$F/train.jsonl missing; family left out"; continue; }
   if [ "$F" = T2 ] && [ ! -s $OUT/state/drc_claims.txt ]; then
     log "T2: no drc claims file ($OUT/state/drc_claims.txt); T2 left to drc"; continue
   fi
-  $HPY - $IN/$F/train.jsonl $OUT/state/drc_claims.txt $OUT/problems_$F.jsonl <<'EOF'
-import json, os, sys
-src, claims, dst = sys.argv[1:4]
-c = set(open(claims).read().split()) if os.path.exists(claims) else set()
-ps = [l for l in open(src) if l.strip() and json.loads(l)["problem_id"] not in c]
-open(dst, "w").writelines(ps)
-EOF
+  if [ ! -s $OUT/problems_$F.jsonl ]; then        # chosen once; a restart keeps the same set
+    $HPY -m dopt.pilot pick-train --problems $IN/$F/train.jsonl --out $OUT/problems_$F.jsonl         --n-repair $NREP --n-headroom $NHEAD --exclude $OUT/state/drc_claims.txt > $OUT/logs/$F.pick.log 2>&1       || { log "$F: pick failed ($(tail -1 $OUT/logs/$F.pick.log))"; rm -f $OUT/problems_$F.jsonl; continue; }
+    log "$F: picked $(tail -1 $OUT/logs/$F.pick.log)"
+  fi
   n=$(wc -l < $OUT/problems_$F.jsonl)
   if [ "$n" -eq 0 ]; then log "$F: every train problem claimed by drc"; continue; fi
   if [ ! -f $OUT/state/$F.checked ]; then
@@ -150,7 +148,7 @@ while :; do
     log "$F: seed 0 start on 127.0.0.1:$P ($(wc -l < $OUT/problems_$F.jsonl) problems)"
     $HPY -m dopt.cli llm --problems $OUT/problems_$F.jsonl --base-url http://127.0.0.1:$P/v1 --model base \
       --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds 1 \
-      --concurrency ${CONC:-30} --think-budget 8000 --answer-cap 1024 --max-model-len ${MAXLEN:-131072} \
+      --concurrency ${CONC:-$(wc -l < $OUT/problems_$F.jsonl)} --think-budget 8000 --answer-cap 1024 --max-model-len ${MAXLEN:-131072} \
       --temperature 0.6 --top-p 0.95 --top-k 20 --no-token-ids --out $OUT/episodes_$F >> $OUT/logs/$F.client.log 2>&1 &
     PID[$F]=$!
   done

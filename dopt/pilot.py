@@ -83,6 +83,49 @@ def _round_robin_pick(probs: List[dict], n: int) -> List[dict]:
     return out
 
 
+def pick_groups_first(probs: List[dict], n: int) -> List[dict]:
+    """n problems, every group once before any group repeats (coordinator 12-03 10:10). Groups are ordered
+    by interleaving sub-types (sha256 order within each), problems within a group by sha256(problem_id)."""
+    import hashlib
+    h = lambda s: hashlib.sha256(str(s).encode()).hexdigest()
+    by_t: Dict[str, Dict[str, List[dict]]] = defaultdict(lambda: defaultdict(list))
+    for p in sorted(probs, key=lambda p: h(p["problem_id"])):
+        by_t[sub_type(p)][str(p.get("group_id") or p["problem_id"])].append(p)
+    per_t = [[list(v) for _g, v in sorted(by_t[t].items(), key=lambda kv: h(kv[0]))] for t in sorted(by_t, key=h)]
+    groups = []
+    while any(per_t):
+        for gs in per_t:
+            if gs:
+                groups.append(gs.pop(0))
+    out = []
+    while any(groups) and len(out) < n:
+        for g in groups:
+            if g and len(out) < n:
+                out.append(g.pop(0))
+    return out
+
+
+def pick_train(problems: str, out: str, n_repair: int, n_headroom: int, exclude: Optional[str] = None):
+    """Train problems for a base-on-train stage: n_repair repair and n_headroom headroom starts, groups first."""
+    ex = set(open(exclude, encoding="utf-8").read().split()) if exclude and os.path.exists(exclude) else set()
+    probs = [json.loads(l) for l in open(problems, encoding="utf-8") if l.strip()]
+    probs = [p for p in probs if p.get("split", "train") == "train" and p["problem_id"] not in ex]
+    rows = []
+    for kind, n in (("repair", n_repair), ("headroom", n_headroom)):
+        pick = pick_groups_first([p for p in probs if p.get("start") == kind], n)
+        if len(pick) < n:
+            raise SystemExit(f"{problems}: only {len(pick)} {kind} starts")
+        rows += pick
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    groups = lambda k: len({str(r.get("group_id") or r["problem_id"]) for r in rows if r.get("start") == k})
+    print(json.dumps({"selected": len(rows), "starts": _count(rows, "start"), "groups_repair": groups("repair"),
+                      "groups_headroom": groups("headroom"),
+                      "groups_available": {k: len({str(p.get("group_id") or p["problem_id"]) for p in probs
+                                                   if p.get("start") == k}) for k in ("repair", "headroom")}}))
+
+
 def select(src: str, out: str, n_repair: int = 5, n_headroom: int = 5, think_budget: int = 8000):
     rows = []
     for fam_file in sorted(glob.glob(os.path.join(src, "*", "problems.jsonl"))):
@@ -639,6 +682,12 @@ def main(argv=None):
     s.add_argument("--n-repair", type=int, default=5)
     s.add_argument("--n-headroom", type=int, default=5)
     s.add_argument("--think-budget", type=int, default=8000)
+    pk = sp.add_parser("pick-train")
+    pk.add_argument("--problems", required=True)
+    pk.add_argument("--out", required=True)
+    pk.add_argument("--n-repair", type=int, default=6)
+    pk.add_argument("--n-headroom", type=int, default=6)
+    pk.add_argument("--exclude", default=None, help="file of problem ids to leave out (claims)")
     t = sp.add_parser("teacher")
     t.add_argument("--problems", required=True)
     t.add_argument("--problem-ids", default=None)
@@ -675,7 +724,9 @@ def main(argv=None):
     r.add_argument("--pilot", required=True)
     r.add_argument("--out", required=True)
     a = p.parse_args(argv)
-    if a.cmd == "select":
+    if a.cmd == "pick-train":
+        pick_train(a.problems, a.out, a.n_repair, a.n_headroom, a.exclude)
+    elif a.cmd == "select":
         select(a.src, a.out, a.n_repair, a.n_headroom, a.think_budget)
     elif a.cmd == "teacher":
         run_teacher(a)
