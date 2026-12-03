@@ -16,6 +16,5 @@ tar -xzf $DL/dopt_solvers_$TAG.tar.gz -C $DEST
 cp $DL/check_records.jsonl $DL/check_trace.json $DEST/ 2>/dev/null || true
 $DEST/setup.sh
 rm -rf $DL
-source $DEST/env.sh
 mkdir -p $DEST/tmp
-cd $DEST/tmp && TMPDIR=$DEST/tmp $DOPT_PY -m dopt.solver_check $DEST/check_records.jsonl --n 2 --out $DEST/check_$(hostname -s).json
+echo "installed $DEST; check: source $DEST/env.sh; DOPT_CODE=<checkout> \$DOPT_PY -m dopt.solver_check $DEST/check_records.jsonl --n 2"

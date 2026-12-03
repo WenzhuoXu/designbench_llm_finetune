@@ -15,6 +15,7 @@
 #   bin/ngspice  wrapper setting SPICE_LIB_DIR
 #   env.sh, setup.sh, BUILD.json
 set -euo pipefail
+trap 'echo "ABORT: line $LINENO: $BASH_COMMAND (exit $?)"' ERR
 TAG=${1:?tag}
 S=/trace/scratch/biosimmlab/wxu2/dopt
 MM=/trace/home/wxu2/dopt/envs/bin/micromamba
@@ -45,8 +46,12 @@ EOF
 $MM create -y -q -p $W/py --file $W/py_explicit.txt
 # client stack + tools, numeric stack pinned to the dopt env's builds
 pin() { $S/envs/dopt/bin/python -c "import json,glob; m=[json.load(open(f)) for f in glob.glob('$S/envs/dopt/conda-meta/$1-[0-9]*.json')][0]; print('%s==%s=%s' % (m['name'], m['version'], m['build']))"; }
-$MM install -y -q -p $W/py -c conda-forge transformers=5.25.1 tokenizers=0.23.3 jinja2=3.1.6 conda-pack patchelf \
+$MM install -y -q -p $W/py -c conda-forge conda-pack patchelf \
   "$(pin numpy)" "$(pin scipy)" "$(pin libopenblas)" "$(pin python)" "$(pin scikit-fem)" "$(pin meshio)"
+# transformers/tokenizers/jinja2 from pip at the trace harness env's versions (its pip freeze as constraints)
+$S/envs/harness/bin/python -m pip freeze --exclude-editable 2>/dev/null | grep -E '^[A-Za-z0-9_.-]+==' > $W/harness_constraints.txt
+$W/py/bin/python -m pip install -q --constraint $W/harness_constraints.txt "transformers==5.25.1" "tokenizers==0.23.3" "jinja2==3.1.6"
+$W/py/bin/python -c 'import importlib.metadata as m, sys; bad=[p for p in ("numpy","scipy","scikit-fem","meshio") if (m.distribution(p).read_text("INSTALLER") or "").strip()!="conda"]; sys.exit("ABORT: pip replaced %s" % bad if bad else 0)'
 # the numeric stack must be the dopt env's, build for build
 $S/envs/dopt/bin/python - "$S/envs/dopt" "$W/py" <<'EOF'
 import json, glob, os, sys
