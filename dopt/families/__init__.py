@@ -23,3 +23,37 @@ def make_env(family: str) -> DesignEnv:
 from .toy_truss2d import ToyTruss2DEnv  # noqa: E402
 
 register("toy_truss2d", ToyTruss2DEnv)
+
+
+# ── trained families T1-T4 (session dopt-families) ──────────────────────────
+import importlib  # noqa: E402
+
+TRAINED = {
+    "T1_analog": ("dopt.families.t1_analog.env", "AnalogEnv"),
+    "T2_airfoil": ("dopt.families.t2_airfoil.env", "AirfoilEnv"),
+    "T3_frame": ("dopt.families.t3_frame.env", "FrameEnv"),
+    "T4_thermal": ("dopt.families.t4_thermal.env", "ThermalEnv"),
+}
+ALIASES = {"T1": "T1_analog", "T2": "T2_airfoil", "T3": "T3_frame", "T4": "T4_thermal"}
+
+
+def _lazy(mod: str, cls: str) -> Callable[[], DesignEnv]:
+    def factory() -> DesignEnv:
+        return getattr(importlib.import_module(mod), cls)()
+    return factory
+
+
+for _name, (_mod, _cls) in TRAINED.items():
+    register(_name, _lazy(_mod, _cls))
+
+
+def make_problem(family: str, index: int, **kw) -> dict:
+    """Problem record (spec_v1 §2) from a trained family's generator."""
+    family = ALIASES.get(family, family)
+    return importlib.import_module(TRAINED[family][0]).make_problem(index, **kw)
+
+
+def load_env(record: dict) -> DesignEnv:
+    env = make_env(ALIASES.get(record["family"], record["family"]))
+    env.load(record)
+    return env
