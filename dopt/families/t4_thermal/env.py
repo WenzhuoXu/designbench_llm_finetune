@@ -165,7 +165,10 @@ class ThermalEnv(FamilyEnv):
 
     @staticmethod
     def _overlap(a, b, gap=0.0) -> bool:
-        return not (a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1])
+        # 1e-9 tolerance: a flush placement (34.8 - 15.4/2 = 27.099999999999998 vs 27.1) is legal
+        eps = 1e-9
+        return not (a[2] + gap <= b[0] + eps or b[2] + gap <= a[0] + eps
+                    or a[3] + gap <= b[1] + eps or b[3] + gap <= a[1] + eps)
 
     def check_design(self, d: dict) -> Optional[str]:
         gap = float(self.sp["clearance_mm"])
@@ -403,13 +406,22 @@ class ThermalEnv(FamilyEnv):
                     out.append(Edit("ADD_SPREADER", (r, mat, t)))
             if cur is not None:
                 out.append(Edit("REMOVE_SPREADER", (r,)))
-                t2 = round(cur[1] * 0.5, 4)
-                if SHEETS[cur[0]][2] <= t2:
-                    out.append(Edit("ADD_SPREADER", (r, cur[0], t2)))
-            kv = round(min(km, float(d["k"][r]) + 0.25 * (km - k0)), 2)
-            if kv != d["k"][r]:
-                out.append(Edit("SET_REGION_K", (r, kv)))
-        return [e for e in out if self.apply(d, e)[0] is not None]
+                # the installed sheet's material at half and at double its thickness
+                m, t = cur[0], float(cur[1])
+                for t2 in (max(SHEETS[m][2], round(t / 2, 4)), min(SHEETS[m][3], round(2 * t, 4))):
+                    if t2 != t:
+                        out.append(Edit("ADD_SPREADER", (r, m, t2)))
+            k = float(d["k"][r])
+            for kv in (round(min(km, k + 0.25 * (km - k0)), 2), round(max(k0, k - 0.25 * (km - k0)), 2)):
+                if kv != d["k"][r]:
+                    out.append(Edit("SET_REGION_K", (r, kv)))
+        seen, res = set(), []
+        for e in out:
+            if e.text() in seen or self.apply(d, e)[0] is None:
+                continue
+            seen.add(e.text())
+            res.append(e)
+        return res
 
     def vector_space(self, d: dict) -> VectorSpace:
         names, lo, hi, kinds, log = [], [], [], [], []
@@ -559,15 +571,57 @@ class ThermalEnv(FamilyEnv):
                 best = (cost, e)
         return None if best is None else best[1]
 
-    def improve(self, d: dict, rng: np.random.Generator, passes: int = 2) -> dict:
+    def improve(self, d: dict, rng: np.random.Generator, passes: int = 6) -> dict:
         """Better witness: pads and parts moved to lower the worst margin
         (pattern search over legal positions), then the uniform sheet re-sized
-        and thinned / removed / swapped region by region while feasible."""
+        and thinned / removed / swapped region by region while feasible.
+        6 passes (3x the v1-v3 2)."""
         cur, wm = self.optimize_layout(d, rng, passes)
         return self._thin(cur, d, passes)
 
+    def rail_side(self) -> Optional[str]:
+        z, eps = self.sp["sink_zone_mm"], 1e-9
+        full_x = abs(z[0]) < eps and abs(z[2] - self.Lx) < eps
+        full_y = abs(z[1]) < eps and abs(z[3] - self.Ly) < eps
+        if full_x and abs(z[1]) < eps and z[3] < self.Ly:
+            return "bottom"
+        if full_x and abs(z[3] - self.Ly) < eps and z[1] > 0:
+            return "top"
+        if full_y and abs(z[2] - self.Lx) < eps and z[0] > 0:
+            return "right"
+        if full_y and abs(z[0]) < eps and z[2] < self.Lx:
+            return "left"
+        return None
+
+    def rail_flush(self, n: str, d: dict) -> List[Tuple[float, float, int]]:
+        """Positions with part n's footprint flush against the cold-plate rail, both
+        rotations, along the rail at the pad centres and at 7 evenly spaced stations."""
+        side = self.rail_side()
+        if side is None:
+            return []
+        z, c = self.sp["sink_zone_mm"], self.comps[n]
+        along_len = self.Lx if side in ("bottom", "top") else self.Ly
+        stations = [float(v) for v in np.linspace(0.1 * along_len, 0.9 * along_len, 7)]
+        for s in self.sinks:
+            px, py = d["sinks"][s]
+            stations.append(float(px if side in ("bottom", "top") else py))
+        out = []
+        for rot in (0, 1):
+            w, h = (c["h_mm"], c["w_mm"]) if rot else (c["w_mm"], c["h_mm"])
+            for a in stations:
+                if side == "bottom":
+                    out.append((round(a, 2), round(z[3] + h / 2, 2), rot))
+                elif side == "top":
+                    out.append((round(a, 2), round(z[1] - h / 2, 2), rot))
+                elif side == "right":
+                    out.append((round(z[0] - w / 2, 2), round(a, 2), rot))
+                else:
+                    out.append((round(z[2] + w / 2, 2), round(a, 2), rot))
+        return out
+
     def optimize_layout(self, d: dict, rng: np.random.Generator, passes: int = 2):
-        """Pattern search over pad and part positions on the worst margin."""
+        """Pattern search over pad and part positions on the worst margin: for each part,
+        all 84 grid points (7 x 6 x 2 rotations) and the rail-flush positions."""
         cur = copy.deepcopy(d)
         ok, wm, mass = self.worst(cur)
         z = self.sp["sink_zone_mm"]
@@ -592,13 +646,13 @@ class ThermalEnv(FamilyEnv):
                            key=lambda n: -self.comps[n]["power_w"])
             for n in order:
                 best = (wm, list(cur["components"][n]))
-                cands = [(float(x), float(y), rot) for x in np.linspace(0.1 * self.Lx, 0.9 * self.Lx, 7)
+                cands = [(round(float(x), 1), round(float(y), 1), rot)
+                         for x in np.linspace(0.1 * self.Lx, 0.9 * self.Lx, 7)
                          for y in np.linspace(0.1 * self.Ly, 0.9 * self.Ly, 6) for rot in (0, 1)]
-                idx = rng.choice(len(cands), size=min(30, len(cands)), replace=False)
-                for i in idx:
-                    x, y, rot = cands[int(i)]
+                cands += self.rail_flush(n, cur)
+                for x, y, rot in cands:
                     e = copy.deepcopy(cur)
-                    e["components"][n] = [round(x, 1), round(y, 1), rot]
+                    e["components"][n] = [x, y, rot]
                     if self.check_design(e):
                         continue
                     o, w, _ = self.worst(e)
@@ -798,17 +852,15 @@ def _try_problem(index, rng, split, seed, attempt, witnesses):
     tj_at(d, s)
     d_opt, _ = env.optimize_layout(d, np.random.default_rng(seed + 2 + attempt), passes=2)
     full = env.uniform_cu(d, 2.0)
-    for _ in range(6):
-        s = s_for(d_opt, v)
-        if s is None:
-            return None
-        if tj_at(full, s).min() > 0:
-            break
-        v *= 0.5
-    else:
-        return None
+    s = s_for(d_opt, v)
+    if s is None or tj_at(full, s).min() <= 0:
+        return None                     # a full 2 mm Cu sheet cannot carry it: redraw (no v halving)
     for c, p in zip(comps, p_unit):
         c["power_w"] = float(round(p * s, 2))
+    # the strengthened no-hardware layout search at the final powers must still miss a limit
+    d_chk, wm_chk = env.optimize_layout(d, np.random.default_rng(seed + 3 + attempt), passes=2)
+    if wm_chk >= 0.0:
+        return None                     # placement alone meets the limits: redraw
     cons = [{"name": "Tj_%s" % c["name"], "op": "<=", "limit": c["t_limit_c"], "units": "C"} for c in comps]
     cons.append({"name": "T_board_max", "op": "<=", "limit": spec["t_board_limit_c"], "units": "C"})
     env.load(static_problem(pid, FAMILY, spec, {"name": "scikit-fem"}, OBJECTIVE, cons))
@@ -852,16 +904,20 @@ def _try_problem(index, rng, split, seed, attempt, witnesses):
     wit = {}
     if witnesses:
         better = env.improve(ordinary, np.random.default_rng(seed + 1))
-        if env.added_cost(better)[0] <= 1e-6:
+        c_b, c_o = env.added_cost(better)[0], env.added_cost(ordinary)[0]
+        if c_b <= 1e-6:
             return None                    # placement alone solved it: redraw
+        if not (env.worst(better)[0] and c_b < c_o):
+            return None                    # better must be strictly better (q is a ratio)
         wit = {"ordinary": witness_entry(env, ordinary, "start layout and pads, one uniform sheet over "
                                          "the whole board: the cheapest of Cu / Al / PGS at its least "
                                          "thickness meeting the thermal limits (bisection) within the "
                                          "mass budget"),
                "better": witness_entry(env, better, "pads and parts moved by pattern search on the "
-                                       "worst thermal margin, cheapest uniform sheet re-sized, then "
-                                       "region by region removed / thinned / swapped while feasible "
-                                       "and cheaper")}
+                                       "worst thermal margin (all 84 grid points and the rail-flush "
+                                       "positions per part, 6 passes), cheapest uniform sheet re-sized, "
+                                       "then region by region removed / thinned / swapped while "
+                                       "feasible and cheaper")}
     return make_record(
         env, problem_id=pid, family=FAMILY, split=split,
         group_id="T4/zone%d/n%d" % (edge, n_comp),

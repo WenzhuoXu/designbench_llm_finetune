@@ -4,7 +4,7 @@
 - viscous run at the stated Re, Mach and α, free transition with Ncrit = 9;
 - PANE with 160 panels and ITER 250;
 - an α ramp in 1° steps from 0 to the target α (then 0.5° steps once if the target point does not converge);
-- a fresh XFOIL process for every run (no warm start carried between calls) with a 60 s timeout. A timeout or a non-converged target point is a returned failure.
+- a fresh XFOIL process for every run (no warm start carried between calls), limited to 60 s of CPU time (RLIMIT_CPU, so the cut-off does not depend on node load) with a 600 s wall backstop. If the target point does not converge on a 1° alpha ramp, a second fresh process retries with a 0.5° ramp. A cut-off and a non-converged target point return the same failure text.
 
 There is no surrogate anywhere.
 
@@ -17,7 +17,7 @@ CST is linear, so camber and thickness split exactly: c_i = (A_u,i + A_l,i)/2 an
 | verb | arguments | effect |
 |---|---|---|
 | `MOVE_CP(side, i, dy)` | upper/lower, i = 1..5, \|dy\| ≤ 0.03 c | Raises the surface by dy at control point i's station. The stations are x = 0.231, 0.385, 0.538, 0.692, 0.846 (the peaks of the Bernstein bumps), and the surface follows smoothly around each. |
-| `SET_THICKNESS(scale)` | 0.5–2 | Scales the thickness distribution about the camber line (exact). |
+| `SCALE_THICKNESS(scale)` | 0.5–2 | Multiplies the parent design's thickness distribution by scale about the camber line (exact). Relative: repeated scales compound; the LE radius scales by scale². |
 | `SET_CAMBER(m, p)` | m 0–0.09, p 0.15–0.7 | Replaces the mean line with the NACA 4-digit mean line (least-squares in CST); the thickness is kept. |
 | `SET_LE_RADIUS(r)` | 0.002–0.04 c | Sets the leading-edge radius; the camber is kept. |
 | `BUNDLE[...]` | | Applied or refused as a whole. |
@@ -25,8 +25,9 @@ CST is linear, so camber and thickness split exactly: c_i = (A_u,i + A_l,i)/2 an
 `apply()` refuses:
 - out-of-range arguments;
 - shapes whose surfaces cross;
-- t/c > 0.35;
-- no-op changes.
+- t/c > 0.35.
+
+A no-op edit is not refused: the design and its key stay the parent's (the harness counts a revisit).
 
 ## Objective and constraints
 
@@ -57,7 +58,8 @@ Per spec §10, T2's problem volume comes from this NACA/CST generator. AirfRANS 
   - *repair*: CL_min sits 0.08–0.3 above the start's CL; the thickness requirement may also be missed.
   - *headroom*: the start is feasible.
 - **Ordinary witness:** the best feasible NACA 4-digit section from a catalogue grid (m 0–6 %, p 0.3/0.4/0.5) at t = t_min + 0.005.
-- **Better witness:** pattern search on the 12 CST coefficients from the ordinary witness (160 XFOIL calls), keeping feasible L/D gains only.
+- **Better witness:** pattern search on the 12 CST coefficients from the ordinary witness (480 XFOIL calls), keeping feasible L/D gains only. A problem whose better witness is not strictly better than the ordinary one is redrawn.
+- **Group:** `T2/naca4/<start section>` (e.g. `T2/naca4/NACA 2412`), about 385 groups.
 - **Budget** B = 40.
 
 ## Measured solve time

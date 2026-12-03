@@ -49,10 +49,12 @@ def main():
     witnessed = collections.Counter()
     by_source = collections.defaultdict(collections.Counter)
     times = collections.defaultdict(list)
+    times_src = collections.defaultdict(list)
     errors = []
     seen = set()
     with gzip.open(a.out, "wt") as fo:
         for p in a.parts:
+            part_src = None
             with gzip.open(p, "rt") as f:
                 for line in f:
                     r = json.loads(line)
@@ -65,6 +67,7 @@ def main():
                     has_w = bool((r.get("witnesses_private") or {}).get("ordinary"))
                     witnessed[k] += has_w
                     s = SOURCE_OF(r)
+                    part_src = part_src or s
                     by_source[s]["filled"] += 1
                     by_source[s]["with_witness_pair"] += has_w
                     by_source[s]["prior_evals_%d" % len(r.get("prior_evals") or [])] += 1
@@ -72,6 +75,7 @@ def main():
             if os.path.exists(base + ".solve_seconds.json"):
                 for c, v in json.load(open(base + ".solve_seconds.json")).items():
                     times[c] += v
+                    times_src["%s (%s)" % (part_src, c)] += v
             if os.path.exists(base + ".summary.json"):
                 sm = json.load(open(base + ".summary.json"))
                 errors += sm.get("errors", [])
@@ -90,13 +94,15 @@ def main():
         "excluded_groups": excluded,
         "exclusion_note": EXCLUSION_NOTE,
         "solve_seconds_by_convention": {c: stats(v) for c, v in times.items()},
+        "solve_seconds_by_source": {c: stats(v) for c, v in times_src.items()},
         "errors": errors,
         "parts": a.parts,
     }
     with open(a.out.replace(".jsonl.gz", "") + ".summary.json", "w") as fh:
         json.dump(summ, fh, indent=1)
     print(json.dumps({k: summ[k] for k in ("records_total", "w1_records_total", "by_source",
-                                           "excluded_groups", "solve_seconds_by_convention")}, indent=1))
+                                           "excluded_groups", "solve_seconds_by_convention",
+                                           "solve_seconds_by_source")}, indent=1))
 
 
 if __name__ == "__main__":

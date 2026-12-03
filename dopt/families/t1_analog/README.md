@@ -22,7 +22,13 @@ These follow AnalogGym's own.
 - open-loop response through a 1 TH / 1 TF loop break, with the AC signal at the inverting input;
 - PSRR+ from a buffer copy with AC on the supply;
 - supply current from a unity-gain buffer copy;
-- `op`, then `ac dec 20 0.1 Hz–1 GHz`.
+- `op`, then `ac dec 20 1e-4 Hz–1 GHz` (the sweep starts far below the dominant pole, so its first point gives the DC phase).
+
+**Phase margin** (amplifier open loop and LDO loop gain alike):
+- the phase is unwrapped from the 1e-4 Hz point; the DC reference is ref = 180 · round(phase(1e-4 Hz) / 180);
+- an odd multiple of 180° is negative feedback; an even multiple (DC phase 0, positive feedback) has no phase margin;
+- at the first 0 dB crossing (linear in log f), PM = 180 − (ref − phase at the crossing);
+- a value outside (−180°, 180°], no gain above 0 dB at DC, or no crossing in the sweep gives no PM, and a requirement PM ≥ x is then violated.
 
 **LDO** (`ldo_*_acdc.cir`):
 - loop response from the 1 TH / 1 TF break at the feedback input, at maximum and at minimum load;
@@ -78,8 +84,34 @@ A failed operating point or AC run counts as one call and returns a failure. A l
    - *headroom*: a feasible sample that draws more power or Iq than the reference. If there is none, the reference over-biased instead: bias currents ×1.3–1.8, tail-gate bias voltages +30–80 mV, kept only if still feasible.
 6. **Witnesses:**
    - *ordinary*: the reference.
-   - *better*: coordinate search from the reference (×0.8 / ×1.25 per parameter, 120 calls), keeping feasible objective gains.
+   - *better*: coordinate search from the reference (×0.8 / ×1.25 per parameter, 360 calls), keeping feasible objective gains. If it finds nothing strictly better, the next topology is used.
 7. **Budget:** B = 40.
+
+## W1 records (`records.py`, `dopt/scripts/fill_t1_records.py`)
+
+The W1 ingest records load through the same `T1` env: `AnalogEnv.load` dispatches on `design0["format"]` to one backend per source convention. Each record runs on its own source's bench; PTM records never enter the sky130 pipeline.
+
+| format | source | convention and bench | check against the source's own reading |
+|---|---|---|---|
+| `spectre_params` | SLIC (slic-agent @ 6f26623) | PTM 65 nm, Spectre-syntax netlists; `slic_worker.py` runs SLIC's `construct_netlist_from_dataset` + `NgspiceRunner.run_simulation` inside SLIC's own env and ngspice | identical to the stored metrics |
+| `loadbench_params` | LOADBench (Zenodo 21759759) | `CombinedTestBench.cir` + `standalone_tb_extract.py` with LOADBench's own `reduced_sky130_combined` (continuous models; its sizes reach W ≈ 1 mm at nf = 1, outside the binned sky130 cards); `params.cir` W/L in µm, C in F | 8 of 8 probed records (all four stage types) match the released gain, ft, power, PM and area to the released precision |
+| `spice_params` | AnalogGym amps and LDOs | AnalogGym's `TB_Amplifier_ACDC/Tran`, `ldo_*_acdc/tran` with the pinned sky130 tt library | amplifier: AnalogGym's ACDC bench run natively (full tt corner) on the Alfio_RAFFC default gives the same gain, power, CMRR, PSRR, TC and offset; LDO not cross-checked |
+| `netlist_json` | pphilip/analog-circuits-sky130 rows | the row's own testbench with VDD AC set to 0 for gain/UGF/PM and a second AC run for PSRR | — |
+
+Design values are in verb units (µm, µA, V, pF, kΩ, counts); each backend converts to its netlist's units. Parameters a topology ties to another are not editable.
+
+The filler works per group:
+- **Pool:** every record's design0 and every archive witness design of the group, solved once; a pool reading is rescored, not re-solved, under each record's constraints.
+- **Limits:** sky130 rows carry no limits. They follow the generator's rule: the reference is the group-pool design with PM ≥ 45°, gain ≥ 5 dB and the best gain + 20 log UGF − 10 log power; then gain ≥ ⌊ref − U(0.5, 4)⌋ dB, UGF ≥ ref × U(0.6, 0.95), PM ≥ ⌊min(60, ref − U(0.5, 3))⌋° (draws seeded by problem id). Groups with fewer than 12 designs first add 16 log-uniform ÷2..×2 sizings around the starts. If none qualifies as the reference, the generator's further rounds follow: 40 sizings ÷3..×3, then 40 with the capacitors ×2..×10. These sampled sizings also serve as prior evaluations.
+- **SLIC sweep and coverage search:** SLIC goals sit near the best known designs and the release has no reference solutions. Each SLIC group's pool therefore gains:
+  - 3,000 sizings: half ÷4..×4 around the records' starts, half ÷2..×2 around the 50 designs meeting the most of the group's goals;
+  - a coverage search of up to 6,000 calls: for each goal no pool design meets, a (1+4) evolution strategy on log-sizes (48 calls) from the least-violating pool design, with every new design checked against all the group's goals.
+
+  The feasibility coordinate search then gets 60 calls per SLIC record.
+- **Witnesses:** the archive pair (LOADBench) when both are feasible on the bench and better beats ordinary; otherwise pool median and pool best feasible; otherwise coordinate search (×0.8 / ×1.25, the generator's rule) for a feasible design and then 60 calls for a better one. A record with none gets `witnesses_private.missing`.
+- **prior_evals:** 3 pool designs of the same group in the record's parameter set (other records' starts, archive witnesses, the sampled sizings of small groups; never search or sweep designs), excluding design0 and the witnesses, in sha256(problem_id|design) order.
+- `budget_B` 40, `think_budget_tokens` 8000; `source_group`, the source constraints and the biased-sample flag are kept.
+- **Excluded:** pphilip OCB groups (`sky130:ocb_101`, `sky130:ocb_301_bo`). The release bench drives VDD with AC 1 in the same AC analysis as the signal, so its gain label is supply feed-through. With the signal source alone, 0 of 80 sampled OCB rows have gain above 0 dB.
 
 ## Measured solve time
 

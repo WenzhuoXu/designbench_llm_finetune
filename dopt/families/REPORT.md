@@ -10,7 +10,8 @@ The registry is `dopt.families` (`make_env`, `load_env(record)`, `make_problem(f
 - it writes the given values exactly or refuses; nothing is clipped, snapped or normalised;
 - a bundle is applied or refused as a whole, and the refusal names each element's state;
 - `apply` never calls the solver;
-- it refuses unknown verbs, wrong arity, out-of-range values, family-specific illegal states, and no-op changes.
+- it refuses unknown verbs, wrong arity, out-of-range values and family-specific illegal states;
+- a no-op edit is not refused: the design and its key stay the parent's, and the harness counts it as a free revisit.
 
 The other methods:
 - `solve` is the one counted call. It returns the harness `Result`: objective, `ConstraintValue`s (value, limit, margin), feasible, diagnostics with the native output, failure reason, and wall seconds. A solver error or timeout becomes a failure result; the call still counts.

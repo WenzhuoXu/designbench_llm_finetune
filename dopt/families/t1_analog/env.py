@@ -122,9 +122,18 @@ def _read_wrdata(path: str) -> Optional[np.ndarray]:
     return np.asarray([r[:n] for r in rows])
 
 
+AC_START_HZ = 1e-4          # the sweep starts far below the dominant pole, so ph[0] is the DC phase
+
+
 def ugf_pm(f: np.ndarray, db: np.ndarray, ph_deg: np.ndarray):
-    """Unity-gain frequency and phase margin of a loop/open-loop response
-    (phase normalised so that the low-frequency phase counts as 180 deg)."""
+    """Unity-gain frequency and phase margin of a loop / open-loop response.
+
+    The phase is unwrapped from the first (1e-4 Hz, i.e. DC) point. The DC reference is
+    ref = 180 * round(ph[0] / 180): an odd multiple of 180 deg is negative feedback, an even
+    multiple (DC phase 0) is positive feedback and has no phase margin (None). At the first
+    unity-gain crossing (linear in log f) PM = 180 - (ref - phase there). A PM outside
+    (-180, 180] is None. No gain above 0 dB at DC, or no crossing in the sweep: (UGF, PM) None.
+    A None PM fails a '>=' requirement (common.constraint)."""
     if db[0] <= 0:
         return None, None
     below = np.flatnonzero(db <= 0)
@@ -136,7 +145,13 @@ def ugf_pm(f: np.ndarray, db: np.ndarray, ph_deg: np.ndarray):
     lu = lf[k - 1] + t * (lf[k] - lf[k - 1])
     ph = np.degrees(np.unwrap(np.radians(ph_deg)))
     pu = ph[k - 1] + t * (ph[k] - ph[k - 1])
-    return float(10 ** lu), float(180.0 - (ph[0] - pu))
+    ref = 180.0 * round(float(ph[0]) / 180.0)
+    if int(round(ref / 180.0)) % 2 == 0:
+        return float(10 ** lu), None
+    pm = 180.0 - (ref - pu)
+    if not (-180.0 < pm <= 180.0):
+        return float(10 ** lu), None
+    return float(10 ** lu), float(pm)
 
 
 def _record_format(problem: dict) -> Optional[str]:
@@ -174,6 +189,25 @@ class AnalogEnv(FamilyEnv):
     def free_devices(self) -> List[str]:
         return [n for n, d in self.topo.devices.items() if d.tied_to is None]
 
+    _UNIT_NAME = {"uA": "uA", "V": "V", "pF": "pF", "MIM10": "count of 10x10 um MIM units",
+                  "MIM30": "count of 30x30 um MIM units", "kohm": "kohm",
+                  "HPO": "parallel count of high-po poly units"}
+
+    def _unit_range(self, u: str) -> Tuple[float, float]:
+        return (0.0, float(self.cond["VDD"])) if u == "V" else BOUNDS[u]
+
+    def _value_arg(self, table: dict) -> ArgSpec:
+        """One range only: the ArgSpec carries it when every element shares it; otherwise the
+        ArgSpec has none and the doc gives each element's own range."""
+        rng = {n: self._unit_range(u) for n, (p, u) in table.items()}
+        if len(set(rng.values())) == 1:
+            lo, hi = next(iter(rng.values()))
+            doc = "; ".join("%s in %s" % (n, self._UNIT_NAME[u]) for n, (p, u) in table.items())
+            return ArgSpec("value", "float", "", float(lo), float(hi), doc=doc)
+        doc = "; ".join("%s in %s, %g..%g" % (n, self._UNIT_NAME[u], rng[n][0], rng[n][1])
+                        for n, (p, u) in table.items())
+        return ArgSpec("value", "float", "", None, None, doc=doc)
+
     def grammar(self) -> List[VerbSpec]:
         devs = tuple(self.free_devices())
         dv = ArgSpec("device", "enum", choices=devs)
@@ -184,20 +218,16 @@ class AnalogEnv(FamilyEnv):
                VerbSpec("SET_M", (dv, ArgSpec("m", "int", "", *BOUNDS["M"])),
                         "set the multiplier (parallel devices) of the device group")]
         if self.topo.bias:
-            doc = "; ".join("%s in %s" % (n, "uA (0.05..500)" if u == "uA" else "V (0..VDD)")
-                            for n, (p, u) in self.topo.bias.items())
             out.append(VerbSpec("SET_BIAS", (ArgSpec("source", "enum", choices=tuple(self.topo.bias)),
-                                             ArgSpec("value", "float", "", 0.0, 500.0, doc=doc)),
+                                             self._value_arg(self.topo.bias)),
                                 "set a bias current or a bias voltage"))
         if self.topo.caps:
-            doc = "; ".join("%s in %s" % (n, UNIT_DOC[u]) for n, (p, u) in self.topo.caps.items())
             out.append(VerbSpec("SET_CC", (ArgSpec("cap", "enum", choices=tuple(self.topo.caps)),
-                                           ArgSpec("value", "float", "", 0.01, 2000.0, doc=doc)),
+                                           self._value_arg(self.topo.caps)),
                                 "set a compensation, feedback or output capacitor"))
         if self.topo.res:
-            doc = "; ".join("%s in %s" % (n, UNIT_DOC[u]) for n, (p, u) in self.topo.res.items())
             out.append(VerbSpec("SET_RZ", (ArgSpec("res", "enum", choices=tuple(self.topo.res)),
-                                           ArgSpec("value", "float", "", 0.01, 10000.0, doc=doc)),
+                                           self._value_arg(self.topo.res)),
                                 "set a resistor (nulling, feedback or bias)"))
         out.append(VerbSpec("MATCH", (ArgSpec("devA", "enum", choices=devs), ArgSpec("devB", "enum", choices=devs)),
                             "give devB the W, L and m of devA (same transistor type)"))
@@ -286,7 +316,7 @@ class AnalogEnv(FamilyEnv):
             "let q_idd = -i(vvdddc)", "print q_idd", "let q_vbuf = v(vout6)", "print q_vbuf",
             "let q_vol = v(opout)", "print q_vol",
             ops,
-            "ac dec 20 0.1 1e9", "wrdata ac.txt vdb(opout) vp(opout) vdb(ppsr1)",
+            "ac dec 20 1e-4 1e9", "wrdata ac.txt vdb(opout) vp(opout) vdb(ppsr1)",
             "quit", ".endc", ".end"])
         return tb, keys
 
@@ -335,9 +365,9 @@ class AnalogEnv(FamilyEnv):
                   "dc vvdddc %g %g %g" % (c["VLO"], c["VHI"], dv), "wrdata line.txt v(%s)" % out3,
                   "dc iload3 %g %g %g" % (c["IMIN"], c["IMAX"], di), "wrdata load.txt v(%s)" % out3,
                   "alter iload1 dc=%g" % c["IMAX"], "alter iload2 dc=%g" % c["IMAX"],
-                  "ac dec 20 0.1 1e9", "wrdata acmax.txt vdb(%s) vp(%s) vdb(%s)" % (fb1, fb1, out2),
+                  "ac dec 20 1e-4 1e9", "wrdata acmax.txt vdb(%s) vp(%s) vdb(%s)" % (fb1, fb1, out2),
                   "alter iload1 dc=%g" % c["IMIN"], "alter iload2 dc=%g" % c["IMIN"],
-                  "ac dec 20 0.1 1e9", "wrdata acmin.txt vdb(%s) vp(%s)" % (fb1, fb1),
+                  "ac dec 20 1e-4 1e9", "wrdata acmin.txt vdb(%s) vp(%s)" % (fb1, fb1),
                   "alter iload1 dc=%g" % c["IMAX"], "op", ops,
                   "quit", ".endc", ".end"]
         return "\n".join(lines), keys
@@ -493,7 +523,7 @@ class AnalogEnv(FamilyEnv):
             out.append("AC (open loop): DC gain %s dB; unity-gain frequency %s; phase margin %s deg" % (
                 _f(n["gain_db"]), ("%s MHz" % _f(n["ugf_hz"] / 1e6)) if n["ugf_hz"] else "none (gain never crosses 0 dB)",
                 _f(n["pm_deg"])))
-            out.append("Bode  f[Hz]:  " + " ".join("%8s" % _f(r[0], 3) for r in n["bode"]))
+            out.append("Bode  f[Hz]:  " + " ".join("%8.3g" % r[0] for r in n["bode"]))
             out.append("      gain dB:" + " ".join("%8s" % _f(r[1], 4) for r in n["bode"]))
             out.append("      phase:  " + " ".join("%8s" % _f(r[2], 4) for r in n["bode"]))
             out.append("Unity-gain buffer: supply current %s uA, power %s uW, output %s V (offset %s mV); "
@@ -564,7 +594,16 @@ class AnalogEnv(FamilyEnv):
                     cands = [float("%.4g" % (P[p] * 0.8)), float("%.4g" % (P[p] * 1.25))]
                 for c in cands:
                     out.append(Edit(verb, (n, c)))
-        return [e for e in out if self.apply(d, e)[0] is not None]
+        # ordered MATCH pairs of distinct same-type devices that change the design
+        devs = self.free_devices()
+        out += [Edit("MATCH", (a, b)) for a in devs for b in devs if a != b]
+        k0, res = self.key(d), []
+        for e in out:
+            nd = self.apply(d, e)[0]
+            if nd is None or (e.verb == "MATCH" and self.key(nd) == k0):
+                continue
+            res.append(e)
+        return res
 
     def _vec_params(self) -> List[str]:
         return sorted(self.topo.defaults)
@@ -635,7 +674,7 @@ class AnalogEnv(FamilyEnv):
         return "\n".join(out)
 
     # ------------------------------------------------------------ witnesses
-    def improve(self, d: dict, evals: int = 120) -> dict:
+    def improve(self, d: dict, evals: int = 360) -> dict:          # 3x the v1-v3 120 calls
         """Better witness: coordinate search on every design parameter (x0.8 /
         x1.25, integers +-1 or x0.8/x1.25), keeping feasible objective gains."""
         r = self.solve(d)
@@ -850,11 +889,15 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
     wit = {}
     if witnesses:
         better = env.improve(ref_d)
+        rb = env.solve(better)
+        if not (rb.feasible and rb.objective < r_ref.objective):
+            # better must be strictly better (q is a ratio): the next topology is used
+            raise RuntimeError("T1 %s: coordinate search found no strictly better design" % name)
         wit = {"ordinary": witness_entry(env, ref_d, "best of %d sampled sizings around the AnalogGym "
                                          "default (log-uniform x/3..x3); the spec is set just inside "
                                          "its measured performance" % n_samples),
                "better": witness_entry(env, better, "ordinary + coordinate search (x0.8 / x1.25 per "
-                                       "parameter, 120 ngspice calls), feasible objective gains only")}
+                                       "parameter, 360 ngspice calls), feasible objective gains only")}
     return make_record(
         env, problem_id=pid, family=FAMILY, split=split, group_id="T1/%s" % name,
         source={"name": "AnalogGym", "url": "https://github.com/CODA-Team/AnalogGym",
