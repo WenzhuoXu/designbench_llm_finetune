@@ -816,11 +816,16 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
             break
     if not any(pm_of(m[1]) >= PM_QUALIFY[topo.kind] for m in meas):
         raise RuntimeError("T1 %s: no sampled sizing is stable (PM >= %g deg)" % (name, PM_QUALIFY[topo.kind]))
+    def _nz(x):
+        # a floored '>=' limit of exactly 0 has no relative margin in the harness; -1 stays
+        # inside the reference's performance
+        return -1.0 if x == 0 else x
+
     if topo.kind == "amp":
         ok = [m for m in meas if m[1]["pm_deg"] >= PM_QUALIFY["amp"]]
         ref_d, ref = max(ok, key=lambda m: m[1]["gain_db"] + 20 * math.log10(m[1]["ugf_hz"])
                          - 10 * math.log10(max(m[1]["power_uw"], 1e-3)))
-        cons = [{"name": "gain_dB", "op": ">=", "limit": float(math.floor(ref["gain_db"] - rng.uniform(0.5, 4))), "units": "dB"},
+        cons = [{"name": "gain_dB", "op": ">=", "limit": _nz(float(math.floor(ref["gain_db"] - rng.uniform(0.5, 4)))), "units": "dB"},
                 {"name": "UGF_MHz", "op": ">=", "limit": float("%.3g" % (ref["ugf_hz"] / 1e6 * rng.uniform(0.6, 0.95))), "units": "MHz"},
                 {"name": "PM_deg", "op": ">=", "limit": float(math.floor(min(60.0, ref["pm_deg"] - rng.uniform(0.5, 3)))), "units": "deg"}]
     else:
@@ -829,10 +834,10 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
                          - 5 * math.log10(max(m[1]["iq_ua"], 1e-3)))
         spec["vout_target"] = float(round(ref["vout_maxload"], 3))
         pm_ref = min(ref["pm_max_deg"], ref["pm_min_deg"])
-        cons = [{"name": "loop_gain_dB", "op": ">=", "limit": float(math.floor(min(ref["loop_gain_db_max"], ref["loop_gain_db_min"]) - rng.uniform(0.5, 4))), "units": "dB"},
+        cons = [{"name": "loop_gain_dB", "op": ">=", "limit": _nz(float(math.floor(min(ref["loop_gain_db_max"], ref["loop_gain_db_min"]) - rng.uniform(0.5, 4)))), "units": "dB"},
                 {"name": "PM_maxload_deg", "op": ">=", "limit": float(math.floor(min(45.0, pm_ref - rng.uniform(0.5, 3)))), "units": "deg"},
                 {"name": "PM_minload_deg", "op": ">=", "limit": float(math.floor(min(45.0, pm_ref - rng.uniform(0.5, 3)))), "units": "deg"},
-                {"name": "PSRR_1kHz_dB", "op": ">=", "limit": float(math.floor(ref["psrr_1k_db"] - rng.uniform(1, 6))), "units": "dB"},
+                {"name": "PSRR_1kHz_dB", "op": ">=", "limit": _nz(float(math.floor(ref["psrr_1k_db"] - rng.uniform(1, 6)))), "units": "dB"},
                 {"name": "line_reg_mV_per_V", "op": "<=", "limit": float("%.3g" % (abs(ref["line_reg_mv_per_v"]) * rng.uniform(1.2, 2.0) + 0.05)), "units": "mV/V"},
                 {"name": "load_reg_mV_per_mA", "op": "<=", "limit": float("%.3g" % (abs(ref["load_reg_mv_per_ma"]) * rng.uniform(1.2, 2.0) + 0.005)), "units": "mV/mA"},
                 {"name": "Vout_error_mV", "op": "<=", "limit": 20.0, "units": "mV"}]
