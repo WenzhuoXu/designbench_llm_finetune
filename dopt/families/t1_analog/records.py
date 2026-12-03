@@ -285,6 +285,17 @@ class ParamBenchEnv(FamilyEnv):
             for c in cands:
                 if lo <= c <= hi and c != P[p]:
                     out.append(Edit(verb, (el, int(c) if k in COUNT_KINDS else c)))
+        # ordered MATCH pairs of distinct same-type devices that change the design
+        devs = self.devices()
+        k0 = self.key(d)
+        for a in devs:
+            for b in devs:
+                if a == b:
+                    continue
+                e = Edit("MATCH", (a, b))
+                nd = self.apply(d, e)[0]
+                if nd is not None and self.key(nd) != k0:
+                    out.append(e)
         return out
 
     def vector_space(self, d: dict) -> VectorSpace:

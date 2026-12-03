@@ -406,13 +406,22 @@ class ThermalEnv(FamilyEnv):
                     out.append(Edit("ADD_SPREADER", (r, mat, t)))
             if cur is not None:
                 out.append(Edit("REMOVE_SPREADER", (r,)))
-                t2 = round(cur[1] * 0.5, 4)
-                if SHEETS[cur[0]][2] <= t2:
-                    out.append(Edit("ADD_SPREADER", (r, cur[0], t2)))
-            kv = round(min(km, float(d["k"][r]) + 0.25 * (km - k0)), 2)
-            if kv != d["k"][r]:
-                out.append(Edit("SET_REGION_K", (r, kv)))
-        return [e for e in out if self.apply(d, e)[0] is not None]
+                # the installed sheet's material at half and at double its thickness
+                m, t = cur[0], float(cur[1])
+                for t2 in (max(SHEETS[m][2], round(t / 2, 4)), min(SHEETS[m][3], round(2 * t, 4))):
+                    if t2 != t:
+                        out.append(Edit("ADD_SPREADER", (r, m, t2)))
+            k = float(d["k"][r])
+            for kv in (round(min(km, k + 0.25 * (km - k0)), 2), round(max(k0, k - 0.25 * (km - k0)), 2)):
+                if kv != d["k"][r]:
+                    out.append(Edit("SET_REGION_K", (r, kv)))
+        seen, res = set(), []
+        for e in out:
+            if e.text() in seen or self.apply(d, e)[0] is None:
+                continue
+            seen.add(e.text())
+            res.append(e)
+        return res
 
     def vector_space(self, d: dict) -> VectorSpace:
         names, lo, hi, kinds, log = [], [], [], [], []

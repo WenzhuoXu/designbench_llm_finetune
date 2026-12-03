@@ -594,7 +594,16 @@ class AnalogEnv(FamilyEnv):
                     cands = [float("%.4g" % (P[p] * 0.8)), float("%.4g" % (P[p] * 1.25))]
                 for c in cands:
                     out.append(Edit(verb, (n, c)))
-        return [e for e in out if self.apply(d, e)[0] is not None]
+        # ordered MATCH pairs of distinct same-type devices that change the design
+        devs = self.free_devices()
+        out += [Edit("MATCH", (a, b)) for a in devs for b in devs if a != b]
+        k0, res = self.key(d), []
+        for e in out:
+            nd = self.apply(d, e)[0]
+            if nd is None or (e.verb == "MATCH" and self.key(nd) == k0):
+                continue
+            res.append(e)
+        return res
 
     def _vec_params(self) -> List[str]:
         return sorted(self.topo.defaults)
