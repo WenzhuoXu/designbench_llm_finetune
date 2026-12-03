@@ -13,6 +13,7 @@ function of logged fields, so replay re-derives the same classification.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Dict, List, Optional, Tuple
 
@@ -120,6 +121,8 @@ def _coerce(tok: str, spec: ArgSpec, check_range: bool = True):
         v = float(t2)
     except ValueError:
         return None, f"{spec.name} must be a number, got '{t}'"
+    if not math.isfinite(v):
+        return None, f"{spec.name} must be a finite number, got '{t}'"
     if spec.kind == "int":
         if v != int(v):
             return None, f"{spec.name} must be an integer, got '{t}'"

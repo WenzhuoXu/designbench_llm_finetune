@@ -144,46 +144,76 @@ def _round_robin(streams: List[List[dict]]) -> List[dict]:
     return out
 
 
-def _strata_order(rs: List[dict], j_bin: int) -> List[dict]:
-    """Alternate start kinds; within a start kind, alternate groups (group_id,
-    else problem_id); within a group, alternate decision-index bins of width
-    j_bin, so late decisions (long prompts) are drawn as often as early ones;
-    within a bin, a fixed hash order over (episode, j). Deterministic."""
-    by_start = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+def _group_order(rs: List[dict], j_bin: int) -> List[dict]:
+    """Round-robin over groups (group_id, else problem_id); within a group,
+    round-robin over decision-index bins of width j_bin, so late decisions (long
+    prompts) are drawn as often as early ones; within a bin, a fixed hash order
+    over (episode, j). Deterministic."""
+    by_g = defaultdict(lambda: defaultdict(list))
     for r in rs:
-        g = r.get("group_id") or r["problem_id"]
-        by_start[r.get("start") or "-"][g][r["j"] // j_bin].append(r)
-    start_streams = []
-    for s in sorted(by_start):
-        group_streams = []
-        for g in sorted(by_start[s], key=lambda g: _h(g)):
-            bins = by_start[s][g]
-            group_streams.append(_round_robin([sorted(bins[b], key=lambda r: _h(r["episode_id"], r["j"]))
-                                               for b in sorted(bins)]))
-        start_streams.append(_round_robin(group_streams))
-    return _round_robin(start_streams)
+        by_g[r.get("group_id") or r["problem_id"]][r["j"] // j_bin].append(r)
+    streams = []
+    for g in sorted(by_g, key=lambda g: _h(g)):
+        bins = by_g[g]
+        streams.append(_round_robin([sorted(bins[b], key=lambda r: _h(r["episode_id"], r["j"]))
+                                     for b in sorted(bins)]))
+    return _round_robin(streams)
 
 
-def balance_strata(rows: List[dict], quota: int, j_bin: int = 5) -> dict:
-    """Up to `quota` rows per family (family_of id), never downsampled to the
-    smallest family (format v2 #9). Repair rows (decisions before any feasible
-    design is held) come first, then improve rows; each part in the strata order
-    (start kind, group, decision index j). short_by reports a family's gap to
-    the quota (filled by more episodes, never by downsampling others)."""
+def _phase_order(rs: List[dict], j_bin: int) -> List[dict]:
+    """First episodes (seed 0) before top-up episodes, each in group/j order."""
+    first = [r for r in rs if not (r.get("seed") or 0)]
+    later = [r for r in rs if (r.get("seed") or 0)]
+    return _group_order(first, j_bin) + _group_order(later, j_bin)
+
+
+def balance_strata(rows: List[dict], quota: Optional[int], j_bin: int = 5,
+                   cap_per_source_group: Optional[int] = None, improve_floor: int = 150) -> dict:
+    """Up to `quota` rows per family (family_of id; None = all), never
+    downsampled to the smallest family (format v2 #9, D). Repair rows (decisions
+    before any feasible design is held) come first but are capped at
+    quota - improve_floor when improve rows exist; then improve rows; repair rows
+    left over fill any remaining room. Each part: first episodes before top-up
+    episodes, round-robin over groups, then over decision-index bins. An optional
+    cap per source group applies throughout. short_by reports a family's gap."""
     fam = defaultdict(list)
     for r in rows:
         fam[r.get("family_id") or family_of(r["family"])].append(r)
     picked, report = [], {}
     for f, rs in sorted(fam.items()):
-        rep_rows = [r for r in rs if r["phase"] == "repair"]
-        imp_rows = [r for r in rs if r["phase"] != "repair"]
-        take = (_strata_order(rep_rows, j_bin) + _strata_order(imp_rows, j_bin))[:quota]
+        q = len(rs) if quota is None else int(quota)
+        rep_ord = _phase_order([r for r in rs if r["phase"] == "repair"], j_bin)
+        imp_ord = _phase_order([r for r in rs if r["phase"] != "repair"], j_bin)
+        rep_cap = max(0, q - improve_floor) if imp_ord else q
+        take, taken_ids, per_sg = [], set(), Counter()
+
+        def add(seq, limit):
+            n = 0
+            for r in seq:
+                if len(take) >= q or n >= limit:
+                    break
+                if id(r) in taken_ids:
+                    continue
+                sg = r.get("source_group")
+                if cap_per_source_group is not None and per_sg[sg] >= cap_per_source_group:
+                    continue
+                per_sg[sg] += 1
+                taken_ids.add(id(r))
+                take.append(r)
+                n += 1
+
+        add(rep_ord, rep_cap)
+        add(imp_ord, q)
+        add(rep_ord, q)                  # leftover repair rows fill remaining room
         picked += take
-        report[f] = {"supply": len(rs), "supply_repair": len(rep_rows), "supply_improve": len(imp_rows),
-                     "taken": len(take), "quota": quota, "short_by": max(0, quota - len(take)),
+        report[f] = {"supply": len(rs), "supply_repair": len(rep_ord), "supply_improve": len(imp_ord),
+                     "taken": len(take), "quota": quota, "short_by": max(0, q - len(take)) if quota is not None else 0,
+                     "repair_cap": rep_cap, "cap_per_source_group": cap_per_source_group,
                      "by_start": dict(Counter(r.get("start") for r in take)),
                      "groups": len({r.get("group_id") or r["problem_id"] for r in take}),
                      "phase": dict(Counter(r["phase"] for r in take)),
+                     "first_vs_topup": dict(Counter("topup" if (r.get("seed") or 0) else "first" for r in take)),
+                     "source_groups": dict(per_sg),
                      "j_bins": dict(sorted(Counter(r["j"] // j_bin * j_bin for r in take).items())),
                      "lengths": length_stats(take)}
     return {"rows": picked, "report": report}
@@ -265,7 +295,7 @@ def build(paths: Iterable, tok, env_factory: Callable, problems: Optional[Dict[s
             eps.append({k: er[k] for k in ("episode_id", "skipped", "truncated_at")} | {"n_rows": len(er["rows"])})
             rows += er["rows"]
     if mode == "strata":
-        b = balance_strata(rows, quota)
+        b = balance_strata(rows, quota, cap_per_source_group=cap_per_source_group)
     else:
         b = balance(rows, quota, cap_per_source_group)
     return {"rows": b["rows"], "balance": b["report"], "episodes": eps,

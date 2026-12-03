@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from typing import Callable, List, Optional
 
 from .env import fmt_num
@@ -149,8 +150,16 @@ def user0_text(ep) -> str:
 
 # ── turns ───────────────────────────────────────────────────────────────
 
+MISSING_ABS = 1e9          # families' sentinel magnitude for an unmeasured value (common.py MISSING)
+
+
+def _measured(v) -> bool:
+    return v is not None and math.isfinite(v) and abs(v) < MISSING_ABS
+
+
 def _val(v) -> str:
-    return "-" if v is None else fmt_num(v)
+    """A solver value, or 'n/a' when unmeasured (None, non-finite or the ±1e9 sentinel)."""
+    return fmt_num(v) if _measured(v) else "n/a"
 
 
 def _constraint_values(res) -> str:
@@ -160,11 +169,14 @@ def _constraint_values(res) -> str:
 
 
 def _worst_txt(res) -> str:
-    """The worst margin with its constraint's value and limit beside it (format v2 #1)."""
+    """The worst margin with its constraint's value and limit beside it (format v2 #1);
+    an unmeasured worst constraint prints 'n/a' instead of the sentinel margin."""
     wn, wm = res.worst()
     if not wn:
         return ""
     c = next((c for c in res.constraints if c.name == wn), None)
+    if c is not None and not _measured(c.value):
+        return f" | worst margin {wn} n/a (limit {c.op} {_val(c.limit)})"
     vl = f" (value {_val(c.value)}, limit {c.op} {_val(c.limit)})" if c is not None else ""
     return f" | worst margin {wn} {wm:+.3f}{vl}"
 

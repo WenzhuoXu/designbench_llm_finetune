@@ -12,3 +12,9 @@ format v2 (coordinator order 12-03, code-checked Gemini review of pilot1 + round
 11 physical-unit objective at 20/B, violations and solver_s per method in the reports
 12 gates uniform and phi_select start from the leader; phi_select moves only on improvement
 render kwargs {"preserve_thinking": false} only (template default effort)
+Gemini checkpoint review of format v2 (coordinator 12-03):
+ A unmeasured values (None, non-finite, |v| >= 1e9 sentinel) print 'n/a'; an unmeasured worst constraint prints 'worst margin <name> n/a (limit <op> <limit>)'
+ B a teacher decision with no parsing draw goes through the ordinary student path (last draw with content): charged malformed/refused with the student's text, no row, no acceptance internals in the history
+ C non-finite argument values are a type error ('must be a finite number')
+ D rows: improve rows round-robin over groups; repair rows capped at quota - 150 when improve rows exist; first episodes before top-up episodes; quota None = all; source-group cap enforced
+ E pilot.sub_type checks 3-part group ids first, then T1 amp/ldo; per-family effort in the report

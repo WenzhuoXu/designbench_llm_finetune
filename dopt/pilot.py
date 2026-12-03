@@ -32,6 +32,11 @@ from .context import MAX_MODEL_LEN
 
 # ── selection ───────────────────────────────────────────────────────────
 
+def family_of_safe(p: dict) -> str:
+    from .families import family_of
+    return family_of(p.get("family", ""))
+
+
 def sub_type(p: dict) -> str:
     """Problem sub-type for selection: an explicit field, else the second part of
     a 'family/type/...' group id (T3 bridge/cantilever/tower), else T1 amp vs ldo
@@ -41,11 +46,13 @@ def sub_type(p: dict) -> str:
             return str(p[k])
     g = str(p.get("group_id") or "")
     parts = [x for x in g.replace(":", "/").split("/") if x]
-    if len(parts) >= 2:
+    if len(parts) >= 3:                       # e.g. T3/bridge/nbay4
         return parts[1]
     pid = p["problem_id"].lower()
-    if "_ldo" in pid or "ldo_" in pid:
+    if "ldo" in pid or "ldo" in g.lower():    # T1 amp vs ldo
         return "ldo"
+    if family_of_safe(p) == "T1":
+        return "amp"
     s = p.get("source")
     return str(s.get("name") if isinstance(s, dict) else s)
 
@@ -376,6 +383,8 @@ def report(pilot: str, out: str, teacher_method: str = "teacher_dsv41f"):
             m["wall_s"] += foot.get("wall_s", 0.0) if foot["type"] == "footer" else 0.0
             if h["method"] == teacher_method:
                 a = acc[fam]
+                eff = (((h.get("actor") or {}).get("request_params") or {}).get("reasoning") or {}).get("effort")
+                a.setdefault("effort", set()).add(eff)
                 for r in recs:
                     if r["type"] != "decision" or not r.get("reply"):
                         continue
@@ -416,6 +425,7 @@ def report(pilot: str, out: str, teacher_method: str = "teacher_dsv41f"):
         teacher_stats[f] = {k: a[k] for k in ("decisions", "accepted", "eligible", "draws", "redraws",
                                                "format_refusals")}
         teacher_stats[f]["accepted_rate"] = a["accepted"] / a["decisions"] if a["decisions"] else None
+        teacher_stats[f]["effort"] = sorted(str(e) for e in a.get("effort", set()))
         teacher_stats[f]["think_qwen_first_draw"] = _quant(a["think_first"])
         teacher_stats[f]["think_qwen_all_draws"] = _quant(a["think_all"])
     res = {"per_family": table, "overall": {m: {k: v.get(k) for k in ("S_20", "S_B", "feasible_rate_20",

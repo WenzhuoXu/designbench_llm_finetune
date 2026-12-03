@@ -188,22 +188,22 @@ class Episode:
     def step_reply(self, reply: dict, *, context: Optional[dict] = None,
                    actor: Optional[dict] = None, _oracle: Optional[dict] = None) -> dict:
         """LLM path. A student reply (llm.py) carries one `answer`; a teacher
-        reply (teacher.py) carries `draws` (a first draw and at most one free
-        redraw at the same prefix, coldstart_format_v1 §3). Both parse with the
-        same exact rule; history shows the canonical re-render."""
+        reply (teacher.py) carries `draws` (a first draw plus redraws at the
+        same prefix, coldstart_format_v1 §3 / format v2 #7). Both parse with the
+        same exact rule; history shows the canonical re-render. When no teacher
+        draw parses, the last draw with content goes through the ordinary
+        student path (charged malformed or refused with the student's text, no
+        row); acceptance internals never reach the history (format v2 B)."""
         assert not self.done
         accepted, verdicts, executed = None, None, None
         if "draws" in reply:
             executed, accepted, verdicts = choose_draw(reply, len(self.nodes), self.think_budget, self.grammar)
             if executed is None:
-                last = reply["draws"][-1] if reply["draws"] else {}
-                answer = (last.get("content") or "")
-                parsed = parse_answer(answer)
-                why = "; ".join(verdicts[-1]["failures"]) if verdicts else "no draw"
-                out = self._charge("malformed", "format refusal: " + why)
-                return self._record(out, actor=actor, context=context, reply=reply, parsed=parsed,
-                                    shown=answer.strip(), accepted=False, verdicts=verdicts, executed=None)
-            answer = reply["draws"][executed].get("content") or ""
+                ds = reply["draws"] or [{}]
+                executed = next((i for i in range(len(ds) - 1, -1, -1) if (ds[i].get("content") or "").strip()),
+                                len(ds) - 1)
+                accepted = False
+            answer = (reply["draws"][executed].get("content") or "") if reply["draws"] else ""
         else:
             kind, why = classify_reply(reply, self.think_budget)
             if kind == "unfinished":
