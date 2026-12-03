@@ -131,7 +131,8 @@ def cmd_llm(a):
     archive = _archive(a.archive)
     tok = load_tokenizer(a.tokenizer)
     actor_kw = dict(answer_cap=a.answer_cap, max_model_len=a.max_model_len, temperature=a.temperature,
-                    top_p=a.top_p, top_k=a.top_k, actor_id=a.actor_id, checkpoint=a.checkpoint)
+                    top_p=a.top_p, top_k=a.top_k, actor_id=a.actor_id, checkpoint=a.checkpoint,
+                    keep_token_ids=not a.no_token_ids)
 
     def one(p, seed):
         path = _ep_path(a.out, a.method, p["problem_id"], seed)
@@ -360,6 +361,7 @@ def main(argv=None):
     l.add_argument("--top-k", type=int, default=20)
     l.add_argument("--k-recent", type=int, default=3)
     l.add_argument("--archive", default=None)
+    l.add_argument("--no-token-ids", action="store_true", help="do not log token ids (lean measurement logs)")
     l.add_argument("--out", required=True)
     t = sp.add_parser("teacher")
     t.add_argument("--problems", required=True)

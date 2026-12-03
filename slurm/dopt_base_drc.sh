@@ -57,9 +57,10 @@ echo "=== $(date '+%F %T') server ready on 127.0.0.1:$PORT"
 $HPY -m dopt.cli llm --problems $OUT/problems.jsonl --base-url http://127.0.0.1:$PORT/v1 --model base \
   --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds 3 \
   --concurrency ${CONC:-40} --think-budget 8000 --answer-cap 1024 --max-model-len 65536 \
-  --temperature 0.6 --top-p 0.95 --top-k 20 --out $OUT/episodes > $OUT/logs/client.log 2>&1
+  --temperature 0.6 --top-p 0.95 --top-k 20 --no-token-ids --out $OUT/episodes > $OUT/logs/client.log 2>&1
 echo "=== $(date '+%F %T') client exit $?"
 kill -TERM -- -$SP 2>/dev/null; sleep 15
 $HPY -m dopt.cli verify --episodes $OUT/episodes --problems $OUT/problems.jsonl --workers 16 --out $OUT/verify.json
 $HPY -m dopt.cli score --episodes $OUT/episodes --out $OUT/summary.json
+~/bin/gbk.sh $OUT drc/storage/dopt/runs/pilot1_base keep
 echo "=== $(date '+%F %T') done"
