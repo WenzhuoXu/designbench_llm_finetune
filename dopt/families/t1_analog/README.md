@@ -22,7 +22,13 @@ These follow AnalogGym's own.
 - open-loop response through a 1 TH / 1 TF loop break, with the AC signal at the inverting input;
 - PSRR+ from a buffer copy with AC on the supply;
 - supply current from a unity-gain buffer copy;
-- `op`, then `ac dec 20 0.1 Hz–1 GHz`.
+- `op`, then `ac dec 20 1e-4 Hz–1 GHz` (the sweep starts far below the dominant pole, so its first point gives the DC phase).
+
+**Phase margin** (amplifier open loop and LDO loop gain alike):
+- the phase is unwrapped from the 1e-4 Hz point; the DC reference is ref = 180 · round(phase(1e-4 Hz) / 180);
+- an odd multiple of 180° is negative feedback; an even multiple (DC phase 0, positive feedback) has no phase margin;
+- at the first 0 dB crossing (linear in log f), PM = 180 − (ref − phase at the crossing);
+- a value outside (−180°, 180°], no gain above 0 dB at DC, or no crossing in the sweep gives no PM, and a requirement PM ≥ x is then violated.
 
 **LDO** (`ldo_*_acdc.cir`):
 - loop response from the 1 TH / 1 TF break at the feedback input, at maximum and at minimum load;
@@ -78,7 +84,7 @@ A failed operating point or AC run counts as one call and returns a failure. A l
    - *headroom*: a feasible sample that draws more power or Iq than the reference. If there is none, the reference over-biased instead: bias currents ×1.3–1.8, tail-gate bias voltages +30–80 mV, kept only if still feasible.
 6. **Witnesses:**
    - *ordinary*: the reference.
-   - *better*: coordinate search from the reference (×0.8 / ×1.25 per parameter, 120 calls), keeping feasible objective gains.
+   - *better*: coordinate search from the reference (×0.8 / ×1.25 per parameter, 360 calls), keeping feasible objective gains. If it finds nothing strictly better, the next topology is used.
 7. **Budget:** B = 40.
 
 ## W1 records (`records.py`, `dopt/scripts/fill_t1_records.py`)

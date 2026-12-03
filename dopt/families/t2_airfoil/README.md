@@ -25,8 +25,9 @@ CST is linear, so camber and thickness split exactly: c_i = (A_u,i + A_l,i)/2 an
 `apply()` refuses:
 - out-of-range arguments;
 - shapes whose surfaces cross;
-- t/c > 0.35;
-- no-op changes.
+- t/c > 0.35.
+
+A no-op edit is not refused: the design and its key stay the parent's (the harness counts a revisit).
 
 ## Objective and constraints
 

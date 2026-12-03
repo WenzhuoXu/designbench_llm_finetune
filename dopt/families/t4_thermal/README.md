@@ -40,8 +40,9 @@ The withheld Beams2D runs on numpy/scipy/cvxopt (the 88-line SIMP code). T4 shar
 - footprints on a keep-out, or on the cold-plate rail (the clamp zone, where no component may sit);
 - moving a fixed component;
 - pads outside the zone or overlapping;
-- out-of-range sheet thickness or k;
-- no-op changes.
+- out-of-range sheet thickness or k.
+
+A no-op edit is not refused: the design and its key stay the parent's (the harness counts a revisit).
 
 ## Objective and constraints
 
@@ -86,14 +87,17 @@ The parametric board:
 - the board *after a layout search with no hardware* still misses its worst limit by 8–30 K;
 - the start layout with a full 2 mm copper sheet is feasible.
 
-Placement alone therefore cannot reach zero cost, and problems where it still does are redrawn.
+Placement alone therefore cannot reach zero cost. The layout search evaluates, for every part, all 84 grid points (7 × 6, both rotations) and the rail-flush positions (footprint against the cold-plate rail, both rotations, at the pad centres and 7 stations along the rail). A problem is redrawn when:
+- a full 2 mm Cu sheet cannot meet the limits at the calibrated power;
+- the same layout search at the final powers, with no hardware, meets the limits;
+- the better witness is not strictly cheaper than the ordinary one.
 
 - **Start:** even indices are *repair*, odd indices *headroom*.
   - *repair*: a random legal layout with no hardware (infeasible).
   - *headroom*: a uniform sheet of any material at 1.1–2× its least feasible thickness, within the mass budget and dearer than the ordinary witness. If no such sheet exists, the problem falls back to a repair start.
 - **Ordinary witness:** the start layout under one uniform sheet: the cheapest of Cu, Al and PGS at its least thickness that meets the thermal limits (bisection), within the mass budget.
 - **Better witness:**
-  1. pattern search over pad and part positions on the worst thermal margin;
+  1. pattern search over pad and part positions on the worst thermal margin (the layout search above, 6 passes);
   2. re-sizing to the cheapest uniform sheet;
   3. region by region, removing, thinning, or swapping material (Al ×2 thickness, Cu, PGS 0.05 mm) while the board stays feasible and gets cheaper.
 - **Budget** B = 40.
