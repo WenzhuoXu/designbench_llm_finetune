@@ -12,7 +12,8 @@ Selection (coordinator, 12-02/03):
 - within each start class, round-robin over sub-types (T1 amp / ldo; T3 bridge / cantilever /
   tower), then over groups (fewest picked first, ties in sha256(group_id) order), then problems in
   sha256(problem_id) order; when the pool has fewer than 40 groups (T1, T3, T4) heldout instead
-  fills groups it has already opened first (at most 3 problems per group), so train keeps most groups;
+  fills groups it has already opened first (at most 3 problems per group; 4 for T1, so the heldout
+  LDOs fit one of its three usable LDO groups), so train keeps most groups;
 - every problem has both witnesses feasible and better strictly better than ordinary.
 Outputs <out>/train.jsonl, <out>/heldout.jsonl and <out>/READY (counts, group lists per split,
 commit). Records get split = "train" / "heldout_problem"; prior_evals stay empty.
@@ -162,8 +163,8 @@ def cmd_select(a):
     taken = set()
     n_groups = len({r["group_id"] for r in pool})
     pack = n_groups < HELDOUT_PACK_BELOW
-    held = pick(fam, pool, HELDOUT_MIX, lambda g: g not in pilot_groups, taken,
-                pack=pack, cap=HELDOUT_GROUP_CAP if pack else None)
+    cap = a.heldout_cap if pack else None
+    held = pick(fam, pool, HELDOUT_MIX, lambda g: g not in pilot_groups, taken, pack=pack, cap=cap)
     held_groups = {r["group_id"] for r in held}
     train = pick(fam, pool, TRAIN_MIX[fam], lambda g: g not in held_groups, taken)
     os.makedirs(a.out, exist_ok=True)
@@ -190,7 +191,7 @@ def cmd_select(a):
         "pilot1_problem_ids": pilot_ids,
         "pool": {"generated": n_pool, "eligible": len(pool), "groups": n_groups, "files": a.pool},
         "heldout_group_mode": ("pack (pool has %d groups < %d; at most %d problems per heldout group)"
-                               % (n_groups, HELDOUT_PACK_BELOW, HELDOUT_GROUP_CAP) if pack else
+                               % (n_groups, HELDOUT_PACK_BELOW, cap) if pack else
                                "spread (pool has %d groups)" % n_groups),
         "rule": __doc__.split("Selection")[1].split("Outputs")[0].strip(),
     }
@@ -218,6 +219,8 @@ def main():
     s.add_argument("--pilot", required=True)
     s.add_argument("--out", required=True)
     s.add_argument("--commit", default="")
+    s.add_argument("--heldout-cap", type=int, default=HELDOUT_GROUP_CAP,
+                   help="max problems per heldout group in pack mode (T1: 4, so heldout LDOs fit one group)")
     a = ap.parse_args()
     (cmd_pool if a.cmd == "pool" else cmd_select)(a)
 
