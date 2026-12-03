@@ -97,7 +97,11 @@ Design values are in verb units (µm, µA, V, pF, kΩ, counts); each backend con
 The filler works per group:
 - **Pool:** every record's design0 and every archive witness design of the group, solved once; a pool reading is rescored, not re-solved, under each record's constraints.
 - **Limits:** sky130 rows carry no limits. They follow the generator's rule: the reference is the group-pool design with PM ≥ 45°, gain ≥ 5 dB and the best gain + 20 log UGF − 10 log power; then gain ≥ ⌊ref − U(0.5, 4)⌋ dB, UGF ≥ ref × U(0.6, 0.95), PM ≥ ⌊min(60, ref − U(0.5, 3))⌋° (draws seeded by problem id). Groups with fewer than 12 designs first add 16 log-uniform ÷2..×2 sizings around the starts. If none qualifies as the reference, the generator's further rounds follow: 40 sizings ÷3..×3, then 40 with the capacitors ×2..×10. These sampled sizings also serve as prior evaluations.
-- **SLIC sweep:** SLIC goals sit near the best known designs and the release has no reference solutions, so each SLIC group's pool gains 6,000 sizings: half ÷4..×4 around the records' starts, half ÷2..×2 around the 50 designs meeting the most of the group's goals.
+- **SLIC sweep and coverage search:** SLIC goals sit near the best known designs and the release has no reference solutions. Each SLIC group's pool therefore gains:
+  - 3,000 sizings: half ÷4..×4 around the records' starts, half ÷2..×2 around the 50 designs meeting the most of the group's goals;
+  - a coverage search of up to 6,000 calls: for each goal no pool design meets, a (1+4) evolution strategy on log-sizes (48 calls) from the least-violating pool design, with every new design checked against all the group's goals.
+
+  The feasibility coordinate search then gets 60 calls per SLIC record.
 - **Witnesses:** the archive pair (LOADBench) when both are feasible on the bench and better beats ordinary; otherwise pool median and pool best feasible; otherwise coordinate search (×0.8 / ×1.25, the generator's rule) for a feasible design and then 60 calls for a better one. A record with none gets `witnesses_private.missing`.
 - **prior_evals:** 3 pool designs of the same group in the record's parameter set (other records' starts, archive witnesses, the sampled sizings of small groups; never search or sweep designs), excluding design0 and the witnesses, in sha256(problem_id|design) order.
 - `budget_B` 40, `think_budget_tokens` 8000; `source_group`, the source constraints and the biased-sample flag are kept.

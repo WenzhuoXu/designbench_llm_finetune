@@ -10,9 +10,11 @@ Rules (fixed for the whole T1 family):
   solved once on the record's bench; records of a group share the bench, so a pool reading is
   rescored (not re-solved) under each record's constraints.
 - reading0: design0's reading.
-- sweep (sources in SWEEP_N, i.e. SLIC, whose goals sit near the best known designs and which ship
-  no reference solution): the group pool gains SWEEP_N designs, half log-uniform x/4..x4 around the
-  records' starts, half x/2..x2 around the 50 pool designs that meet the most of the group's goals.
+- sweep and coverage search (sources in SWEEP_N / COVER_N, i.e. SLIC, whose goals sit near the best
+  known designs and which ships no reference solution): the group pool gains SWEEP_N designs, half
+  log-uniform x/4..x4 around the records' starts, half x/2..x2 around the 50 pool designs that meet
+  the most of the group's goals; then, for each goal no pool design meets, a (1+4)-ES on log-sizes
+  from the least-violating pool design (COVER_ES calls), up to COVER_N calls per group.
 - witnesses: the archive's pair (LOADBench) when both are feasible on this bench; otherwise from
   the pool: ordinary = the median-objective feasible design, better = the best feasible design. If the
   pool has one feasible design it is the ordinary witness and coordinate search from it gives the
@@ -31,6 +33,7 @@ import copy
 import gzip
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -49,9 +52,104 @@ from dopt.families.t1_analog.topology import si  # noqa: E402
 
 SOURCE_OF = lambda r: str(r.get("source_group", "")).split(":")[0]   # noqa: E731
 K_PRIOR = 3
-SEARCH_FEAS = {"analoggym": 600, "slic": 200}       # default 120 calls (cached pool designs are free)
+SEARCH_FEAS = {"analoggym": 600, "slic": 60}        # default 120 calls (cached pool designs are free)
 SEARCH_OBJ = 60
-SWEEP_N = {"slic": 6000}                             # per-group sizing sweep (0.06 s per SLIC call)
+SWEEP_N = {"slic": 3000}                             # per-group sizing sweep (0.06-0.3 s per SLIC call)
+COVER_N = {"slic": 6000}                             # per-group coverage search budget
+COVER_ES = 48                                        # calls per goal attempt ((1+4)-ES, 12 generations)
+
+
+def mutate(env, center, rnd, sigma):
+    """center with every parameter x exp(N(0, sigma)) (V: + N(0, sigma/6) V), clipped to bounds."""
+    d = copy.deepcopy(center)
+    for p_, k_ in env.kinds.items():
+        lo, hi = env.bounds[k_]
+        v = center["params"][p_]
+        v = v + rnd.gauss(0.0, sigma / 6.0) if k_ == "V" else v * math.exp(rnd.gauss(0.0, sigma))
+        v = min(max(v, lo), hi)
+        d["params"][p_] = int(min(max(round(v), max(lo, 1)), hi)) if k_ in ("M", "CN", "RN") else float("%.4g" % v)
+    return d
+
+
+def cover_search(prepped, env0, pool, evaluate, budget, rnd):
+    """Group-level search for designs meeting the goals no pool design meets yet. For each
+    uncovered goal (random order), a (1+4)-ES on log-sizes from the pool design with the least
+    capped violation of that goal, COVER_ES calls or until it is met; every new design is
+    checked against all the group's goals. Returns the number of calls."""
+    import numpy as np
+    goals = [e for _r, e in prepped if compatible(env0, _r["design0"])]
+    if not goals:
+        return 0
+    obj = env0.problem["objective"]["name"]
+    metrics = sorted({c["metric"] for e in goals for c in e.cons_spec} | {obj})
+    mi = {m: i for i, m in enumerate(metrics)}
+    G = [(np.array([mi[c["metric"]] for c in e.cons_spec], int),
+          np.array([float(c["limit"]) for c in e.cons_spec]),
+          np.array([1.0 if c["op"] == ">=" else -1.0 for c in e.cons_spec])) for e in goals]
+    keys, rows = [], []
+
+    def add(k):
+        d, res = pool[k]
+        if res.failure or not compatible(env0, d):
+            return None
+        vals = (res.diagnostics.get("native") or {}).get("values", {})
+        row = [np.nan if vals.get(m) is None else float(vals[m]) for m in metrics]
+        keys.append(k)
+        rows.append(row)
+        return row
+
+    for k in list(pool):
+        add(k)
+
+    def viol(X, g):
+        idx, lim, sgn = g
+        m = sgn * (X[:, idx] - lim) / np.abs(lim)
+        m = np.where(np.isnan(m), -10.0, m)
+        v = np.minimum(np.maximum(0.0, -m), 10.0).sum(axis=1)
+        return np.where(np.isnan(X[:, mi[obj]]), v + 10.0, v)
+
+    X = np.array(rows, float) if rows else np.zeros((0, len(metrics)))
+    covered = np.array([bool((viol(X, g) == 0).any()) for g in G])
+    todo = [j for j in range(len(G)) if not covered[j]]
+    rnd.shuffle(todo)
+    used = 0
+    for j in todo:
+        if used >= budget:
+            break
+        if covered[j]:
+            continue
+        X = np.array(rows, float)
+        v = viol(X, G[j])
+        i0 = int(np.argmin(v))
+        cur, cur_v, sigma, n_new = pool[keys[i0]][0], float(v[i0]), 0.3, len(rows)
+        for _gen in range(COVER_ES // 4):
+            best = None
+            for _c in range(4):
+                child = mutate(env0, cur, rnd, sigma)
+                k = dkey(child)
+                known = k in pool
+                evaluate(env0, child)
+                if known:
+                    continue
+                used += 1
+                row = add(k)
+                if row is None:
+                    continue
+                cv = float(viol(np.array([row], float), G[j])[0])
+                if best is None or cv < best[1]:
+                    best = (child, cv)
+            if best is not None and best[1] < cur_v:
+                cur, cur_v, sigma = best[0], best[1], min(sigma * 1.5, 1.0)
+            else:
+                sigma = max(sigma * 0.7, 0.02)
+            if cur_v == 0:
+                break
+        if len(rows) > n_new:
+            Xn = np.array(rows[n_new:], float)
+            for jj in range(len(G)):
+                if not covered[jj] and (viol(Xn, G[jj]) == 0).any():
+                    covered[jj] = True
+    return used
 
 
 def perturb(env, center, rnd, span):
@@ -267,6 +365,10 @@ def fill_group(args):
             centers = [pool[k][0] for _n, k in met[:50]] or starts
             for i in range(n_sweep - n_sweep // 2):
                 evaluate(env0, perturb(env0, centers[i % len(centers)], rnd, 2.0))
+        n_cover = COVER_N.get(SOURCE_OF(recs[0]), 0)
+        if n_cover:
+            rnd_c = random.Random(int(hashlib.sha256(("cover|" + str(gid)).encode()).hexdigest(), 16) % (2 ** 32))
+            stats["cover_calls"] = cover_search(prepped, env0, pool, evaluate, n_cover, rnd_c)
         n_done = 0
         for (r, env), src in zip(prepped, recs):
             limits_missing = None
@@ -339,6 +441,7 @@ def fill_group(args):
                                      "record's parameter set, excluding design0 and the witnesses, in "
                                      "sha256(problem_id|design) order" % K_PRIOR)
             r["witness_pool"] = {"designs": len(pool), "sweep_designs": n_sweep,
+                                 "cover_calls": stats.get("cover_calls", 0),
                                  "search_calls_group_so_far": stats["search_calls"]}
             r["solver"] = env.solver_id()
             r["budget_B"] = 40
@@ -407,6 +510,7 @@ def main():
             times[conv] += st["solve_seconds"]
             summ["no_witness"][src] += st["no_witness"]
             summ["search_calls"][src] += st["search_calls"]
+            summ.setdefault("cover_calls", collections.Counter())[src] += st.get("cover_calls", 0)
             if st.get("unsupported"):
                 summ.setdefault("unsupported", collections.Counter())["%s: %s" % (src, st["unsupported"])] += len(groups[gid])
             if st["errors"]:
