@@ -18,3 +18,4 @@ Gemini checkpoint review of format v2 (coordinator 12-03):
  C non-finite argument values are a type error ('must be a finite number')
  D rows: improve rows round-robin over groups; repair rows capped at quota - 150 when improve rows exist; first episodes before top-up episodes; quota None = all; source-group cap enforced
  E pilot.sub_type checks 3-part group ids first, then T1 amp/ldo; per-family effort in the report
+commit: 16155bf (format v2 + A-E); base format v2 cccc16e
