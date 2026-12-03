@@ -10,19 +10,19 @@ These are the owner's frame3d2 verb surface of 2026-10-23.
 
 | verb | arguments | effect |
 |---|---|---|
-| `SET_RADIUS(member, radius)` | `m5`, r in 0.004–0.12 m | Resizes the tube (wall = 0.2 r). |
+| `SET_RADIUS(member, radius)` | member number (`5` for m5), r in 0.004–0.12 m | Sets the tube radius (wall = 0.2 r). |
 | `SET_MATERIAL(member, material)` | `Al6061T6` \| `S355` \| `Ti6Al4V` (aliases Al/St/Ti) | Changes the material; the radius is kept. |
 | `INSTALL_MEMBER(member)` | an optional or removed member | Installs it with its listed radius and material. |
 | `REMOVE_MEMBER(member)` | an installed member | Removes it: no stiffness and no mass. |
-| `MOVE_JOINT(joint, axis, offset)` | `J44`, x/y/z, offset within ±0.25 × bay | Sets the new total offset from the initial position. A loaded joint's axial coordinate is locked. |
+| `MOVE_JOINT(joint, axis, offset)` | joint number (`44` for J44), x/y/z, offset within ±0.25 × bay | Sets the new total offset from the initial position. A loaded joint's axial coordinate is locked. |
 | `BUNDLE[...]` | several of the above | Applied or refused as a whole; each element's state is reported. |
 
-`apply()` refuses:
-- out-of-range values;
-- installing a member that is already installed, or removing one that is not;
+Ids are the bare numbers the printouts write after m and J (the owner's verb surface). `apply()` writes the values exactly as given. It refuses:
+- out-of-range values or unknown ids (the parser refuses these first);
 - moves along a locked axis;
-- unknown ids;
-- no-op changes.
+- a bundle that leaves no member installed.
+
+Installing an installed member, removing a removed one, or writing the current value is a no-op: the design and its key stay the same, and the harness treats it as a revisit.
 
 A mechanism is not refused; the solver reports it.
 

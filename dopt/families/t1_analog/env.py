@@ -28,8 +28,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from ...env import ArgSpec, DesignEnv, Result, VerbSpec, constraint
-from ..common import make_record, seed_for, static_problem, witness_entry
+from ...env import ArgSpec, Edit, Result, VectorSpace, VerbSpec
+from ..common import (FamilyEnv, constraint, make_record, num, seed_for, static_problem,
+                      witness_entry)
 from . import topology as T
 
 FAMILY = "T1_analog"
@@ -38,6 +39,39 @@ PDK_VERSION = "sky130A volare c6d73a35f524070e85faff4a6a9eef49553ebc2b (sky130_f
 BOUNDS = {"W": (0.42, 100.0), "L": (0.15, 20.0), "M": (1, 2000),
           "uA": (0.05, 500.0), "pF": (0.01, 100.0), "MIM10": (1, 2000), "MIM30": (1, 2000),
           "kohm": (0.01, 10000.0), "HPO": (1, 500)}
+COUNT_UNITS = ("M", "MIM10", "MIM30", "HPO")
+SI_SCALE = {"uA": 1e-6, "pF": 1e-12, "kohm": 1e3}
+UNIT_DOC = {"pF": "pF (0.01..100)", "MIM10": "count of 10x10 um MIM units (1..2000)",
+            "MIM30": "count of 30x30 um MIM units (1..2000)", "kohm": "kohm (0.01..10000)",
+            "HPO": "parallel count of high-po poly units (1..500)"}
+NGSPICE_PIN = "44.2"
+
+
+def _unit_of_topo(topo, p: str) -> str:
+    for dv in topo.devices.values():
+        if p == dv.W:
+            return "W"
+        if p == dv.L:
+            return "L"
+        if p == dv.M:
+            return "M"
+    for t in (topo.bias, topo.caps, topo.res):
+        for _n, (pp, u) in t.items():
+            if pp == p:
+                return u
+    return "?"
+
+
+def to_verb_units(unit: str, v_si: float):
+    if unit in COUNT_UNITS:
+        return int(round(v_si))
+    return float("%.10g" % (v_si / SI_SCALE.get(unit, 1.0)))
+
+
+def to_si(unit: str, v):
+    if unit in COUNT_UNITS:
+        return int(v)
+    return float(v) * SI_SCALE.get(unit, 1.0)
 
 
 def pdk_root() -> str:
@@ -70,13 +104,7 @@ def ngspice_version() -> str:
     return _NG_VERSION
 
 
-def _f(v, sig=4):
-    if v is None:
-        return "-"
-    v = float(v)
-    if not math.isfinite(v):
-        return "inf"
-    return ("%." + str(sig) + "g") % v
+_f = num
 
 
 def _read_wrdata(path: str) -> Optional[np.ndarray]:
@@ -111,129 +139,90 @@ def ugf_pm(f: np.ndarray, db: np.ndarray, ph_deg: np.ndarray):
     return float(10 ** lu), float(180.0 - (ph[0] - pu))
 
 
-class AnalogEnv(DesignEnv):
+class AnalogEnv(FamilyEnv):
     family = FAMILY
-    solver_name = "ngspice"
 
-    def _load(self, problem: dict) -> None:
+    def load(self, problem: dict) -> None:
+        super().load(problem)
         self.sp = problem["spec"]
         self.topo = T.load(self.sp["topology"])
         self.cond = self.sp["conditions"]
+        self.units = {p: _unit_of_topo(self.topo, p) for p in self.topo.defaults}
+        self.solver = {"name": "ngspice", "version": NGSPICE_PIN,
+                       "settings": {"pdk": PDK_VERSION, "corner": "tt", "temp_c": self.cond.get("TEMP", 27),
+                                    "models": "dopt_tt.lib.spice (sky130 tt, 1.8 V fets + r+c)",
+                                    "ac": "dec 20 0.1 Hz - 1 GHz", "convention": "SKY130-ngspice"}}
 
-    def solver_info(self) -> Dict[str, Any]:
-        return {"name": "ngspice", "version": ngspice_version(),
-                "settings": {"pdk": PDK_VERSION, "corner": "tt", "temp_c": self.cond.get("TEMP", 27),
-                             "ac": "dec 20 0.1 Hz - 1 GHz"}}
+    def default_design(self) -> dict:
+        """AnalogGym's sizing in the verb units (um, uA, pF, kohm, V, counts)."""
+        return {"params": {p: to_verb_units(self.units[p], v) for p, v in self.topo.defaults.items()}}
 
     # ---------------------------------------------------------------- grammar
     def free_devices(self) -> List[str]:
         return [n for n, d in self.topo.devices.items() if d.tied_to is None]
 
     def grammar(self) -> List[VerbSpec]:
-        devs = self.free_devices()
+        devs = tuple(self.free_devices())
         dv = ArgSpec("device", "enum", choices=devs)
-        out = [VerbSpec("SET_W", [dv, ArgSpec("w", "float", "um", *BOUNDS["W"])],
+        out = [VerbSpec("SET_W", (dv, ArgSpec("w", "float", "um", *BOUNDS["W"])),
                         "set the gate width of every transistor in the device group"),
-               VerbSpec("SET_L", [dv, ArgSpec("l", "float", "um", *BOUNDS["L"])],
+               VerbSpec("SET_L", (dv, ArgSpec("l", "float", "um", *BOUNDS["L"])),
                         "set the gate length of the device group"),
-               VerbSpec("SET_M", [dv, ArgSpec("m", "int", "", *BOUNDS["M"])],
-                        "set the multiplier (parallel devices) of the group")]
+               VerbSpec("SET_M", (dv, ArgSpec("m", "int", "", *BOUNDS["M"])),
+                        "set the multiplier (parallel devices) of the device group")]
         if self.topo.bias:
-            out.append(VerbSpec("SET_BIAS", [ArgSpec("source", "enum", choices=list(self.topo.bias)),
-                                             ArgSpec("value", "float", "uA or V (per source)")],
-                                "set a bias current (uA) or bias voltage (V)"))
+            doc = "; ".join("%s in %s" % (n, "uA (0.05..500)" if u == "uA" else "V (0..VDD)")
+                            for n, (p, u) in self.topo.bias.items())
+            out.append(VerbSpec("SET_BIAS", (ArgSpec("source", "enum", choices=tuple(self.topo.bias)),
+                                             ArgSpec("value", "float", "", 0.0, 500.0, doc=doc)),
+                                "set a bias current or a bias voltage"))
         if self.topo.caps:
-            out.append(VerbSpec("SET_CC", [ArgSpec("cap", "enum", choices=list(self.topo.caps)),
-                                           ArgSpec("value", "float", "pF or MIM units (per cap)")],
-                                "set a compensation / feedback / output capacitor"))
+            doc = "; ".join("%s in %s" % (n, UNIT_DOC[u]) for n, (p, u) in self.topo.caps.items())
+            out.append(VerbSpec("SET_CC", (ArgSpec("cap", "enum", choices=tuple(self.topo.caps)),
+                                           ArgSpec("value", "float", "", 0.01, 2000.0, doc=doc)),
+                                "set a compensation, feedback or output capacitor"))
         if self.topo.res:
-            out.append(VerbSpec("SET_RZ", [ArgSpec("res", "enum", choices=list(self.topo.res)),
-                                           ArgSpec("value", "float", "kohm or poly units (per resistor)")],
-                                "set a resistor (nulling / feedback / bias)"))
-        out.append(VerbSpec("MATCH", [ArgSpec("devA", "enum", choices=devs), ArgSpec("devB", "enum", choices=devs)],
+            doc = "; ".join("%s in %s" % (n, UNIT_DOC[u]) for n, (p, u) in self.topo.res.items())
+            out.append(VerbSpec("SET_RZ", (ArgSpec("res", "enum", choices=tuple(self.topo.res)),
+                                           ArgSpec("value", "float", "", 0.01, 10000.0, doc=doc)),
+                                "set a resistor (nulling, feedback or bias)"))
+        out.append(VerbSpec("MATCH", (ArgSpec("devA", "enum", choices=devs), ArgSpec("devB", "enum", choices=devs)),
                             "give devB the W, L and m of devA (same transistor type)"))
         return out
 
-    def _dev(self, v: Any) -> str:
-        s = str(v).strip()
-        for n in self.topo.devices:
-            if n.lower() == s.lower():
-                d = self.topo.devices[n]
-                if d.tied_to:
-                    raise ValueError("%s is sized with %s by the topology (matched); size %s" % (n, d.tied_to, d.tied_to))
-                return n
-        raise ValueError("no device %s (%s)" % (s, ", ".join(self.free_devices())))
-
-    @staticmethod
-    def _key(table: Dict[str, Tuple[str, str]], v: Any, what: str) -> str:
-        s = str(v).strip()
-        for n in table:
-            if n.lower() == s.lower():
-                return n
-        raise ValueError("no %s %s (%s)" % (what, s, ", ".join(table)))
-
-    def _apply_one(self, d: dict, verb: str, args: Sequence[Any]) -> Optional[str]:
-        P = d["params"]
-        if verb in ("SET_W", "SET_L", "SET_M"):
-            dev = self.topo.devices[self._dev(args[0])]
-            v = float(args[1])
-            k = verb[-1]
-            lo, hi = BOUNDS[k]
-            if not (lo - 1e-12 <= v <= hi + 1e-12):
-                return "%s(%s): %g outside %g..%g" % (verb, dev.name, v, lo, hi)
-            if k == "M":
-                if abs(v - round(v)) > 1e-9:
-                    return "SET_M(%s): m must be an integer" % dev.name
-                P[dev.M] = int(round(v))
+    def apply_edit(self, d: dict, e: Edit) -> Tuple[Optional[dict], Optional[str]]:
+        P, v, a = d["params"], e.verb, e.args
+        if v in ("SET_W", "SET_L", "SET_M"):
+            dev = self.topo.devices[a[0]]
+            P[getattr(dev, v[-1])] = int(a[1]) if v == "SET_M" else float(a[1])
+            return d, None
+        if v in ("SET_BIAS", "SET_CC", "SET_RZ"):
+            table = {"SET_BIAS": self.topo.bias, "SET_CC": self.topo.caps, "SET_RZ": self.topo.res}[v]
+            p, unit = table[a[0]]
+            val = float(a[1])
+            lo, hi = (0.0, float(self.cond["VDD"])) if unit == "V" else BOUNDS[unit]
+            if not (lo <= val <= hi):
+                return None, "%s %s: %g %s outside %g..%g" % (v, a[0], val, unit, lo, hi)
+            if unit in COUNT_UNITS:
+                if val != int(val):
+                    return None, "%s %s: the %s count must be an integer" % (v, a[0], unit)
+                P[p] = int(val)
             else:
-                P[getattr(dev, k)] = round(v, 4)
-            return None
-        if verb == "SET_BIAS":
-            n = self._key(self.topo.bias, args[0], "bias source")
-            p, unit = self.topo.bias[n]
-            v = float(args[1])
-            if unit == "V":
-                vdd = float(self.cond["VDD"])
-                if not (0.0 <= v <= vdd):
-                    return "SET_BIAS(%s): %g V outside 0..%g V" % (n, v, vdd)
-                P[p] = round(v, 4)
-            else:
-                lo, hi = BOUNDS["uA"]
-                if not (lo <= v <= hi):
-                    return "SET_BIAS(%s): %g uA outside %g..%g uA" % (n, v, lo, hi)
-                P[p] = float("%.4g" % (v * 1e-6))
-            return None
-        if verb in ("SET_CC", "SET_RZ"):
-            table = self.topo.caps if verb == "SET_CC" else self.topo.res
-            n = self._key(table, args[0], "capacitor" if verb == "SET_CC" else "resistor")
-            p, unit = table[n]
-            v = float(args[1])
-            lo, hi = BOUNDS[unit]
-            if not (lo - 1e-12 <= v <= hi + 1e-12):
-                return "%s(%s): %g %s outside %g..%g" % (verb, n, v, unit, lo, hi)
-            if unit == "pF":
-                P[p] = float("%.4g" % (v * 1e-12))
-            elif unit == "kohm":
-                P[p] = float("%.4g" % (v * 1e3))
-            else:
-                if abs(v - round(v)) > 1e-9:
-                    return "%s(%s): %s count must be an integer" % (verb, n, unit)
-                P[p] = int(round(v))
-            return None
-        if verb == "MATCH":
-            a = self.topo.devices[self._dev(args[0])]
-            b = self.topo.devices[self._dev(args[1])]
-            if a.name == b.name:
-                return "MATCH: devA and devB are the same device"
-            if a.type != b.type:
-                return "MATCH(%s, %s): %s is %s, %s is %s" % (a.name, b.name, a.name, a.type, b.name, b.type)
-            P[b.W], P[b.L], P[b.M] = P[a.W], P[a.L], P[a.M]
-            return None
-        return "unknown verb %s" % verb
+                P[p] = val
+            return d, None
+        if v == "MATCH":
+            da, db = self.topo.devices[a[0]], self.topo.devices[a[1]]
+            if da.name == db.name:
+                return None, "devA and devB are the same device"
+            if da.type != db.type:
+                return None, "%s is %s, %s is %s" % (da.name, da.type, db.name, db.type)
+            P[db.W], P[db.L], P[db.M] = P[da.W], P[da.L], P[da.M]
+            return d, None
+        return None, "unknown verb %s" % v
 
     # ------------------------------------------------------------- netlists
     def _param_lines(self, d: dict) -> str:
-        lines = [".param %s=%s" % (k, repr(float(v)) if not isinstance(v, int) else v)
+        lines = [".param %s=%s" % (k, repr(to_si(self.units[k], v)))
                  for k, v in sorted(d["params"].items())]
         for k, e in self.topo.exprs.items():
             lines.append(".param %s=%s" % (k, e))
@@ -392,10 +381,8 @@ class AnalogEnv(DesignEnv):
         cons_spec = sp["constraints"]
         native = {"kind": "amp", "cond": c, "op": self._op_table(vals, keys), "errors": errs[:5]}
         if ac is None or "q_idd" not in vals or ac.shape[1] < 4:
-            res = self._failed(d, "ngspice: no operating point / AC result (%s)" % (
-                errs[0].strip() if errs else "no output"))
-            res.native = native
-            return res
+            return self.failure_result("ngspice: no operating point / AC result (%s)" % (
+                errs[0].strip() if errs else "no output"), None, native)
         f, db, ph, dbp = ac[:, 0], ac[:, 1], np.degrees(ac[:, 2]), ac[:, 3]
         gain = float(db[0])
         ugf, pm = ugf_pm(f, db, ph)
@@ -410,22 +397,17 @@ class AnalogEnv(DesignEnv):
                                  float(np.interp(np.log10(x), np.log10(f), np.degrees(np.unwrap(np.radians(ph)))))]
                                 for x in dec]})
         val = {"gain_dB": gain, "UGF_MHz": None if ugf is None else ugf / 1e6, "PM_deg": pm}
-        cons = [constraint(k["name"], k["op"], k["limit"], val[k["name"]], k.get("units", ""))
+        cons = [constraint(k["name"], k["op"], val[k["name"]], k["limit"], k.get("units", ""))
                 for k in cons_spec]
-        feas = all(x["ok"] for x in cons)
-        return Result(family=FAMILY, objective={"name": "power", "units": "uW", "direction": "min",
-                                                "value": power_uw},
-                      constraints=cons, feasible=feas, valid=True, native=native)
+        return Result(power_uw, cons, all(x.satisfied for x in cons), {"native": native}, None, 0.0)
 
     def _ldo_result(self, d, vals, files, keys, errs) -> Result:
         sp, c = self.sp, self.cond
         native = {"kind": "ldo", "cond": c, "op": self._op_table(vals, keys), "errors": errs[:5]}
         need = ("acmax", "acmin", "line", "load")
         if any(files.get(n) is None for n in need) or "q_idd" not in vals:
-            res = self._failed(d, "ngspice: missing analysis output (%s)" % (
-                errs[0].strip() if errs else "no output"))
-            res.native = native
-            return res
+            return self.failure_result("ngspice: missing analysis output (%s)" % (
+                errs[0].strip() if errs else "no output"), None, native)
         amax, amin = files["acmax"], files["acmin"]
         g_max, ugf_max, pm_max = float(amax[0, 1]), *ugf_pm(amax[:, 0], amax[:, 1], np.degrees(amax[:, 2]))
         g_min, ugf_min, pm_min = float(amin[0, 1]), *ugf_pm(amin[:, 0], amin[:, 1], np.degrees(amin[:, 2]))
@@ -444,17 +426,14 @@ class AnalogEnv(DesignEnv):
         val = {"loop_gain_dB": min(g_max, g_min), "PM_maxload_deg": pm_max, "PM_minload_deg": pm_min,
                "PSRR_1kHz_dB": psrr, "line_reg_mV_per_V": abs(line_reg),
                "load_reg_mV_per_mA": abs(load_reg), "Vout_error_mV": verr}
-        cons = [constraint(k["name"], k["op"], k["limit"], val[k["name"]], k.get("units", ""))
+        cons = [constraint(k["name"], k["op"], val[k["name"]], k["limit"], k.get("units", ""))
                 for k in sp["constraints"]]
-        feas = all(x["ok"] for x in cons)
-        return Result(family=FAMILY, objective={"name": "Iq", "units": "uA", "direction": "min",
-                                                "value": iq_ua},
-                      constraints=cons, feasible=feas, valid=True, native=native)
+        return Result(iq_ua, cons, all(x.satisfied for x in cons), {"native": native}, None, 0.0)
 
     def rescore(self, res: Result) -> Result:
         """Constraints and feasibility of an existing reading under the
         current spec (no solver call; used by the generator only)."""
-        n = res.native
+        n = res.diagnostics.get("native") or {}
         if res.failure or not n:
             return res
         if n.get("kind") == "amp":
@@ -468,14 +447,14 @@ class AnalogEnv(DesignEnv):
                    "PSRR_1kHz_dB": n["psrr_1k_db"], "line_reg_mV_per_V": abs(n["line_reg_mv_per_v"]),
                    "load_reg_mV_per_mA": abs(n["load_reg_mv_per_ma"]),
                    "Vout_error_mV": None if n.get("vout_maxload") is None else abs(n["vout_maxload"] - vt) * 1e3}
-        res.constraints = [constraint(k["name"], k["op"], k["limit"], val[k["name"]], k.get("units", ""))
+        res.constraints = [constraint(k["name"], k["op"], val[k["name"]], k["limit"], k.get("units", ""))
                            for k in self.sp["constraints"]]
-        res.feasible = all(x["ok"] for x in res.constraints)
+        res.feasible = all(x.satisfied for x in res.constraints)
         return res
 
     # ---------------------------------------------------------------- render
     def render(self, res: Result) -> str:
-        n = res.native or {}
+        n = res.diagnostics.get("native") or {}
         c = n.get("cond", self.cond)
         out = ["NGSPICE %s  SkyWater sky130 tt  T = %g C" % (ngspice_version(), c.get("TEMP", 27))]
         if n.get("kind") == "amp" or self.topo.kind == "amp":
@@ -519,11 +498,12 @@ class AnalogEnv(DesignEnv):
                            _f(n["vout_minload"], 6), _f(n["vout_maxload"], 6), _f(n["vout_target"], 5),
                            _f(n["line_reg_mv_per_v"]), _f(n["load_reg_mv_per_ma"]), _f(n["psrr_1k_db"])))
             out.append("Quiescent current (min load) %s uA" % _f(n["iq_ua"]))
-        out.append("OBJECTIVE %s = %s %s (minimise)" % (res.objective["name"], _f(res.objective["value"]),
-                                                       res.objective["units"]))
+        ob = self.problem.get("objective", {})
+        out.append("OBJECTIVE %s = %s %s (minimise)" % (ob.get("name", "objective"), _f(res.objective),
+                                                       ob.get("units", "")))
         for k in res.constraints:
-            out.append("%-20s %s %s : %s %s (margin %s)" % (k["name"], k["op"], _f(k["limit"]), _f(k["value"]),
-                                                            "ok" if k["ok"] else "VIOLATED", _f(k["margin"])))
+            out.append("%-20s %s %s : %s %s (margin %+.4f)" % (k.name, k.op, _f(k.limit), _f(k.value),
+                                                               "ok" if k.satisfied else "VIOLATED", k.margin))
         out.append("FEASIBLE: %s" % ("yes" if res.feasible else "no"))
         return "\n".join(out)
 
@@ -531,26 +511,72 @@ class AnalogEnv(DesignEnv):
         for table in (self.topo.bias, self.topo.caps, self.topo.res):
             for n, (pp, unit) in table.items():
                 if pp == p:
-                    if unit == "uA":
-                        return "%s %s uA" % (n, _f(v * 1e6))
-                    if unit == "pF":
-                        return "%s %s pF" % (n, _f(v * 1e12))
-                    if unit == "kohm":
-                        return "%s %s kohm" % (n, _f(v / 1e3))
-                    return "%s %s %s" % (n, _f(v), unit)
-        return "%s %s" % (p, _f(v))
+                    return "%s %.6g %s" % (n, v, unit)
+        return "%s %.6g" % (p, v)
 
-    def render_design(self, d: dict) -> str:
+    def describe(self, d: dict) -> str:
         P = d["params"]
         out = ["DESIGN (W, L in um; m = multiplier)"]
         for n in self.free_devices():
             dv = self.topo.devices[n]
-            out.append("%-10s %s W %s L %s m %s" % (n, dv.type, _f(P[dv.W]), _f(P[dv.L]), int(P[dv.M])))
-        rest = [self._fmt_param(p, v) for t in (self.topo.bias, self.topo.caps, self.topo.res)
-                for (p, _u) in t.values() for v in [P[p]]]
+            out.append("%-10s %s W %.6g L %.6g m %d" % (n, dv.type, P[dv.W], P[dv.L], int(P[dv.M])))
+        rest = [self._fmt_param(p, P[p]) for t in (self.topo.bias, self.topo.caps, self.topo.res)
+                for (p, _u) in t.values()]
         if rest:
             out.append("; ".join(rest))
         return "\n".join(out)
+
+    # ------------------------------------------------------- comparator helpers
+    def legal_edits(self, d: dict, rng=None) -> List[Edit]:
+        P, out = d["params"], []
+        for n in self.free_devices():
+            dv = self.topo.devices[n]
+            for f in (0.8, 1.25):
+                w = float("%.4g" % (P[dv.W] * f))
+                if BOUNDS["W"][0] <= w <= BOUNDS["W"][1] and w != P[dv.W]:
+                    out.append(Edit("SET_W", (n, w)))
+                l_ = float("%.4g" % (P[dv.L] * f))
+                if BOUNDS["L"][0] <= l_ <= BOUNDS["L"][1] and l_ != P[dv.L]:
+                    out.append(Edit("SET_L", (n, l_)))
+            for m in (P[dv.M] - 1, P[dv.M] + 1, int(round(P[dv.M] * 1.25))):
+                if BOUNDS["M"][0] <= m <= BOUNDS["M"][1] and m != P[dv.M]:
+                    out.append(Edit("SET_M", (n, int(m))))
+        for verb, table in (("SET_BIAS", self.topo.bias), ("SET_CC", self.topo.caps), ("SET_RZ", self.topo.res)):
+            for n, (p, u) in table.items():
+                if u == "V":
+                    cands = [round(P[p] - 0.02, 4), round(P[p] + 0.02, 4)]
+                elif u in COUNT_UNITS:
+                    cands = [P[p] - max(1, int(0.2 * P[p])), P[p] + max(1, int(0.25 * P[p]))]
+                else:
+                    cands = [float("%.4g" % (P[p] * 0.8)), float("%.4g" % (P[p] * 1.25))]
+                for c in cands:
+                    out.append(Edit(verb, (n, c)))
+        return [e for e in out if self.apply(d, e)[0] is not None]
+
+    def _vec_params(self) -> List[str]:
+        return sorted(self.topo.defaults)
+
+    def vector_space(self, d: dict) -> VectorSpace:
+        names, lo, hi, kinds, log = [], [], [], [], []
+        for p in self._vec_params():
+            u = self.units[p]
+            if u == "V":
+                a, b = 0.0, float(self.cond["VDD"])
+            else:
+                a, b = BOUNDS[u]
+            names.append(p); lo.append(float(a)); hi.append(float(b))
+            kinds.append("int" if u in COUNT_UNITS else "cont")
+            log.append(u != "V")
+        return VectorSpace(names, lo, hi, kinds, log)
+
+    def to_vector(self, d: dict) -> List[float]:
+        return [float(d["params"][p]) for p in self._vec_params()]
+
+    def from_vector(self, x: Sequence[float], template: dict) -> dict:
+        d = copy.deepcopy(template)
+        for p, v in zip(self._vec_params(), x):
+            d["params"][p] = _clip_param(self, p, float(v))
+        return d
 
     def brief(self) -> str:
         sp, c, tp = self.sp, self.cond, self.topo
@@ -602,7 +628,7 @@ class AnalogEnv(DesignEnv):
         r = self.solve(d)
         if not r.feasible:
             return d
-        cur, best = copy.deepcopy(d), r.objective["value"]
+        cur, best = copy.deepcopy(d), r.objective
         used = 0
         factors = (0.8, 1.25)
         keys = sorted(cur["params"])
@@ -620,8 +646,8 @@ class AnalogEnv(DesignEnv):
                         continue
                     rr = self.solve(e)
                     used += 1
-                    if rr.feasible and rr.objective["value"] < best - 1e-9:
-                        cur, best, gained = e, rr.objective["value"], True
+                    if rr.feasible and rr.objective < best - 1e-9:
+                        cur, best, gained = e, rr.objective, True
                         break
                     if used >= evals:
                         break
@@ -633,33 +659,18 @@ class AnalogEnv(DesignEnv):
 
 
 def _unit_of(env: AnalogEnv, p: str) -> str:
-    for dv in env.topo.devices.values():
-        if p == dv.W:
-            return "W"
-        if p == dv.L:
-            return "L"
-        if p == dv.M:
-            return "M"
-    for t in (env.topo.bias, env.topo.caps, env.topo.res):
-        for _n, (pp, u) in t.items():
-            if pp == p:
-                return u
-    return "?"
+    return env.units.get(p) or _unit_of_topo(env.topo, p)
 
 
 def _clip_param(env: AnalogEnv, p: str, v: float):
+    """Generator / reference-optimizer helper (never used by apply)."""
     u = _unit_of(env, p)
     if u == "V":
         return round(min(max(v, 0.0), float(env.cond["VDD"])), 4)
-    if u in ("W", "L"):
-        lo, hi = BOUNDS[u]
-        return round(min(max(v, lo), hi), 4)
-    if u in ("M", "MIM10", "MIM30", "HPO"):
-        lo, hi = BOUNDS["M" if u == "M" else u]
+    lo, hi = BOUNDS[u]
+    if u in COUNT_UNITS:
         return int(min(max(int(round(v)), lo), hi))
-    scale = {"uA": 1e-6, "pF": 1e-12, "kohm": 1e3}.get(u, 1.0)
-    lo, hi = BOUNDS.get(u, (0, float("inf")))
-    return float("%.4g" % min(max(v, lo * scale), hi * scale))
+    return float("%.4g" % min(max(v, lo), hi))
 
 
 # ---------------------------------------------------------------------------
@@ -719,8 +730,7 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
     spec = {"topology": name, "conditions": cond, "constraints": [], "vout_target": cond.get("VREF", 0.0)}
     env = AnalogEnv()
     env.load(static_problem(pid, FAMILY, spec, {"name": "ngspice"}, objective, []))
-    d_def = {"params": {k: (int(v) if _unit_of(env, k) in ("M", "MIM10", "MIM30", "HPO") else float(v))
-                        for k, v in topo.defaults.items()}}
+    d_def = env.default_design()
     # ---- sample designs around the AnalogGym sizing; measure each. A second
     # round enlarges the compensation / output capacitors (x2..x10) when the
     # first finds no stable sizing.
@@ -742,7 +752,7 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
             r = env.solve(d)
             if r.failure:
                 continue
-            n = r.native
+            n = r.diagnostics.get("native") or {}
             if topo.kind == "amp":
                 if n.get("ugf_hz") is None or n.get("pm_deg") is None:
                     continue
@@ -788,7 +798,7 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
         if d is ref_d:
             continue
         rr = env.rescore(results[id(d)])
-        nviol = sum(1 for k in rr.constraints if not k["ok"])
+        nviol = sum(1 for k in rr.constraints if not k.satisfied)
         scored.append((d, rr, nviol))
     design0 = None
     if start == "repair":
@@ -796,7 +806,7 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
         if cands:
             design0 = cands[int(rng.integers(len(cands)))][0]
     else:
-        cands = [s for s in scored if s[2] == 0 and s[1].objective["value"] > r_ref.objective["value"]]
+        cands = [s for s in scored if s[2] == 0 and s[1].objective > r_ref.objective]
         if cands:
             design0 = cands[int(rng.integers(len(cands)))][0]
         else:
@@ -812,7 +822,7 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
                 if env.key(e) == env.key(ref_d):
                     continue
                 re_ = env.solve(e)
-                if re_.feasible and re_.objective["value"] > r_ref.objective["value"]:
+                if re_.feasible and re_.objective > r_ref.objective:
                     design0 = e
                     break
     if design0 is None:

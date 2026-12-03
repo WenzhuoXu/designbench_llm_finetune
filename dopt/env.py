@@ -1,28 +1,23 @@
-"""DesignEnv interface shared by every family (spec_v1.md section 3).
+"""DesignEnv interface (spec_v1 §3) and the value types every family returns.
 
-    class DesignEnv:
-        family: str
-        def load(self, problem: dict) -> None
-        def grammar(self) -> list[VerbSpec]
-        def apply(self, design, action) -> tuple[design | None, refusal_reason | None]
-        def solve(self, design) -> Result      # ONE counted call
-        def render(self, result) -> str         # native printout, no hints
-        def key(self, design) -> str            # canonical hash
+A family implements the six spec methods (load, grammar, apply, solve, render,
+key). The harness also uses three helpers the spec leaves implicit:
 
-Designs are plain JSON-serialisable dicts, so a design can be stored in a
-problem record, an archive or a call ledger and handed back unchanged.
+  describe(design)            native printout of a design (shown for the current
+                              and incumbent designs and the supplied ones);
+  legal_edits(design, rng)    a finite list of single native edits legal on this
+                              design (uniform / greedy / phi_select / μ+λ draw
+                              from it);
+  vector_space(design)        the full-vector encoding the reference optimizers
+                              (BO/TuRBO, CMA-ES, NSGA-II) search over.
 
-Actions are native verbs, written as text the way the model writes them
+Designs are plain JSON-serialisable values (dicts of lists/numbers/strings):
+every evaluated design is written to the episode log, and replay and branching
+rebuild state from those records.
 
-    SET_W(M3, 4.5)
-    BUNDLE[SET_W(M3, 4.5); SET_W(M4, 4.5); SET_CC(2.2)]
-
-or as the parsed form {"verb": "SET_W", "args": ["M3", 4.5]} /
-{"bundle": [{...}, {...}]}. A bundle is applied or refused as a whole; the
-per-element state of the last apply() is kept in ``last_apply_report``.
-
-Call accounting is the harness's job. solve() is the counted call; apply(),
-key(), render() and render_design() never call the solver.
+`apply` makes no solver call. Bundles are applied or refused whole; the base
+class implements that on top of a per-edit `apply_edit`, and reports the state
+of every element.
 """
 
 from __future__ import annotations
@@ -31,430 +26,288 @@ import copy
 import hashlib
 import json
 import math
-import re
-import time
-import traceback
-from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
-
-# ---------------------------------------------------------------------------
-# grammar description
-# ---------------------------------------------------------------------------
+from dataclasses import dataclass, field
+from typing import Any, List, Optional, Sequence, Tuple, Union
 
 
-@dataclass
+# ───────────────────────────── grammar types ──────────────────────────────
+
+@dataclass(frozen=True)
 class ArgSpec:
+    """One argument of a native verb.
+
+    kind: 'int' (an element index or count), 'float' (a physical value), or
+    'enum' (one of `choices`, matched case-insensitively, written canonically).
+    lo/hi are the legal range for int/float (inclusive); None = unbounded.
+    """
     name: str
-    type: str                     # "int" | "float" | "name" | "enum" | "int_list"
-    units: str = ""
+    kind: str
+    unit: str = ""
     lo: Optional[float] = None
     hi: Optional[float] = None
-    choices: Optional[List[str]] = None
+    choices: Optional[Tuple[str, ...]] = None
     doc: str = ""
 
+    def describe(self) -> str:
+        s = f"{self.name}: {self.kind}"
+        if self.choices:
+            s += " in {" + ", ".join(self.choices) + "}"
+        elif self.lo is not None or self.hi is not None:
+            lo = "-inf" if self.lo is None else fmt_num(self.lo)
+            hi = "inf" if self.hi is None else fmt_num(self.hi)
+            s += f" in [{lo}, {hi}]"
+        if self.unit:
+            s += f" [{self.unit}]"
+        if self.doc:
+            s += f" - {self.doc}"
+        return s
 
-@dataclass
+
+@dataclass(frozen=True)
 class VerbSpec:
     name: str
-    args: List[ArgSpec]
-    doc: str
+    args: Tuple[ArgSpec, ...]
+    doc: str = ""
 
     def signature(self) -> str:
-        return "%s(%s)" % (self.name, ", ".join(a.name for a in self.args))
-
-    def describe(self) -> str:
-        parts = []
-        for a in self.args:
-            s = a.name
-            if a.type == "enum" and a.choices:
-                s += " in {%s}" % ", ".join(a.choices)
-            elif a.lo is not None or a.hi is not None:
-                s += " in [%s, %s]" % (_num(a.lo), _num(a.hi))
-            if a.units:
-                s += " " + a.units
-            if a.doc:
-                s += " (%s)" % a.doc
-            parts.append(s)
-        return "%s: %s%s" % (self.signature(), self.doc,
-                             ("; " + "; ".join(parts)) if parts else "")
-
-    def to_dict(self) -> dict:
-        return asdict(self)
+        return f"{self.name}({', '.join(a.name for a in self.args)})"
 
 
-# ---------------------------------------------------------------------------
-# solver result
-# ---------------------------------------------------------------------------
+def fmt_num(v: Any) -> str:
+    """Canonical number text: integers bare, floats with 6 significant digits."""
+    if isinstance(v, bool):
+        return str(int(v))
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        if math.isfinite(v) and v == int(v) and abs(v) < 1e15:
+            return f"{v:.1f}"
+        return f"{v:.6g}"
+    return str(v)
+
+
+@dataclass(frozen=True)
+class Edit:
+    """One native edit: verb name plus typed arguments."""
+    verb: str
+    args: Tuple[Any, ...]
+
+    def text(self) -> str:
+        return f"{self.verb}({', '.join(fmt_num(a) for a in self.args)})"
+
+    def to_json(self) -> list:
+        return [self.verb, *self.args]
+
+    @staticmethod
+    def from_json(x: list) -> "Edit":
+        return Edit(x[0], tuple(x[1:]))
+
+
+@dataclass(frozen=True)
+class Bundle:
+    """An atomic bundle of native edits: applied or refused as a whole."""
+    edits: Tuple[Edit, ...]
+
+    def text(self) -> str:
+        return "BUNDLE[" + "; ".join(e.text() for e in self.edits) + "]"
+
+    def to_json(self) -> dict:
+        return {"bundle": [e.to_json() for e in self.edits]}
+
+
+Action = Union[Edit, Bundle]
+
+
+def action_to_json(a: Action) -> Any:
+    return a.to_json()
+
+
+def action_from_json(x: Any) -> Action:
+    if isinstance(x, dict) and "bundle" in x:
+        return Bundle(tuple(Edit.from_json(e) for e in x["bundle"]))
+    return Edit.from_json(x)
+
+
+# ───────────────────────────── solver results ─────────────────────────────
+
+@dataclass
+class ConstraintValue:
+    """value op limit. margin is signed and relative to |limit|, positive =
+    satisfied: (limit - value)/|limit| for '<=', (value - limit)/|limit| for '>='.
+    One fixed normalisation for every family (spec_v1 §10); a constraint must
+    therefore be stated with a nonzero limit (write 'x <= 0' as a ratio)."""
+    name: str
+    op: str            # '<=' or '>='
+    value: float
+    limit: float
+    margin: float
+    units: str = ""
+
+    @staticmethod
+    def make(name: str, op: str, value: float, limit: float, units: str = "") -> "ConstraintValue":
+        if op not in ("<=", ">="):
+            raise ValueError(f"constraint {name}: op must be '<=' or '>=', got {op!r}")
+        if limit == 0:
+            raise ValueError(f"constraint {name}: limit 0 has no relative margin; restate it as a ratio")
+        s = abs(limit)
+        if not math.isfinite(value):
+            m = -1e6
+        elif op == "<=":
+            m = (limit - value) / s
+        else:
+            m = (value - limit) / s
+        return ConstraintValue(name, op, float(value), float(limit), float(m), units)
+
+    @property
+    def satisfied(self) -> bool:
+        return self.margin >= 0.0
+
+    def to_json(self) -> dict:
+        return {"name": self.name, "op": self.op, "value": self.value,
+                "limit": self.limit, "margin": self.margin, "units": self.units}
+
+    @staticmethod
+    def from_json(d: dict) -> "ConstraintValue":
+        return ConstraintValue(d["name"], d["op"], d["value"], d["limit"], d["margin"],
+                               d.get("units", ""))
 
 
 @dataclass
 class Result:
-    """Outcome of one counted solver call.
-
-    constraints: [{name, op ('<=' | '>='), limit, value, margin, rel_margin,
-    units}], margin > 0 means satisfied (limit - value for '<=', value - limit
-    for '>='); rel_margin = margin / |limit| (margin itself when limit is 0).
-    native: the solver's own output in structured form; render() prints it.
-    """
-    family: str
-    objective: Dict[str, Any]                 # {name, value, units, direction}
-    constraints: List[Dict[str, Any]]
+    """What one counted solver call returns."""
+    objective: Optional[float]
+    constraints: List[ConstraintValue]
     feasible: bool
-    valid: bool                               # inside the validity envelope / solver ran
-    diagnostics: Dict[str, Any] = field(default_factory=dict)
-    failure: Optional[str] = None
-    native: Dict[str, Any] = field(default_factory=dict)
-    solver: Dict[str, Any] = field(default_factory=dict)
-    seconds: float = 0.0
-    design_key: str = ""
+    diagnostics: dict = field(default_factory=dict)
+    failure: Optional[str] = None       # divergence / solver error, native text
+    solver_seconds: float = 0.0
 
-    def worst_margin(self) -> Optional[float]:
-        rm = [c["rel_margin"] for c in self.constraints
-              if c.get("rel_margin") is not None and math.isfinite(c["rel_margin"])]
-        return min(rm) if rm else None
+    def worst(self) -> Tuple[Optional[str], float]:
+        if not self.constraints:
+            return None, 0.0
+        c = min(self.constraints, key=lambda c: c.margin)
+        return c.name, c.margin
 
-    def to_dict(self) -> dict:
-        return _jsonable(asdict(self))
+    def total_violation(self) -> float:
+        return float(sum(max(0.0, -c.margin) for c in self.constraints))
+
+    def to_json(self) -> dict:
+        return {"objective": self.objective,
+                "constraints": [c.to_json() for c in self.constraints],
+                "feasible": bool(self.feasible), "diagnostics": self.diagnostics,
+                "failure": self.failure, "solver_seconds": self.solver_seconds}
 
     @staticmethod
-    def from_dict(d: dict) -> "Result":
-        return Result(**d)
+    def from_json(d: dict) -> "Result":
+        return Result(d["objective"], [ConstraintValue.from_json(c) for c in d["constraints"]],
+                      bool(d["feasible"]), d.get("diagnostics", {}) or {}, d.get("failure"),
+                      d.get("solver_seconds", 0.0))
 
 
-def constraint(name: str, op: str, limit: float, value: Optional[float],
-               units: str = "") -> Dict[str, Any]:
-    if value is None or not math.isfinite(float(value)):
-        return {"name": name, "op": op, "limit": limit, "value": value,
-                "margin": None, "rel_margin": None, "units": units, "ok": False}
-    v = float(value)
-    m = (float(limit) - v) if op == "<=" else (v - float(limit))
-    rel = m / abs(float(limit)) if float(limit) != 0.0 else m
-    return {"name": name, "op": op, "limit": float(limit), "value": v,
-            "margin": m, "rel_margin": rel, "units": units, "ok": m >= 0.0}
+# ──────────────────────────── vector encoding ─────────────────────────────
+
+@dataclass
+class VectorSpace:
+    """Full-vector view of a design for the reference optimizers.
+
+    names/lo/hi per coordinate; kinds 'cont' | 'int' | 'cat' | 'bool'
+    (non-continuous coordinates are relaxed to [lo, hi] and rounded by
+    from_vector). `log` marks coordinates searched in log space.
+    """
+    names: List[str]
+    lo: List[float]
+    hi: List[float]
+    kinds: List[str]
+    log: List[bool]
+
+    @property
+    def dim(self) -> int:
+        return len(self.names)
 
 
-# ---------------------------------------------------------------------------
-# action parsing
-# ---------------------------------------------------------------------------
-
-_SI = {"f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "m": 1e-3,
-       "k": 1e3, "meg": 1e6, "g": 1e9}
-_NUM_RE = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
-_SI_RE = re.compile(r"^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(meg|[fpnuµmkg])$",
-                    re.IGNORECASE)
-
-
-class ActionParseError(ValueError):
-    pass
-
-
-def _split_top(s: str, seps: str) -> List[str]:
-    out, depth, cur = [], 0, []
-    for ch in s:
-        if ch in "([{":
-            depth += 1
-        elif ch in ")]}":
-            depth -= 1
-        if ch in seps and depth == 0:
-            out.append("".join(cur))
-            cur = []
-        else:
-            cur.append(ch)
-    out.append("".join(cur))
-    return [t.strip() for t in out if t.strip()]
-
-
-def parse_value(tok: Any) -> Any:
-    """Number (plain or with an SI suffix such as 2.2p, 10k, 1meg), list
-    [a, b, ...], or a bare word (kept as a string)."""
-    if not isinstance(tok, str):
-        return tok
-    t = tok.strip()
-    if t.startswith("[") and t.endswith("]"):
-        return [parse_value(x) for x in _split_top(t[1:-1], ",")]
-    if (t.startswith('"') and t.endswith('"')) or (t.startswith("'") and t.endswith("'")):
-        return t[1:-1]
-    if _NUM_RE.match(t):
-        v = float(t)
-        return int(v) if re.match(r"^[+-]?\d+$", t) else v
-    m = _SI_RE.match(t)
-    if m:
-        return float(m.group(1)) * _SI[m.group(2).lower()]
-    return t
-
-
-def parse_action(action: Any) -> List[Dict[str, Any]]:
-    """Return the list of elements [{verb, args}] (one element for a single
-    verb). Raises ActionParseError on malformed text."""
-    if isinstance(action, dict):
-        if "bundle" in action:
-            return [dict(verb=str(e["verb"]).upper(), args=list(e.get("args", [])))
-                    for e in action["bundle"]]
-        return [dict(verb=str(action["verb"]).upper(), args=list(action.get("args", [])))]
-    if isinstance(action, (list, tuple)):
-        els = []
-        for e in action:
-            els.extend(parse_action(e))
-        return els
-    if not isinstance(action, str):
-        raise ActionParseError("action must be text or a parsed dict")
-    s = action.strip()
-    s = re.sub(r"^ACTION\s*:\s*", "", s, flags=re.IGNORECASE)
-    m = re.match(r"^BUNDLE\s*\[(.*)\]\s*$", s, flags=re.IGNORECASE | re.DOTALL)
-    if m:
-        inner = m.group(1)
-        parts = _split_top(inner, ";,\n")
-        if not parts:
-            raise ActionParseError("empty BUNDLE")
-        els = []
-        for p in parts:
-            els.extend(parse_action(p))
-        return els
-    m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*$", s, flags=re.DOTALL)
-    if not m:
-        raise ActionParseError("cannot read action %r: expected VERB(args) or BUNDLE[...]" % s)
-    args = [parse_value(t) for t in _split_top(m.group(2), ",")]
-    return [{"verb": m.group(1).upper(), "args": args}]
-
-
-def format_element(el: Dict[str, Any]) -> str:
-    def f(v):
-        if isinstance(v, list):
-            return "[%s]" % ", ".join(f(x) for x in v)
-        if isinstance(v, float):
-            return _num(v)
-        return str(v)
-    return "%s(%s)" % (el["verb"], ", ".join(f(a) for a in el["args"]))
-
-
-def format_action(action: Any) -> str:
-    els = parse_action(action)
-    if len(els) == 1:
-        return format_element(els[0])
-    return "BUNDLE[%s]" % "; ".join(format_element(e) for e in els)
-
-
-# ---------------------------------------------------------------------------
-# canonical hashing
-# ---------------------------------------------------------------------------
-
-
-def _canon(x: Any) -> Any:
-    if isinstance(x, bool):
-        return x
-    if isinstance(x, float):
-        if not math.isfinite(x):
-            return repr(x)
-        return float("%.10g" % x)
-    if isinstance(x, int):
-        return float(x)                    # 4 and 4.0 hash the same
-    if isinstance(x, dict):
-        return {str(k): _canon(v) for k, v in sorted(x.items())}
-    if isinstance(x, (list, tuple)):
-        return [_canon(v) for v in x]
-    try:                                   # numpy scalars / arrays
-        import numpy as np
-        if isinstance(x, np.ndarray):
-            return [_canon(v) for v in x.tolist()]
-        if isinstance(x, np.generic):
-            return _canon(x.item())
-    except ImportError:
-        pass
-    return x
-
-
-def canonical_json(x: Any) -> str:
-    return json.dumps(_canon(x), sort_keys=True, separators=(",", ":"))
-
-
-def _jsonable(x: Any) -> Any:
-    if isinstance(x, dict):
-        return {str(k): _jsonable(v) for k, v in x.items()}
-    if isinstance(x, (list, tuple)):
-        return [_jsonable(v) for v in x]
-    if isinstance(x, float) and not math.isfinite(x):
-        return None
-    try:
-        import numpy as np
-        if isinstance(x, np.ndarray):
-            return _jsonable(x.tolist())
-        if isinstance(x, np.generic):
-            return _jsonable(x.item())
-    except ImportError:
-        pass
-    return x
-
-
-def _num(v: Optional[float], sig: int = 4) -> str:
-    if v is None:
-        return "-"
-    v = float(v)
-    if v == 0:
-        return "0"
-    if not math.isfinite(v):
-        return str(v)
-    return ("%." + str(sig) + "g") % v
-
-
-# ---------------------------------------------------------------------------
-# the interface
-# ---------------------------------------------------------------------------
-
+# ───────────────────────────── the interface ──────────────────────────────
 
 class DesignEnv:
-    """Base class. A family implements:
+    """Base class. Families override the spec methods; `apply` handles bundles."""
 
-        _load(problem)                       parse the problem's static spec
-        grammar()                            native verbs
-        _apply_one(design, verb, args)       edit `design` in place; return None
-                                             or a refusal reason (str)
-        _check(design)                       whole-design validity after a bundle
-                                             (None or a refusal reason)
-        _solve(design) -> Result             the solver call
-        render(result) -> str                native printout
-        render_design(design) -> str         native printout of a design
-    """
+    family: str = "base"
 
-    family: str = ""
-    solver_name: str = ""
-
-    def __init__(self) -> None:
-        self.problem: Optional[dict] = None
-        self.last_apply_report: List[Dict[str, Any]] = []
-        self._fingerprint = ""
-
-    # --- interface -----------------------------------------------------------
+    # spec §3 --------------------------------------------------------------
     def load(self, problem: dict) -> None:
         self.problem = problem
-        # the design key covers the problem's static spec; solver version and
-        # settings are matched separately (spec_v1 section 3, archive answers)
-        static = {k: problem.get(k) for k in ("problem_id", "family", "spec")}
-        self._fingerprint = hashlib.sha256(canonical_json(static).encode()).hexdigest()[:16]
-        self._load(problem)
 
     def grammar(self) -> List[VerbSpec]:
         raise NotImplementedError
 
-    def grammar_text(self) -> str:
-        lines = ["%s" % v.describe() for v in self.grammar()]
-        lines.append("BUNDLE[VERB(...); VERB(...); ...]: several edits applied together as "
-                     "one change; applied or refused as a whole.")
-        return "\n".join(lines)
+    def apply(self, design: Any, action: Action) -> Tuple[Optional[Any], Optional[str]]:
+        """No solver call. A bundle is applied whole or refused whole; the
+        refusal text lists the state of every element."""
+        if isinstance(action, Edit):
+            return self.apply_edit(copy.deepcopy(design), action)
+        states, d, ok = [], copy.deepcopy(design), True
+        for i, e in enumerate(action.edits):
+            nd, why = self.apply_edit(copy.deepcopy(d), e)
+            if nd is None:
+                ok = False
+                states.append(f"[{i + 1}] {e.text()}: refused ({why})")
+            else:
+                d = nd
+                states.append(f"[{i + 1}] {e.text()}: applicable")
+        if not action.edits:
+            return None, "empty bundle"
+        if not ok:
+            return None, "bundle refused as a whole; " + "; ".join(states)
+        return d, None
 
-    def apply(self, design: dict, action: Any) -> Tuple[Optional[dict], Optional[str]]:
-        self.last_apply_report = []
-        try:
-            els = parse_action(action)
-        except ActionParseError as e:
-            self.last_apply_report = [{"element": str(action), "state": "refused",
-                                       "reason": str(e)}]
-            return None, str(e)
-        verbs = {v.name: v for v in self.grammar()}
-        new = copy.deepcopy(design)
-        report, bad = [], False
-        for el in els:
-            txt = format_element(el)
-            if bad:
-                report.append({"element": txt, "state": "not applied", "reason": None})
-                continue
-            spec = verbs.get(el["verb"])
-            if spec is None:
-                reason = "unknown verb %s (verbs: %s)" % (el["verb"], ", ".join(verbs))
-            elif len(el["args"]) != len(spec.args):
-                reason = "%s takes %d argument(s): %s" % (el["verb"], len(spec.args),
-                                                          spec.signature())
-            else:
-                try:
-                    reason = self._apply_one(new, el["verb"], el["args"])
-                except (TypeError, ValueError, KeyError, IndexError) as e:
-                    reason = "%s: bad argument (%s)" % (el["verb"], e)
-            if reason:
-                bad = True
-                report.append({"element": txt, "state": "refused", "reason": reason})
-            else:
-                report.append({"element": txt, "state": "ok", "reason": None})
-        if not bad:
-            reason = self._check(new)
-            if reason:
-                bad = True
-                for r in report:
-                    r["state"] = "not applied"
-                report.append({"element": "design after the change", "state": "refused",
-                               "reason": reason})
-        if not bad and self.key(new) == self.key(design):
-            bad = True
-            report.append({"element": "design after the change", "state": "refused",
-                           "reason": "the change leaves the design as it was"})
-        self.last_apply_report = report
-        if bad:
-            if len(els) > 1:
-                msg = "BUNDLE refused as a whole: " + "; ".join(
-                    "%s -> %s%s" % (r["element"], r["state"],
-                                    (" (" + r["reason"] + ")") if r["reason"] else "")
-                    for r in report)
-            else:
-                msg = "; ".join(r["reason"] for r in report if r["reason"])
-            return None, msg
-        return new, None
-
-    def solve(self, design: dict) -> Result:
-        t0 = time.perf_counter()
-        try:
-            res = self._solve(design)
-        except Exception as e:                       # the call still counts
-            res = self._failed(design, "solver error: %s: %s" % (
-                type(e).__name__, str(e).splitlines()[0] if str(e) else ""))
-            res.diagnostics["traceback"] = traceback.format_exc(limit=3)
-        res.seconds = time.perf_counter() - t0
-        res.design_key = self.key(design)
-        res.solver = dict(self.solver_info())
-        return res
+    def solve(self, design: Any) -> Result:
+        raise NotImplementedError
 
     def render(self, result: Result) -> str:
         raise NotImplementedError
 
-    def key(self, design: dict) -> str:
-        return hashlib.sha256((self.family + "|" + self._fingerprint + "|"
-                               + canonical_json(design)).encode()).hexdigest()[:24]
+    def key(self, design: Any) -> str:
+        return hashlib.sha256(canonical_json(design).encode()).hexdigest()[:24]
 
-    # --- helpers ---------------------------------------------------------------
-    def solver_info(self) -> Dict[str, Any]:
-        return {"name": self.solver_name}
+    # harness helpers -------------------------------------------------------
+    def apply_edit(self, design: Any, edit: Edit) -> Tuple[Optional[Any], Optional[str]]:
+        raise NotImplementedError
 
-    def render_design(self, design: dict) -> str:
+    def describe(self, design: Any) -> str:
         return canonical_json(design)
 
-    def _failed(self, design: dict, reason: str) -> Result:
-        p = self.problem or {}
-        obj = dict(p.get("objective", {}))
-        obj["value"] = None
-        cons = [constraint(c["name"], c["op"], c["limit"], None, c.get("units", ""))
-                for c in p.get("constraints", [])]
-        return Result(family=self.family, objective=obj, constraints=cons,
-                      feasible=False, valid=False, failure=reason)
-
-    def _load(self, problem: dict) -> None:
+    def legal_edits(self, design: Any, rng) -> List[Edit]:
         raise NotImplementedError
 
-    def _apply_one(self, design: dict, verb: str, args: Sequence[Any]) -> Optional[str]:
+    def vector_space(self, design: Any) -> VectorSpace:
         raise NotImplementedError
 
-    def _check(self, design: dict) -> Optional[str]:
-        return None
-
-    def _solve(self, design: dict) -> Result:
+    def to_vector(self, design: Any) -> List[float]:
         raise NotImplementedError
 
+    def from_vector(self, x: Sequence[float], template: Any) -> Any:
+        raise NotImplementedError
 
-def result_objective(res: Result) -> Optional[float]:
-    v = res.objective.get("value")
-    return None if v is None else float(v)
+    def solver_id(self) -> dict:
+        """Solver name, version and settings (exact-match archive key)."""
+        return dict(self.problem.get("solver", {}))
+
+    def objective_direction(self) -> str:
+        return self.problem["objective"]["direction"]
 
 
-def better(a: Optional[float], b: Optional[float], direction: str) -> bool:
-    """True when objective a is strictly better than b."""
-    if a is None:
-        return False
-    if b is None:
-        return True
-    return a < b if direction == "min" else a > b
+def canonical_json(x: Any) -> str:
+    return json.dumps(x, sort_keys=True, separators=(",", ":"), default=_json_default)
+
+
+def _json_default(o):
+    try:
+        import numpy as np
+        if isinstance(o, np.integer):
+            return int(o)
+        if isinstance(o, np.floating):
+            return float(o)
+        if isinstance(o, np.ndarray):
+            return o.tolist()
+    except ImportError:
+        pass
+    raise TypeError(f"not JSON serialisable: {type(o)}")

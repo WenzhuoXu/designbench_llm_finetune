@@ -30,7 +30,7 @@ The withheld Beams2D runs on numpy/scipy/cvxopt (the 88-line SIMP code). T4 shar
 | `PLACE(component, x, y)` | a movable component, centre in mm | Moves its footprint. |
 | `ROTATE(component)` | | Turns the footprint 90°. |
 | `MOVE_SINK(sink, x, y)` | S1.., pad centre | Moves a cold-plate pad. The whole pad must stay inside the cold-plate zone, and pads must not overlap. |
-| `ADD_SPREADER(region, material, t)` | `B3` or a block `A1:C2`; Cu 0.035–2, Al 0.1–3, PGS 0.017–0.1 mm | Bonds a sheet over the region, replacing any sheet already there. |
+| `ADD_SPREADER(region, material, t)` | grid cell `B3` (several cells take a BUNDLE); Cu 0.035–2, Al 0.1–3, PGS 0.017–0.1 mm | Bonds a sheet over the cell, replacing any sheet already there. |
 | `REMOVE_SPREADER(region)` | | Removes the sheet. |
 | `SET_REGION_K(region, k)` | k_board .. k_board + 0.5 (390 − k_board) W/mK | Raises the board's in-plane k by copper fill. |
 | `BUNDLE[...]` | | Applied or refused as a whole. |

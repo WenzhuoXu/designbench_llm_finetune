@@ -33,8 +33,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from ...env import ArgSpec, DesignEnv, Result, VerbSpec, constraint
-from ..common import make_record, seed_for, static_problem, witness_entry
+from ...env import ArgSpec, Edit, Result, VectorSpace, VerbSpec
+from ..common import (FamilyEnv, constraint, make_record, num, seed_for, static_problem,
+                      witness_entry)
 
 FAMILY = "T2_airfoil"
 N_CST = 5
@@ -42,6 +43,7 @@ BUDGET_B = 40
 XFOIL_VERSION = "6.99"
 N_PANEL = 160
 X_STATIONS = None
+XFOIL_TIMEOUT = 60
 
 
 def xfoil_path() -> str:
@@ -124,89 +126,68 @@ def _camber_coefs(m, p) -> np.ndarray:
     return c
 
 
-def _f(v, sig=4):
-    if v is None:
-        return "-"
-    v = float(v)
-    if not math.isfinite(v):
-        return "inf"
-    return ("%." + str(sig) + "g") % v
+_f = num
 
 
-class AirfoilEnv(DesignEnv):
+class AirfoilEnv(FamilyEnv):
     family = FAMILY
-    solver_name = "XFOIL"
 
-    def _load(self, problem: dict) -> None:
+    def load(self, problem: dict) -> None:
+        super().load(problem)
         self.sp = problem["spec"]
         self.dte = float(self.sp["te_thickness"])
         self.xs = _stations()
-
-    def solver_info(self) -> Dict[str, Any]:
         sp = self.sp
-        return {"name": "XFOIL", "version": XFOIL_VERSION,
-                "settings": {"Re": sp["Re"], "Mach": sp["Mach"], "alpha_deg": sp["alpha_deg"],
-                             "Ncrit": sp["ncrit"], "panels": N_PANEL, "iter": 250,
-                             "alpha_ramp_step_deg": 1.0}}
+        self.solver = {"name": "XFOIL", "version": XFOIL_VERSION,
+                       "settings": {"Re": sp["Re"], "Mach": sp["Mach"], "alpha_deg": sp["alpha_deg"],
+                                    "Ncrit": sp["ncrit"], "panels": N_PANEL, "iter": 250,
+                                    "alpha_ramp_step_deg": 1.0, "process": "fresh per call",
+                                    "timeout_s": XFOIL_TIMEOUT}}
 
     # ---------------------------------------------------------------- grammar
     def grammar(self) -> List[VerbSpec]:
+        st = ", ".join("%d at x=%.3f" % (i, self.xs[i]) for i in range(1, N_CST + 1))
         return [
-            VerbSpec("MOVE_CP", [ArgSpec("side", "enum", choices=["upper", "lower"]),
-                                 ArgSpec("i", "int", "", 1, N_CST,
-                                         "control point at x = %s" % ", ".join(
-                                             "%d:%.3f" % (i, self.xs[i]) for i in range(1, N_CST + 1))),
-                                 ArgSpec("dy", "float", "chord", -0.03, 0.03)],
-                     "raise (dy > 0) or lower one surface around a control point's station"),
-            VerbSpec("SET_THICKNESS", [ArgSpec("scale", "float", "", 0.5, 2.0)],
+            VerbSpec("MOVE_CP", (ArgSpec("side", "enum", choices=("upper", "lower")),
+                                 ArgSpec("i", "int", "", 1, N_CST, doc="control point (%s)" % st),
+                                 ArgSpec("dy", "float", "chord", -0.03, 0.03)),
+                     "raise (dy > 0) or lower one surface by dy at a control point's station, "
+                     "smoothly around it"),
+            VerbSpec("SET_THICKNESS", (ArgSpec("scale", "float", "", 0.5, 2.0),),
                      "scale the thickness distribution about the camber line"),
-            VerbSpec("SET_CAMBER", [ArgSpec("m", "float", "chord", 0.0, 0.09),
-                                    ArgSpec("p", "float", "chord", 0.15, 0.7)],
-                     "replace the mean line by the NACA 4-digit mean line (max camber m at x = p)"),
-            VerbSpec("SET_LE_RADIUS", [ArgSpec("r", "float", "chord", 0.002, 0.04)],
-                     "set the leading-edge radius"),
+            VerbSpec("SET_CAMBER", (ArgSpec("m", "float", "chord", 0.0, 0.09),
+                                    ArgSpec("p", "float", "chord", 0.15, 0.7)),
+                     "replace the mean line by the NACA 4-digit mean line with maximum camber m at x = p; "
+                     "the thickness distribution is kept"),
+            VerbSpec("SET_LE_RADIUS", (ArgSpec("r", "float", "chord", 0.002, 0.04),),
+                     "set the leading-edge radius; the camber line is kept"),
         ]
 
-    def _apply_one(self, d: dict, verb: str, args: Sequence[Any]) -> Optional[str]:
+    def apply_edit(self, d: dict, e: Edit) -> Tuple[Optional[dict], Optional[str]]:
+        v, a = e.verb, e.args
         u, l = np.asarray(d["upper"], float), np.asarray(d["lower"], float)
         c, t = 0.5 * (u + l), 0.5 * (u - l)
-        if verb == "MOVE_CP":
-            side = str(args[0]).strip().lower()
-            if side not in ("upper", "lower"):
-                return "MOVE_CP: side must be upper or lower"
-            i = int(args[1])
-            if not (1 <= i <= N_CST):
-                return "MOVE_CP: i must be 1..%d" % N_CST
-            dy = float(args[2])
-            if abs(dy) > 0.03 + 1e-12:
-                return "MOVE_CP: |dy| must be <= 0.03 chord"
+        if v == "MOVE_CP":
+            i, dy = int(a[1]), float(a[2])
             xi = float(self.xs[i])
             bump = _class(np.array([xi]))[0] * _bern(np.array([xi]))[0, i]
-            (u if side == "upper" else l)[i] += dy / bump
-        elif verb == "SET_THICKNESS":
-            s = float(args[0])
-            if not (0.5 - 1e-12 <= s <= 2.0 + 1e-12):
-                return "SET_THICKNESS: scale must be 0.5..2"
+            (u if a[0] == "upper" else l)[i] += dy / bump
+        elif v == "SET_THICKNESS":
+            s = float(a[0])
             u, l = c + s * t, c - s * t
-        elif verb == "SET_CAMBER":
-            m, p = float(args[0]), float(args[1])
-            if not (0.0 <= m <= 0.09 + 1e-12) or not (0.15 - 1e-12 <= p <= 0.7 + 1e-12):
-                return "SET_CAMBER: m must be 0..0.09 and p 0.15..0.7"
-            cn = _camber_coefs(m, p)
+        elif v == "SET_CAMBER":
+            cn = _camber_coefs(float(a[0]), float(a[1]))
             u, l = cn + t, cn - t
-        elif verb == "SET_LE_RADIUS":
-            r = float(args[0])
-            if not (0.002 - 1e-12 <= r <= 0.04 + 1e-12):
-                return "SET_LE_RADIUS: r must be 0.002..0.04"
-            t0 = math.sqrt(2 * r)
+        elif v == "SET_LE_RADIUS":
+            t0 = math.sqrt(2.0 * float(a[0]))
             u[0], l[0] = c[0] + t0, c[0] - t0
         else:
-            return "unknown verb %s" % verb
-        d["upper"] = [round(float(v), 6) for v in u]
-        d["lower"] = [round(float(v), 6) for v in l]
-        return None
+            return None, "unknown verb %s" % v
+        d["upper"] = [float(x) for x in u]
+        d["lower"] = [float(x) for x in l]
+        return d, None
 
-    def _check(self, d: dict) -> Optional[str]:
+    def check_design(self, d: dict) -> Optional[str]:
         g = geometry(d, self.dte)
         if g["t_min_inner"] <= 0.0:
             return "upper and lower surfaces cross (thickness <= 0 at some x)"
@@ -224,7 +205,8 @@ class AirfoilEnv(DesignEnv):
         lo = np.stack([x[1:], yl[1:]], axis=1)
         return np.concatenate([up, lo], axis=0)
 
-    def _run_xfoil(self, d: dict, alphas: List[float], init_each: bool = False):
+    def _run_xfoil(self, d: dict, alphas: List[float]):
+        """One fresh XFOIL process (no warm start carried between calls)."""
         sp = self.sp
         tmp = tempfile.mkdtemp(prefix="xf_")
         try:
@@ -235,14 +217,14 @@ class AirfoilEnv(DesignEnv):
             cmd = ["PLOP", "G F", "", "LOAD af.dat", "PANE",
                    "OPER", "VISC %g" % sp["Re"], "MACH %g" % sp["Mach"], "VPAR",
                    "N %g" % sp["ncrit"], "", "ITER 250", "PACC", "polar.txt", ""]
-            for a in alphas:
-                if init_each:
-                    cmd.append("INIT")
-                cmd.append("ALFA %.4f" % a)
+            cmd += ["ALFA %.4f" % a for a in alphas]
             cmd += ["PACC", "CPWR cp.txt", "", "QUIT"]
-            p = subprocess.run([xfoil_path()], input="\n".join(cmd) + "\n", cwd=tmp,
-                               capture_output=True, text=True, timeout=60)
-            out = p.stdout
+            try:
+                p = subprocess.run([xfoil_path()], input="\n".join(cmd) + "\n", cwd=tmp,
+                                   capture_output=True, text=True, timeout=XFOIL_TIMEOUT)
+                out = p.stdout
+            except subprocess.TimeoutExpired:
+                return None, [], []
             polar = []
             pf = os.path.join(tmp, "polar.txt")
             if os.path.exists(pf):
@@ -262,8 +244,8 @@ class AirfoilEnv(DesignEnv):
                 for line in open(cf):
                     if line.strip() and not line.lstrip().startswith("#"):
                         try:
-                            v = [float(s) for s in line.split()]
-                            cp.append([v[0], v[-1]])
+                            vals = [float(s) for s in line.split()]
+                            cp.append([vals[0], vals[-1]])
                         except ValueError:
                             pass
             return out, polar, cp
@@ -274,51 +256,45 @@ class AirfoilEnv(DesignEnv):
         sp = self.sp
         a_t = float(sp["alpha_deg"])
         n = max(1, int(math.ceil(abs(a_t) / 1.0)))
-        ramp = [a_t * k / n for k in range(0, n + 1)]
-        out, polar, cp = self._run_xfoil(d, ramp)
-        row = next((r for r in polar if abs(r[0] - a_t) < 1e-3), None)
-        attempt = 1
-        if row is None:
-            attempt = 2
+        out, polar, cp = self._run_xfoil(d, [a_t * k / n for k in range(0, n + 1)])
+        row = None if out is None else next((r for r in polar if abs(r[0] - a_t) < 1e-3), None)
+        attempts = 1
+        if row is None:            # second fresh process, finer alpha ramp
+            attempts = 2
             n2 = max(2, int(math.ceil(abs(a_t) / 0.5)))
-            ramp2 = [a_t * k / n2 for k in range(0, n2 + 1)]
-            out, polar, cp = self._run_xfoil(d, ramp2, init_each=False)
-            row = next((r for r in polar if abs(r[0] - a_t) < 1e-3), None)
+            out, polar, cp = self._run_xfoil(d, [a_t * k / n2 for k in range(0, n2 + 1)])
+            row = None if out is None else next((r for r in polar if abs(r[0] - a_t) < 1e-3), None)
         g = geometry(d, self.dte)
         xf_geo = {}
-        m = re.search(r"Max thickness\s*=\s*([-\d.Ee+]+)\s+at x =\s*([-\d.Ee+]+)", out)
+        m = re.search(r"Max thickness\s*=\s*([-\d.Ee+]+)\s+at x =\s*([-\d.Ee+]+)", out or "")
         if m:
             xf_geo["t_max"], xf_geo["x_t_max"] = float(m.group(1)), float(m.group(2))
-        m = re.search(r"Max camber\s*=\s*([-\d.Ee+]+)\s+at x =\s*([-\d.Ee+]+)", out)
+        m = re.search(r"Max camber\s*=\s*([-\d.Ee+]+)\s+at x =\s*([-\d.Ee+]+)", out or "")
         if m:
             xf_geo["camber_max"], xf_geo["x_camber_max"] = float(m.group(1)), float(m.group(2))
-        native = {"geometry": g, "xfoil_geometry": xf_geo, "polar": polar, "attempts": attempt,
+        native = {"geometry": g, "xfoil_geometry": xf_geo, "polar": polar, "attempts": attempts,
                   "condition": {"Re": sp["Re"], "Mach": sp["Mach"], "alpha": a_t, "Ncrit": sp["ncrit"]}}
-        tcon = constraint("t_max", ">=", float(sp["t_min"]), g["t_max"])
+        tcon = constraint("t_max", ">=", g["t_max"], float(sp["t_min"]), "chord")
         if row is None:
             native["cp"] = []
-            cons = [constraint("CL", ">=", float(sp["cl_min"]), None), tcon,
-                    constraint("CM", ">=", float(sp["cm_min"]), None)]
-            return Result(family=FAMILY, objective={"name": "L/D", "units": "", "direction": "max",
-                                                    "value": None},
-                          constraints=cons, feasible=False, valid=False,
-                          failure="XFOIL viscous solution did not converge at alpha = %g deg" % a_t,
-                          native=native)
+            why = ("XFOIL timed out after %d s" % XFOIL_TIMEOUT if out is None else
+                   "XFOIL viscous solution did not converge at alpha = %g deg" % a_t)
+            cons = [constraint("CL", ">=", None, float(sp["cl_min"])), tcon,
+                    constraint("CM", ">=", None, float(sp["cm_min"]))]
+            return Result(None, cons, False, {"native": native}, why, 0.0)
         a, cl, cd, cdp, cm, xtr_t, xtr_b = row
         ld = cl / cd if cd > 0 else None
         native.update({"cl": cl, "cd": cd, "cdp": cdp, "cm": cm, "xtr_top": xtr_t, "xtr_bot": xtr_b,
                        "cp": cp})
-        cons = [constraint("CL", ">=", float(sp["cl_min"]), cl), tcon,
-                constraint("CM", ">=", float(sp["cm_min"]), cm)]
-        feas = ld is not None and all(c["ok"] for c in cons)
-        return Result(family=FAMILY, objective={"name": "L/D", "units": "", "direction": "max",
-                                                "value": ld},
-                      constraints=cons, feasible=feas, valid=ld is not None, native=native,
-                      diagnostics={"cd_friction": cd - cdp})
+        cons = [constraint("CL", ">=", cl, float(sp["cl_min"])), tcon,
+                constraint("CM", ">=", cm, float(sp["cm_min"]))]
+        if ld is None:
+            return Result(None, cons, False, {"native": native}, "XFOIL returned CD <= 0", 0.0)
+        return Result(float(ld), cons, all(c.satisfied for c in cons), {"native": native}, None, 0.0)
 
     # ---------------------------------------------------------------- render
     def render(self, res: Result) -> str:
-        n = res.native
+        n = res.diagnostics.get("native") or {}
         c = n.get("condition", {})
         out = ["XFOIL %s  viscous analysis  Re = %s  Mach = %s  Ncrit = %s  alpha = %s deg" % (
             XFOIL_VERSION, _f(c.get("Re")), _f(c.get("Mach")), _f(c.get("Ncrit")), _f(c.get("alpha")))]
@@ -330,38 +306,34 @@ class AirfoilEnv(DesignEnv):
                                             _f(xg.get("camber_max", g["camber_max"])),
                                             _f(xg.get("x_camber_max", g["x_camber_max"]), 3),
                                             _f(g["le_radius"]), _f(g["te_thickness"])))
-        if res.failure and "cl" not in n:
-            out.append("NO CONVERGED POINT: %s" % res.failure)
+        if "cl" not in n:
+            out.append("NO CONVERGED POINT: %s" % (res.failure or "solver failure"))
             if n.get("polar"):
                 out.append("converged points of the alpha ramp: " + "; ".join(
                     "a %s CL %s CD %s" % (_f(r[0]), _f(r[1]), _f(r[2])) for r in n["polar"]))
-            for k in res.constraints:
-                out.append("%-6s %s %s : %s %s" % (k["name"], k["op"], _f(k["limit"]), _f(k["value"]),
-                                                   "ok" if k["ok"] else "VIOLATED"))
+            out.append("t_max  >= %s : %s" % (_f(res.constraints[1].limit), _f(res.constraints[1].value)))
             out.append("FEASIBLE: no")
             return "\n".join(out)
         out.append("   alpha    CL        CD       CDp       CM     Top_Xtr  Bot_Xtr")
         out.append("  %6.3f  %7.4f  %8.5f  %8.5f  %7.4f  %6.4f  %6.4f" % (
             c["alpha"], n["cl"], n["cd"], n["cdp"], n["cm"], n["xtr_top"], n["xtr_bot"]))
-        out.append("L/D = %s" % _f(res.objective["value"], 5))
+        out.append("L/D = %s" % _f(res.objective, 5))
         cp = n.get("cp") or []
         if cp:
             arr = np.asarray(cp)
             ile = int(np.argmin(arr[:, 0]))
             up, lo = arr[: ile + 1][::-1], arr[ile:]
-            st = [0.0, 0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-            def at(seg, x):
-                return float(np.interp(x, seg[:, 0], seg[:, 1]))
-            out.append("Cp      x: " + " ".join("%6.3f" % x for x in st))
-            out.append("Cp  upper: " + " ".join("%6.3f" % at(up, x) for x in st))
-            out.append("Cp  lower: " + " ".join("%6.3f" % at(lo, x) for x in st))
+            stn = [0.0, 0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+            out.append("Cp      x: " + " ".join("%6.3f" % x for x in stn))
+            out.append("Cp  upper: " + " ".join("%6.3f" % float(np.interp(x, up[:, 0], up[:, 1])) for x in stn))
+            out.append("Cp  lower: " + " ".join("%6.3f" % float(np.interp(x, lo[:, 0], lo[:, 1])) for x in stn))
         for k in res.constraints:
-            out.append("%-6s %s %s : %s %s (margin %s)" % (k["name"], k["op"], _f(k["limit"]), _f(k["value"]),
-                                                           "ok" if k["ok"] else "VIOLATED", _f(k["margin"])))
+            out.append("%-6s %s %s : %s %s (margin %+.4f)" % (k.name, k.op, _f(k.limit), _f(k.value),
+                                                              "ok" if k.satisfied else "VIOLATED", k.margin))
         out.append("FEASIBLE: %s" % ("yes" if res.feasible else "no"))
         return "\n".join(out)
 
-    def render_design(self, d: dict) -> str:
+    def describe(self, d: dict) -> str:
         g = geometry(d, self.dte)
         u, l = np.asarray(d["upper"]), np.asarray(d["lower"])
         x = np.array([0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
@@ -369,13 +341,52 @@ class AirfoilEnv(DesignEnv):
         return "\n".join([
             "DESIGN (CST order %d; control points 1..%d at x = %s)" % (
                 N_CST, N_CST, ", ".join("%.3f" % v for v in self.xs[1:])),
-            "upper A = [%s]" % ", ".join("%.5f" % v for v in u),
-            "lower A = [%s]" % ", ".join("%.5f" % v for v in l),
+            "upper A = [%s]" % ", ".join("%.6g" % v for v in u),
+            "lower A = [%s]" % ", ".join("%.6g" % v for v in l),
             "x:       " + " ".join("%7.3f" % v for v in x),
             "y upper: " + " ".join("%7.4f" % v for v in yu),
             "y lower: " + " ".join("%7.4f" % v for v in yl),
             "max t/c %.4f at x %.3f; max camber %.4f at x %.3f; LE radius %.5f" % (
                 g["t_max"], g["x_t_max"], g["camber_max"], g["x_camber_max"], g["le_radius"])])
+
+    # ------------------------------------------------------- comparator helpers
+    def legal_edits(self, d: dict, rng=None) -> List[Edit]:
+        out = []
+        for side in ("upper", "lower"):
+            for i in range(1, N_CST + 1):
+                for dy in (-0.004, 0.004):
+                    out.append(Edit("MOVE_CP", (side, i, dy)))
+        for s in (0.95, 1.05):
+            out.append(Edit("SET_THICKNESS", (s,)))
+        g = geometry(d, self.dte)
+        for f in (0.8, 1.25):
+            r = round(g["le_radius"] * f, 5)
+            if 0.002 <= r <= 0.04:
+                out.append(Edit("SET_LE_RADIUS", (r,)))
+        m0 = round(min(0.09, max(0.0, g["camber_max"])), 4)
+        p0 = round(min(0.7, max(0.15, g["x_camber_max"])), 3)
+        for m, p in ((m0 + 0.005, p0), (m0 - 0.005, p0), (m0, p0 + 0.05), (m0, p0 - 0.05)):
+            if 0.0 <= m <= 0.09 and 0.15 <= p <= 0.7:
+                out.append(Edit("SET_CAMBER", (round(m, 4), round(p, 3))))
+        return [e for e in out if self.apply(d, e)[0] is not None]
+
+    def vector_space(self, d: dict) -> VectorSpace:
+        ref = self.problem.get("design0", d)
+        names, lo, hi = [], [], []
+        for side in ("upper", "lower"):
+            for i in range(N_CST + 1):
+                names.append("%s_A%d" % (side, i))
+                lo.append(float(ref[side][i]) - 0.25)
+                hi.append(float(ref[side][i]) + 0.25)
+        k = len(names)
+        return VectorSpace(names, lo, hi, ["cont"] * k, [False] * k)
+
+    def to_vector(self, d: dict) -> List[float]:
+        return [float(v) for v in d["upper"]] + [float(v) for v in d["lower"]]
+
+    def from_vector(self, x: Sequence[float], template: dict) -> dict:
+        n = N_CST + 1
+        return {"upper": [float(v) for v in x[:n]], "lower": [float(v) for v in x[n:2 * n]]}
 
     def brief(self) -> str:
         sp = self.sp
@@ -397,7 +408,7 @@ class AirfoilEnv(DesignEnv):
     # ------------------------------------------------------------ witnesses
     def evaluate(self, d):
         r = self.solve(d)
-        return r.feasible, (r.objective["value"] if r.objective["value"] is not None else -1e9), r
+        return r.feasible, (r.objective if r.objective is not None else -1e9), r
 
     def naca_reference(self, t_req: float) -> Optional[dict]:
         """Ordinary witness: the best feasible NACA 4-digit section on a coarse
@@ -407,7 +418,7 @@ class AirfoilEnv(DesignEnv):
         for m in (0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06):
             for p in ((0.4,) if m == 0 else (0.3, 0.4, 0.5)):
                 d = naca4_cst(m, p, t, self.dte)
-                if self._check(d):
+                if self.check_design(d):
                     continue
                 ok, ld, _ = self.evaluate(d)
                 if ok and (best is None or ld > best[0]):
@@ -430,7 +441,7 @@ class AirfoilEnv(DesignEnv):
                     for sgn in (1.0, -1.0):
                         e = copy.deepcopy(cur)
                         e[side][i] = round(e[side][i] + sgn * step, 6)
-                        if self._check(e):
+                        if self.check_design(e):
                             continue
                         o, l2, _ = self.evaluate(e)
                         used += 1
@@ -474,22 +485,23 @@ def _try(index, rng, split, seed, attempt, witnesses):
             "te_thickness": 0.0025, "start_naca": [m0, p0, t0]}
     pid = "T2_naca_%04d" % index
     env = AirfoilEnv()
-    spec.update({"cl_min": 0.0, "t_min": 0.0, "cm_min": -1.0})
+    spec.update({"cl_min": 0.01, "t_min": 0.01, "cm_min": -1.0})
     env.load(static_problem(pid, FAMILY, spec, {"name": "XFOIL"}, OBJECTIVE, []))
     d0 = naca4_cst(m0, p0, t0, spec["te_thickness"])
-    if env._check(d0):
+    if env.check_design(d0):
         return None
     r0 = env.solve(d0)
-    if r0.native.get("cl") is None:
+    n0 = r0.diagnostics.get("native", {})
+    if n0.get("cl") is None:
         return None
-    cl0, cm0 = r0.native["cl"], r0.native["cm"]
+    cl0, cm0 = n0["cl"], n0["cm"]
     start = "repair" if rng.random() < 0.5 else "headroom"
     if start == "repair":
         # the start misses the lift and/or thickness requirement
         spec["cl_min"] = float(round(cl0 + rng.uniform(0.08, 0.3), 3))
         spec["t_min"] = float(round(t0 + (rng.uniform(0.005, 0.02) if rng.random() < 0.5 else -0.01), 3))
     else:
-        spec["cl_min"] = float(round(cl0 - rng.uniform(0.05, 0.2), 3))
+        spec["cl_min"] = float(max(0.05, round(cl0 - rng.uniform(0.05, 0.2), 3)))
         spec["t_min"] = float(round(t0 - rng.uniform(0.0, 0.02), 3))
     spec["t_min"] = float(max(0.06, spec["t_min"]))
     spec["cm_min"] = float(round(min(cm0, -0.02) - rng.uniform(0.02, 0.06), 3))

@@ -3,7 +3,8 @@
 **Solver of record:** XFOIL 6.99 (M. Drela, GPL), built from the MIT source tarball on trace (`/trace/home/wxu2/dopt/envs/bin/xfoil`; set `DOPT_XFOIL` to override). The settings:
 - viscous run at the stated Re, Mach and α, free transition with Ncrit = 9;
 - PANE with 160 panels and ITER 250;
-- an α ramp in 1° steps from 0 to the target α (then 0.5° steps once if the target point does not converge).
+- an α ramp in 1° steps from 0 to the target α (then 0.5° steps once if the target point does not converge);
+- a fresh XFOIL process for every run (no warm start carried between calls) with a 60 s timeout. A timeout or a non-converged target point is a returned failure.
 
 There is no surrogate anywhere.
 
@@ -50,7 +51,7 @@ The conditions are AirfRANS-like:
 - Re 2–6 × 10⁶, Mach 0.05–0.3, α 1–6°;
 - the start is a NACA 4-digit section (m 0–6 %, p 0.2–0.6, t 8–18 %) fitted in CST.
 
-The data-ingest workstream re-evaluates the archived airfoils (RAE2822, AirfRANS, airfoil_v0) in this XFOIL, and those become further problems and prior evaluations.
+Per spec §10, T2's problem volume comes from this NACA/CST generator. AirfRANS supplies only the condition ranges, RAE2822 supplies witnesses and a failure prior (it is one airfoil at one condition), and IDEALLab/airfoil_v0 is not used.
 
 - **Start:** 50/50 between two kinds.
   - *repair*: CL_min sits 0.08–0.3 above the start's CL; the thickness requirement may also be missed.

@@ -36,8 +36,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from ...env import ArgSpec, DesignEnv, Result, VerbSpec, constraint
-from ..common import make_record, seed_for, static_problem, witness_entry
+from ...env import ArgSpec, Edit, Result, VectorSpace, VerbSpec
+from ..common import (FamilyEnv, constraint, make_record, num, seed_for, static_problem,
+                      witness_entry)
 
 FAMILY = "T4_thermal"
 BUDGET_B = 40
@@ -52,27 +53,22 @@ SHEETS = {  # name: (in-plane k W/mK, density kg/m3, t_min mm, t_max mm, descrip
 RHO_CU, RHO_BOARD, K_CU = 8960.0, 1850.0, 390.0
 FILL_MAX = 0.5                     # copper fill fraction ceiling for SET_REGION_K
 FILL_PRICE = 0.25                  # USD per cm2 per unit fill fraction
+SHEET_CHOICES = ("none", "Cu", "Al", "PGS")
 
 
-def _f(v, sig=4):
-    if v is None:
-        return "-"
-    v = float(v)
-    if not math.isfinite(v):
-        return "inf"
-    return ("%." + str(sig) + "g") % v
+_f = num
 
 
 def region_names(nc: int, nr: int) -> List[str]:
     return ["%s%d" % (string.ascii_uppercase[c], r + 1) for r in range(nr) for c in range(nc)]
 
 
-class ThermalEnv(DesignEnv):
+class ThermalEnv(FamilyEnv):
     family = FAMILY
-    solver_name = "scikit-fem"
 
     # ------------------------------------------------------------------ load
-    def _load(self, problem: dict) -> None:
+    def load(self, problem: dict) -> None:
+        super().load(problem)
         sp = problem["spec"]
         self.sp = sp
         self.Lx, self.Ly = float(sp["Lx_mm"]), float(sp["Ly_mm"])
@@ -81,12 +77,10 @@ class ThermalEnv(DesignEnv):
         self.comps = {c["name"]: c for c in sp["components"]}
         self.sinks = {s["name"]: s for s in sp["sinks"]}
         self._mesh_ready = False
-
-    def solver_info(self) -> Dict[str, Any]:
         import skfem
-        return {"name": "scikit-fem", "version": getattr(skfem, "__version__", "?"),
-                "settings": {"element": "P1 triangle", "h_mm": self.sp.get("mesh_h_mm"),
-                             "intorder": 3, "linear_solver": "scipy spsolve"}}
+        self.solver = {"name": "scikit-fem", "version": getattr(skfem, "__version__", "?"),
+                       "settings": {"element": "P1 triangle", "h_mm": sp.get("mesh_h_mm"),
+                                    "intorder": 3, "linear_solver": "scipy spsolve"}}
 
     def _ensure_mesh(self):
         if self._mesh_ready:
@@ -103,26 +97,31 @@ class ThermalEnv(DesignEnv):
         self._mesh_ready = True
 
     # ---------------------------------------------------------------- grammar
+    def movable(self) -> List[str]:
+        return [n for n, c in self.comps.items() if not c.get("fixed")]
+
     def grammar(self) -> List[VerbSpec]:
-        mov = [n for n, c in self.comps.items() if not c.get("fixed")]
-        reg = ArgSpec("region", "name", doc="grid cell such as B3, or a block such as A1:C2")
+        mov = tuple(self.movable())
+        reg = ArgSpec("region", "enum", choices=tuple(self.regions),
+                      doc="grid cell; several cells take a BUNDLE")
         return [
-            VerbSpec("PLACE", [ArgSpec("component", "enum", choices=mov),
-                               ArgSpec("x", "float", "mm", 0, self.Lx),
-                               ArgSpec("y", "float", "mm", 0, self.Ly)],
+            VerbSpec("PLACE", (ArgSpec("component", "enum", choices=mov),
+                               ArgSpec("x", "float", "mm", 0.0, self.Lx),
+                               ArgSpec("y", "float", "mm", 0.0, self.Ly)),
                      "move a component's centre to (x, y)"),
-            VerbSpec("ROTATE", [ArgSpec("component", "enum", choices=mov)],
+            VerbSpec("ROTATE", (ArgSpec("component", "enum", choices=mov),),
                      "turn a component's footprint by 90 deg about its centre"),
-            VerbSpec("MOVE_SINK", [ArgSpec("sink", "enum", choices=list(self.sinks)),
-                                   ArgSpec("x", "float", "mm", 0, self.Lx),
-                                   ArgSpec("y", "float", "mm", 0, self.Ly)],
-                     "move a cold-plate pad's centre to (x, y) inside the cold-plate zone"),
-            VerbSpec("ADD_SPREADER", [reg, ArgSpec("material", "enum", choices=list(SHEETS)),
-                                      ArgSpec("t", "float", "mm", 0.017, 3.0)],
+            VerbSpec("MOVE_SINK", (ArgSpec("sink", "enum", choices=tuple(self.sinks)),
+                                   ArgSpec("x", "float", "mm", 0.0, self.Lx),
+                                   ArgSpec("y", "float", "mm", 0.0, self.Ly)),
+                     "move a cold-plate pad's centre to (x, y); the pad stays inside the rail"),
+            VerbSpec("ADD_SPREADER", (reg, ArgSpec("material", "enum", choices=tuple(SHEETS)),
+                                      ArgSpec("t", "float", "mm", 0.017, 3.0,
+                                              doc="thickness within the material's range in the brief")),
                      "bond a spreader sheet over the region (replaces a sheet already there)"),
-            VerbSpec("REMOVE_SPREADER", [reg], "remove the spreader sheet from the region"),
-            VerbSpec("SET_REGION_K", [reg, ArgSpec("k", "float", "W/mK", float(self.sp["k_board"]),
-                                                   self.k_max())],
+            VerbSpec("REMOVE_SPREADER", (reg,), "remove the spreader sheet from the region"),
+            VerbSpec("SET_REGION_K", (reg, ArgSpec("k", "float", "W/mK", float(self.sp["k_board"]),
+                                                   self.k_max())),
                      "set the board's in-plane conductivity in the region (copper fill)"),
         ]
 
@@ -130,72 +129,28 @@ class ThermalEnv(DesignEnv):
         k0 = float(self.sp["k_board"])
         return round(k0 + FILL_MAX * (K_CU - k0), 1)
 
-    def _regions(self, v: Any) -> List[str]:
-        s = str(v).strip().upper()
-        if ":" in s:
-            a, b = s.split(":", 1)
-            ca, ra = ord(a[0]) - 65, int(a[1:]) - 1
-            cb, rb = ord(b[0]) - 65, int(b[1:]) - 1
-            out = []
-            for r in range(min(ra, rb), max(ra, rb) + 1):
-                for c in range(min(ca, cb), max(ca, cb) + 1):
-                    out.append("%s%d" % (chr(65 + c), r + 1))
+    def apply_edit(self, d: dict, e: Edit) -> Tuple[Optional[dict], Optional[str]]:
+        v, a = e.verb, e.args
+        if v == "PLACE":
+            d["components"][a[0]][0] = float(a[1])
+            d["components"][a[0]][1] = float(a[2])
+        elif v == "ROTATE":
+            d["components"][a[0]][2] = 1 - int(d["components"][a[0]][2])
+        elif v == "MOVE_SINK":
+            d["sinks"][a[0]] = [float(a[1]), float(a[2])]
+        elif v == "ADD_SPREADER":
+            k_, rho, tmin, tmax = SHEETS[a[1]][:4]
+            t = float(a[2])
+            if not (tmin <= t <= tmax):
+                return None, "%s sheet thickness %g mm outside %g..%g mm" % (a[1], t, tmin, tmax)
+            d["spreader"][a[0]] = [a[1], t]
+        elif v == "REMOVE_SPREADER":
+            d["spreader"][a[0]] = None
+        elif v == "SET_REGION_K":
+            d["k"][a[0]] = float(a[1])
         else:
-            out = [s]
-        for r in out:
-            if r not in self.regions:
-                raise ValueError("no region %s (grid %s..%s)" % (r, self.regions[0], self.regions[-1]))
-        return out
-
-    def _apply_one(self, d: dict, verb: str, args: Sequence[Any]) -> Optional[str]:
-        if verb in ("PLACE", "ROTATE"):
-            name = str(args[0]).strip().upper()
-            if name not in self.comps:
-                return "%s: no component %s" % (verb, name)
-            if self.comps[name].get("fixed"):
-                return "%s(%s): component is fixed in place by the brief" % (verb, name)
-            if verb == "PLACE":
-                d["components"][name][0] = round(float(args[1]), 1)
-                d["components"][name][1] = round(float(args[2]), 1)
-            else:
-                d["components"][name][2] = 1 - int(d["components"][name][2])
-            return None
-        if verb == "MOVE_SINK":
-            name = str(args[0]).strip().upper()
-            if name not in self.sinks:
-                return "MOVE_SINK: no sink %s" % name
-            d["sinks"][name] = [round(float(args[1]), 1), round(float(args[2]), 1)]
-            return None
-        if verb == "ADD_SPREADER":
-            regs = self._regions(args[0])
-            mat = str(args[1]).strip()
-            key = {k.lower(): k for k in SHEETS}.get(mat.lower())
-            if key is None:
-                return "ADD_SPREADER: material must be one of %s" % ", ".join(SHEETS)
-            t = float(args[2])
-            k_, rho, tmin, tmax, _ = SHEETS[key]
-            if not (tmin - 1e-9 <= t <= tmax + 1e-9):
-                return "ADD_SPREADER: %s thickness %g mm outside %g..%g mm" % (key, t, tmin, tmax)
-            for r in regs:
-                d["spreader"][r] = [key, round(t, 3)]
-            return None
-        if verb == "REMOVE_SPREADER":
-            regs = self._regions(args[0])
-            if all(d["spreader"][r] is None for r in regs):
-                return "REMOVE_SPREADER: no sheet in %s" % args[0]
-            for r in regs:
-                d["spreader"][r] = None
-            return None
-        if verb == "SET_REGION_K":
-            regs = self._regions(args[0])
-            k = float(args[1])
-            k0, km = float(self.sp["k_board"]), self.k_max()
-            if not (k0 - 1e-9 <= k <= km + 1e-9):
-                return "SET_REGION_K: k %g outside %g..%g W/mK" % (k, k0, km)
-            for r in regs:
-                d["k"][r] = round(k, 2)
-            return None
-        return "unknown verb %s" % verb
+            return None, "unknown verb %s" % v
+        return d, None
 
     def _rect(self, name: str, d: dict) -> Tuple[float, float, float, float]:
         c = self.comps[name]
@@ -212,7 +167,7 @@ class ThermalEnv(DesignEnv):
     def _overlap(a, b, gap=0.0) -> bool:
         return not (a[2] + gap <= b[0] or b[2] + gap <= a[0] or a[3] + gap <= b[1] or b[3] + gap <= a[1])
 
-    def _check(self, d: dict) -> Optional[str]:
+    def check_design(self, d: dict) -> Optional[str]:
         gap = float(self.sp["clearance_mm"])
         names = list(self.comps)
         rects = {n: self._rect(n, d) for n in names}
@@ -361,31 +316,28 @@ class ThermalEnv(DesignEnv):
             x, y, rot = d["components"][n]
             rows.append([n, x, y, int(rot), float(c["power_w"]), tb_mean, tb_max, tj,
                          float(c["t_limit_c"])])
-            cons.append(constraint("Tj_%s" % n, "<=", float(c["t_limit_c"]), tj, "C"))
+            cons.append(constraint("Tj_%s" % n, "<=", tj, float(c["t_limit_c"]), "C"))
         imax = int(np.argmax(T))
-        cons.append(constraint("T_board_max", "<=", float(sp["t_board_limit_c"]), float(T[imax]), "C"))
+        cons.append(constraint("T_board_max", "<=", float(T[imax]), float(sp["t_board_limit_c"]), "C"))
         # region maxima grid
         rid = self._region_index(px * 1e-3, py * 1e-3)
         rmax = [float(T[rid == i].max()) for i in range(len(self.regions))]
         mass, ms, mf = self.added_mass_g(d)
         cost, cs, cf = self.added_cost(d)
         if sp.get("mass_budget_g") is not None:
-            cons.append(constraint("added_mass", "<=", float(sp["mass_budget_g"]), mass, "g"))
+            cons.append(constraint("added_mass", "<=", mass, float(sp["mass_budget_g"]), "g"))
         native = {"n_nodes": int(self.mesh.p.shape[1]), "n_elements": int(self.mesh.t.shape[1]),
                   "p_in_w": p_in, "sink_q_w": dict(zip(self.sinks, sink_q)), "air_q_w": air_q,
                   "components": rows, "region_max_c": rmax,
                   "board_max_c": float(T[imax]), "board_max_at_mm": [float(px[imax]), float(py[imax])],
                   "board_min_c": float(T.min()), "mass_g": [mass, ms, mf], "cost_usd": [cost, cs, cf]}
-        feas = all(c["ok"] for c in cons)
         bal = (sum(sink_q) + air_q - p_in) / max(p_in, 1e-12)
-        return Result(family=FAMILY,
-                      objective={"name": "added_cost", "units": "USD", "direction": "min", "value": cost},
-                      constraints=cons, feasible=feas, valid=True, native=native,
-                      diagnostics={"energy_balance_rel_err": bal})
+        return Result(float(cost), cons, all(c.satisfied for c in cons),
+                      {"native": native, "energy_balance_rel_err": bal}, None, 0.0)
 
     # ---------------------------------------------------------------- render
     def render(self, res: Result) -> str:
-        n = res.native
+        n = res.diagnostics.get("native") or {}
         out = ["SCIKIT-FEM STEADY CONDUCTION (P1 triangles)"]
         if not n:
             out.append("NO RESULT: %s" % (res.failure or "solver failure"))
@@ -412,26 +364,103 @@ class ThermalEnv(DesignEnv):
         out.append("Added cost %s USD (spreader sheets %s, copper fill %s); added mass %s g (sheets %s g, "
                    "fill %s g)" % (_f(c_), _f(cs), _f(cf), _f(m), _f(ms), _f(mf)))
         for c in res.constraints:
-            out.append("%-14s %s %s : %s %s (margin %s)" % (
-                c["name"], c["op"], _f(c["limit"]), _f(c["value"]),
-                "ok" if c["ok"] else "VIOLATED", _f(c["margin"])))
+            out.append("%-14s %s %s : %s %s (margin %+.4f)" % (
+                c.name, c.op, _f(c.limit), _f(c.value), "ok" if c.satisfied else "VIOLATED", c.margin))
         out.append("FEASIBLE: %s" % ("yes" if res.feasible else "no"))
         return "\n".join(out)
 
-    def render_design(self, d: dict) -> str:
+    def describe(self, d: dict) -> str:
         out = ["DESIGN"]
         out.append("components: " + "; ".join(
-            "%s (%.1f, %.1f)%s" % (n, v[0], v[1], " rot90" if v[2] else "")
+            "%s (%.6g, %.6g)%s" % (n, v[0], v[1], " rot90" if v[2] else "")
             for n, v in d["components"].items()))
-        out.append("cold-plate pads: " + "; ".join("%s (%.1f, %.1f)" % (n, v[0], v[1])
+        out.append("cold-plate pads: " + "; ".join("%s (%.6g, %.6g)" % (n, v[0], v[1])
                                                    for n, v in d["sinks"].items()))
         sh = ["%s %s %g mm" % (r, d["spreader"][r][0], d["spreader"][r][1])
               for r in self.regions if d["spreader"][r] is not None]
         out.append("spreader sheets: " + ("; ".join(sh) if sh else "none"))
         k0 = float(self.sp["k_board"])
-        kk = ["%s %g" % (r, d["k"][r]) for r in self.regions if abs(float(d["k"][r]) - k0) > 1e-9]
+        kk = ["%s %g" % (r, d["k"][r]) for r in self.regions if abs(float(d["k"][r]) - k0) > 1e-12]
         out.append("board k (W/mK) other than %g: %s" % (k0, "; ".join(kk) if kk else "none"))
         return "\n".join(out)
+
+    # ------------------------------------------------------- comparator helpers
+    def legal_edits(self, d: dict, rng=None) -> List[Edit]:
+        out = []
+        for n in self.movable():
+            x, y, _ = d["components"][n]
+            for dx, dy in ((-5, 0), (5, 0), (0, -5), (0, 5)):
+                out.append(Edit("PLACE", (n, float(x + dx), float(y + dy))))
+            out.append(Edit("ROTATE", (n,)))
+        for s, (x, y) in d["sinks"].items():
+            for dx, dy in ((-5, 0), (5, 0), (0, -5), (0, 5)):
+                out.append(Edit("MOVE_SINK", (s, float(x + dx), float(y + dy))))
+        k0, km = float(self.sp["k_board"]), self.k_max()
+        for r in self.regions:
+            cur = d["spreader"][r]
+            for mat, t in (("Cu", 0.5), ("Al", 1.0), ("PGS", 0.05)):
+                if cur != [mat, t]:
+                    out.append(Edit("ADD_SPREADER", (r, mat, t)))
+            if cur is not None:
+                out.append(Edit("REMOVE_SPREADER", (r,)))
+                t2 = round(cur[1] * 0.5, 4)
+                if SHEETS[cur[0]][2] <= t2:
+                    out.append(Edit("ADD_SPREADER", (r, cur[0], t2)))
+            kv = round(min(km, float(d["k"][r]) + 0.25 * (km - k0)), 2)
+            if kv != d["k"][r]:
+                out.append(Edit("SET_REGION_K", (r, kv)))
+        return [e for e in out if self.apply(d, e)[0] is not None]
+
+    def vector_space(self, d: dict) -> VectorSpace:
+        names, lo, hi, kinds, log = [], [], [], [], []
+        for n in self.movable():
+            names += ["%s_x" % n, "%s_y" % n, "%s_rot" % n]
+            lo += [0.0, 0.0, 0.0]; hi += [self.Lx, self.Ly, 1.0]
+            kinds += ["cont", "cont", "bool"]; log += [False] * 3
+        z = self.sp["sink_zone_mm"]
+        for s in self.sinks:
+            names += ["%s_x" % s, "%s_y" % s]; lo += [z[0], z[1]]; hi += [z[2], z[3]]
+            kinds += ["cont", "cont"]; log += [False, False]
+        k0, km = float(self.sp["k_board"]), self.k_max()
+        for r in self.regions:
+            names += ["%s_sheet" % r, "%s_t" % r, "%s_k" % r]
+            lo += [0.0, 0.017, k0]; hi += [len(SHEET_CHOICES) - 1e-6, 3.0, km]
+            kinds += ["cat", "cont", "cont"]; log += [False, True, False]
+        return VectorSpace(names, lo, hi, kinds, log)
+
+    def to_vector(self, d: dict) -> List[float]:
+        x = []
+        for n in self.movable():
+            cx, cy, rot = d["components"][n]
+            x += [float(cx), float(cy), float(rot)]
+        for s in self.sinks:
+            x += [float(v) for v in d["sinks"][s]]
+        for r in self.regions:
+            sh = d["spreader"][r]
+            x += [SHEET_CHOICES.index(sh[0] if sh else "none") + 0.5, float(sh[1]) if sh else 0.1,
+                  float(d["k"][r])]
+        return x
+
+    def from_vector(self, x: Sequence[float], template: dict) -> dict:
+        d = copy.deepcopy(template)
+        i = 0
+        for n in self.movable():
+            d["components"][n] = [float(x[i]), float(x[i + 1]), int(x[i + 2] >= 0.5)]
+            i += 3
+        for s in self.sinks:
+            d["sinks"][s] = [float(x[i]), float(x[i + 1])]
+            i += 2
+        k0, km = float(self.sp["k_board"]), self.k_max()
+        for r in self.regions:
+            mat = SHEET_CHOICES[min(len(SHEET_CHOICES) - 1, max(0, int(math.floor(x[i]))))]
+            if mat == "none":
+                d["spreader"][r] = None
+            else:
+                t = float(min(SHEETS[mat][3], max(SHEETS[mat][2], x[i + 1])))
+                d["spreader"][r] = [mat, t]
+            d["k"][r] = float(min(km, max(k0, x[i + 2])))
+            i += 3
+        return d
 
     # ----------------------------------------------------------------- brief
     def brief(self) -> str:
@@ -481,8 +510,10 @@ class ThermalEnv(DesignEnv):
     def worst(self, d: dict) -> Tuple[bool, float, float]:
         """(feasible incl. mass budget, worst THERMAL margin K, cost USD); one solve."""
         r = self.solve(d)
-        wm = min(c["margin"] for c in r.constraints if c["name"] != "added_mass")
-        return r.feasible, wm, float(r.objective["value"])
+        if r.failure:
+            return False, -1e9, 1e9
+        wm = min(c.limit - c.value for c in r.constraints if c.name != "added_mass")
+        return r.feasible, wm, float(r.objective)
 
     def thermal_ok(self, d: dict) -> bool:
         return self.worst(d)[1] >= 0.0
@@ -550,7 +581,7 @@ class ThermalEnv(DesignEnv):
                         sx = self.sinks[s]
                         e["sinks"][s][0] = round(min(max(e["sinks"][s][0], z[0] + sx["w_mm"] / 2), z[2] - sx["w_mm"] / 2), 1)
                         e["sinks"][s][1] = round(min(max(e["sinks"][s][1], z[1] + sx["h_mm"] / 2), z[3] - sx["h_mm"] / 2), 1)
-                        if self._check(e):
+                        if self.check_design(e):
                             continue
                         o, w, _ = self.worst(e)
                         if w > best[0] + 1e-6:
@@ -568,7 +599,7 @@ class ThermalEnv(DesignEnv):
                     x, y, rot = cands[int(i)]
                     e = copy.deepcopy(cur)
                     e["components"][n] = [round(x, 1), round(y, 1), rot]
-                    if self._check(e):
+                    if self.check_design(e):
                         continue
                     o, w, _ = self.worst(e)
                     if w > best[0] + 1e-6:
@@ -631,7 +662,7 @@ def _random_layout(env: ThermalEnv, rng, d: dict, tries: int = 400) -> bool:
                 break
         else:
             return False
-    return env._check(d) is None
+    return env.check_design(d) is None
 
 
 def _check_partial(self, d, upto):
@@ -732,7 +763,7 @@ def _try_problem(index, rng, split, seed, attempt, witnesses):
         sx = d["sinks"][s["name"]]
         sx[0] = round(min(max(sx[0], zone[0] + s["w_mm"] / 2), zone[2] - s["w_mm"] / 2), 1)
         sx[1] = round(min(max(sx[1], zone[1] + s["h_mm"] / 2), zone[3] - s["h_mm"] / 2), 1)
-    if env._check(d) and "pads overlap" in (env._check(d) or ""):
+    if env.check_design(d) and "pads overlap" in (env.check_design(d) or ""):
         return None
     fixed = [c for c in comps if c.get("fixed")]
     for c in fixed:
@@ -750,7 +781,7 @@ def _try_problem(index, rng, split, seed, attempt, witnesses):
         for c, p in zip(comps, p_unit):
             c["power_w"] = p * s          # env.comps holds these same dicts
         r = env.solve(design)
-        return np.array([c["margin"] for c in r.constraints])
+        return np.array([c.limit - c.value for c in r.constraints])
 
     def s_for(design, viol):
         m0, m1 = tj_at(design, 0.0), tj_at(design, 1.0)      # margins are affine in s

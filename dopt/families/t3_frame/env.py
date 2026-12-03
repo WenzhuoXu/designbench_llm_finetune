@@ -12,51 +12,32 @@ from __future__ import annotations
 
 import copy
 import math
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from ...env import ArgSpec, DesignEnv, Result, VerbSpec, constraint
-from ..common import make_record, seed_for, static_problem, witness_entry
+from ...env import ArgSpec, Edit, Result, VectorSpace, VerbSpec
+from ..common import (FamilyEnv, constraint, make_record, measured, num, seed_for, static_problem,
+                      witness_entry)
 from .legacy.domains import frame3d2 as F
 from .legacy.domains.frame3d import A_COEF, I_COEF, R_MAX, R_MIN, WALL_RATIO
 
 FAMILY = "T3_frame"
 MAT = tuple(F.MAT_NAMES)                      # Al6061T6, S355, Ti6Al4V
 MAT_SHORT = ("Al", "St", "Ti")
-_ALIAS = {"al": 0, "al6061t6": 0, "6061t6": 0, "aluminium": 0, "aluminum": 0,
-          "st": 1, "s355": 1, "steel": 1,
-          "ti": 2, "ti6al4v": 2, "titanium": 2}
 FOS_MIN = 1.5
 BUDGET_B = 40
 SOLVER_VERSION = "frame3d2@3dfec08"
 _CORNER = F._OBS_CORNER
+_f = num
 
 
-def _mat_index(v: Any) -> int:
-    s = str(v).strip().lower().replace("-", "").replace("_", "").replace(" ", "")
-    if s not in _ALIAS:
-        raise ValueError("unknown material %r (Al6061T6, S355, Ti6Al4V)" % v)
-    return _ALIAS[s]
-
-
-def _f(v: float, sig: int = 4) -> str:
-    if v is None:
-        return "-"
-    v = float(v)
-    if not math.isfinite(v):
-        return "inf"
-    if v == 0:
-        return "0"
-    return ("%." + str(sig) + "g") % v
-
-
-class FrameEnv(DesignEnv):
+class FrameEnv(FamilyEnv):
     family = FAMILY
-    solver_name = "frame3d2"
 
     # ------------------------------------------------------------------ load
-    def _load(self, problem: dict) -> None:
+    def load(self, problem: dict) -> None:
+        super().load(problem)
         self.spec = copy.deepcopy(problem["spec"])
         self.dom = F.Frame3D2Domain()
         self.st0 = self.dom.load(self.spec)
@@ -66,11 +47,9 @@ class FrameEnv(DesignEnv):
         self.jindex = {self.M + j: j for j in range(len(self.joints))}
         self.lim = self.dom._limits(self.st0)
         self.topo = self.dom._topo(self.st0)
-
-    def solver_info(self) -> Dict[str, Any]:
-        return {"name": "frame3d2", "version": SOLVER_VERSION,
-                "settings": {"analysis": "linear static direct stiffness, pin-jointed",
-                             "load": "nominal (deterministic variant)"}}
+        self.solver = {"name": "frame3d2", "version": SOLVER_VERSION,
+                       "settings": {"analysis": "linear static direct stiffness, pin-jointed",
+                                    "load": "nominal (deterministic variant)"}}
 
     # ---------------------------------------------------------------- design
     def design_from_state(self, st) -> dict:
@@ -98,84 +77,49 @@ class FrameEnv(DesignEnv):
 
     # --------------------------------------------------------------- grammar
     def grammar(self) -> List[VerbSpec]:
-        m_arg = ArgSpec("member", "name", doc="member id m0..m%d" % (self.M - 1))
+        m_arg = ArgSpec("member", "int", lo=0, hi=self.M - 1,
+                        doc="member number (the number after m in the printouts)")
         j_lo, j_hi = self.M, self.M + len(self.joints) - 1
         b = float(self.geo["off_bound"])
         return [
-            VerbSpec("SET_RADIUS", [m_arg, ArgSpec("radius", "float", "m", R_MIN, R_MAX)],
-                     "resize a member's tube (outer radius; wall 0.2 r)"),
-            VerbSpec("SET_MATERIAL", [m_arg, ArgSpec("material", "enum",
-                                                     choices=list(MAT))],
+            VerbSpec("SET_RADIUS", (m_arg, ArgSpec("radius", "float", "m", R_MIN, R_MAX)),
+                     "set a member's outer tube radius (wall 0.2 r)"),
+            VerbSpec("SET_MATERIAL", (m_arg, ArgSpec("material", "enum", choices=MAT)),
                      "set a member's material; its radius is kept"),
-            VerbSpec("INSTALL_MEMBER", [m_arg],
-                     "install an optional or removed member with its listed radius and material"),
-            VerbSpec("REMOVE_MEMBER", [m_arg],
+            VerbSpec("INSTALL_MEMBER", (m_arg,),
+                     "install an optional or removed member with its current radius and material"),
+            VerbSpec("REMOVE_MEMBER", (m_arg,),
                      "remove an installed member (no stiffness, no mass)"),
-            VerbSpec("MOVE_JOINT", [ArgSpec("joint", "name", doc="joint id J%d..J%d" % (j_lo, j_hi)),
-                                    ArgSpec("axis", "enum", choices=["x", "y", "z"]),
+            VerbSpec("MOVE_JOINT", (ArgSpec("joint", "int", lo=j_lo, hi=j_hi,
+                                            doc="joint number (the number after J in the printouts)"),
+                                    ArgSpec("axis", "enum", choices=("x", "y", "z")),
                                     ArgSpec("offset", "float", "m", -b, b,
-                                            "new total offset from the initial position")],
-                     "move a free joint along one axis; members at it follow"),
+                                            doc="new total offset from the joint's initial position")),
+                     "move a free joint along one axis; the members at it follow"),
         ]
 
-    def _member(self, v: Any) -> int:
-        s = str(v).strip().lower()
-        if s.startswith("m"):
-            s = s[1:]
-        m = int(float(s))
-        if not (0 <= m < self.M):
-            raise ValueError("no member %r (m0..m%d)" % (v, self.M - 1))
-        return m
-
-    def _joint(self, v: Any) -> int:
-        s = str(v).strip().lower()
-        if s.startswith("j"):
-            s = s[1:]
-        jid = int(float(s))
-        if jid not in self.jindex:
-            raise ValueError("no free joint %r (J%d..J%d)" % (v, self.M, self.M + len(self.joints) - 1))
-        return self.jindex[jid]
-
-    def _apply_one(self, d: dict, verb: str, args: Sequence[Any]) -> Optional[str]:
-        if verb == "SET_RADIUS":
-            m = self._member(args[0])
-            r = float(args[1])
-            if not (R_MIN - 1e-12 <= r <= R_MAX + 1e-12):
-                return "SET_RADIUS(m%d): radius %g m outside %g..%g m" % (m, r, R_MIN, R_MAX)
-            d["r"][m] = round(min(R_MAX, max(R_MIN, r)), 5)
-        elif verb == "SET_MATERIAL":
-            m = self._member(args[0])
-            d["mat"][m] = MAT[_mat_index(args[1])]
-        elif verb == "INSTALL_MEMBER":
-            m = self._member(args[0])
-            if d["installed"][m]:
-                return "INSTALL_MEMBER(m%d): already installed" % m
-            d["installed"][m] = 1
-        elif verb == "REMOVE_MEMBER":
-            m = self._member(args[0])
-            if not d["installed"][m]:
-                return "REMOVE_MEMBER(m%d): not installed" % m
-            d["installed"][m] = 0
-        elif verb == "MOVE_JOINT":
-            j = self._joint(args[0])
-            ax = str(args[1]).strip().lower()
-            if ax not in ("x", "y", "z"):
-                return "MOVE_JOINT: axis must be x, y or z"
-            a = "xyz".index(ax)
-            nd = self.joints[j]
-            if self.geo["locked"][nd, a]:
-                return ("MOVE_JOINT(J%d, %s): locked (a loaded joint keeps its position "
-                        "along the structure's axis)" % (self.M + j, ax))
-            off = float(args[2])
-            b = float(self.geo["off_bound"])
-            if abs(off) > b + 1e-12:
-                return "MOVE_JOINT(J%d, %s): offset %g m outside +-%g m" % (self.M + j, ax, off, b)
-            d["offset"][j][a] = round(off, 4)
+    def apply_edit(self, d: dict, e: Edit) -> Tuple[Optional[dict], Optional[str]]:
+        v, a = e.verb, e.args
+        if v == "SET_RADIUS":
+            d["r"][a[0]] = float(a[1])
+        elif v == "SET_MATERIAL":
+            d["mat"][a[0]] = a[1]
+        elif v == "INSTALL_MEMBER":
+            d["installed"][a[0]] = 1          # already installed: a no-op (same key)
+        elif v == "REMOVE_MEMBER":
+            d["installed"][a[0]] = 0          # not installed: a no-op (same key)
+        elif v == "MOVE_JOINT":
+            j = self.jindex[a[0]]
+            ax = "xyz".index(a[1])
+            if self.geo["locked"][self.joints[j], ax]:
+                return None, ("J%d %s is locked: a loaded joint keeps its position along the "
+                              "structure's axis" % (a[0], a[1]))
+            d["offset"][j][ax] = float(a[2])
         else:
-            return "unknown verb %s" % verb
-        return None
+            return None, "unknown verb %s" % v
+        return d, None
 
-    def _check(self, d: dict) -> Optional[str]:
+    def check_design(self, d: dict) -> Optional[str]:
         if not any(d["installed"]):
             return "no member installed"
         return None
@@ -189,22 +133,15 @@ class FrameEnv(DesignEnv):
         act = st["act"] > 0.5
         native: Dict[str, Any] = {"n_installed": int(act.sum()), "n_free_nodes": len(self.joints),
                                   "n_free_dof": int(geo["n_free"]), "mass_kg": float(metrics["mass"])}
-        obj = {"name": "mass", "units": "kg", "direction": "min", "value": float(metrics["mass"])}
-        span = float(geo["span"])
+        mass = float(metrics["mass"])
         if sol["mech"]:
             native["mechanism"] = True
             native["unrestrained_nodes"] = F._mech_nodes(geo, sol)
-            cons = [constraint("FOS_buckling_min", ">=", FOS_MIN, None),
-                    constraint("FOS_yielding_min", ">=", FOS_MIN, None),
-                    constraint("max_deflection", "<=", self.lim["defl"] * 1e3, None, "mm")]
-            return Result(family=FAMILY, objective=obj, constraints=cons, feasible=False,
-                          valid=False, failure="mechanism: stiffness matrix singular",
-                          native=native, diagnostics={"mechanism": 1})
+            return self.failure_result("mechanism: stiffness matrix singular", mass, native)
         _, u, N = F._response(geo, sol, 1.0, 0.0)
         fy, fb, comp = F._member_fos(sol, N)
-        act_idx = sol["act_idx"]
         rows = []
-        for k_, m in enumerate(act_idx):
+        for k_, m in enumerate(sol["act_idx"]):
             a, b, kind, place, where = self.topo[int(m)]
             rows.append([int(m), a, b, kind, place, where, MAT_SHORT[int(st["mat"][m])],
                          float(st["r"][m]), float(sol["L"][k_]), float(N[k_] / 1e3),
@@ -216,24 +153,18 @@ class FrameEnv(DesignEnv):
         dnode = int(np.argmax(dn))
         native.update({"mechanism": False, "members": rows, "nodes": nodes,
                        "max_defl_node": dnode, "max_defl_mm": float(dn[dnode] * 1e3)})
-        fbm = float(metrics["fos_buckling"])
-        fym = float(metrics["fos_yielding"])
         defl = float(metrics["max_deflection_m"])
-        cons = [constraint("FOS_buckling_min", ">=", FOS_MIN, fbm),
-                constraint("FOS_yielding_min", ">=", FOS_MIN, fym),
-                constraint("max_deflection", "<=", self.lim["defl"] * 1e3, defl * 1e3, "mm")]
-        valid = defl <= 0.1 * span
-        feas = valid and all(c["ok"] for c in cons)
-        return Result(family=FAMILY, objective=obj, constraints=cons, feasible=feas, valid=valid,
-                      failure=None if valid else "deflection beyond the validity envelope (0.1 x span)",
-                      native=native,
-                      diagnostics={"fos_shortfall": float(metrics["fos_shortfall"]),
-                                   "n_members_failing": int(sum(
-                                       1 for r in rows if min(r[11], r[12] if r[12] is not None else 1e9) < FOS_MIN))})
+        cons = [constraint("FOS_buckling_min", ">=", float(metrics["fos_buckling"]), FOS_MIN),
+                constraint("FOS_yielding_min", ">=", float(metrics["fos_yielding"]), FOS_MIN),
+                constraint("max_deflection", "<=", defl * 1e3, self.lim["defl"] * 1e3, "mm")]
+        if defl > 0.1 * float(geo["span"]):
+            return Result(mass, cons, False, {"native": native},
+                          "deflection beyond the validity envelope (0.1 x span)", 0.0)
+        return Result(mass, cons, all(c.satisfied for c in cons), {"native": native}, None, 0.0)
 
     # ---------------------------------------------------------------- render
     def render(self, res: Result) -> str:
-        n = res.native
+        n = res.diagnostics.get("native") or {}
         out = ["FRAME3D2 LINEAR STATIC ANALYSIS (pin-jointed space truss, 3 DOF per node)"]
         if not n:
             out.append("NO RESULT: %s" % (res.failure or "solver failure"))
@@ -252,7 +183,7 @@ class FrameEnv(DesignEnv):
         out.append("id    nodes   kind   place  mat  r[m]     L[m]    N[kN]     stress[MPa]  FOS_yield  FOS_buckl")
         for (m, a, b, kind, place, where, mt, r, L, Nk, sg, fy, fb) in n["members"]:
             out.append("m%-4d %-7s %-6s %-6s %-4s %-8s %-7s %-9s %-12s %-10s %s" % (
-                m, "%d-%d" % (a, b), kind, place, mt, "%.5f" % r, "%.4f" % L, _f(Nk, 4),
+                m, "%d-%d" % (a, b), kind, place, mt, "%.6g" % r, "%.4f" % L, _f(Nk, 4),
                 _f(sg, 4), _f(fy, 4), _f(fb, 4) if fb is not None else "-"))
         out.append("NODAL DISPLACEMENTS (free nodes, mm)")
         out.append("node  joint  ux        uy        uz        |u|")
@@ -262,25 +193,86 @@ class FrameEnv(DesignEnv):
         out.append("mass %s kg; largest deflection %s mm at node n%d"
                    % (_f(n["mass_kg"], 6), _f(n["max_defl_mm"]), n["max_defl_node"]))
         for c in res.constraints:
-            out.append("%-18s %s %s : %s %s (margin %s)" % (
-                c["name"], c["op"], _f(c["limit"]), _f(c["value"]),
-                "ok" if c["ok"] else "VIOLATED", _f(c["margin"])))
+            out.append("%-18s %s %s : %s %s (margin %+.4f)" % (
+                c.name, c.op, _f(c.limit), _f(c.value), "ok" if c.satisfied else "VIOLATED", c.margin))
+        if res.failure:
+            out.append("INVALID: %s" % res.failure)
         out.append("FEASIBLE: %s" % ("yes" if res.feasible else "no"))
         return "\n".join(out)
 
-    def render_design(self, d: dict) -> str:
-        out = ["DESIGN (installed members: id nodes mat r[m]; optional members not installed listed after)"]
+    def describe(self, d: dict) -> str:
+        out = ["DESIGN (installed members: id nodes material r[m])"]
         inst = [m for m in range(self.M) if d["installed"][m]]
-        out.append("; ".join("m%d %d-%d %s %.5f" % (m, self.topo[m][0], self.topo[m][1],
+        out.append("; ".join("m%d %d-%d %s %.6g" % (m, self.topo[m][0], self.topo[m][1],
                                                      MAT_SHORT[MAT.index(d["mat"][m])], d["r"][m])
                              for m in inst))
         off = [m for m in range(self.M) if not d["installed"][m]]
-        if off:
-            out.append("not installed: " + ", ".join("m%d" % m for m in off))
+        out.append("not installed (material r[m]): " + ("; ".join(
+            "m%d %s %.6g" % (m, MAT_SHORT[MAT.index(d["mat"][m])], d["r"][m]) for m in off) or "none"))
         moved = [(j, o) for j, o in enumerate(d["offset"]) if any(abs(v) > 0 for v in o)]
-        out.append("joint offsets (m): " + ("; ".join(
-            "J%d (%s)" % (self.M + j, ", ".join(_f(v) for v in o)) for j, o in moved) or "none"))
+        out.append("joint offsets dx, dy, dz (m): " + ("; ".join(
+            "J%d (%s)" % (self.M + j, ", ".join("%.6g" % v for v in o)) for j, o in moved) or "none"))
         return "\n".join(out)
+
+    # ------------------------------------------------------- comparator helpers
+    def legal_edits(self, d: dict, rng=None) -> List[Edit]:
+        out = []
+        for m in range(self.M):
+            if d["installed"][m]:
+                for f in (0.8, 0.9, 1.1, 1.25):
+                    r = float("%.4g" % (d["r"][m] * f))
+                    if R_MIN <= r <= R_MAX and r != d["r"][m]:
+                        out.append(Edit("SET_RADIUS", (m, r)))
+                for q in MAT:
+                    if q != d["mat"][m]:
+                        out.append(Edit("SET_MATERIAL", (m, q)))
+                out.append(Edit("REMOVE_MEMBER", (m,)))
+            else:
+                out.append(Edit("INSTALL_MEMBER", (m,)))
+        step, b = float(self.geo["off_step"]), float(self.geo["off_bound"])
+        for j, nd in enumerate(self.joints):
+            for ax in range(3):
+                if self.geo["locked"][nd, ax]:
+                    continue
+                for sgn in (-1.0, 1.0):
+                    v = round(d["offset"][j][ax] + sgn * step, 4)
+                    if -b <= v <= b:
+                        out.append(Edit("MOVE_JOINT", (self.M + j, "xyz"[ax], v)))
+        return out
+
+    def _free_axes(self) -> List[Tuple[int, int]]:
+        return [(j, ax) for j, nd in enumerate(self.joints) for ax in range(3)
+                if not self.geo["locked"][nd, ax]]
+
+    def vector_space(self, d: dict) -> VectorSpace:
+        names, lo, hi, kinds, log = [], [], [], [], []
+        for m in range(self.M):
+            names.append("r%d" % m); lo.append(R_MIN); hi.append(R_MAX); kinds.append("cont"); log.append(True)
+        for m in range(self.M):
+            names.append("mat%d" % m); lo.append(0.0); hi.append(len(MAT) - 1e-6); kinds.append("cat"); log.append(False)
+        for m in range(self.M):
+            names.append("installed%d" % m); lo.append(0.0); hi.append(1.0); kinds.append("bool"); log.append(False)
+        b = float(self.geo["off_bound"])
+        for j, ax in self._free_axes():
+            names.append("J%d_d%s" % (self.M + j, "xyz"[ax])); lo.append(-b); hi.append(b)
+            kinds.append("cont"); log.append(False)
+        return VectorSpace(names, lo, hi, kinds, log)
+
+    def to_vector(self, d: dict) -> List[float]:
+        x = list(d["r"]) + [MAT.index(q) + 0.5 for q in d["mat"]] + [float(a) for a in d["installed"]]
+        x += [d["offset"][j][ax] for j, ax in self._free_axes()]
+        return x
+
+    def from_vector(self, x: Sequence[float], template: dict) -> dict:
+        d = copy.deepcopy(template)
+        M = self.M
+        d["r"] = [float(min(R_MAX, max(R_MIN, v))) for v in x[:M]]
+        d["mat"] = [MAT[min(len(MAT) - 1, max(0, int(math.floor(v))))] for v in x[M:2 * M]]
+        d["installed"] = [int(v >= 0.5) for v in x[2 * M:3 * M]]
+        b = float(self.geo["off_bound"])
+        for (j, ax), v in zip(self._free_axes(), x[3 * M:]):
+            d["offset"][j][ax] = float(min(b, max(-b, v)))
+        return d
 
     # ---------------------------------------------------------------- brief
     def brief(self) -> str:
@@ -305,14 +297,13 @@ class FrameEnv(DesignEnv):
         for nd in range(geo["n_node"]):
             if np.any(P[nd] != 0):
                 out.append("n%d (%s)" % (nd, ", ".join(_f(v / 1e3) for v in P[nd])))
-        out.append("MEMBERS (ground structure; ids fixed): id nodes kind place | state, material, r m")
+        out.append("MEMBERS (ground structure; ids fixed): id nodes kind place | base or optional")
+        nb = int(geo["n_base"])
         for m in range(self.M):
             a, b, kind, place, where = self.topo[m]
-            inst = self.st0["act"][m] > 0.5
-            out.append("m%d %d-%d %s %s%s | %s, %s, %.5f" % (
+            out.append("m%d %d-%d %s %s%s | %s" % (
                 m, a, b, kind, place, (" " + where) if where else "",
-                "installed" if inst else "optional (not installed)",
-                MAT[int(self.st0["mat"][m])], float(self.st0["r"][m])))
+                "base" if m < nb else "optional"))
         b = float(geo["off_bound"])
         locked = []
         for j, nd in enumerate(self.joints):

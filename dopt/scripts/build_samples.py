@@ -25,6 +25,7 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 import numpy as np  # noqa: E402
 
 from dopt.families import ALIASES, load_env, make_problem  # noqa: E402
+from dopt.parse import parse_action  # noqa: E402
 
 
 def sample_actions(rec: dict, env, rng) -> list:
@@ -39,8 +40,8 @@ def sample_actions(rec: dict, env, rng) -> list:
         acts.append("SET_L(%s, %.3f)" % (a, min(20, max(0.15, d0["params"][dv.L] * 0.8))))
         if env.topo.bias:
             n, (p, u) = next(iter(env.topo.bias.items()))
-            v = d0["params"][p] * (1e6 if u == "uA" else 1.0) * (1.2 if u == "uA" else 1.0)
-            acts.append("SET_BIAS(%s, %.4g)" % (n, v if u == "uA" else min(v + 0.02, env.cond["VDD"])))
+            v = d0["params"][p]
+            acts.append("SET_BIAS(%s, %.4g)" % (n, v * 1.2 if u == "uA" else min(v + 0.02, env.cond["VDD"])))
         b = devs[int(rng.integers(len(devs)))]
         acts.append("BUNDLE[SET_W(%s, %.3f); SET_M(%s, %d)]" % (
             b, min(100, max(0.42, d0["params"][env.topo.devices[b].W] * 0.8)), b,
@@ -56,14 +57,14 @@ def sample_actions(rec: dict, env, rng) -> list:
         inst = [m for m in range(M) if d0["installed"][m]]
         opt = [m for m in range(M) if not d0["installed"][m]]
         m = inst[int(rng.integers(len(inst)))]
-        acts.append("SET_RADIUS(m%d, %.5f)" % (m, min(0.12, d0["r"][m] * 1.2)))
-        acts.append("SET_MATERIAL(m%d, Ti6Al4V)" % m)
+        acts.append("SET_RADIUS(%d, %.5f)" % (m, min(0.12, d0["r"][m] * 1.2)))
+        acts.append("SET_MATERIAL(%d, Ti6Al4V)" % m)
         if opt:
-            acts.append("INSTALL_MEMBER(m%d)" % opt[int(rng.integers(len(opt)))])
+            acts.append("INSTALL_MEMBER(%d)" % opt[int(rng.integers(len(opt)))])
         j = int(rng.integers(len(env.joints)))
         nd = env.joints[j]
         ax = next(a for a in range(3) if not env.geo["locked"][nd, a])
-        acts.append("BUNDLE[MOVE_JOINT(J%d, %s, %.4f); SET_RADIUS(m%d, %.5f)]" % (
+        acts.append("BUNDLE[MOVE_JOINT(%d, %s, %.4f); SET_RADIUS(%d, %.5f)]" % (
             M + j, "xyz"[ax], float(env.geo["off_step"]), m, min(0.12, d0["r"][m] * 1.1)))
     elif fam == "T4_thermal":
         mov = [n for n, c in env.comps.items() if not c.get("fixed")]
@@ -74,7 +75,8 @@ def sample_actions(rec: dict, env, rng) -> list:
         s = next(iter(env.sinks))
         z = env.sp["sink_zone_mm"]
         acts.append("MOVE_SINK(%s, %.1f, %.1f)" % (s, 0.5 * (z[0] + z[2]), 0.5 * (z[1] + z[3])))
-        acts.append("BUNDLE[ADD_SPREADER(A1:B2, PGS, 0.07); SET_REGION_K(C2, %.1f)]" % (env.k_max() * 0.8))
+        acts.append("BUNDLE[ADD_SPREADER(A1, PGS, 0.07); ADD_SPREADER(B2, PGS, 0.07); SET_REGION_K(C2, %.1f)]"
+                    % (env.k_max() * 0.8))
     return acts
 
 
@@ -95,18 +97,28 @@ def one(args):
         if w in rec["witnesses_private"]:
             todo.append(("witness_" + w, rec["witnesses_private"][w]["design"]))
     applied = []
+    n_legal = len(env.legal_edits(rec["design0"], rng))
     for a in sample_actions(rec, env, rng):
-        d, why = env.apply(rec["design0"], a)
-        applied.append({"action": a, "refused": why, "report": env.last_apply_report})
+        act = parse_action(a, env.grammar())
+        if isinstance(act, tuple):
+            act, why = act
+        else:
+            why = None
+        if act is None:
+            applied.append({"action": a, "refused": "parse: %s" % why})
+            continue
+        d, why = env.apply(rec["design0"], act)
+        applied.append({"action": a, "refused": why})
         if d is not None:
             todo.append(("edit " + a, d))
     for what, d in todo:
         r = env.solve(d)
         calls.append({"problem_id": rec["problem_id"], "family": rec["family"], "what": what,
-                      "seconds": r.seconds, "feasible": r.feasible, "valid": r.valid,
-                      "objective": r.objective.get("value"), "failure": r.failure})
+                      "seconds": r.solver_seconds, "feasible": r.feasible,
+                      "objective": r.objective, "failure": r.failure})
     rec["sample_edits"] = applied
     rec["generation_seconds"] = t_gen
+    rec["n_legal_edits_design0"] = n_legal
     return {"index": index, "record": rec, "calls": calls}
 
 
@@ -145,10 +157,10 @@ def main():
         "generation_seconds_mean": float(np.mean([r["generation_seconds"] for r in recs])) if recs else None,
         "problems": [{
             "problem_id": r["problem_id"], "start": r.get("start"), "group_id": r["group_id"],
-            "design0_feasible": r["reading0"]["feasible"], "design0_objective": r["reading0"]["objective"]["value"],
-            "design0_worst_rel_margin": min([c["rel_margin"] for c in r["reading0"]["constraints"]
-                                             if c["rel_margin"] is not None] or [None]) if any(
-                c["rel_margin"] is not None for c in r["reading0"]["constraints"]) else None,
+            "design0_feasible": r["reading0"]["result"]["feasible"],
+            "design0_objective": r["reading0"]["result"]["objective"],
+            "design0_worst_margin": min([c["margin"] for c in r["reading0"]["result"]["constraints"]] or [None]),
+            "n_legal_edits_design0": r["n_legal_edits_design0"],
             "ordinary": r["witnesses_private"].get("ordinary", {}).get("objective"),
             "ordinary_feasible": r["witnesses_private"].get("ordinary", {}).get("feasible"),
             "better": r["witnesses_private"].get("better", {}).get("objective"),
