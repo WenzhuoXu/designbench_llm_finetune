@@ -74,3 +74,37 @@ Across all 80 problems, both witnesses are feasible. Each "repair" design0 is in
 
     ssh trace; cd /trace/home/wxu2/dopt/repo/solver_families
     sbatch -p cpuonly-debug --qos=cpuonly-debug-qos -c 8 --wrap "bash run_samples.sh T1 20 8 v3"
+
+## Problem set v4.1 (heldout better witnesses, T1 / T3 / T4)
+
+Coordinator order 12-03: base Qwen3.8-27B beat the v4 `better` witness on almost every heldout problem, so q capped at 1. For v4.1, the heldout `better` of T1, T3 and T4 is the best feasible design known for the problem. Problem ids, design0, specs and the ordinary witness are as in v4, and train is unchanged. Code: `dopt/scripts/witness_v41.py` (collect, search, write, rescore).
+
+**Known designs:**
+- the v4 witnesses and design0;
+- every design an episode recorded as feasible in the 30 base episodes (Orchard `v4_heldout_base`) and the 120 gate episodes (trace `runs/harness/v4/gates_<F>`).
+
+All 1,691 (T1), 1,964 (T3) and 2,245 (T4) distinct designs were re-solved on trace. Every recorded objective was reproduced exactly, and no feasibility flipped.
+
+**Searches.** Each search is seeded from the 3 best re-solved designs (all from base episodes) and uses every native verb. A second, longer run per family starts from those 3 seeds plus the first run's result.
+
+| family | method | budget, run 1 | budget, run 2 |
+|---|---|---|---|
+| T1 | batched (1+4) ES on the parameter vector (subset log steps, full-vector steps, bias cuts) plus random single legal edits incl. MATCH | 2,160 ngspice calls (6× the old cap of 360) | 4,320 calls (12×) |
+| T3 | iterated local search: the old member-wise search as local step; perturbations INSTALL_MEMBER, continuous MOVE_JOINT, SET_MATERIAL, radius scaling | 10× the old search's measured calls | 100× |
+| T4 | iterated local search: per region the cheapest feasible of sheet removed, each material at least thickness, least SET_REGION_K (sheet kept or removed); perturbations SET_REGION_K to the maximum, PLACE / ROTATE / MOVE_SINK, the margin layout search | 5× the old search's measured calls | 20× |
+
+The witness is the best of all of these. It is re-solved before it is written, and it records its provenance (search budget, seed episodes).
+
+**Result.** On all 30 problems the new better comes from search and is below every episode design.
+
+| family | v4.1 better / v4 better | base S_B v4 → v4.1 | gate S_B v4 → v4.1 (evo / greedy / phi_select / uniform) |
+|---|---|---|---|
+| T1 | 0.022–0.90 (median 0.15) | 0.848 → 0.719 | .339/.404/.357/.325 → .302/.355/.328/.305 |
+| T3 | 0.63–0.87 | 0.922 → 0.772 | .253/.258/.251/.250 → .251/.253/.251/.250 |
+| T4 | 0.004–0.083 | 0.952 → 0.928 | .257/.277/.250/.250 → .253/.266/.250/.250 |
+
+T4 stays near 1 for a different reason than a weak witness:
+- q is linear in cost between ordinary ($5.2–67) and better ($0.008–0.24);
+- base ends at $0.01–6.2, which on most problems is within 1 % of that span from better.
+
+Per-problem tables: `/trace/scratch/biosimmlab/wxu2/dopt/data/families/v4.1/report/REPORT.md`. The files are on trace and Orchard under `.../data/families/v4.1/<F>/` and on Drive under `gdrive:dopt_backup/trace/scratch/dopt/data/families/v4.1`.
