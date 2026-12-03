@@ -2,6 +2,9 @@
 # One CircuitOp turn without a model: reset standard/test_iid row 0 and feed a hand-written reply (three <action> edits
 # in one response) through the evaluator's projection and env.step; every ngspice call is logged by ngspice_logged.sh.
 set -euo pipefail
+# Caches off /trace/home (coordinator storage rule 12-02); set after any `module load`.
+DOPT_CACHE=${DOPT_BENCH_CACHE:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache}
+export CONDA_PKGS_DIRS=$DOPT_CACHE/conda_pkgs PIP_CACHE_DIR=$DOPT_CACHE/pip XDG_CACHE_HOME=$DOPT_CACHE/xdg APPTAINER_CACHEDIR=$DOPT_CACHE/apptainer UV_CACHE_DIR=$DOPT_CACHE/uv
 S=${SLIC_STORE:-/trace/scratch/biosimmlab/wxu2/dopt_bench}
 D=$S/scripts/slic
 OUT=$S/runs/slic/one_sample/standard_iid_0_turn1

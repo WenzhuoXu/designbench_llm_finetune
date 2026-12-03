@@ -4,6 +4,9 @@
 # Qwen3.8-27B eval config (resolves the official command line without a GPU).
 # Usage: bash run_one_sample.sh [RESPONSE_FILE]   (RESPONSE_FILE: optional turn-1 reply for the IID task)
 set -euo pipefail
+# Caches off /trace/home (coordinator storage rule 12-02); set after any `module load`.
+DOPT_CACHE=${DOPT_BENCH_CACHE:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache}
+export CONDA_PKGS_DIRS=$DOPT_CACHE/conda_pkgs PIP_CACHE_DIR=$DOPT_CACHE/pip XDG_CACHE_HOME=$DOPT_CACHE/xdg APPTAINER_CACHEDIR=$DOPT_CACHE/apptainer UV_CACHE_DIR=$DOPT_CACHE/uv
 S=${SLIC_STORE:-/trace/scratch/biosimmlab/wxu2/dopt_bench}
 ENV=$S/envs/slic
 REPO=$S/repo/slic-agent

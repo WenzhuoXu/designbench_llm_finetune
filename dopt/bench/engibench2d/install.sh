@@ -12,14 +12,17 @@ ENGIBENCH_PIN=0a028c03d02b266cb4394968c386e45781f4605b
 ENGIOPT_PIN=${ENGIOPT_PIN:-9cc4bfa23f926327b96b3269a59dd4399788cff8}
 ENV=$WORK/envs/engibench_py310
 IMG_DIR=$WORK/images
-export PIP_CACHE_DIR=$WORK/cache/pip
-export APPTAINER_CACHEDIR=$WORK/cache/apptainer
 export APPTAINER_TMPDIR=${TMPDIR:-/tmp}
 export HF_HOME=$WORK/data/hf
-mkdir -p "$PIP_CACHE_DIR" "$APPTAINER_CACHEDIR" "$IMG_DIR" "$HF_HOME" "$WORK/repo" "$WORK/envs" "$WORK/data/engibench"
+mkdir -p "$IMG_DIR" "$HF_HOME" "$WORK/repo" "$WORK/envs" "$WORK/data/engibench"
 
 module load anaconda3/2023.03-1 2>/dev/null || true
 unset PYTHONPATH PYTHONHOME
+# Caches off /trace/home (coordinator storage rule 12-02). Set after any `module load`:
+# trace's anaconda3 module exports CONDA_PKGS_DIRS='$HOME/.conda/pkgs/' unexpanded.
+DOPT_CACHE=${DOPT_BENCH_CACHE:-$WORK/cache}
+export CONDA_PKGS_DIRS=$DOPT_CACHE/conda_pkgs PIP_CACHE_DIR=$DOPT_CACHE/pip XDG_CACHE_HOME=$DOPT_CACHE/xdg APPTAINER_CACHEDIR=$DOPT_CACHE/apptainer UV_CACHE_DIR=$DOPT_CACHE/uv
+mkdir -p "$CONDA_PKGS_DIRS" "$PIP_CACHE_DIR" "$XDG_CACHE_HOME" "$APPTAINER_CACHEDIR" "$UV_CACHE_DIR"
 PY=${PY:-python3}
 $PY --version
 
@@ -48,7 +51,8 @@ $P freeze > "$WORK/envs/engibench_py310.freeze.txt"
 # 3. HeatConduction2D's simulator: dolfin-adjoint container as a SIF
 SIF=$IMG_DIR/pyadjoint_master.sif
 if [ ! -s "$SIF" ]; then
-  apptainer pull "$SIF" docker://quay.io/dolfinadjoint/pyadjoint:master
+  # the `master` tag, pinned by digest (unchanged since 2024-03-20; the 2026-12-02 SIF was pulled from it)
+  apptainer pull "$SIF" docker://quay.io/dolfinadjoint/pyadjoint@sha256:447a2367a9c953050f452b904d004570bc4d2e8e066859cf93f2e5a7abe5793d
 fi
 ls -la "$SIF"
 [ -s "$SIF.sha256" ] || sha256sum "$SIF" > "$SIF.sha256"

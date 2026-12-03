@@ -6,7 +6,11 @@ WORK=${WORK:-/trace/scratch/biosimmlab/wxu2/dopt_bench}
 module load anaconda3/2023.03-1 2>/dev/null || true
 unset PYTHONPATH PYTHONHOME
 export HF_HOME=$WORK/data/hf CONTAINER_RUNTIME=apptainer OMP_NUM_THREADS=1 MPLBACKEND=Agg
-export APPTAINER_CACHEDIR=$WORK/cache/apptainer
+# Caches off /trace/home (coordinator storage rule 12-02). Set after any `module load`:
+# trace's anaconda3 module exports CONDA_PKGS_DIRS='$HOME/.conda/pkgs/' unexpanded.
+DOPT_CACHE=${DOPT_BENCH_CACHE:-$WORK/cache}
+export CONDA_PKGS_DIRS=$DOPT_CACHE/conda_pkgs PIP_CACHE_DIR=$DOPT_CACHE/pip XDG_CACHE_HOME=$DOPT_CACHE/xdg APPTAINER_CACHEDIR=$DOPT_CACHE/apptainer UV_CACHE_DIR=$DOPT_CACHE/uv
+mkdir -p "$CONDA_PKGS_DIRS" "$PIP_CACHE_DIR" "$XDG_CACHE_HOME" "$APPTAINER_CACHEDIR" "$UV_CACHE_DIR"
 export PYTHONPATH=$WORK/code
 PY=$WORK/envs/engibench_py310/bin/python
 OUT=$WORK/data/engibench

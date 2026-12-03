@@ -15,8 +15,11 @@ REPO=${REPO:-$BENCH/repo/EngDesign}                 # git clone, HEAD c8ec338
 ENV=${ENV:-$SCR/envs/engdesign}                     # def file, manifest, image
 IMG_DIR=${IMG_DIR:-$ENV}
 SIF=$IMG_DIR/engdesign.sif
-export APPTAINER_CACHEDIR=${APPTAINER_CACHEDIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/apptainer}
-export PIP_CACHE_DIR=${PIP_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/pip}
+# Caches off /trace/home (coordinator storage rule 12-02); DOPT_BENCH_CACHE moves the root elsewhere.
+DOPT_CACHE=${DOPT_BENCH_CACHE:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache}
+export CONDA_PKGS_DIRS=$DOPT_CACHE/conda_pkgs PIP_CACHE_DIR=$DOPT_CACHE/pip XDG_CACHE_HOME=$DOPT_CACHE/xdg
+export APPTAINER_CACHEDIR=$DOPT_CACHE/apptainer UV_CACHE_DIR=$DOPT_CACHE/uv
+mkdir -p "$CONDA_PKGS_DIRS" "$XDG_CACHE_HOME" "$UV_CACHE_DIR"
 unset PYTHONPATH PYTHONHOME   # trace modules set these; they must not leak into the build
 
 mkdir -p "$ENV" "$IMG_DIR" "$APPTAINER_CACHEDIR" "$PIP_CACHE_DIR"

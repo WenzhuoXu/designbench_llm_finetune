@@ -69,8 +69,9 @@ if type module >/dev/null 2>&1; then module load "$CONDA_MODULE" 2>/dev/null || 
 unset PYTHONPATH PYTHONHOME   # a loaded python module's PYTHONPATH breaks the env's pip
 # Set after the module load, unconditionally: trace's anaconda3 module exports CONDA_PKGS_DIRS='$HOME/.conda/pkgs/'
 # unexpanded, which conda then creates as a literal '$HOME' folder under the working directory.
-export CONDA_PKGS_DIRS=$CACHE/conda_pkgs
-mkdir -p "$CONDA_PKGS_DIRS"
+# Caches off /trace/home (coordinator storage rule 12-02), all set unconditionally here.
+export CONDA_PKGS_DIRS=$CACHE/conda_pkgs PIP_CACHE_DIR=$CACHE/pip XDG_CACHE_HOME=$CACHE/xdg APPTAINER_CACHEDIR=$CACHE/apptainer UV_CACHE_DIR=$CACHE/uv
+mkdir -p "$CONDA_PKGS_DIRS" "$PIP_CACHE_DIR" "$XDG_CACHE_HOME" "$APPTAINER_CACHEDIR" "$UV_CACHE_DIR"
 command -v conda >/dev/null 2>&1 || { echo "[install] no conda on PATH" >&2; exit 1; }
 echo "[install] conda: $(conda --version) at $(command -v conda)"
 if [ ! -x "$ENV/bin/python" ] || [ ! -x "$ENV/bin/ngspice" ]; then

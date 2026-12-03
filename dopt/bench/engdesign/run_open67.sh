@@ -9,6 +9,9 @@
 #
 # Needs: the image (install.sh), the patch next to this script, network access to BASE_URL.
 set -euo pipefail
+# Caches off /trace/home (coordinator storage rule 12-02); set after any `module load`.
+DOPT_CACHE=${DOPT_BENCH_CACHE:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache}
+export CONDA_PKGS_DIRS=$DOPT_CACHE/conda_pkgs PIP_CACHE_DIR=$DOPT_CACHE/pip XDG_CACHE_HOME=$DOPT_CACHE/xdg APPTAINER_CACHEDIR=$DOPT_CACHE/apptainer UV_CACHE_DIR=$DOPT_CACHE/uv
 : "${BASE_URL:?set BASE_URL=http://HOST:PORT/v1}"
 : "${ENGDESIGN_SEND_IMAGES:?set ENGDESIGN_SEND_IMAGES=1 if the served model takes images, else 0}"
 MODEL=${MODEL:-Qwen3.8-27B}           # must equal vLLM --served-model-name; must start with "Qwen"

@@ -12,9 +12,11 @@ export ABBO_IMAGES="${ABBO_IMAGES:-$ABBO_ROOT/images}"
 # Exact export of the pinned commit; the venv's editable install points here.
 export ABBO_SRC="${ABBO_SRC:-$ABBO_ENV/src/agentic-bbo}"
 export PYTHONDONTWRITEBYTECODE=1
-export APPTAINER_CACHEDIR="${APPTAINER_CACHEDIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/apptainer}"
-export PIP_CACHE_DIR="${PIP_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/pip}"
-export UV_CACHE_DIR="${UV_CACHE_DIR:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache/uv}"
+# Caches off /trace/home (coordinator storage rule 12-02); DOPT_BENCH_CACHE moves the root elsewhere.
+DOPT_CACHE="${DOPT_BENCH_CACHE:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache}"
+export CONDA_PKGS_DIRS="$DOPT_CACHE/conda_pkgs" PIP_CACHE_DIR="$DOPT_CACHE/pip" XDG_CACHE_HOME="$DOPT_CACHE/xdg"
+export APPTAINER_CACHEDIR="$DOPT_CACHE/apptainer" UV_CACHE_DIR="$DOPT_CACHE/uv"
+mkdir -p "$CONDA_PKGS_DIRS" "$PIP_CACHE_DIR" "$XDG_CACHE_HOME" "$APPTAINER_CACHEDIR" "$UV_CACHE_DIR"
 # `module load python/...` on trace sets PYTHONPATH, which breaks the venv.
 unset PYTHONPATH PYTHONHOME
 # The docker shim must precede any real docker on PATH; the venv provides python/bbo-score.

@@ -5,6 +5,9 @@
 # evaluate_llm.py over the tasks exactly as for the real model (k=1).
 #   sbatch -p cpuonly-debug -c 8 --mem=48G -t 03:00:00 e2e_replay_job.sh
 set -euo pipefail
+# Caches off /trace/home (coordinator storage rule 12-02); set after any `module load`.
+DOPT_CACHE=${DOPT_BENCH_CACHE:-/trace/scratch/biosimmlab/wxu2/dopt_bench/cache}
+export CONDA_PKGS_DIRS=$DOPT_CACHE/conda_pkgs PIP_CACHE_DIR=$DOPT_CACHE/pip XDG_CACHE_HOME=$DOPT_CACHE/xdg APPTAINER_CACHEDIR=$DOPT_CACHE/apptainer UV_CACHE_DIR=$DOPT_CACHE/uv
 SCR=${SCR:-/trace/scratch/biosimmlab/wxu2/dopt_bench}
 ENV=${ENV:-$SCR/envs/engdesign}
 SIF=$ENV/engdesign.sif
