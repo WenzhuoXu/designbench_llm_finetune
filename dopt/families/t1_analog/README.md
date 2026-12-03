@@ -79,7 +79,7 @@ A failed operating point or AC run counts as one call and returns a failure. A l
 2. **Sampling:** 40 sizings are drawn log-uniformly (÷3..×3) around the AnalogGym default and simulated. If none is stable (PM ≥ 45° amp / 30° LDO), a second round enlarges the capacitors ×2..×10. If neither round finds a stable sizing, the next topology is used.
 3. **Reference:** a stable sample with the best gain/UGF/power (amp) or loop-gain/Iq (LDO) trade-off.
 4. **Spec:** set just inside the reference's measured performance (spec tightness is a generator knob), so the reference is feasible.
-5. **Start:** even indices are *repair*, odd indices *headroom*.
+5. **Start:** even indices are *repair*, odd indices *headroom*; `make_problem(index, start=...)` forces the kind. (The LDOs sit at fixed parities of the 20-topology cycle, so parity alone gives ldo_simple only headroom starts and the other LDOs only repair starts; v4 forced 17 extra indices to get both kinds.)
    - *repair*: a sampled sizing that violates 1–2 requirements.
    - *headroom*: a feasible sample that draws more power or Iq than the reference. If there is none, the reference over-biased instead: bias currents ×1.3–1.8, tail-gate bias voltages +30–80 mV, kept only if still feasible.
 6. **Witnesses:**
