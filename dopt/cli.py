@@ -209,14 +209,30 @@ def cmd_rows(a):
     from .families import make_env
     from .llm import load_tokenizer
     from .rows import build
-    problems = {p["problem_id"]: p for p in _load_problems(a.problems)} if a.problems else None
+    problems = None
+    if a.problems:
+        problems = {}
+        for pf in a.problems.split(","):
+            problems.update({p["problem_id"]: p for p in _load_problems(pf)})
+    exclude = {"groups": set(), "problems": set()}
+    for pf in (a.exclude_problems_of.split(",") if a.exclude_problems_of else []):
+        for p in _load_problems(pf):
+            exclude["problems"].add(p["problem_id"])
+            if p.get("group_id") is not None:
+                exclude["groups"].add(p["group_id"])
+    paths = []
+    for spec in a.episodes.split(","):         # DIR or DIR:T2+T3 (family ids to take from DIR)
+        d, _, fams = spec.partition(":")
+        allowed = set(fams.split("+")) if fams else None
+        paths += [(f, allowed) for f in _episode_files(d)]
     tok = load_tokenizer(a.tokenizer)
-    res = build(_episode_files(a.episodes), tok, make_env, problems, a.quota, a.cap_per_source_group)
+    res = build(paths, tok, make_env, problems, a.quota, a.cap_per_source_group, mode=a.balance, exclude=exclude)
     with open(a.out, "w", encoding="utf-8", newline="\n") as f:
         for r in res["rows"]:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     with open(a.out + ".report.json", "w", encoding="utf-8") as f:
-        json.dump({"balance": res["balance"], "episodes": res["episodes"]}, f, indent=1)
+        json.dump({"balance": res["balance"], "supply_lengths": res["supply_lengths"],
+                   "excluded": {k: len(v) for k, v in exclude.items()}, "episodes": res["episodes"]}, f, indent=1)
     print(json.dumps({"rows": len(res["rows"]), "balance": res["balance"]}))
 
 
@@ -386,6 +402,9 @@ def main(argv=None):
     w.add_argument("--tokenizer", required=True)
     w.add_argument("--quota", type=int, default=None)
     w.add_argument("--cap-per-source-group", type=int, default=None)
+    w.add_argument("--balance", choices=["first_episode", "strata"], default="first_episode")
+    w.add_argument("--exclude-problems-of", default=None,
+                   help="comma-separated problem files (held out): their problems and groups give no rows")
     w.add_argument("--out", required=True)
     v = sp.add_parser("verify")
     v.add_argument("--episodes", required=True)

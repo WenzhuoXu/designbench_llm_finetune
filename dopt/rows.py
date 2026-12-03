@@ -32,10 +32,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Callable, Dict, Iterable, List, Optional
 
 from .context import TEMPLATE_KWARGS, render_ids
+from .families import family_of
 from .replay import read_log, verify
 
 
@@ -109,7 +110,8 @@ def episode_rows(records: List[dict], tok, env_factory: Callable, problems: Opti
         msgs = r["context"]["messages"]
         comp = tok.encode(reasoning + "\n</think>\n\n" + content + "<|im_end|>", add_special_tokens=False)
         out["rows"].append({
-            "problem_id": p["problem_id"], "family": p["family"], "split": p["split"],
+            "problem_id": p["problem_id"], "family": p["family"], "family_id": family_of(p["family"]),
+            "split": p["split"], "start": p.get("start"),
             "group_id": p.get("group_id"), "source_group": p.get("source_group") or (p.get("source") or {}).get("name"),
             "episode_id": h["episode_id"], "seed": h.get("seed"), "j": r["t"], "call": r["outcome"]["call"],
             "phase": phase[r["t"]], "kept_by": "episode" if keep_all else "progress",
@@ -117,9 +119,76 @@ def episode_rows(records: List[dict], tok, env_factory: Callable, problems: Opti
             "chat_template_kwargs": dict(TEMPLATE_KWARGS),
             "messages": msgs + [{"role": "assistant", "reasoning_content": reasoning, "content": content}],
             "supervise": "token_ids", "prompt_ids": render_ids(tok, msgs), "completion_ids": comp,
-            "mask": [1.0] * len(comp), "domain": p["family"],
+            "mask": [1.0] * len(comp), "domain": family_of(p["family"]),
         })
     return out
+
+
+def _h(*xs) -> str:
+    return hashlib.sha256("|".join(str(x) for x in xs).encode()).hexdigest()
+
+
+def _round_robin(streams: List[List[dict]]) -> List[dict]:
+    out, i = [], 0
+    streams = [list(s) for s in streams if s]
+    while streams:
+        nxt = []
+        for s in streams:
+            out.append(s.pop(0))
+            if s:
+                nxt.append(s)
+        streams = nxt
+        i += 1
+    return out
+
+
+def balance_strata(rows: List[dict], quota: int, j_bin: int = 5) -> dict:
+    """quota rows per family (family_of id). Within a family: alternate start
+    kinds; within a start kind, alternate groups (group_id, else problem_id);
+    within a group, alternate decision-index bins of width j_bin, so late
+    decisions (long prompts) are drawn as often as early ones; within a bin, a
+    fixed hash order over (episode, j). Deterministic."""
+    fam = defaultdict(list)
+    for r in rows:
+        fam[r.get("family_id") or family_of(r["family"])].append(r)
+    picked, report = [], {}
+    for f, rs in sorted(fam.items()):
+        by_start = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        for r in rs:
+            g = r.get("group_id") or r["problem_id"]
+            by_start[r.get("start") or "-"][g][r["j"] // j_bin].append(r)
+        start_streams = []
+        for s in sorted(by_start):
+            group_streams = []
+            for g in sorted(by_start[s], key=lambda g: _h(g)):
+                bins = by_start[s][g]
+                group_streams.append(_round_robin([sorted(bins[b], key=lambda r: _h(r["episode_id"], r["j"]))
+                                                   for b in sorted(bins)]))
+            start_streams.append(_round_robin(group_streams))
+        take = _round_robin(start_streams)[:quota]
+        picked += take
+        report[f] = {"supply": len(rs), "taken": len(take), "quota": quota,
+                     "by_start": dict(Counter(r.get("start") for r in take)),
+                     "groups": len({r.get("group_id") or r["problem_id"] for r in take}),
+                     "phase": dict(Counter(r["phase"] for r in take)),
+                     "j_bins": dict(sorted(Counter(r["j"] // j_bin * j_bin for r in take).items())),
+                     "lengths": length_stats(take)}
+    return {"rows": picked, "report": report}
+
+
+def _q(xs: List[int], p: float):
+    if not xs:
+        return None
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, int(round(p * (len(xs) - 1))))]
+
+
+def length_stats(rows: List[dict]) -> dict:
+    pl = [len(r["prompt_ids"]) for r in rows]
+    cl = [len(r["completion_ids"]) for r in rows]
+    return {"prompt": {"p50": _q(pl, .5), "p90": _q(pl, .9), "max": max(pl, default=None)},
+            "completion": {"p50": _q(cl, .5), "p90": _q(cl, .9), "max": max(cl, default=None)},
+            "total_max": max((a + b for a, b in zip(pl, cl)), default=None)}
 
 
 def balance(rows: List[dict], quota: Optional[int] = None, cap_per_source_group: Optional[int] = None) -> dict:
@@ -154,18 +223,37 @@ def balance(rows: List[dict], quota: Optional[int] = None, cap_per_source_group:
     return {"rows": picked, "report": report}
 
 
-def build(paths: Iterable[str], tok, env_factory: Callable, problems: Optional[Dict[str, dict]] = None,
-          quota: Optional[int] = None, cap_per_source_group: Optional[int] = None) -> dict:
+def build(paths: Iterable, tok, env_factory: Callable, problems: Optional[Dict[str, dict]] = None,
+          quota: Optional[int] = None, cap_per_source_group: Optional[int] = None,
+          mode: str = "first_episode", exclude: Optional[dict] = None) -> dict:
+    """paths: file paths, or (path, allowed family ids or None) pairs.
+    exclude: {"groups": set, "problems": set}; episodes on those are not row sources
+    (held-out problems and their groups)."""
     rows, eps = [], []
-    for path in paths:
+    exclude = exclude or {}
+    for item in paths:
+        path, fams = item if isinstance(item, tuple) else (item, None)
         for recs in read_log(path):
-            if recs[0].get("actor", {}).get("kind") != "teacher":
+            h = recs[0]
+            if h.get("actor", {}).get("kind") != "teacher":
+                continue
+            p = h["problem"]
+            if fams is not None and family_of(p["family"]) not in fams:
+                continue
+            if p["problem_id"] in exclude.get("problems", ()) or (
+                    p.get("group_id") is not None and p.get("group_id") in exclude.get("groups", ())):
+                eps.append({"episode_id": h["episode_id"], "skipped": "problem or group is held out"})
                 continue
             if (recs[-1].get("failed") if recs[-1]["type"] == "footer" else "unfinished"):
-                eps.append({"episode_id": recs[0]["episode_id"], "skipped": "failed or unfinished episode"})
+                eps.append({"episode_id": h["episode_id"], "skipped": "failed or unfinished episode"})
                 continue
             er = episode_rows(recs, tok, env_factory, problems)
             eps.append({k: er[k] for k in ("episode_id", "skipped", "truncated_at")} | {"n_rows": len(er["rows"])})
             rows += er["rows"]
-    b = balance(rows, quota, cap_per_source_group)
-    return {"rows": b["rows"], "balance": b["report"], "episodes": eps}
+    if mode == "strata":
+        b = balance_strata(rows, quota)
+    else:
+        b = balance(rows, quota, cap_per_source_group)
+    return {"rows": b["rows"], "balance": b["report"], "episodes": eps,
+            "supply_lengths": {f: length_stats([r for r in rows if r["domain"] == f])
+                               for f in sorted({r["domain"] for r in rows})}}
