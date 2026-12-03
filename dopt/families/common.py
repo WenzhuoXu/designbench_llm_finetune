@@ -27,7 +27,8 @@ def constraint(name: str, op: str, value: Optional[float], limit: float, units: 
     """ConstraintValue with a finite stand-in when the solver produced no
     value (the margin is then strongly negative; diagnostics say why)."""
     if value is None or not math.isfinite(float(value)):
-        value = -MISSING if op == ">=" else MISSING
+        # same margin the harness gives a non-finite value (ConstraintValue.make: -1e6)
+        return ConstraintValue(name, op, -MISSING if op == ">=" else MISSING, float(limit), -1e6, units)
     return ConstraintValue.make(name, op, float(value), float(limit), units)
 
 

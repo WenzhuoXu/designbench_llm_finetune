@@ -1,0 +1,358 @@
+"""Fill the W1 T1 records (reading0, prior_evals, witnesses, budget) on their own benches.
+
+    python -m dopt.scripts.fill_t1_records --in T1.jsonl.gz --out T1_filled.jsonl.gz \
+        --sources slic,loadbench --workers 20
+
+Rules (fixed for the whole T1 family):
+- design0 becomes the env's design ({"params": ...} in verb units); the source's own design is kept in
+  spec.source_design0.
+- Pool: every distinct design of a group (each record's design0 plus archive witness designs) is
+  solved once on the record's bench; records of a group share the bench, so a pool reading is
+  rescored (not re-solved) under each record's constraints.
+- reading0: design0's reading.
+- witnesses: the archive's pair (LOADBench) when both are feasible on this bench; otherwise from
+  the pool: ordinary = the median-objective feasible design, better = the best feasible design. If the
+  pool has one feasible design it is the ordinary witness and coordinate search from it gives the
+  better one; if none, coordinate search on the worst margin from the least-violating pool design
+  looks for a feasible design first (the T1 generator's rule: x0.8 / x1.25 per parameter).
+- prior_evals: 3 pool designs of the same group and split, other than design0 and the witnesses,
+  in sha256(problem_id|design) order, with their readings.
+- budget_B 40, think_budget_tokens 8000.
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import copy
+import gzip
+import hashlib
+import json
+import os
+import re
+import statistics
+import sys
+import time
+import traceback
+from multiprocessing import Pool
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
+from dopt.env import canonical_json  # noqa: E402
+from dopt.families.common import DEFAULT_THINK_BUDGET, reading  # noqa: E402
+from dopt.families.t1_analog.env import AnalogEnv  # noqa: E402
+from dopt.families.t1_analog.topology import si  # noqa: E402
+
+SOURCE_OF = lambda r: str(r.get("source_group", "")).split(":")[0]   # noqa: E731
+K_PRIOR = 3
+SEARCH_FEAS = {"analoggym": 600, "slic": 200}       # default 120 calls (cached pool designs are free)
+SEARCH_OBJ = 60
+
+
+def dkey(d):
+    return canonical_json(d)
+
+
+class Unsupported(Exception):
+    pass
+
+
+EXCLUDED_GROUPS = {
+    "sky130:ocb_101": "label defect",
+    "sky130:ocb_301_bo": "label defect",
+}
+EXCLUSION_NOTE = ("pphilip OCB rows: the release bench drives VDD with AC 1 in the same AC analysis as the "
+                  "signal, so its gain is supply feed-through; with the signal source alone 0 of 80 sampled OCB "
+                  "rows (40 ocb_101, 40 ocb_301_bo) have gain above 0 dB (medians -28 and -42 dB; released "
+                  "medians +6.3 and +10 dB), against 31 of 40 analogtobi rows")
+
+
+def source_design(rec, group):
+    """The design in a format the T1 backends read. AnalogGym sweep variants are AnalogGym's
+    default sizing with every W x w_scale and every L x l_scale (the release's design sweep)."""
+    d0 = rec["design0"]
+    if rec.get("source_group") in EXCLUDED_GROUPS:
+        raise Unsupported(EXCLUDED_GROUPS[rec["source_group"]])
+    if SOURCE_OF(rec) == "analoggym":
+        if d0.get("format") == "netlist_json":
+            base = next(r["design0"] for r in group if r["design0"].get("format") == "spice_params")
+            sw = (d0.get("sweep") or {}).get("design", {})
+            P = {}
+            ldo = (rec.get("meta") or {}).get("kind") == "ldo"
+            for k, v in base["params"].items():
+                if ldo and re.match(r"W_\w+$", k):
+                    try:
+                        P[k] = float(si(str(v))) * float(sw.get("w_scale", 1.0))
+                    except ValueError:
+                        P[k] = v                       # tied to another device's W
+                elif ldo and re.match(r"L_\w+$", k):
+                    try:
+                        P[k] = float(si(str(v))) * float(sw.get("l_scale", 1.0))
+                    except ValueError:
+                        P[k] = v
+                elif re.match(r"MOSFET_\d+_\d+_W_", k):
+                    P[k] = float(si(str(v))) * float(sw.get("w_scale", 1.0))
+                elif re.match(r"MOSFET_\d+_\d+_L_", k):
+                    P[k] = float(si(str(v))) * float(sw.get("l_scale", 1.0))
+                else:
+                    P[k] = v
+            return dict(base, params=P, sweep=d0.get("sweep"))
+    return d0
+
+
+def prepare(rec, group):
+    r = copy.deepcopy(rec)
+    r["spec"] = {"source_design0": source_design(rec, group), "source_solver": rec.get("solver"),
+                 "convention": rec.get("convention")}
+    env = AnalogEnv()
+    env.load(r)
+    r["design0"] = env.design0_params()
+    env.load(r)
+    return r, env
+
+
+def better(a, b, direction):
+    return a < b if direction == "min" else a > b
+
+
+def coord_search(env, start, res0, budget, feasible_first, evaluate=None):
+    """First-improvement coordinate search over env.legal_edits (the T1 generator's rule).
+    Every evaluated design goes into the group pool through `evaluate` (shared readings)."""
+    direction = env.problem["objective"]["direction"]
+    cur, cres, used = start, res0, 0
+
+    def score(r):
+        # infeasible designs: total violation with each constraint's relative violation capped at 10
+        # (a missing measurement counts 10), so progress on any constraint registers
+        if r.failure:
+            return (-1, -1e18)
+        if r.feasible and r.objective is not None:
+            return (1, -r.objective if direction == "min" else r.objective)
+        return (0, -sum(min(max(0.0, -c.margin), 10.0) for c in r.constraints))
+
+    while used < budget:
+        gained = False
+        for e in env.legal_edits(cur):
+            nd, why = env.apply(cur, e)
+            if nd is None:
+                continue
+            if evaluate is not None:
+                known = dkey(nd) in evaluate.pool
+                nr = env.rescore(evaluate(env, nd)[1])
+                used += 0 if known else 1
+            else:
+                nr = env.solve(nd)
+                used += 1
+            if score(nr) > score(cres):
+                cur, cres, gained = nd, nr, True
+                if feasible_first and cres.feasible:
+                    return cur, cres, used
+                break
+            if used >= budget:
+                break
+        if not gained:
+            break
+    return cur, cres, used
+
+
+def fill_group(args):
+    gid, recs = args
+    t0 = time.perf_counter()
+    out, stats = [], {"solves": 0, "solve_seconds": [], "search_calls": 0, "no_witness": 0, "errors": []}
+    try:
+        prepped = [prepare(r, recs) for r in recs]
+        env0 = prepped[0][1]
+        pool, order = {}, []
+
+        def evaluate(env, d):
+            k = dkey(d)
+            if k not in pool:
+                res = env.solve(d)
+                stats["solves"] += 1
+                stats["solve_seconds"].append(res.solver_seconds)
+                pool[k] = (d, res)
+                order.append(k)
+            return pool[k]
+
+        evaluate.pool = pool
+        for r, env in prepped:
+            evaluate(env, r["design0"])
+            w = r.get("witnesses_private") or {}
+            if hasattr(env, "witness_params"):
+                for name in ("ordinary", "better"):
+                    if isinstance(w.get(name), dict) and isinstance(w[name].get("design"), dict):
+                        evaluate(env, env.witness_params(w[name]["design"]))
+        base_keys = list(order)                 # records' starts + archive witnesses (prior-eval pool)
+        if any(hasattr(env, "fill_limits") and any(c.get("limit") is None for c in r["constraints"])
+               for r, env in prepped) and len(base_keys) < 12:
+            # too few measured designs to read achievable performance from: 16 sizings around
+            # the group's starts (log-uniform x/2..x2 on every parameter) join the pool
+            import random
+            rnd = random.Random(int(hashlib.sha256(str(gid).encode()).hexdigest(), 16) % (2 ** 32))
+            for i in range(16):
+                r, env = prepped[i % len(prepped)]
+                d = copy.deepcopy(r["design0"])
+                for p_, k_ in env.kinds.items():
+                    lo, hi = env.bounds[k_]
+                    v = d["params"][p_] * (2.0 ** rnd.uniform(-1, 1)) if k_ != "V" else d["params"][p_]
+                    d["params"][p_] = int(min(max(round(v), lo), hi)) if k_ in ("M", "CN", "RN") else float("%.4g" % min(max(v, lo), hi))
+                evaluate(env, d)
+        n_done = 0
+        for (r, env), src in zip(prepped, recs):
+            if hasattr(env, "fill_limits") and any(c.get("limit") is None for c in r["constraints"]):
+                env.load(r)
+                q = (0.5, 0.65, 0.8)[int(hashlib.sha256(r["problem_id"].encode()).hexdigest(), 16) % 3]
+                pv = [(res.diagnostics.get("native") or {}).get("values", {}) for _d, res in pool.values()
+                      if not res.failure]
+                r["limits_from_n_designs"] = len(pv)
+                r["constraints"] = env.fill_limits(pv, q)
+                r["tightness_q"] = q
+            env.load(r)
+            direction = r["objective"]["direction"]
+            res0 = env.rescore(pool[dkey(r["design0"])][1])
+            r["reading0"] = reading(env, res0)
+            r["design0_key"] = env.key(r["design0"])
+            scored = [(k, d, env.rescore(res)) for k, (d, res) in pool.items()]
+            feas = [s for s in scored if s[2].feasible and s[2].objective is not None]
+            wit, how = None, None
+            w = src.get("witnesses_private") or {}
+            if hasattr(env, "witness_params") and isinstance(w.get("ordinary"), dict) and isinstance(w.get("better"), dict):
+                o = env.witness_params(w["ordinary"]["design"])
+                b = env.witness_params(w["better"]["design"])
+                ro, rb = env.rescore(pool[dkey(o)][1]), env.rescore(pool[dkey(b)][1])
+                if ro.feasible and rb.feasible and better(rb.objective, ro.objective, direction):
+                    wit, how = ((o, ro), (b, rb)), ("archive pair (%s)" % SOURCE_OF(src),) * 2
+            if wit is None:
+                feas.sort(key=lambda s: s[2].objective, reverse=(direction == "max"))
+                if len(feas) >= 2 and better(feas[0][2].objective, feas[len(feas) // 2][2].objective, direction):
+                    mid = feas[len(feas) // 2]
+                    wit = ((mid[1], mid[2]), (feas[0][1], feas[0][2]))
+                    how = ("pool median feasible", "pool best feasible")
+                else:
+                    if feas:
+                        start = (feas[0][1], feas[0][2])
+                    else:
+                        cand = [s for s in scored if not s[2].failure] or scored
+                        best = max(cand, key=lambda s: -sum(min(max(0.0, -c.margin), 10.0) for c in s[2].constraints))
+                        d1, r1, n1 = coord_search(env, best[1], best[2], SEARCH_FEAS.get(SOURCE_OF(src), 120),
+                                                  True, evaluate)
+                        stats["search_calls"] += n1
+                        start = (d1, r1) if r1.feasible else None
+                    if start is not None:
+                        d2, r2, n2 = coord_search(env, start[0], start[1], SEARCH_OBJ, False, evaluate)
+                        stats["search_calls"] += n2
+                        if r2.feasible and better(r2.objective, start[1].objective, direction):
+                            wit = (start, (d2, r2))
+                            how = ("pool / search feasible", "coordinate search x0.8/x1.25 from ordinary")
+            if wit:
+                r["witnesses_private"] = {
+                    "ordinary": {"objective": wit[0][1].objective, "design": wit[0][0], "feasible": True,
+                                 "key": env.key(wit[0][0]), "construction": how[0]},
+                    "better": {"objective": wit[1][1].objective, "design": wit[1][0], "feasible": True,
+                               "key": env.key(wit[1][0]), "construction": how[1]}}
+            else:
+                r["witnesses_private"] = {"ordinary": None, "better": None,
+                                          "missing": "no feasible design found in the group pool or by search"}
+                stats["no_witness"] += 1
+            excl = {dkey(r["design0"])} | ({dkey(wit[0][0]), dkey(wit[1][0])} if wit else set())
+            same_split = [k for k in base_keys if k not in excl]
+            same_split.sort(key=lambda k: hashlib.sha256((r["problem_id"] + "|" + k).encode()).hexdigest())
+            r["prior_evals"] = [{"design": pool[k][0], "reading": reading(env, env.rescore(pool[k][1]))}
+                                for k in same_split[:K_PRIOR]]
+            r["prior_evals_rule"] = ("%d designs of the same group pool (other records' starts and archive "
+                                     "witnesses), excluding design0 and the witnesses, in sha256(problem_id|design) "
+                                     "order" % K_PRIOR)
+            r["solver"] = env.solver_id()
+            r["budget_B"] = 40
+            r["think_budget_tokens"] = DEFAULT_THINK_BUDGET
+            r["family"] = "T1"
+            r["constraints"] = [{k: v for k, v in c.items() if k != "metric"} for c in env.cons_spec]
+            r["source_constraints"] = src.get("constraints")
+            r["missing"] = {k: v for k, v in (src.get("missing") or {}).items()
+                            if k not in ("budget_B", "think_budget_tokens", "prior_evals", "reading0",
+                                         "witnesses_private", "constraints.limit")}
+            out.append(r)
+            n_done += 1
+            if n_done % 50 == 0:
+                print("  group %s: %d/%d records, pool %d, search calls %d, %.0f s" % (
+                    gid[1], n_done, len(recs), len(pool), stats["search_calls"], time.perf_counter() - t0), flush=True)
+    except Unsupported as e:
+        stats["unsupported"] = str(e)
+        out = []
+    except Exception as e:
+        stats["errors"].append("%s: %s" % (type(e).__name__, e))
+        stats["traceback"] = traceback.format_exc(limit=6)
+    stats["group_seconds"] = time.perf_counter() - t0
+    return gid, out, stats
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--in", dest="inp", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--sources", default="slic,loadbench,analoggym,sky130")
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--max-groups", type=int, default=0)
+    ap.add_argument("--match", default="", help="keep groups whose group_id contains this text")
+    a = ap.parse_args()
+    want = set(a.sources.split(","))
+    groups = collections.OrderedDict()
+    with gzip.open(a.inp, "rt") as f:
+        for line in f:
+            r = json.loads(line)
+            if SOURCE_OF(r) not in want:
+                continue
+            groups.setdefault((r.get("source_group"), r["group_id"]), []).append(r)
+    items = list(groups.items())
+    if a.match:
+        items = [(k, v) for k, v in items if a.match in k[1]]
+    if a.max_groups:
+        per = collections.defaultdict(int)
+        keep = []
+        for k, v in items:
+            s = SOURCE_OF(v[0])
+            if per[s] < a.max_groups:
+                keep.append((k, v))
+                per[s] += 1
+        items = keep
+    t0 = time.perf_counter()
+    counts = collections.Counter()
+    times = collections.defaultdict(list)
+    summ = {"groups": len(items), "errors": [], "no_witness": collections.Counter(), "search_calls": collections.Counter()}
+    with gzip.open(a.out, "wt") as fo, Pool(a.workers) as pool:
+        for gid, recs, st in pool.imap_unordered(fill_group, items, chunksize=1):
+            for r in recs:
+                fo.write(json.dumps(r) + "\n")
+                counts["%s|%s" % (r.get("source_group"), r["split"])] += 1
+            src = SOURCE_OF(groups[gid][0])
+            conv = groups[gid][0].get("convention", "?")
+            times[conv] += st["solve_seconds"]
+            summ["no_witness"][src] += st["no_witness"]
+            summ["search_calls"][src] += st["search_calls"]
+            if st.get("unsupported"):
+                summ.setdefault("unsupported", collections.Counter())["%s: %s" % (src, st["unsupported"])] += len(groups[gid])
+            if st["errors"]:
+                summ["errors"].append({"group": list(gid), "errors": st["errors"], "tb": st.get("traceback")})
+            print("done", gid, len(recs), "recs", st["solves"], "solves", round(st["group_seconds"], 1), "s",
+                  st["errors"][:1], flush=True)
+    summ["records_by_source_group_split"] = dict(counts)
+    summ["exclusion_note"] = EXCLUSION_NOTE
+    summ["records_total"] = sum(counts.values())
+    summ["solve_seconds_by_convention"] = {
+        c: {"n": len(v), "median": statistics.median(v), "mean": statistics.mean(v),
+            "p90": sorted(v)[int(0.9 * (len(v) - 1))], "max": max(v)} for c, v in times.items() if v}
+    summ["wall_seconds"] = time.perf_counter() - t0
+    summ["no_witness"] = dict(summ["no_witness"])
+    summ["search_calls"] = dict(summ["search_calls"])
+    with open(a.out.replace(".jsonl.gz", "") + ".summary.json", "w") as fh:
+        json.dump(summ, fh, indent=1, default=str)
+    with open(a.out.replace(".jsonl.gz", "") + ".solve_seconds.json", "w") as fh:
+        json.dump({c: [round(x, 5) for x in v] for c, v in times.items()}, fh)
+    print(json.dumps({k: summ[k] for k in ("records_total", "no_witness", "search_calls",
+                                           "solve_seconds_by_convention", "wall_seconds")}, indent=1, default=str))
+    for e in summ["errors"][:5]:
+        print("ERROR", e)
+
+
+if __name__ == "__main__":
+    main()

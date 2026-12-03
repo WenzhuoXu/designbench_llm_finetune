@@ -33,7 +33,7 @@ from ..common import (FamilyEnv, constraint, make_record, num, seed_for, static_
                       witness_entry)
 from . import topology as T
 
-FAMILY = "T1_analog"
+FAMILY = "T1"
 BUDGET_B = 40
 PDK_VERSION = "sky130A volare c6d73a35f524070e85faff4a6a9eef49553ebc2b (sky130_fd_pr)"
 BOUNDS = {"W": (0.42, 100.0), "L": (0.15, 20.0), "M": (1, 2000),
@@ -139,10 +139,23 @@ def ugf_pm(f: np.ndarray, db: np.ndarray, ph_deg: np.ndarray):
     return float(10 ** lu), float(180.0 - (ph[0] - pu))
 
 
+def _record_format(problem: dict) -> Optional[str]:
+    sp = problem.get("spec") or {}
+    d = sp.get("source_design0") or problem.get("design0") or {}
+    return d.get("format") if isinstance(d, dict) else None
+
+
 class AnalogEnv(FamilyEnv):
     family = FAMILY
 
     def load(self, problem: dict) -> None:
+        fmt = _record_format(problem)
+        if fmt:                                    # a W1 ingest record: its source's own bench
+            from . import records as R
+            kind = (problem.get("meta") or {}).get("kind")
+            self.__class__ = R.AnalogGymLdoEnv if (fmt == "spice_params" and kind == "ldo") else R.ENV_BY_FORMAT[fmt]
+            self.load(problem)
+            return
         super().load(problem)
         self.sp = problem["spec"]
         self.topo = T.load(self.sp["topology"])

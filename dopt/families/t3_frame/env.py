@@ -22,7 +22,7 @@ from ..common import (FamilyEnv, constraint, make_record, measured, num, seed_fo
 from .legacy.domains import frame3d2 as F
 from .legacy.domains.frame3d import A_COEF, I_COEF, R_MAX, R_MIN, WALL_RATIO
 
-FAMILY = "T3_frame"
+FAMILY = "T3"
 MAT = tuple(F.MAT_NAMES)                      # Al6061T6, S355, Ti6Al4V
 MAT_SHORT = ("Al", "St", "Ti")
 FOS_MIN = 1.5
