@@ -3,7 +3,7 @@
 **Setup.** 24 problems from `dopt/families/toy_truss2d_gen.py` (12 repair starts, infeasible; 12 headroom starts, feasible). B = 40, 3 seeds, 7 comparators: 504 episodes.
 
 - Job: trace `biosimmlab` partition, 16 CPUs, slurm 774344, 17 min.
-- Logs: `/trace/scratch/biosimmlab/wxu2/dopt/runs/harness/toy_run1/episodes/` (143 MB). This folder holds `problems.jsonl`, `summary.json`, `verify.json` and `s_curves.png`.
+- Logs: Google Drive `gdrive:dopt_backup/trace/scratch/dopt/runs/harness/toy_run1/episodes/` (md5-checked; cluster copy cleared 12-02; restore: `~/bin/rclone copy gdrive:dopt_backup/trace/scratch/dopt/runs/harness/toy_run1 DEST -l`) (143 MB). This folder holds `problems.jsonl`, `summary.json`, `verify.json` and `s_curves.png`.
 
 **Replay.** 504 of 504 episodes replay-verified. The check covered each log's problem against `problems.jsonl`, the supplied designs re-solved live, and every call re-solved live. Ledger and score matched in all of them.
 

@@ -5,7 +5,7 @@
 **Setup:**
 - 24 toy problems (12 repair starts, 12 headroom starts), B = 40, 3 seeds, 7 comparators: 504 episodes.
 - Ran on trace `biosimmlab`, slurm 774365.
-- Logs are at `/trace/scratch/biosimmlab/wxu2/dopt/runs/harness/toy_run2/episodes/`.
+- Logs are at Google Drive `gdrive:dopt_backup/trace/scratch/dopt/runs/harness/toy_run2/episodes/` (md5-checked; cluster copy cleared 12-02; restore: `~/bin/rclone copy gdrive:dopt_backup/trace/scratch/dopt/runs/harness/toy_run2 DEST -l`).
 
 **Replay:** 504 of 504 episodes replay-verified, with problems checked against `problems.jsonl`.
 
