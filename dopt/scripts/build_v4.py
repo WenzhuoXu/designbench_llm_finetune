@@ -164,7 +164,8 @@ def cmd_select(a):
     n_groups = len({r["group_id"] for r in pool})
     pack = n_groups < HELDOUT_PACK_BELOW
     cap = a.heldout_cap if pack else None
-    held = pick(fam, pool, HELDOUT_MIX, lambda g: g not in pilot_groups, taken, pack=pack, cap=cap)
+    excluded = set() if a.allow_pilot_groups else pilot_groups
+    held = pick(fam, pool, HELDOUT_MIX, lambda g: g not in excluded, taken, pack=pack, cap=cap)
     held_groups = {r["group_id"] for r in held}
     train = pick(fam, pool, TRAIN_MIX[fam], lambda g: g not in held_groups, taken)
     os.makedirs(a.out, exist_ok=True)
@@ -187,7 +188,10 @@ def cmd_select(a):
         "counts": {"train": len(train), "heldout": len(held)},
         "start_subtype_counts": {"train": counts(train), "heldout": counts(held)},
         "groups": {"train": sorted({r["group_id"] for r in train}), "heldout": sorted(held_groups)},
-        "pilot1_groups_excluded_from_heldout": sorted(pilot_groups),
+        "pilot1_groups_excluded_from_heldout": sorted(excluded),
+        "pilot1_groups": sorted(pilot_groups),
+        "pilot1_rule": ("dropped (coordinator 12-03: pilot1 rows are excluded from training)"
+                        if a.allow_pilot_groups else "heldout excludes pilot1 groups"),
         "pilot1_problem_ids": pilot_ids,
         "pool": {"generated": n_pool, "eligible": len(pool), "groups": n_groups, "files": a.pool},
         "heldout_group_mode": ("pack (pool has %d groups < %d; at most %d problems per heldout group)"
@@ -196,7 +200,7 @@ def cmd_select(a):
         "rule": __doc__.split("Selection")[1].split("Outputs")[0].strip(),
     }
     assert not (set(ready["groups"]["train"]) & held_groups)
-    assert not (held_groups & pilot_groups)
+    assert not (held_groups & excluded)
     with open(os.path.join(a.out, "READY"), "w") as fh:
         json.dump(ready, fh, indent=1)
     print(json.dumps({k: ready[k] for k in ("counts", "start_subtype_counts")}, indent=1))
@@ -219,6 +223,8 @@ def main():
     s.add_argument("--pilot", required=True)
     s.add_argument("--out", required=True)
     s.add_argument("--commit", default="")
+    s.add_argument("--allow-pilot-groups", action="store_true",
+                   help="heldout may use pilot1 groups (coordinator 12-03; used for T3)")
     s.add_argument("--heldout-cap", type=int, default=HELDOUT_GROUP_CAP,
                    help="max problems per heldout group in pack mode (T1: 4, so heldout LDOs fit one group)")
     a = ap.parse_args()
