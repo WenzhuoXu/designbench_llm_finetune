@@ -223,15 +223,34 @@ def _episode_files(d):
     return sorted(glob.glob(os.path.join(d, "*", "*.jsonl")))
 
 
+def _verify_one(path, problems):
+    from .families import make_env
+    from .replay import verify_file
+    out = []
+    try:
+        for r in verify_file(path, make_env, problems):
+            r["path"] = path
+            out.append(r)
+    except Exception:
+        out.append({"path": path, "episode_id": None, "ok": False, "failed": None,
+                    "errors": [{"t": None, "what": "verifier exception: " + traceback.format_exc()[-800:]}]})
+    return out
+
+
 def cmd_verify(a):
     from .families import make_env
     from .replay import verify_file
     problems = {p["problem_id"]: p for p in _load_problems(a.problems)} if a.problems else None
     reps = []
-    for path in _episode_files(a.episodes):
-        for r in verify_file(path, make_env, problems):
-            r["path"] = path
-            reps.append(r)
+    files = _episode_files(a.episodes)
+    if a.workers > 1:
+        with ProcessPoolExecutor(a.workers) as ex:
+            futs = {ex.submit(_verify_one, path, problems): path for path in files}
+            for fut in as_completed(futs):
+                reps += fut.result()
+    else:
+        for path in files:
+            reps += _verify_one(path, problems)
     bad = [r for r in reps if not r["ok"]]
     summary = {"n_episodes": len(reps), "n_ok": len(reps) - len(bad),
                "n_failed_runs": sum(1 for r in reps if r["failed"]),
@@ -369,6 +388,7 @@ def main(argv=None):
     v = sp.add_parser("verify")
     v.add_argument("--episodes", required=True)
     v.add_argument("--problems", default=None, help="problems file the episodes must match")
+    v.add_argument("--workers", type=int, default=1)
     v.add_argument("--out", required=True)
     s = sp.add_parser("score")
     s.add_argument("--episodes", required=True)

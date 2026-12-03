@@ -1,0 +1,421 @@
+"""Cold-start teacher pilot (coordinator GO, 12-02): problem selection, parallel
+teacher episodes under one global spend cap, effort calibration, report.
+
+  python -m dopt.pilot select     --src DIR --out pilot/problems.jsonl
+  python -m dopt.pilot teacher    --problems P --out pilot/teacher --effort high --workers 24
+                                  [--problem-ids ...] [--max-new-calls 3] --cap 10 --ledger pilot/cost_ledger.tsv
+  python -m dopt.pilot effort     --dirs pilot/effort --out pilot/effort_report.json
+  python -m dopt.pilot report     --pilot pilot --out pilot/report
+
+Teacher episodes checkpoint their log after every decision (<episode>.partial)
+and resume from it (Episode.from_log with logged results, no solver calls),
+so a killed or capped job continues where it stopped. Spend: every draw's
+OpenRouter cost is added to one shared counter and appended to the cost
+ledger; a worker stops (episode failed: 'cost cap') once the counter reaches
+the cap, including spend recorded by earlier jobs in the same ledger.
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import time
+import traceback
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from typing import Dict, List, Optional
+
+
+# ── selection ───────────────────────────────────────────────────────────
+
+def select(src: str, out: str, n_repair: int = 5, n_headroom: int = 5, think_budget: int = 8000):
+    rows = []
+    for fam_file in sorted(glob.glob(os.path.join(src, "*", "problems.jsonl"))):
+        probs = [json.loads(l) for l in open(fam_file, encoding="utf-8") if l.strip()]
+        for kind, n in (("repair", n_repair), ("headroom", n_headroom)):
+            pick = sorted([p for p in probs if p.get("start") == kind], key=lambda p: p["problem_id"])[:n]
+            if len(pick) < n:
+                raise SystemExit(f"{fam_file}: only {len(pick)} {kind} starts")
+            for p in pick:
+                if int(p["think_budget_tokens"]) != think_budget:
+                    p["think_budget_override_from"] = p["think_budget_tokens"]
+                    p["think_budget_tokens"] = think_budget
+                rows.append(p)
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    print(json.dumps({"selected": len(rows), "per_family": _count(rows, "family"),
+                      "starts": _count(rows, "start")}))
+
+
+def _count(rows, k):
+    c = defaultdict(int)
+    for r in rows:
+        c[r.get(k)] += 1
+    return dict(c)
+
+
+# ── teacher episodes in parallel ────────────────────────────────────────
+
+_TOK = None
+
+
+def _tok(path):
+    global _TOK
+    if _TOK is None:
+        from .llm import load_tokenizer
+        _TOK = load_tokenizer(path)
+    return _TOK
+
+
+def _ep_path(out, method, pid, seed):
+    d = os.path.join(out, method)
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, f"{pid}__s{seed}.jsonl")
+
+
+def _done(path) -> bool:
+    if not os.path.exists(path):
+        return False
+    with open(path, "rb") as f:
+        f.seek(max(0, os.path.getsize(path) - 65536))
+        last = f.read().decode(errors="replace").strip().splitlines()[-1]
+    foot = json.loads(last)
+    return foot.get("type") == "footer" and not foot.get("failed")
+
+
+def teacher_worker(job: dict, spent, lock) -> dict:
+    from .episode import Episode
+    from .families import make_env
+    from .replay import read_log
+    from .score import episode_score
+    from .teacher import TeacherActor
+    from .context import context_record, fit_messages
+    p, seed, cfg = job["problem"], job["seed"], job["cfg"]
+    path = _ep_path(cfg["out"], cfg["method"], p["problem_id"], seed)
+    if _done(path):
+        return {"path": path, "skipped": True}
+    tok = _tok(cfg["tokenizer"])
+    teacher = TeacherActor(tok, key_file=cfg["key_file"], provider=cfg["provider"], effort=cfg["effort"],
+                           max_tokens=cfg["max_tokens"], answer_cap=cfg["answer_cap"],
+                           max_model_len=cfg["max_model_len"])
+    env = make_env(p["family"])
+    partial = path + ".partial"
+    ep, resumed = None, False
+    if os.path.exists(partial):
+        try:
+            recs = read_log(partial)[0]
+            ep, mism = Episode.from_log(recs, env, resolve=False)
+            resumed = not mism
+            if mism:
+                ep = None
+        except Exception:
+            ep = None
+    if ep is None:
+        ep = Episode(p, env, method=cfg["method"], actor=teacher.meta, seed=seed,
+                     context_cfg={"k_recent": cfg["k_recent"]}, think_budget=cfg.get("think_budget"),
+                     episode_id=f"{p['problem_id']}__{cfg['method']}__s{seed}")
+    start_calls = ep.calls if cfg.get("max_new_calls") else 0
+    try:
+        while not ep.done:
+            if cfg.get("max_new_calls") and len(ep.records) >= cfg["max_new_calls"]:
+                break
+            if spent.value >= cfg["cap"]:
+                ep.fail(f"cost cap ${cfg['cap']} reached")
+                break
+            msgs, k, n = fit_messages(ep, teacher.count, teacher.max_model_len, ep.think_budget, teacher.answer_cap)
+            if n is not None and n + ep.think_budget + teacher.answer_cap > teacher.max_model_len:
+                ep.fail(f"ContextOverflow: prompt {n} tokens at k=0 > max_model_len {teacher.max_model_len}")
+                break
+            ctx = context_record(msgs, k, n)
+            try:
+                rep = teacher.reply(msgs, ep)
+            except Exception as e:      # endpoint failures: the episode fails, nothing is charged
+                ep.fail(f"{type(e).__name__}: {str(e)[:500]}")
+                break
+            c = float(rep.get("cost") or 0.0)
+            with lock:
+                spent.value += c
+                with open(cfg["ledger"], "a", encoding="utf-8") as f:
+                    f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}\t{ep.episode_id}\t{len(ep.records)}\t"
+                            f"{len(rep['draws'])}\t{c:.6f}\n")
+            ep.step_reply(rep, context=ctx, actor=teacher.meta)
+            ep.write(partial)
+    except Exception:
+        ep.fail("harness exception: " + traceback.format_exc()[-1500:])
+    sc = None if ep.failed else episode_score(ep.log_records())
+    ep.write(path + ".tmp", score=sc)
+    os.replace(path + ".tmp", path)
+    if not ep.failed and os.path.exists(partial):
+        os.remove(partial)
+    return {"path": path, "resumed": resumed, "failed": ep.failed, "decisions": len(ep.records),
+            "calls": ep.calls, "S_B": None if sc is None else round(sc["S_B"], 4),
+            "spent_total": round(spent.value, 4)}
+
+
+def ledger_total(path: str) -> float:
+    if not os.path.exists(path):
+        return 0.0
+    tot = 0.0
+    for line in open(path, encoding="utf-8"):
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) >= 5:
+            try:
+                tot += float(parts[4])
+            except ValueError:
+                pass
+    return tot
+
+
+def run_teacher(a):
+    from multiprocessing import Manager
+    probs = [json.loads(l) for l in open(a.problems, encoding="utf-8") if l.strip()]
+    if a.problem_ids:
+        keep = set(a.problem_ids.split(","))
+        probs = [p for p in probs if p["problem_id"] in keep]
+    base = {"method": a.method, "tokenizer": a.tokenizer, "key_file": a.key_file,
+            "provider": a.provider, "max_tokens": a.max_tokens, "answer_cap": a.answer_cap,
+            "max_model_len": a.max_model_len, "k_recent": a.k_recent, "think_budget": a.think_budget,
+            "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger}
+    levels = a.effort.split(",")
+    # several levels (calibration): one sub-directory per level, all in one process pool
+    cfgs = [dict(base, effort=lv, out=os.path.join(a.out, lv) if len(levels) > 1 else a.out) for lv in levels]
+    os.makedirs(os.path.dirname(a.ledger) or ".", exist_ok=True)
+    with Manager() as mgr:
+        spent = mgr.Value("d", ledger_total(a.ledger))
+        lock = mgr.Lock()
+        jobs = [{"problem": p, "seed": s, "cfg": c} for c in cfgs for p in probs for s in range(a.seeds)]
+        print(json.dumps({"jobs": len(jobs), "effort": levels, "already_spent": round(spent.value, 4),
+                          "cap": a.cap}), flush=True)
+        with ProcessPoolExecutor(a.workers) as ex:
+            futs = [ex.submit(teacher_worker, j, spent, lock) for j in jobs]
+            for f in as_completed(futs):
+                try:
+                    print(json.dumps(f.result()), flush=True)
+                except Exception:
+                    print("ERROR", traceback.format_exc(), flush=True)
+        print(json.dumps({"spent_total": round(spent.value, 4)}), flush=True)
+
+
+# ── effort calibration ──────────────────────────────────────────────────
+
+def _q(xs: List[float], q: float) -> Optional[float]:
+    if not xs:
+        return None
+    xs = sorted(xs)
+    i = min(len(xs) - 1, max(0, int(round(q * (len(xs) - 1)))))
+    return xs[i]
+
+
+def _quant(xs):
+    return {"n": len(xs), "p10": _q(xs, .1), "p50": _q(xs, .5), "p90": _q(xs, .9), "max": max(xs) if xs else None}
+
+
+def first_draws(ep_dir: str):
+    """(family, first draw) for every teacher decision under ep_dir."""
+    from .replay import read_log
+    out = []
+    for path in sorted(glob.glob(os.path.join(ep_dir, "*", "*.jsonl"))):
+        for recs in read_log(path):
+            fam = recs[0]["family"]
+            for r in recs:
+                if r["type"] == "decision" and r.get("reply") and r["reply"].get("draws"):
+                    out.append((fam, r["reply"]["draws"], r))
+    return out
+
+
+def effort_report(root: str, budget: int = 8000, order=("max", "xhigh", "high", "low")) -> dict:
+    rep = {"budget": budget, "levels": {}, "rule": ">= 90% of first draws fit (finish stop, "
+                                                   "Qwen ids of reasoning+'\\n</think>' <= budget)"}
+    for lvl_dir in sorted(glob.glob(os.path.join(root, "*"))):
+        lvl = os.path.basename(lvl_dir)
+        fd = first_draws(lvl_dir)
+        if not fd:
+            continue
+        fam = defaultdict(list)
+        fits = defaultdict(list)
+        errors = 0
+        for f, draws, _r in fd:
+            d0 = draws[0]
+            if d0.get("think_qwen_tokens") is not None:
+                fam[f].append(d0["think_qwen_tokens"])
+            ok = d0.get("finish_reason") == "stop" and (d0.get("think_qwen_tokens") or 10 ** 9) <= budget
+            fits[f].append(ok)
+        allfit = [x for v in fits.values() for x in v]
+        rep["levels"][lvl] = {
+            "first_draws": len(allfit), "fit_rate": sum(allfit) / len(allfit) if allfit else None,
+            "per_family": {f: {"fit_rate": sum(fits[f]) / len(fits[f]), "think_qwen": _quant(fam[f])}
+                           for f in sorted(fits)},
+            "think_qwen_all": _quant([x for v in fam.values() for x in v])}
+    chosen = None
+    for lvl in order:
+        L = rep["levels"].get(lvl)
+        if L and L["fit_rate"] is not None and L["fit_rate"] >= 0.9:
+            chosen = lvl
+            break
+    rep["chosen"] = chosen
+    return rep
+
+
+# ── report ──────────────────────────────────────────────────────────────
+
+GATES = ("uniform", "greedy", "phi_select", "evo")
+
+
+def report(pilot: str, out: str, teacher_method: str = "teacher_dsv41f"):
+    from .replay import read_log
+    from .score import aggregate
+    rows, meta = [], defaultdict(lambda: {"episodes": 0, "failed": 0, "wall_s": 0.0})
+    acc = defaultdict(lambda: {"decisions": 0, "accepted": 0, "eligible": 0, "draws": 0, "redraws": 0,
+                               "format_refusals": 0, "think_first": [], "think_all": []})
+    for path in sorted(glob.glob(os.path.join(pilot, "teacher", "*", "*.jsonl")) +
+                       glob.glob(os.path.join(pilot, "comparators", "*", "*.jsonl"))):
+        for recs in read_log(path):
+            h, foot = recs[0], recs[-1]
+            fam = h["family"]
+            failed = foot.get("failed") if foot["type"] == "footer" else "no footer"
+            rows.append({"method": h["method"], "family": fam, "problem_id": h["problem_id"],
+                         "score": None if failed else foot["score"],
+                         "witnesses": h["problem"].get("witnesses_private")})
+            m = meta[h["method"]]
+            m["episodes"] += 1
+            m["failed"] += bool(failed)
+            m["wall_s"] += foot.get("wall_s", 0.0) if foot["type"] == "footer" else 0.0
+            if h["method"] == teacher_method:
+                a = acc[fam]
+                for r in recs:
+                    if r["type"] != "decision" or not r.get("reply"):
+                        continue
+                    a["decisions"] += 1
+                    a["accepted"] += bool(r.get("accepted"))
+                    a["eligible"] += bool(r.get("eligible"))
+                    ds = r["reply"].get("draws") or []
+                    a["draws"] += len(ds)
+                    a["redraws"] += max(0, len(ds) - 1)
+                    a["format_refusals"] += r["outcome"]["kind"] == "malformed"
+                    if ds and ds[0].get("think_qwen_tokens") is not None:
+                        a["think_first"].append(ds[0]["think_qwen_tokens"])
+                    a["think_all"] += [d["think_qwen_tokens"] for d in ds if d.get("think_qwen_tokens") is not None]
+    agg = aggregate(rows)
+    fams = sorted({r["family"] for r in rows})
+    table = []
+    for f in fams:
+        line = {"family": f}
+        for m, v in agg.items():
+            fs = v["families"].get(f)
+            if fs:
+                line[m] = {k: fs[k] for k in ("S_20", "S_B", "feasible_rate_20", "feasible_rate_B", "n_episodes")}
+        gates = {m: line[m] for m in GATES if m in line}
+        if gates:
+            bg20 = max(gates, key=lambda m: gates[m]["S_20"])
+            bgB = max(gates, key=lambda m: gates[m]["S_B"])
+            line["best_gate_S_20"] = {"method": bg20, "S_20": gates[bg20]["S_20"]}
+            line["best_gate_S_B"] = {"method": bgB, "S_B": gates[bgB]["S_B"]}
+            if teacher_method in line:
+                line["teacher_minus_best_gate"] = {
+                    "S_20": line[teacher_method]["S_20"] - gates[bg20]["S_20"],
+                    "S_B": line[teacher_method]["S_B"] - gates[bgB]["S_B"]}
+        table.append(line)
+    teacher_stats = {}
+    for f, a in sorted(acc.items()):
+        teacher_stats[f] = {k: a[k] for k in ("decisions", "accepted", "eligible", "draws", "redraws",
+                                               "format_refusals")}
+        teacher_stats[f]["accepted_rate"] = a["accepted"] / a["decisions"] if a["decisions"] else None
+        teacher_stats[f]["think_qwen_first_draw"] = _quant(a["think_first"])
+        teacher_stats[f]["think_qwen_all_draws"] = _quant(a["think_all"])
+    res = {"per_family": table, "overall": {m: {k: v.get(k) for k in ("S_20", "S_B", "feasible_rate_20",
+                                                                       "feasible_rate_B", "n_failed_episodes")}
+                                            for m, v in agg.items()},
+           "teacher": teacher_stats, "episodes": dict(meta),
+           "spend_usd": ledger_total(os.path.join(pilot, "cost_ledger.tsv"))}
+    for name in ("verify_teacher.json", "verify_comparators.json", "rows.jsonl.report.json", "effort_report.json"):
+        p = os.path.join(pilot, name)
+        if os.path.exists(p):
+            res[name.split(".")[0]] = json.load(open(p, encoding="utf-8"))
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out + ".json", "w", encoding="utf-8") as f:
+        json.dump(res, f, indent=1)
+    with open(out + ".md", "w", encoding="utf-8") as f:
+        f.write(_md(res, teacher_method))
+    print(_md(res, teacher_method))
+
+
+def _md(res, tm) -> str:
+    L = ["| family | method | S_20 | S_B | feas@20 | feas@B | eps |", "|---|---|---|---|---|---|---|"]
+    for line in res["per_family"]:
+        for m, v in line.items():
+            if isinstance(v, dict) and "S_B" in v and "n_episodes" in v:
+                L.append(f"| {line['family']} | {m} | {v['S_20']:.3f} | {v['S_B']:.3f} | {v['feasible_rate_20']:.2f} | "
+                         f"{v['feasible_rate_B']:.2f} | {v['n_episodes']} |")
+    L += ["", "| family | teacher S_20 − best gate | teacher S_B − best gate | best gate (20 / B) |", "|---|---|---|---|"]
+    for line in res["per_family"]:
+        d = line.get("teacher_minus_best_gate")
+        if d:
+            L.append(f"| {line['family']} | {d['S_20']:+.3f} | {d['S_B']:+.3f} | "
+                     f"{line['best_gate_S_20']['method']} / {line['best_gate_S_B']['method']} |")
+    L += ["", "| family | decisions | accepted rate | eligible | redraws | format refusals | "
+              "think p50 / p90 / max (first draws) |", "|---|---|---|---|---|---|---|"]
+    for f, t in res["teacher"].items():
+        q = t["think_qwen_first_draw"]
+        L.append(f"| {f} | {t['decisions']} | {t['accepted_rate'] or 0:.2f} | {t['eligible']} | {t['redraws']} | "
+                 f"{t['format_refusals']} | {q['p50']} / {q['p90']} / {q['max']} |")
+    L += ["", f"spend: ${res['spend_usd']:.2f}"]
+    return "\n".join(L) + "\n"
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="dopt.pilot")
+    sp = p.add_subparsers(dest="cmd", required=True)
+    s = sp.add_parser("select")
+    s.add_argument("--src", required=True)
+    s.add_argument("--out", required=True)
+    s.add_argument("--n-repair", type=int, default=5)
+    s.add_argument("--n-headroom", type=int, default=5)
+    s.add_argument("--think-budget", type=int, default=8000)
+    t = sp.add_parser("teacher")
+    t.add_argument("--problems", required=True)
+    t.add_argument("--problem-ids", default=None)
+    t.add_argument("--out", required=True)
+    t.add_argument("--method", default="teacher_dsv41f")
+    t.add_argument("--tokenizer", required=True)
+    t.add_argument("--key-file", default="~/.openrouter_key")
+    t.add_argument("--provider", default="deepinfra/fp8")
+    t.add_argument("--effort", required=True)
+    t.add_argument("--max-tokens", type=int, default=32768)
+    t.add_argument("--answer-cap", type=int, default=1024)
+    t.add_argument("--max-model-len", type=int, default=32768)
+    t.add_argument("--k-recent", type=int, default=3)
+    t.add_argument("--think-budget", type=int, default=None)
+    t.add_argument("--max-new-calls", type=int, default=None, help="stop after this many decisions")
+    t.add_argument("--seeds", type=int, default=1)
+    t.add_argument("--workers", type=int, default=24)
+    t.add_argument("--cap", type=float, required=True)
+    t.add_argument("--ledger", required=True)
+    e = sp.add_parser("effort")
+    e.add_argument("--dirs", required=True)
+    e.add_argument("--budget", type=int, default=8000)
+    e.add_argument("--out", required=True)
+    r = sp.add_parser("report")
+    r.add_argument("--pilot", required=True)
+    r.add_argument("--out", required=True)
+    a = p.parse_args(argv)
+    if a.cmd == "select":
+        select(a.src, a.out, a.n_repair, a.n_headroom, a.think_budget)
+    elif a.cmd == "teacher":
+        run_teacher(a)
+    elif a.cmd == "effort":
+        rep = effort_report(a.dirs, a.budget)
+        with open(a.out, "w", encoding="utf-8") as f:
+            json.dump(rep, f, indent=1)
+        print(json.dumps({lvl: {"fit_rate": v["fit_rate"], "think_p50": v["think_qwen_all"]["p50"],
+                                "think_p90": v["think_qwen_all"]["p90"]} for lvl, v in rep["levels"].items()}))
+        print("chosen effort:", rep["chosen"])
+    else:
+        report(a.pilot, a.out)
+
+
+if __name__ == "__main__":
+    main()
