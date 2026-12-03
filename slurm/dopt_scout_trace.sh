@@ -64,6 +64,9 @@ SEQS=${SEQS:-24}
   # FlashInfer JIT-compiles kernels at engine start and needs nvcc: trace's cuda/12.8 module (SASS for sm_86
   # runs on the 12.3 driver under minor-version compatibility)
   export CUDA_HOME=/trace/packages/cuda/12.8 FLASHINFER_WORKSPACE_BASE=$S/cache/flashinfer
+  # FlashInfer's JIT top-k/top-p kernel fails to load on driver 545 ("device kernel image is invalid");
+  # vLLM's PyTorch top-k/top-p sampler draws from the same distribution
+  export VLLM_USE_FLASHINFER_SAMPLER=0
   export PATH=/trace/packages/cuda/12.8/bin:$(dirname $VPY):$PATH
   exec setsid $VPY -m vllm.entrypoints.openai.api_server --model $MODEL --served-model-name cand \
     --host 127.0.0.1 --port $PORT --dtype bfloat16 \
