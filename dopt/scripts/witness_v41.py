@@ -495,10 +495,17 @@ def cmd_search(a):
             seed = (rec.get("generator") or {}).get("seed", 0)
             env.improve(w["ordinary"]["design"], np.random.default_rng(seed + 1))
         old_calls = counter[0]
-    mult = {"T1": 6, "T3": 10, "T4": 5}[fam]
+    mult = int(os.environ.get("W41_MULT") or {"T1": 6, "T3": 10, "T4": 5}[fam])
     budget = mult * old_calls
     log("old search calls %d, budget %d (x%d)" % (old_calls, budget, mult))
     seeds = [(c["design"], c["resolve"]["objective"]) for c in best_known(cands, a.problem, direction, 3)]
+    for sd in a.seed_search:                      # an earlier search's result joins the seeds
+        sp = os.path.join(sd, a.problem + ".json")
+        if os.path.exists(sp):
+            s = json.load(open(sp))
+            if s["feasible"]:
+                seeds.append((s["design"], s["objective"]))
+    seeds = sorted(seeds, key=lambda x: x[1] * (1 if direction == "min" else -1))[:3]
     counter[0] = 0
     rnd = random.Random(int(hashlib.sha256(a.problem.encode()).hexdigest()[:8], 16))
     if fam == "T1":
@@ -535,8 +542,9 @@ def cmd_write(a):
         pool = [(c["resolve"]["objective"], c["design"], {"source": "episode" if c["provenance"][0].startswith("episode") else "v4",
                                                             "provenance": c["provenance"]})
                 for c in best_known(cands, pid, direction, 5)]
-        sp = os.path.join(a.search, pid + ".json")
-        if os.path.exists(sp):
+        for sp in [os.path.join(sd, pid + ".json") for sd in a.search]:
+            if not os.path.exists(sp):
+                continue
             s = json.load(open(sp))
             if s["feasible"]:
                 pool.append((s["objective"], s["design"], {
@@ -621,11 +629,12 @@ def main():
     p.add_argument("--problem", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--threads", type=int, default=8)
+    p.add_argument("--seed-search", action="append", default=[], help="earlier search output dir(s)")
     p = sub.add_parser("write")
     p.add_argument("--family", required=True)
     p.add_argument("--heldout", required=True)
     p.add_argument("--cands", required=True)
-    p.add_argument("--search", required=True)
+    p.add_argument("--search", action="append", required=True, help="search output dir(s)")
     p.add_argument("--out", required=True)
     p.add_argument("--commit", default="")
     p = sub.add_parser("rescore")
