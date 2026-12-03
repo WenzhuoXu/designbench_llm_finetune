@@ -53,6 +53,7 @@ from dopt.families.t1_analog.topology import si  # noqa: E402
 SOURCE_OF = lambda r: str(r.get("source_group", "")).split(":")[0]   # noqa: E731
 K_PRIOR = 3
 SEARCH_FEAS = {"analoggym": 600, "slic": 60}        # default 120 calls (cached pool designs are free)
+SEARCH_FEAS_DEFAULT = 120
 SEARCH_OBJ = 60
 SWEEP_N = {"slic": 3000}                             # per-group sizing sweep (0.06-0.3 s per SLIC call)
 COVER_N = {"slic": 6000}                             # per-group coverage search budget
@@ -410,10 +411,12 @@ def fill_group(args):
                     else:
                         cand = [s for s in scored if not s[2].failure] or scored
                         best = max(cand, key=lambda s: -sum(min(max(0.0, -c.margin), 10.0) for c in s[2].constraints))
-                        d1, r1, n1 = coord_search(env, best[1], best[2], SEARCH_FEAS.get(SOURCE_OF(src), 120),
-                                                  True, evaluate)
+                        budget = SEARCH_FEAS.get(SOURCE_OF(src), SEARCH_FEAS_DEFAULT)
+                        d1, r1, n1 = coord_search(env, best[1], best[2], budget, True, evaluate)
                         stats["search_calls"] += n1
                         start = (d1, r1) if r1.feasible else None
+                        if budget == 0:
+                            why_missing = "no feasible design in the group pool; witness search not run (budget 0)"
                     if start is not None:
                         d2, r2, n2 = coord_search(env, start[0], start[1], SEARCH_OBJ, False, evaluate)
                         stats["search_calls"] += n2
@@ -475,7 +478,12 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--max-groups", type=int, default=0)
     ap.add_argument("--match", default="", help="keep groups whose group_id contains one of these comma-separated texts")
+    ap.add_argument("--search-feas", type=int, default=None,
+                    help="override the feasibility-search budget for every source (0: no search)")
     a = ap.parse_args()
+    if a.search_feas is not None:
+        global SEARCH_FEAS, SEARCH_FEAS_DEFAULT
+        SEARCH_FEAS, SEARCH_FEAS_DEFAULT = {}, a.search_feas
     want = set(a.sources.split(","))
     groups = collections.OrderedDict()
     with gzip.open(a.inp, "rt") as f:
