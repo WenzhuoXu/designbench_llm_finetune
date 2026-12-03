@@ -65,18 +65,25 @@ def witnesses_ok(r):
 
 
 def _gen(args):
-    fam, i = args
+    fam, i, start = args
     from dopt.families import make_problem
     t0 = time.perf_counter()
     try:
-        rec = make_problem(fam, i)
+        rec = make_problem(fam, i, **({"start": start} if start else {}))
         return i, rec, None, time.perf_counter() - t0
     except Exception as e:
         return i, None, "%s: %s\n%s" % (type(e).__name__, e, traceback.format_exc(limit=4)), time.perf_counter() - t0
 
 
 def cmd_pool(a):
-    jobs = [(a.family, i) for i in range(a.start, a.start + a.n)]
+    if a.indices:
+        # "i:kind" forces the start kind of index i (T1), plain "i" keeps the generator's rule
+        jobs = []
+        for tok in a.indices.split(","):
+            i, _, kind = tok.partition(":")
+            jobs.append((a.family, int(i), kind or None))
+    else:
+        jobs = [(a.family, i, None) for i in range(a.start, a.start + a.n)]
     n_ok = 0
     with open(a.out, "w") as fo, Pool(a.workers) as pool:
         for i, rec, err, secs in pool.imap_unordered(_gen, jobs, chunksize=1):
@@ -201,7 +208,8 @@ def main():
     p = sub.add_parser("pool")
     p.add_argument("--family", required=True)
     p.add_argument("--start", type=int, default=0)
-    p.add_argument("--n", type=int, required=True)
+    p.add_argument("--n", type=int, default=0)
+    p.add_argument("--indices", default="", help="comma list of i or i:repair / i:headroom")
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--out", required=True)
     s = sub.add_parser("select")

@@ -751,22 +751,25 @@ PM_QUALIFY = {"amp": 45.0, "ldo": 30.0}
 
 
 def make_problem(index: int, split: str = "train", base_seed: int = 20261202,
-                 witnesses: bool = True, n_samples: int = 40) -> dict:
+                 witnesses: bool = True, n_samples: int = 40, start: Optional[str] = None) -> dict:
     """Topology TOPOLOGIES[index]; if no sampled sizing of it reaches a stable
-    reference (PM >= 45 deg amp / 30 deg LDO), the next topology is used."""
+    reference (PM >= 45 deg amp / 30 deg LDO), the next topology is used.
+    start: None allocates the start kind by index parity; "repair" / "headroom" forces it
+    (LDO topologies sit at fixed parities of the topology cycle)."""
     seed = seed_for(FAMILY, index, base_seed)
     last = None
     for k in range(len(TOPOLOGIES)):
         name = TOPOLOGIES[(index + k) % len(TOPOLOGIES)]
         try:
             return _make(name, index, seed + k, np.random.default_rng(seed + k), split, witnesses,
-                         n_samples)
+                         n_samples, start)
         except RuntimeError as e:
             last = e
     raise last
 
 
-def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_samples: int) -> dict:
+def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_samples: int,
+          start_kind: Optional[str] = None) -> dict:
     topo = T.load(name)
     cond = dict(topo.conditions)
     cond["TEMP"] = 27.0
@@ -849,7 +852,7 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
     # ---- start design (mix allocated by index parity): repairable infeasible
     # sample, or a feasible over-biased sizing with headroom
     rng.random()
-    start = "headroom" if index % 2 else "repair"
+    start = start_kind or ("headroom" if index % 2 else "repair")
     scored = []
     for d, _n in meas:
         if d is ref_d:
@@ -908,7 +911,8 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
         source={"name": "AnalogGym", "url": "https://github.com/CODA-Team/AnalogGym",
                 "licence": "BSD-3-Clause", "row_id": name, "commit": "0a9d1390ade361e2b4a2d33181e22367edbb8afc"},
         generator={"name": "t1_analog.make_problem", "version": "v1", "seed": seed, "index": index,
-                   "start": start, "n_samples": n_samples},
+                   "start": start, "start_rule": "forced" if start_kind else "index parity",
+                   "n_samples": n_samples},
         spec=spec, brief_text=env.brief(), design0=design0, objective=objective, constraints=cons,
         validity_envelope={"simulation": "operating point and AC converge; loop crosses 0 dB"},
         budget_B=BUDGET_B, witnesses=wit, extra={"start": start})
