@@ -32,6 +32,8 @@ Scratch and Orchard community are wiped every two weeks. Everything under `dopt_
 | `data/slic` | 17 MB | `slic/install.sh` | slic-data revision `55645752…`, SHA256SUMS |
 | `data/agenticbbo` (`SYSBENCH_all.joblib`) | 46 MB | `agenticbbo/install.sh` stage `dbtune_data` | sha256 `19df5bad…128b5a9` |
 
+Durable copy (owner rule 12-02): `dopt_bench/{images,data,runs,repo}` is mirrored to `gdrive:dopt_backup/trace/scratch/dopt_bench/...` (coordinator wave 1, md5-checked; ledger `~/gdrive_ledger.tsv` on trace). Restore with `~/bin/rclone copy gdrive:dopt_backup/<REL> <DEST> -l`; back up new outputs with `~/bin/gbk.sh SRC REL [keep|rm]`. `envs/engdesign/engdesign.sif` lives under `envs/`, outside those four folders.
+
 The base digests were read from each SIF's `org.opencontainers.image.base.digest` label and match the Docker Hub / Quay tags on 2026-12-02. To rebuild a Docker Hub base exactly, write the `From:` line as `<image>@sha256:<digest>`.
 
 Caches: every trace job and install sets `CONDA_PKGS_DIRS`, `PIP_CACHE_DIR`, `XDG_CACHE_HOME`, `APPTAINER_CACHEDIR` and `UV_CACHE_DIR` under `/trace/scratch/biosimmlab/wxu2/dopt_bench/cache` (`DOPT_BENCH_CACHE` moves the root), after any `module load`, because trace's anaconda3 module exports `CONDA_PKGS_DIRS='$HOME/.conda/pkgs/'` unexpanded.
