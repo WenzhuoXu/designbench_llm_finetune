@@ -258,7 +258,8 @@ def teacher_worker(job: dict, spent, lock, st=None, prog=None) -> dict:
     teacher = TeacherActor(tok, key_file=cfg["key_file"], model=cfg.get("model") or TEACHER_MODEL_DEFAULT,
                            provider=cfg["provider"], effort=effort,
                            max_tokens=cfg["max_tokens"], answer_cap=cfg["answer_cap"],
-                           max_model_len=cfg["max_model_len"])
+                           max_model_len=cfg["max_model_len"], eval_only=bool(cfg.get("eval_only")),
+                           **({"temperature": None, "top_p": None} if cfg.get("sampling") == "endpoint" else {}))
     env = make_env(p["family"])
     partial = path + ".partial"
     ep, resumed = None, False
@@ -440,7 +441,8 @@ def run_teacher(a):
     base = {"method": a.method, "tokenizer": a.tokenizer, "key_file": a.key_file, "model": a.model,
             "provider": a.provider, "max_tokens": a.max_tokens, "answer_cap": a.answer_cap,
             "max_model_len": a.max_model_len, "k_recent": a.k_recent, "think_budget": a.think_budget,
-            "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger, "key_stop": a.key_stop}
+            "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger, "key_stop": a.key_stop,
+            "eval_only": a.eval_only, "sampling": a.sampling}
     levels = parse_effort(a.effort)
     # several levels (calibration): one sub-directory per level, all in one process pool
     cfgs = [dict(base, effort=lv, out=os.path.join(a.out, lv) if len(levels) > 1 else a.out) for lv in levels]
@@ -456,7 +458,8 @@ def run_teacher(a):
         print(json.dumps({"jobs": len(jobs), "model": a.model, "provider": a.provider, "effort": levels,
                           "already_spent": round(spent.value, 4), "cap": a.cap, "key_usage": round(u0, 4),
                           "key_stop": a.key_stop, "admission": a.admission,
-                          "require_reasoning": a.require_reasoning}), flush=True)
+                          "require_reasoning": a.require_reasoning, "eval_only": a.eval_only,
+                          "sampling": a.sampling}), flush=True)
         with ProcessPoolExecutor(a.workers) as ex:
             if a.admission or a.require_reasoning:
                 _admit(ex, jobs, spent, lock, st, prog, a)
@@ -704,6 +707,11 @@ def main(argv=None):
     t.add_argument("--admission", action="store_true",
                    help="admit episodes only while the projected spend stays within --cap")
     t.add_argument("--admission-margin", type=float, default=1.2)
+    t.add_argument("--eval-only", action="store_true",
+                   help="evaluation actor (never rows): no reasoning-text checks, think budget counted on the "
+                        "usage's reasoning_tokens, reasoning not returned (12-03 gpt-6.2-sol)")
+    t.add_argument("--sampling", choices=("t1", "endpoint"), default="t1",
+                   help="t1: temperature 1.0 / top_p 1.0; endpoint: both omitted (endpoints that accept neither)")
     t.add_argument("--effort", required=True)
     t.add_argument("--max-tokens", type=int, default=32768)
     t.add_argument("--answer-cap", type=int, default=1024)

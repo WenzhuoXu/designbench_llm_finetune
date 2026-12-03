@@ -16,6 +16,11 @@ A draw is accepted only if:
   - len(Qwen ids of reasoning.strip()+'\\n</think>') <= think budget and
     len(Qwen ids of content.strip()+'<|im_end|>') <= answer cap (both counted
     by the actor with the student tokenizer and logged with the draw).
+
+A reply may carry `acceptance` (evaluation-only actors, teacher.py eval_only):
+reasoning_text False drops the two reasoning-text checks; think_count
+'usage.reasoning_tokens' counts the think budget on the draw's
+think_usage_tokens (the endpoint's usage) instead of the Qwen count.
 """
 
 from __future__ import annotations
@@ -50,18 +55,20 @@ def over_budget_only(failures: List[str]) -> bool:
 
 
 def draw_failures(draw: dict, parsed: dict, think_budget: int, answer_cap: int,
-                  special: Optional[List[str]] = None) -> List[str]:
+                  special: Optional[List[str]] = None, acceptance: Optional[dict] = None) -> List[str]:
+    acc = acceptance or {}
     f = []
     if draw.get("error"):
         f.append(f"endpoint error: {draw['error']}")
     if draw.get("finish_reason") != "stop":
         f.append(f"finish_reason {draw.get('finish_reason')!r}")
     rs = (draw.get("reasoning") or "").strip()
-    if not rs:
-        f.append("empty reasoning")
-    bad_types = [t for t in (draw.get("reasoning_types") or []) if t != "reasoning.text"]
-    if bad_types:
-        f.append(f"reasoning blocks of type {sorted(set(bad_types))}")
+    if acc.get("reasoning_text", True):
+        if not rs:
+            f.append("empty reasoning")
+        bad_types = [t for t in (draw.get("reasoning_types") or []) if t != "reasoning.text"]
+        if bad_types:
+            f.append(f"reasoning blocks of type {sorted(set(bad_types))}")
     if parsed.get("error"):
         f.append(f"parse: {parsed['error']}")
     content = draw.get("content") or ""
@@ -74,7 +81,11 @@ def draw_failures(draw: dict, parsed: dict, think_budget: int, answer_cap: int,
     if _SELF.search(rs) or _SELF.search(content):
         f.append("teacher self-naming")
     tt, at = draw.get("think_qwen_tokens"), draw.get("answer_qwen_tokens")
-    if tt is None or tt > think_budget:
+    if acc.get("think_count") == "usage.reasoning_tokens":
+        ut = draw.get("think_usage_tokens")
+        if ut is None or ut > think_budget:
+            f.append(f"thinking {ut} reasoning tokens (usage) > budget {think_budget}")
+    elif tt is None or tt > think_budget:
         f.append(f"thinking {tt} Qwen tokens > budget {think_budget}")
     if at is None or at > answer_cap:
         f.append(f"answer {at} Qwen tokens > cap {answer_cap}")
@@ -92,7 +103,7 @@ def choose_draw(reply: dict, n_nodes: int, think_budget: int,
     verdicts = []
     for d in reply["draws"]:
         p = draw_parse(d, n_nodes, grammar)
-        fails = draw_failures(d, p, think_budget, cap, special)
+        fails = draw_failures(d, p, think_budget, cap, special, reply.get("acceptance"))
         verdicts.append({"parses": p["error"] is None, "accepted": not fails, "failures": fails, "parsed": p})
     for i, v in enumerate(verdicts):
         if v["accepted"]:

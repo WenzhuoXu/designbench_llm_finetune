@@ -19,6 +19,11 @@ student's own harness (coldstart_format_v1 §2-3).
   over-budget thinking, up to 4 redraws (format v2 #7). Episode.step_reply
   picks the draw to execute (accept.choose_draw).
 - Each draw also stores the raw response JSON (format v2 #10); it holds no key.
+- eval_only (coordinator 12-03 11:30, gpt-6.2-sol): an evaluation actor, never rows (actor kind
+  'teacher_eval', which rows.build skips). The model returns no raw reasoning and none is requested
+  (reasoning.exclude); acceptance drops the reasoning-text checks and counts the think budget on the
+  usage's completion_tokens_details.reasoning_tokens (the rule travels with each reply as `acceptance`,
+  so replay re-derives the executed draw). temperature / top_p None: omitted (endpoint default sampling).
 - The API key is read from key_file only. It is sent in the Authorization
   header and never logged, printed or stored.
 """
@@ -42,8 +47,9 @@ OVER_BUDGET_REDRAWS = 4     # while the only failure is over-budget thinking (fo
 class TeacherActor:
     def __init__(self, tokenizer, *, key_file: str = "~/.openrouter_key", model: str = TEACHER_MODEL,
                  provider: str = "deepinfra/fp8", effort: str = "high", max_tokens: int = 32768,
-                 answer_cap: int = 1024, max_model_len: int = MAX_MODEL_LEN, temperature: float = 1.0,
-                 top_p: float = 1.0, retry_window_s: float = 900.0, timeout_s: float = 1800.0):
+                 answer_cap: int = 1024, max_model_len: int = MAX_MODEL_LEN, temperature: Optional[float] = 1.0,
+                 top_p: Optional[float] = 1.0, retry_window_s: float = 900.0, timeout_s: float = 1800.0,
+                 eval_only: bool = False):
         if max_tokens < 32768:
             raise ValueError("coldstart_format_v1 §2: max_tokens >= 32k")
         self.tok = tokenizer
@@ -55,18 +61,27 @@ class TeacherActor:
         self.fit_cap = answer_cap + self.close_len
         self.retry_window_s, self.timeout_s = retry_window_s, timeout_s
         order = [x.strip() for x in provider.split(",") if x.strip()] if isinstance(provider, str) else list(provider)
-        self.params = {"model": model, "temperature": temperature, "top_p": top_p, "max_tokens": max_tokens,
-                       "transforms": [],
+        self.params = {"model": model, "max_tokens": max_tokens, "transforms": [],
                        "provider": {"order": order, "allow_fallbacks": False, "require_parameters": True},
                        "usage": {"include": True}}
+        if temperature is not None:
+            self.params["temperature"] = temperature
+        if top_p is not None:
+            self.params["top_p"] = top_p
         if effort and effort != "default":       # 'default': the model's own template effort (no reasoning field)
             self.params["reasoning"] = {"effort": effort}
+            if eval_only:
+                self.params["reasoning"]["exclude"] = True
+        self.acceptance = {"reasoning_text": False, "think_count": "usage.reasoning_tokens"} if eval_only else None
         added = [v.content for v in getattr(tokenizer, "added_tokens_decoder", {}).values()]
         self.special = sorted(set(DEFAULT_SPECIAL) | {s for s in added if s.strip()})
-        self.meta = {"kind": "teacher", "actor_id": f"{model}@{','.join(order)}", "request_params": self.params,
+        self.meta = {"kind": "teacher_eval" if eval_only else "teacher", "actor_id": f"{model}@{','.join(order)}", "request_params": self.params,
                      "answer_cap": answer_cap, "max_model_len": max_model_len, "fit_extra_ids": self.close_len,
                      "render": "apply_chat_template", "chat_template_kwargs": dict(TEMPLATE_KWARGS),
                      "redraws": {"free": FREE_REDRAWS, "over_budget": OVER_BUDGET_REDRAWS}}
+        if eval_only:
+            self.meta["acceptance"] = self.acceptance
+            self.meta["use"] = "evaluation only; never rows or training data"
 
     def _auth(self) -> dict:
         with open(self.key_file, encoding="utf-8") as f:
@@ -100,15 +115,18 @@ class TeacherActor:
         content = msg.get("content") or ""
         tt = len(self.tok.encode(reasoning.strip() + "\n</think>", add_special_tokens=False))
         at = len(self.tok.encode(content.strip() + "<|im_end|>", add_special_tokens=False))
+        ut = ((r.get("usage") or {}).get("completion_tokens_details") or {}).get("reasoning_tokens")
         return {"provider": r.get("provider"), "model": r.get("model"), "id": r.get("id"),
                 "finish_reason": ch.get("finish_reason"), "native_finish_reason": ch.get("native_finish_reason"),
                 "usage": r.get("usage"), "reasoning": reasoning, "reasoning_types": types, "content": content,
-                "think_qwen_tokens": tt, "answer_qwen_tokens": at, "latency_s": round(time.time() - t0, 2),
+                "think_qwen_tokens": tt, "answer_qwen_tokens": at, "think_usage_tokens": ut, "latency_s": round(time.time() - t0, 2),
                 "error": None, "raw_response": r}
 
     def reply(self, messages: List[dict], ep) -> dict:
         rep = {"draws": [], "answer_cap": self.answer_cap, "special_strings": self.special,
                "request_params": self.params}
+        if self.acceptance:
+            rep["acceptance"] = self.acceptance
         rep["draws"].append(self.draw(messages))
         redraws = 0
         while True:
