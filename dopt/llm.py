@@ -12,11 +12,19 @@ same ids. Thinking budget (spec_v1 §10, the kshot3 form): forced close.
      answer_cap tokens.
 Endpoint failures and context overflow are not the model's calls: they raise,
 and the runner ends the episode as failed (logged, not scored).
+
+Several servers (coordinator 12-03, rule 8 infra): base_url may be a comma list. Each decision (its think
+and answer calls together) goes to the least-loaded server by running + waiting requests from the server's
+/metrics (cached 1 s per process, plus the requests this process has just sent), staying on the episode's
+previous server while that is within STICKY_MARGIN requests of the least loaded (prefix-cache reuse);
+round robin when no server reports. No family is pinned to a server.
 """
 
 from __future__ import annotations
 
+import itertools
 import json
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -34,6 +42,43 @@ class EndpointError(RuntimeError):
 
 class ContextOverflow(RuntimeError):
     pass
+
+
+STICKY_MARGIN = 2
+_LOAD_LOCK = threading.Lock()
+_LOADS: dict = {}            # root -> (time read, running + waiting) for this process
+_RR = itertools.count()
+
+
+def server_load(root: str) -> Optional[float]:
+    """Running + waiting requests of a vLLM server from /metrics (None when it does not answer)."""
+    now = time.time()
+    with _LOAD_LOCK:
+        c = _LOADS.get(root)
+        if c and now - c[0] < 1.0:
+            return c[1]
+    load = None
+    try:
+        with urllib.request.urlopen(root + "/metrics", timeout=5) as r:
+            txt = r.read().decode(errors="replace")
+        load = 0.0
+        for line in txt.splitlines():
+            if line.startswith(("vllm:num_requests_running", "vllm:num_requests_waiting")):
+                try:
+                    load += float(line.rsplit(" ", 1)[1])
+                except ValueError:
+                    pass
+    except Exception:
+        load = None
+    with _LOAD_LOCK:
+        _LOADS[root] = (now, load)
+    return load
+
+
+def _sent(root: str) -> None:
+    with _LOAD_LOCK:
+        t, l = _LOADS.get(root, (0.0, None))
+        _LOADS[root] = (t, (l or 0.0) + 1.0)
 
 
 def load_tokenizer(path: str):
@@ -71,9 +116,12 @@ class LLMActor:
                  top_k: int = 20, min_p: float = 0.0, seed: int = 0, actor_id: Optional[str] = None,
                  checkpoint: Optional[str] = None, keep_token_ids: bool = True,
                  retry_window_s: float = 1800.0, timeout_s: float = 6 * 3600):
-        self.root = base_url.rstrip("/")
-        if self.root.endswith("/v1"):
-            self.root = self.root[:-3]
+        roots = []
+        for u in base_url.split(","):
+            u = u.strip().rstrip("/")
+            if u:
+                roots.append(u[:-3] if u.endswith("/v1") else u)
+        self.roots, self.root, self._last = roots, roots[0], None
         self.model = model
         self.tok = tokenizer
         self.answer_cap = answer_cap
@@ -90,15 +138,37 @@ class LLMActor:
                      "max_model_len": max_model_len, "seed": seed, "think_mode": "forced_close_kshot3",
                      "close_text": CLOSE_TEXT, "render": "apply_chat_template",
                      "chat_template_kwargs": dict(TEMPLATE_KWARGS)}
+        if len(roots) > 1:
+            self.meta["dispatch"] = {"servers": len(roots), "rule": "least loaded per decision by /metrics "
+                                     "running+waiting, sticky within %d" % STICKY_MARGIN}
+
+    def _pick(self) -> str:
+        if len(self.roots) == 1:
+            return self.roots[0]
+        loads = {r: server_load(r) for r in self.roots}
+        known = {r: l for r, l in loads.items() if l is not None}
+        if not known:
+            r = self.roots[next(_RR) % len(self.roots)]
+        else:
+            m = min(known.values())
+            if self._last in known and known[self._last] <= m + STICKY_MARGIN:
+                r = self._last
+            else:
+                best = [x for x, l in known.items() if l == m]
+                r = best[next(_RR) % len(best)]
+        _sent(r)
+        self._last = r
+        return r
 
     def count(self, messages: List[dict]) -> int:
         return len(render_ids(self.tok, messages))
 
-    def _complete(self, prompt_ids: List[int], max_tokens: int, seed: int, stop_ids: List[int]) -> dict:
+    def _complete(self, prompt_ids: List[int], max_tokens: int, seed: int, stop_ids: List[int],
+                  root: Optional[str] = None) -> dict:
         body = {"model": self.model, "prompt": prompt_ids, "max_tokens": max_tokens, "seed": seed,
                 **self.sampling, "stop_token_ids": stop_ids, "skip_special_tokens": False,
                 "include_stop_str_in_output": True, "return_token_ids": True}
-        r = post_json(self.root + "/v1/completions", body, {}, self.retry_window_s, self.timeout_s)
+        r = post_json((root or self.root) + "/v1/completions", body, {}, self.retry_window_s, self.timeout_s)
         ch = r["choices"][0]
         ids = ch.get("token_ids")
         method = "server"
@@ -114,7 +184,8 @@ class LLMActor:
         if len(P) + think_budget + len(self.close_ids) + self.answer_cap > self.max_model_len:
             raise ContextOverflow(f"prompt {len(P)} + think {think_budget} + answer {self.answer_cap} "
                                   f"> max_model_len {self.max_model_len}")
-        th = self._complete(P, think_budget, seed, [self.think_end])
+        root = self._pick()
+        th = self._complete(P, think_budget, seed, [self.think_end], root)
         tids = th["ids"]
         if tids and tids[-1] == self.think_end:
             end, tids, close = "closed", tids[:-1], [self.think_end]
@@ -130,7 +201,7 @@ class LLMActor:
         for s in ("</think>", "<|im_end|>"):
             if thinking.endswith(s):
                 thinking = thinking[: -len(s)]
-        an = self._complete(P + tids + close, self.answer_cap, seed + 1, [self.im_end])
+        an = self._complete(P + tids + close, self.answer_cap, seed + 1, [self.im_end], root)
         aids = an["ids"]
         answer = an["text"].replace("<|im_end|>", "").strip()
         rec = {"model": self.model, "seed": seed, "latency_s": round(time.time() - t0, 3),
@@ -138,6 +209,7 @@ class LLMActor:
                "think_budget": think_budget, "forced_close": end != "closed",
                "finish_reason": an["finish"], "prompt_tokens": len(P), "answer_tokens": len(aids),
                "ids_method": [th["ids_method"], an["ids_method"]], "usage": [th["usage"], an["usage"]],
+               "server": root,
                "error": None}
         if self.keep_ids:
             rec["token_ids"] = {"think": tids, "close": close, "answer": aids}
