@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stage 10 of the Orchard dopt_sft chain (coordinator 12-03): the base Qwen3.8-27B arm on v4 heldout for
-# the families drc has not claimed (drc runs T2 and T4; its state marks T3 and T1 "claimed by orchard").
+# the families drc has not claimed (drc runs T2; its state marks T4, T3 and T1 "claimed by orchard").
 # Same episodes, seeds and settings as drc (dopt_v4_base_drc.sh), so the merged result is one measurement:
 # B 40, thinking force-closed at 8,000, template-default effort (render kwargs {preserve_thinking: False}),
 # 3 seeds, T 0.6 / top-p 0.95 / top-k 20, max-model-len 65536, the harness checkout's format v2 (FORMAT_V2).
@@ -17,7 +17,8 @@ IN=$W/dopt/data/families/v4
 VPY=$W/envs/kshot/bin/python                    # vLLM 0.29.0 (as on drc)
 MODEL=$W/hf/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 ROWS=$W/dopt_sft/rows/rows.jsonl
-FAMS=${FAMS:-"T3 T1"}
+FAMS=${FAMS:-"T4 T3 T1"}                       # drc keeps T2 (re-partition 12-03 03:25)
+PER_SERVER=${PER_SERVER:-2}                     # families (30 sequences each) per TP2 server
 DREL=trace/scratch/dopt/data/families/v4
 ORCH_REL=orchard/project/dopt/runs/v4_heldout_base
 RC=${RCLONE:-rclone}
@@ -41,7 +42,7 @@ for i in 0 1; do
   G=$([ $i -eq 0 ] && echo 0,1 || echo 2,3); P=$([ $i -eq 0 ] && echo $P0 || echo $P1)
   ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$G; exec setsid $VPY -m vllm.entrypoints.openai.api_server \
       --model $MODEL --served-model-name base --host 127.0.0.1 --port $P --dtype bfloat16 --tensor-parallel-size 2 \
-      --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs 64 --enable-prefix-caching \
+      --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs 96 --enable-prefix-caching \
       --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm_$i.log 2>&1 &
   SPS+=($!)
 done
@@ -102,8 +103,13 @@ ready() {     # inputs present (copied here or by the login helper) and the solv
   return 0
 }
 
-declare -A PID PORTOF FAILS
-FREE="$P0 $P1"
+declare -A PID PORTOF FAILS LOAD
+LOAD[$P0]=0; LOAD[$P1]=0
+pick_port() {   # the server with the fewest running families, if below PER_SERVER
+  local best="" b=99
+  for P in $P0 $P1; do [ ${LOAD[$P]} -lt $b ] && { best=$P; b=${LOAD[$P]}; }; done
+  [ $b -lt $PER_SERVER ] && echo $best
+}
 seeds() { cat $OUT/state/$1.seeds 2>/dev/null || echo 0; }
 LASTP=0
 while :; do
@@ -113,7 +119,7 @@ while :; do
     log "$F: client exit $rc ($(tail -1 $OUT/logs/$F.client.log | cut -c1-200))"
     if [ $rc -eq 0 ]; then echo 3 > $OUT/state/$F.seeds
     else FAILS[$F]=$(( ${FAILS[$F]:-0} + 1 )); [ ${FAILS[$F]} -ge 3 ] && { touch $OUT/state/$F.bad; log "$F: 3 client failures; stopped"; }; fi
-    FREE="$FREE ${PORTOF[$F]}"; unset "PID[$F]"
+    LOAD[${PORTOF[$F]}]=$(( ${LOAD[${PORTOF[$F]}]} - 1 )); unset "PID[$F]"
     partial $F
     if [ $rc -eq 0 ]; then
       $HPY -m dopt.cli verify --episodes $OUT/episodes_$F --problems $IN/$F/heldout.jsonl --workers 16 --out $OUT/verify_$F.json > $OUT/logs/$F.verify.log 2>&1
@@ -128,10 +134,9 @@ while :; do
     for F in $FAMS; do
       [ $(seeds $F) -ge 3 ] && continue
       [ -n "${PID[$F]:-}" ] && continue
-      [ -n "${FREE// /}" ] || break
+      P=$(pick_port); [ -n "$P" ] || break
       ready $F || continue
-      P=$(echo $FREE | awk '{print $1}'); FREE=$(echo $FREE | sed "s/^$P *//")
-      PORTOF[$F]=$P
+      PORTOF[$F]=$P; LOAD[$P]=$(( ${LOAD[$P]} + 1 ))
       log "$F: seeds 0-2 start on 127.0.0.1:$P"
       $HPY -m dopt.cli llm --problems $IN/$F/heldout.jsonl --base-url http://127.0.0.1:$P/v1 --model base \
         --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds 3 \
