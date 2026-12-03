@@ -41,7 +41,7 @@ while [ "${USED:-99999}" -ge 5000 ]; do sleep 120; USED=$(nvidia-smi -i $GPU --q
 PORT=$($HPY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 ( unset PYTHONPATH LD_LIBRARY_PATH; exec setsid $VPY -m vllm.entrypoints.openai.api_server --model $MODEL --served-model-name base \
   --host 127.0.0.1 --port $PORT --dtype bfloat16 --max-model-len 65536 --gpu-memory-utilization $UTIL \
-  --max-num-seqs ${MAX_SEQS:-48} --enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm.log 2>&1 &
+  --max-num-seqs ${MAX_SEQS:-64} --enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm.log 2>&1 &
 SP=$!
 trap 'kill -TERM -- -$SP 2>/dev/null; sleep 10; kill -KILL -- -$SP 2>/dev/null' EXIT
 T0=$(date +%s)
@@ -81,8 +81,8 @@ partial() {   # per-family partial score after each completed seed: $OUT/partial
   $HPY - $OUT/partial "$FAMS" <<'EOF'
 import json, os, sys, time
 d, fams = sys.argv[1], sys.argv[2].split()
-L = ["# base Qwen3.8-27B on v4 heldout (partial; updated %s)" % time.strftime("%Y-%m-%d %H:%M"), "",
-     "| family | seeds done | episodes | S_20 | S_B | feas@20 | feas@B | objective@20 / ordinary (median) | objective@B / ordinary (median) |",
+L = ["# base Qwen3.8-27B on v4 heldout (partial: finished episodes only; updated %s)" % time.strftime("%Y-%m-%d %H:%M"), "",
+     "| family | client done (3 = all seeds) | finished episodes | S_20 | S_B | feas@20 | feas@B | objective@20 / ordinary (median) | objective@B / ordinary (median) |",
      "|---|---|---|---|---|---|---|---|---|"]
 for f in fams:
     p = os.path.join(d, "score_%s.json" % f)
@@ -103,28 +103,26 @@ while :; do
     kill -0 ${PID[$F]} 2>/dev/null && continue
     wait ${PID[$F]}; rc=$?
     log "$F: seed $(( ${KS[$F]} - 1 )) client exit $rc ($(tail -1 $OUT/logs/$F.client.log | cut -c1-200))"
-    if [ $rc -eq 0 ]; then echo ${KS[$F]} > $OUT/state/$F.seeds; partial $F; log "$F: partial score -> $OUT/partial/summary.md"
+    if [ $rc -eq 0 ]; then echo ${KS[$F]} > $OUT/state/$F.seeds; partial $F; log "$F: score -> $OUT/partial/summary.md"
     else FAILS[$F]=$(( ${FAILS[$F]:-0} + 1 )); [ ${FAILS[$F]} -ge 3 ] && { touch $OUT/state/$F.bad; log "$F: 3 client failures; stopped"; }; fi
     unset "PID[$F]"
   done
-  RF=""; minK=9
+  # every landed family runs all 3 seeds at once (one client each): decode is memory-bound, so the
+  # batch, not the seed order, sets throughput (10 requests gave 254 tok/s at 21% KV use)
   for F in $FAMS; do
     k=$(seeds $F); [ $k -ge 3 ] && continue
-    ready $F || continue
-    RF="$RF $F"; [ $k -lt $minK ] && minK=$k
-  done
-  for F in $RF; do                                # breadth first, at least two clients busy
     [ -n "${PID[$F]:-}" ] && continue
-    k=$(seeds $F)
-    if [ $k -eq $minK ] || [ ${#PID[@]} -lt 2 ]; then
-      KS[$F]=$((k + 1)); log "$F: seed $k start"
-      $HPY -m dopt.cli llm --problems $IN/$F/heldout.jsonl --base-url http://127.0.0.1:$PORT/v1 --model base \
-        --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds ${KS[$F]} \
-        --concurrency ${CONC:-30} --think-budget 8000 --answer-cap 1024 --max-model-len 65536 \
-        --temperature 0.6 --top-p 0.95 --top-k 20 --no-token-ids --out $OUT/episodes_$F >> $OUT/logs/$F.client.log 2>&1 &
-      PID[$F]=$!
-    fi
+    ready $F || continue
+    KS[$F]=3; log "$F: seeds 0-2 start"
+    $HPY -m dopt.cli llm --problems $IN/$F/heldout.jsonl --base-url http://127.0.0.1:$PORT/v1 --model base \
+      --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds 3 \
+      --concurrency ${CONC:-30} --think-budget 8000 --answer-cap 1024 --max-model-len 65536 \
+      --temperature 0.6 --top-p 0.95 --top-k 20 --no-token-ids --out $OUT/episodes_$F >> $OUT/logs/$F.client.log 2>&1 &
+    PID[$F]=$!
   done
+  if [ $(( $(date +%s) - ${LASTP:-0} )) -ge 1200 ]; then  # partial scores from finished episodes every 20 min
+    for F in $FAMS; do [ -d $OUT/episodes_$F ] && partial $F; done; LASTP=$(date +%s)
+  fi
   left=0; for F in $FAMS; do [ -f $OUT/state/$F.bad ] && continue; [ $(seeds $F) -ge 3 ] || left=1; done
   [ $left -eq 0 ] && [ ${#PID[@]} -eq 0 ] && break
   [ $(date +%s) -ge $END ] && { log "deadline; waiting for running clients"; wait; break; }
