@@ -324,7 +324,7 @@ class FrameEnv(FamilyEnv):
                    "r from %g to %g m (largest tube made)." % (WALL_RATIO, A_COEF, I_COEF, R_MIN, R_MAX))
         out.append("REQUIREMENTS: every installed member FOS_yielding = yield / (|N|/A) >= 1.5; in "
                    "compression also FOS_buckling = pi^2 E I / (L^2 |N|) >= 1.5 (pin-ended Euler); "
-                   "largest nodal deflection <= %.4g mm." % (self.lim["defl"] * 1e3))
+                   "largest nodal deflection <= %.6g mm." % (self.lim["defl"] * 1e3))
         out.append("INVALID: a mechanism (singular stiffness) or a deflection above %.4g m."
                    % (0.1 * geo["span"]))
         out.append("OBJECTIVE: minimise total mass of the installed members (density x A x L).")
@@ -395,7 +395,7 @@ class FrameEnv(FamilyEnv):
                 st["r"][a] = [F._round_r(v * 1.05) for v in st["r"][a]]
         return st
 
-    def improve(self, d: dict, passes: int = 3) -> dict:
+    def improve(self, d: dict, passes: int = 9) -> dict:      # 3x the v1-v3 3 passes
         """Better witness: from a feasible design, member-by-member minimum
         feasible radius for each of the three materials (bisection, others
         fixed), member removal and joint steps, each kept only when the design
@@ -480,7 +480,7 @@ OBJECTIVE = {"name": "mass", "units": "kg", "direction": "min"}
 
 
 def make_problem(index: int, split: str = "train", base_seed: int = 20261202,
-                 witnesses: bool = True) -> dict:
+                 witnesses: bool = True, _redraw: int = 0) -> dict:
     """frame3d2.make_problem with a seeded rng, redrawn until the heavy load
     class comes out (the coupled regime, frame3d2.py lines 91-135)."""
     dom = F.Frame3D2Domain()
@@ -517,11 +517,18 @@ def make_problem(index: int, split: str = "train", base_seed: int = 20261202,
     if witnesses:
         ordinary = env.reference_design()
         better = env.improve(ordinary)
+        ro, rb = env.solve(ordinary), env.solve(better)
+        if not (ro.feasible and rb.feasible and rb.objective < ro.objective):
+            # better must be strictly better (q is a ratio): redraw with the next seed
+            if _redraw >= 5:
+                raise RuntimeError("T3 generator: no strictly better witness for index %d" % index)
+            return make_problem(index, split, base_seed + 1000003, witnesses, _redraw + 1)
         wit = {"ordinary": witness_entry(env, ordinary, "frame3d2 reference: lighter feasible "
                                          "of Al FSD / material-selected FSD, scaled to the "
                                          "deflection limit (repaired if neither feasible)"),
                "better": witness_entry(env, better, "ordinary + member-wise min-radius x material "
-                                       "bisection, removals and joint steps while feasible")}
+                                       "bisection, removals and joint steps while feasible "
+                                       "(up to 9 passes)")}
     span = float(env.geo["span"])
     return make_record(
         env, problem_id=pid, family=FAMILY, split=split,

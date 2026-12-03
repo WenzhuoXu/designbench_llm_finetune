@@ -48,7 +48,7 @@ def sample_actions(rec: dict, env, rng) -> list:
             max(1, int(d0["params"][env.topo.devices[b].M]) + 1)))
     elif fam == "T2":
         acts += ["MOVE_CP(upper, %d, %.4f)" % (int(rng.integers(1, 6)), rng.uniform(-0.008, 0.008)),
-                 "SET_THICKNESS(%.3f)" % rng.uniform(0.9, 1.1),
+                 "SCALE_THICKNESS(%.3f)" % rng.uniform(0.9, 1.1),
                  "SET_CAMBER(%.3f, %.2f)" % (rng.uniform(0.0, 0.05), rng.uniform(0.3, 0.5)),
                  "BUNDLE[SET_LE_RADIUS(%.4f); MOVE_CP(lower, 2, %.4f)]" % (rng.uniform(0.006, 0.015),
                                                                           rng.uniform(-0.005, 0.005))]

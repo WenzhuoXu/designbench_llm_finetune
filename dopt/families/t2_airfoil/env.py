@@ -11,7 +11,8 @@ Native verbs:
     MOVE_CP(side, i, dy)   control point i = 1..5 of a surface; the surface
                            rises by dy (chord fractions) at the point's station
                            x_i (the peak of its Bernstein bump), smoothly around it
-    SET_THICKNESS(scale)   thickness distribution x scale about the camber line
+    SCALE_THICKNESS(scale) multiply the parent design's thickness distribution by
+                           scale (relative; repeated scales compound; LE radius x scale^2)
     SET_CAMBER(m, p)       mean line replaced by the NACA 4-digit mean line
                            (max camber m at p), least-squares in CST, thickness kept
     SET_LE_RADIUS(r)       leading-edge radius r (chord fractions), camber kept
@@ -43,7 +44,15 @@ BUDGET_B = 40
 XFOIL_VERSION = "6.99"
 N_PANEL = 160
 X_STATIONS = None
-XFOIL_TIMEOUT = 60
+XFOIL_CPU_LIMIT = 60          # RLIMIT_CPU per XFOIL process (load-independent cut-off)
+XFOIL_WALL_BACKSTOP = 600     # wall-clock backstop only
+IMPROVE_EVALS = 480           # better-witness pattern search (3x the v1-v3 160 calls)
+NOT_CONVERGED = "XFOIL viscous solution did not converge at alpha = %g deg"
+
+
+def _cpu_limit():
+    import resource
+    resource.setrlimit(resource.RLIMIT_CPU, (XFOIL_CPU_LIMIT, XFOIL_CPU_LIMIT + 5))
 
 
 def xfoil_path() -> str:
@@ -141,8 +150,10 @@ class AirfoilEnv(FamilyEnv):
         self.solver = {"name": "XFOIL", "version": XFOIL_VERSION,
                        "settings": {"Re": sp["Re"], "Mach": sp["Mach"], "alpha_deg": sp["alpha_deg"],
                                     "Ncrit": sp["ncrit"], "panels": N_PANEL, "iter": 250,
-                                    "alpha_ramp_step_deg": 1.0, "process": "fresh per call",
-                                    "timeout_s": XFOIL_TIMEOUT}}
+                                    "alpha_ramp_step_deg": 1.0,
+                                    "retry": "second fresh process with a 0.5 deg alpha ramp",
+                                    "process": "fresh per call", "cpu_limit_s": XFOIL_CPU_LIMIT,
+                                    "wall_backstop_s": XFOIL_WALL_BACKSTOP}}
 
     # ---------------------------------------------------------------- grammar
     def grammar(self) -> List[VerbSpec]:
@@ -153,8 +164,9 @@ class AirfoilEnv(FamilyEnv):
                                  ArgSpec("dy", "float", "chord", -0.03, 0.03)),
                      "raise (dy > 0) or lower one surface by dy at a control point's station, "
                      "smoothly around it"),
-            VerbSpec("SET_THICKNESS", (ArgSpec("scale", "float", "", 0.5, 2.0),),
-                     "scale the thickness distribution about the camber line"),
+            VerbSpec("SCALE_THICKNESS", (ArgSpec("scale", "float", "", 0.5, 2.0),),
+                     "multiply the PARENT design's thickness distribution by scale (relative; repeated "
+                     "scales compound; LE radius scales by scale^2)"),
             VerbSpec("SET_CAMBER", (ArgSpec("m", "float", "chord", 0.0, 0.09),
                                     ArgSpec("p", "float", "chord", 0.15, 0.7)),
                      "replace the mean line by the NACA 4-digit mean line with maximum camber m at x = p; "
@@ -172,7 +184,7 @@ class AirfoilEnv(FamilyEnv):
             xi = float(self.xs[i])
             bump = _class(np.array([xi]))[0] * _bern(np.array([xi]))[0, i]
             (u if a[0] == "upper" else l)[i] += dy / bump
-        elif v == "SET_THICKNESS":
+        elif v == "SCALE_THICKNESS":
             s = float(a[0])
             u, l = c + s * t, c - s * t
         elif v == "SET_CAMBER":
@@ -220,8 +232,11 @@ class AirfoilEnv(FamilyEnv):
             cmd += ["ALFA %.4f" % a for a in alphas]
             cmd += ["PACC", "CPWR cp.txt", "", "QUIT"]
             try:
+                # CPU-time limit (SIGXCPU) instead of a wall timeout: the cut-off does not
+                # depend on node load; the wall timeout is only a backstop
                 p = subprocess.run([xfoil_path()], input="\n".join(cmd) + "\n", cwd=tmp,
-                                   capture_output=True, text=True, timeout=XFOIL_TIMEOUT)
+                                   capture_output=True, text=True, timeout=XFOIL_WALL_BACKSTOP,
+                                   preexec_fn=_cpu_limit)
                 out = p.stdout
             except subprocess.TimeoutExpired:
                 return None, [], []
@@ -277,8 +292,7 @@ class AirfoilEnv(FamilyEnv):
         tcon = constraint("t_max", ">=", g["t_max"], float(sp["t_min"]), "chord")
         if row is None:
             native["cp"] = []
-            why = ("XFOIL timed out after %d s" % XFOIL_TIMEOUT if out is None else
-                   "XFOIL viscous solution did not converge at alpha = %g deg" % a_t)
+            why = NOT_CONVERGED % a_t        # the same text for a cut-off run
             cons = [constraint("CL", ">=", None, float(sp["cl_min"])), tcon,
                     constraint("CM", ">=", None, float(sp["cm_min"]))]
             return Result(None, cons, False, {"native": native}, why, 0.0)
@@ -357,7 +371,7 @@ class AirfoilEnv(FamilyEnv):
                 for dy in (-0.004, 0.004):
                     out.append(Edit("MOVE_CP", (side, i, dy)))
         for s in (0.95, 1.05):
-            out.append(Edit("SET_THICKNESS", (s,)))
+            out.append(Edit("SCALE_THICKNESS", (s,)))
         g = geometry(d, self.dte)
         for f in (0.8, 1.25):
             r = round(g["le_radius"] * f, 5)
@@ -425,7 +439,7 @@ class AirfoilEnv(FamilyEnv):
                     best = (ld, d, (m, p, t))
         return None if best is None else best[1]
 
-    def improve(self, d: dict, rng: np.random.Generator, evals: int = 160) -> dict:
+    def improve(self, d: dict, rng: np.random.Generator, evals: int = IMPROVE_EVALS) -> dict:
         """Better witness: pattern search on the 12 CST coefficients (steps
         halve on failure), keeping only feasible L/D gains."""
         ok, ld, _ = self.evaluate(d)
@@ -522,16 +536,19 @@ def _try(index, rng, split, seed, attempt, witnesses):
         oo = env.solve(ordinary)
         if not (bo.feasible and oo.feasible):
             return None
+        if not bo.objective > oo.objective:       # better must be strictly better (q is a ratio)
+            return None
         wit = {"ordinary": witness_entry(env, ordinary, "best feasible NACA 4-digit section on the "
                                          "catalogue grid m 0..6%, p 0.3/0.4/0.5 at t = t_min + 0.005"),
                "better": witness_entry(env, better, "ordinary + pattern search on the 12 CST "
-                                       "coefficients (160 XFOIL calls), feasible L/D gains only")}
+                                       "coefficients (%d XFOIL calls), feasible L/D gains only" % IMPROVE_EVALS)}
+    row_id = "NACA %d%d%02d" % (round(m0 * 100), round(p0 * 10), round(t0 * 100))
     return make_record(
         env, problem_id=pid, family=FAMILY, split=split,
-        group_id="T2/naca4/Re%d" % int(spec["Re"] // 1e6),
+        group_id="T2/naca4/" + row_id,             # the start section (about 385 groups)
         source={"name": "AirfRANS-style NACA 4-digit start, re-evaluated in XFOIL",
                 "url": "https://github.com/Extrality/AirfRANS", "licence": "ODbL-1.0 (conditions only)",
-                "row_id": "NACA %d%d%02d" % (round(m0 * 100), round(p0 * 10), round(t0 * 100))},
+                "row_id": row_id},
         generator={"name": "t2_airfoil.make_problem", "version": "v1", "seed": seed, "index": index,
                    "attempt": attempt, "start": start},
         spec=spec, brief_text=env.brief(), design0=d0, objective=OBJECTIVE, constraints=cons,
