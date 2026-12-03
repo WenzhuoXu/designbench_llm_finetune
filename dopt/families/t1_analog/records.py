@@ -18,6 +18,7 @@ SET_CC (capacitor), SET_RZ (resistor), MATCH(devA, devB).
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import os
@@ -541,6 +542,8 @@ class LoadbenchEnv(ParamBenchEnv):
             os.makedirs(run)
             for f in (".spiceinit", "standalone_tb_extract.py"):
                 shutil.copy(os.path.join(self.run_dir, f), os.path.join(run, f))
+            with open(os.path.join(run, ".spiceinit"), "a") as fh:
+                fh.write("\nset num_threads=1\n")     # one core per call (LOADBench leaves it unset)
             tb = open(os.path.join(self.run_dir, "CombinedTestBench.cir")).read()
             # LOADBench's own continuous-model library (its sizes reach W ~ 1 mm at nf = 1,
             # outside the binned sky130 cards); the relative path is made absolute
@@ -655,7 +658,10 @@ class AnalogGymAmpEnv(ParamBenchEnv):
                 self.fixed[p] = v
         st = self.source_solver(problem).get("settings", {})
         self.vdd = float(st.get("vdd", 1.8))
-        self.cload = float(st.get("cload_pF", 500)) * 1e-12
+        # cload_pF comes from AnalogGym's RL circuit class; circuits without one keep the
+        # testbench's own PARAM_CLOAD (500 pF in TB_Amplifier_ACDC/Tran)
+        cl = st.get("cload_pF")
+        self.cload = float(500 if cl is None else cl) * 1e-12
         self.vcm = self.vdd * 0.25
         self.solver = {"name": "ngspice", "version": "44.2",
                        "settings": {"pdk": "sky130A volare c6d73a35 tt (dopt_tt.lib.spice)",
@@ -893,27 +899,30 @@ class Sky130RowEnv(ParamBenchEnv):
             _f(mm.get("q_vout"), 5), _f(db[0]), _f(None if ps is None else float(np.interp(3.0, np.log10(ps[:, 0]), ps[:, 1]))))]
         return vals, {"extra_lines": lines}, None
 
-    def fill_limits(self, pool_vals: List[dict], q: float) -> List[dict]:
-        """The release has no specifications: limits at the q-quantile of the group's achievable
-        performance under this bench (tightness knob q); phase margin >= 45 deg for every row."""
-        import numpy as np
+    def fill_limits(self, pool: List[Tuple[str, dict]], rnd) -> Tuple[List[dict], Optional[str]]:
+        """The release has no specifications. The T1 generator's rule: the reference is the pool
+        design with PM >= 45 deg, gain >= 5 dB and the best gain + 20 log10(UGF) - 10 log10(power);
+        gain >= floor(ref - U(0.5, 4)) dB (so >= 1 dB), UGF >= ref x U(0.6, 0.95),
+        PM >= floor(min(60, ref - U(0.5, 3))) deg. Returns (constraints, reference key or None)."""
+        ok = [(k, v) for k, v in pool
+              if all(v.get(m) is not None for m in ("dc_gain_dB", "ugf_Hz", "phase_margin_deg", "power_W"))
+              and v["phase_margin_deg"] >= 45.0 and v["dc_gain_dB"] >= 5.0 and v["ugf_Hz"] > 0 and v["power_W"] > 0]
+        if not ok:
+            return [dict(c) for c in self.problem["constraints"]], None
+        ref_k, ref = max(ok, key=lambda kv: kv[1]["dc_gain_dB"] + 20 * math.log10(kv[1]["ugf_Hz"])
+                         - 10 * math.log10(kv[1]["power_W"]))
+        ref_k = hashlib.sha256(ref_k.encode()).hexdigest()[:16]
+        rule = "T1 generator rule: just inside the group's best PM-qualified gain-UGF-power design (ref %s)" % ref_k
+        new = {"dc_gain_dB": float(math.floor(ref["dc_gain_dB"] - rnd.uniform(0.5, 4))),
+               "ugf_Hz": float("%.3g" % (ref["ugf_Hz"] * rnd.uniform(0.6, 0.95))),
+               "phase_margin_deg": float(math.floor(min(60.0, ref["phase_margin_deg"] - rnd.uniform(0.5, 3))))}
         out = []
         for c in self.problem["constraints"]:
             c = dict(c)
-            if c.get("limit") is None:
-                if c["name"] == "phase_margin_deg":
-                    c["limit"] = 45.0
-                else:
-                    xs = [v.get(c["name"]) for v in pool_vals if v.get(c["name"]) is not None]
-                    xs = [x for x in xs if x > 0] if c["name"] == "ugf_Hz" else xs
-                    if not xs:
-                        c["limit"] = None
-                    else:
-                        c["limit"] = float("%.4g" % float(np.quantile(xs, q)))
-                c["limit_rule"] = ("q=%.2f quantile of the group's measured values under this bench" % q
-                                   if c["name"] != "phase_margin_deg" else "fixed 45 deg for every sky130 row")
+            if c.get("limit") is None and c["name"] in new:
+                c["limit"], c["limit_rule"] = new[c["name"]], rule
             out.append(c)
-        return out
+        return out, ref_k
 
 
 ENV_BY_FORMAT["netlist_json"] = Sky130RowEnv
