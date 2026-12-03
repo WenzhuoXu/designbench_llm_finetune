@@ -43,7 +43,7 @@ USED=$(nvidia-smi -i $GPU --query-gpu=memory.used --format=csv,noheader,nounits 
 while [ "${USED:-99999}" -ge 5000 ]; do sleep 120; USED=$(nvidia-smi -i $GPU --query-gpu=memory.used --format=csv,noheader,nounits | tr -d ' '); done
 PORT=$($HPY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 setsid $VPY -m vllm.entrypoints.openai.api_server --model $MODEL --served-model-name base --host 127.0.0.1 --port $PORT \
-  --dtype bfloat16 --max-model-len 32768 --gpu-memory-utilization $UTIL --max-num-seqs ${MAX_SEQS:-48} \
+  --dtype bfloat16 --max-model-len 65536 --gpu-memory-utilization $UTIL --max-num-seqs ${MAX_SEQS:-48} \
   --enable-prefix-caching --limit-mm-per-prompt '{"image":0,"video":0}' > $OUT/logs/vllm.log 2>&1 &
 SP=$!
 trap 'kill -TERM -- -$SP 2>/dev/null; sleep 10; kill -KILL -- -$SP 2>/dev/null' EXIT
@@ -56,7 +56,7 @@ done
 echo "=== $(date '+%F %T') server ready on 127.0.0.1:$PORT"
 $HPY -m dopt.cli llm --problems $OUT/problems.jsonl --base-url http://127.0.0.1:$PORT/v1 --model base \
   --tokenizer $MODEL --method base_qwen38 --actor-id Qwen/Qwen3.8-27B@1d4bf0f2 --seeds 3 \
-  --concurrency ${CONC:-40} --think-budget 8000 --answer-cap 1024 --max-model-len 32768 \
+  --concurrency ${CONC:-40} --think-budget 8000 --answer-cap 1024 --max-model-len 65536 \
   --temperature 0.6 --top-p 0.95 --top-k 20 --out $OUT/episodes > $OUT/logs/client.log 2>&1
 echo "=== $(date '+%F %T') client exit $?"
 kill -TERM -- -$SP 2>/dev/null; sleep 15

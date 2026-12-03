@@ -386,7 +386,7 @@ def main(argv=None):
     t.add_argument("--effort", required=True)
     t.add_argument("--max-tokens", type=int, default=32768)
     t.add_argument("--answer-cap", type=int, default=1024)
-    t.add_argument("--max-model-len", type=int, default=32768)
+    t.add_argument("--max-model-len", type=int, default=65536)
     t.add_argument("--k-recent", type=int, default=3)
     t.add_argument("--think-budget", type=int, default=None)
     t.add_argument("--max-new-calls", type=int, default=None, help="stop after this many decisions")

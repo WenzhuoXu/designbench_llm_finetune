@@ -189,20 +189,31 @@ def build_messages(ep, k: Optional[int] = None) -> List[dict]:
     full_t = {r["t"] for r in turns[-k:]} if k > 0 else set()
     if inc is not None and inc.decision is not None:
         full_t.add(inc.decision)
+    # readings already printed in full somewhere in the history are not repeated
+    shown_full = {r["outcome"]["node"] for r in turns if r["t"] in full_t
+                  and r["outcome"]["kind"] in ("solve", "divergence", "archive")}
+    shown_full |= {n.id for n in ep.nodes if n.source == "supplied"}
     for i, r in enumerate(turns):
         msgs.append({"role": "assistant", "content": shown_answer(r)})
         txt = _result_text(ep, r, r["t"] in full_t)
         if i == len(turns) - 1:
             cur = ep.nodes[ep.current]
-            tail = ["", _node_block(ep, cur, f"CURRENT DESIGN #{cur.id}")]
-            if inc is not None and inc.id != cur.id and inc.decision not in full_t:
-                tail += ["", _node_block(ep, inc, f"INCUMBENT #{inc.id} (best feasible so far)")]
+            tail = ["", _design_block(ep, cur, f"CURRENT DESIGN #{cur.id}", cur.id in shown_full)]
+            if inc is not None and inc.id != cur.id:
+                tail += ["", _design_block(ep, inc, f"INCUMBENT #{inc.id} (best feasible so far)", inc.id in shown_full)]
             else:
                 tail += ["", _incumbent_line(ep)]
             tail.append(_budget_line(ep))
             txt = txt + "\n" + "\n".join(tail)
         msgs.append({"role": "user", "content": txt})
     return msgs
+
+
+def _design_block(ep, n, label: str, reading_shown: bool) -> str:
+    """The design state; its reading only when it is not printed in full elsewhere in the prompt."""
+    if reading_shown:
+        return f"{label} (its reading is shown above)\n{ep.env.describe(n.design)}"
+    return _node_block(ep, n, label)
 
 
 # ── rendering and fitting ───────────────────────────────────────────────
