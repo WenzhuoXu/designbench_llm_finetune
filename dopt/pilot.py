@@ -192,6 +192,8 @@ def key_usage(key_file: str) -> Optional[float]:
     """Dollar usage of the OpenRouter key (GET /key). The key is read from key_file only and sent in the
     Authorization header; it is never printed, logged or stored."""
     import urllib.request
+    if "openai" in os.path.basename(key_file).lower():     # an OpenAI key is never sent to OpenRouter
+        return None
     try:
         with open(os.path.expanduser(key_file), encoding="utf-8") as f:
             h = {"Authorization": "Bearer " + f.read().strip()}
@@ -222,15 +224,18 @@ def _reserve(cfg, spent, lock, st) -> Optional[str]:
     with lock:
         if st["noreason"]:
             return "stopped: the model returned no reasoning text"
-        now = time.time()
-        if now - st["key_t"] > 60.0:
-            u = key_usage(cfg["key_file"])
-            if u is not None:
-                st["key_usage"], st["key_spent"], st["key_t"] = u, spent.value, now
-        est = st["key_usage"] + (spent.value - st["key_spent"])
-        if est >= cfg["key_stop"]:
-            return f"key usage ${est:.2f} reached the stop ${cfg['key_stop']} (hard total $49)"
+        if cfg.get("api", "openrouter") == "openrouter":        # the OpenRouter key's total usage (/key)
+            now = time.time()
+            if now - st["key_t"] > 60.0:
+                u = key_usage(cfg["key_file"])
+                if u is not None:
+                    st["key_usage"], st["key_spent"], st["key_t"] = u, spent.value, now
+            est = st["key_usage"] + (spent.value - st["key_spent"])
+            if est >= cfg["key_stop"]:
+                return f"key usage ${est:.2f} reached the stop ${cfg['key_stop']} (hard total $49)"
         c = st["spent_run"] / st["n_dec"] if st["n_dec"] else 0.0
+        fam_c = [st["cost_" + f] / st["n_" + f] for f in ("T1", "T2", "T3", "T4") if st.get("n_" + f)]
+        c = max([c] + fam_c)                      # mixed families: the dearest family's mean per decision
         if spent.value + (st["inflight"] + 1) * c > cfg["cap"]:
             return f"cost cap ${cfg['cap']} reached (projected with {st['inflight']} calls in flight)"
         st["inflight"] = st["inflight"] + 1
@@ -259,6 +264,7 @@ def teacher_worker(job: dict, spent, lock, st=None, prog=None) -> dict:
                            provider=cfg["provider"], effort=effort,
                            max_tokens=cfg["max_tokens"], answer_cap=cfg["answer_cap"],
                            max_model_len=cfg["max_model_len"], eval_only=bool(cfg.get("eval_only")),
+                           api=cfg.get("api", "openrouter"),
                            **({"temperature": None, "top_p": None} if cfg.get("sampling") == "endpoint" else {}))
     env = make_env(p["family"])
     partial = path + ".partial"
@@ -305,6 +311,9 @@ def teacher_worker(job: dict, spent, lock, st=None, prog=None) -> dict:
                     st["inflight"] = st["inflight"] - 1
                     st["spent_run"] = st["spent_run"] + c
                     st["n_dec"] = st["n_dec"] + 1
+                    fk = family_of(p["family"])
+                    st["cost_" + fk] = st.get("cost_" + fk, 0.0) + c
+                    st["n_" + fk] = st.get("n_" + fk, 0) + 1
                 with open(cfg["ledger"], "a", encoding="utf-8") as f:
                     f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}\t{ep.episode_id}\t{len(ep.records)}\t"
                             f"{len(rep['draws'])}\t{c:.6f}\n")
@@ -359,9 +368,14 @@ def parse_effort(spec: str):
 def _admit(ex, jobs, spent, lock, st, prog, a):
     """Teacher selection: a gate decision first (reasoning check, first cost), then episodes are admitted
     while the run's spend plus the projected cost of the running and the next episode stays within the
-    cap (mean cost per decision x remaining decisions x margin), so the cap buys finished episodes."""
+    cap (mean cost per decision x remaining decisions x margin), so the cap buys finished episodes.
+    Costs are per family (12-03 A3, families mixed in one run): the first episode of a family runs alone
+    until its first decision is priced; an episode that does not fit waits (a cheaper one may still start);
+    admission closes when nothing runs and nothing fits."""
+    from .families import family_of
     D = DECISIONS_PER_EPISODE
     eid = lambda j: f"{j['problem']['problem_id']}__{j['cfg']['method']}__s{j['seed']}"
+    fam = lambda j: family_of(j["problem"]["family"])
     pending = [j for j in jobs if not _done(_ep_path(j["cfg"]["out"], j["cfg"]["method"],
                                                      j["problem"]["problem_id"], j["seed"]))]
     running = {}
@@ -377,7 +391,7 @@ def _admit(ex, jobs, spent, lock, st, prog, a):
     if a.require_reasoning and pending:
         j = pending.pop(0)
         f = ex.submit(teacher_worker, j, spent, lock, st, prog)
-        running[f] = eid(j)
+        running[f] = (eid(j), fam(j))
         while not st["gate_done"] and not f.done():
             time.sleep(5)
         if not st["gate_done"]:                  # the gate episode ended before a decision (endpoint error)
@@ -392,29 +406,49 @@ def _admit(ex, jobs, spent, lock, st, prog, a):
         else:
             print(json.dumps({"gate": "reasoning text present", "first_decision_cost": round(st["spent_run"], 6)}),
                   flush=True)
-    closed = False
+    closed, waiting_note = False, None
     while running or (pending and not closed):
         reap()
         if st["noreason"] or os.path.exists(a.ledger + ".hold") or spent.value >= a.cap:
             closed = True
-        while pending and not closed and len(running) < a.workers:
-            c = st["spent_run"] / st["n_dec"] if st["n_dec"] else None
-            if a.admission and c is None:
-                if running:
-                    break                    # wait for a cost estimate
-            elif a.admission:
-                rem = sum(max(0, D - prog.get(e, 0)) for e in running.values())
-                proj = spent.value + (rem + D) * c * a.admission_margin
-                if proj > a.cap:
-                    closed = True
-                    print(json.dumps({"admission_closed": True, "spent": round(spent.value, 4),
-                                      "mean_cost_per_decision": round(c, 6), "projected": round(proj, 4),
-                                      "cap": a.cap, "running": len(running), "not_started": len(pending)}),
-                          flush=True)
+        if pending and not closed and not a.admission:
+            while pending and len(running) < a.workers:
+                j = pending.pop(0)
+                running[ex.submit(teacher_worker, j, spent, lock, st, prog)] = (eid(j), fam(j))
+        elif pending and not closed:
+            known = {f: st["cost_" + f] / st["n_" + f] for f in ("T1", "T2", "T3", "T4") if st.get("n_" + f)}
+            cmax = max(known.values()) if known else 0.0
+            rem = sum(max(0, D - prog.get(e, 0)) * known.get(rf, cmax) for e, rf in running.values())
+            started, blocked = 0, []
+            for j in list(pending):
+                if len(running) >= a.workers:
                     break
-            j = pending.pop(0)
-            f = ex.submit(teacher_worker, j, spent, lock, st, prog)
-            running[f] = eid(j)
+                f = fam(j)
+                if f not in known:
+                    if any(rf == f for _e, rf in running.values()):
+                        continue                 # its family's first decision is not priced yet
+                    add = 0.0                    # the family's first episode (its cost estimate)
+                else:
+                    add = D * known[f]
+                proj = spent.value + (rem + add) * a.admission_margin
+                if proj > a.cap:
+                    blocked.append({"episode": eid(j), "projected": round(proj, 4)})
+                    continue
+                pending.remove(j)
+                running[ex.submit(teacher_worker, j, spent, lock, st, prog)] = (eid(j), f)
+                rem += add
+                started += 1
+            note = json.dumps({"admission_waiting": [b["episode"] for b in blocked], "spent": round(spent.value, 4),
+                               "cost_per_decision": {k: round(v, 6) for k, v in known.items()}, "cap": a.cap,
+                               "running": len(running)}) if blocked else None
+            if note and note != waiting_note:
+                print(note, flush=True)
+            waiting_note = note
+            if not running and not started and pending:
+                closed = True
+                print(json.dumps({"admission_closed": True, "spent": round(spent.value, 4),
+                                  "cost_per_decision": {k: round(v, 6) for k, v in known.items()},
+                                  "cap": a.cap, "not_started": [eid(j) for j in pending]}), flush=True)
         time.sleep(10)
     reap()
 
@@ -427,10 +461,13 @@ def run_teacher(a):
     if os.path.exists(hold):
         print(json.dumps({"held": hold, "jobs": 0, "note": "no paid calls against this ledger"}), flush=True)
         return
-    u0 = key_usage(a.key_file)
-    if u0 is None:
-        raise SystemExit("OpenRouter /key usage unreadable: no paid calls")
-    if u0 >= a.key_stop:
+    if a.api == "openai":
+        u0 = 0.0                                   # no OpenRouter key involved; the run's cap is the limit
+    else:
+        u0 = key_usage(a.key_file)
+        if u0 is None:
+            raise SystemExit("OpenRouter /key usage unreadable: no paid calls")
+    if a.api == "openrouter" and u0 >= a.key_stop:
         print(json.dumps({"key_usage": round(u0, 4), "key_stop": a.key_stop, "jobs": 0}), flush=True)
         return
     probs = [json.loads(l) for l in open(a.problems, encoding="utf-8") if l.strip()]
@@ -442,7 +479,7 @@ def run_teacher(a):
             "provider": a.provider, "max_tokens": a.max_tokens, "answer_cap": a.answer_cap,
             "max_model_len": a.max_model_len, "k_recent": a.k_recent, "think_budget": a.think_budget,
             "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger, "key_stop": a.key_stop,
-            "eval_only": a.eval_only, "sampling": a.sampling}
+            "eval_only": a.eval_only, "sampling": a.sampling, "api": a.api}
     levels = parse_effort(a.effort)
     # several levels (calibration): one sub-directory per level, all in one process pool
     cfgs = [dict(base, effort=lv, out=os.path.join(a.out, lv) if len(levels) > 1 else a.out) for lv in levels]
@@ -459,7 +496,7 @@ def run_teacher(a):
                           "already_spent": round(spent.value, 4), "cap": a.cap, "key_usage": round(u0, 4),
                           "key_stop": a.key_stop, "admission": a.admission,
                           "require_reasoning": a.require_reasoning, "eval_only": a.eval_only,
-                          "sampling": a.sampling}), flush=True)
+                          "sampling": a.sampling, "api": a.api}), flush=True)
         with ProcessPoolExecutor(a.workers) as ex:
             if a.admission or a.require_reasoning:
                 _admit(ex, jobs, spent, lock, st, prog, a)
@@ -471,7 +508,8 @@ def run_teacher(a):
                     except Exception:
                         print("ERROR", traceback.format_exc(), flush=True)
         print(json.dumps({"spent_total": round(spent.value, 4), "spent_run": round(st["spent_run"], 4),
-                          "decisions_run": st["n_dec"], "key_usage_end": key_usage(a.key_file)}), flush=True)
+                          "decisions_run": st["n_dec"],
+                          "key_usage_end": key_usage(a.key_file) if a.api == "openrouter" else None}), flush=True)
 
 
 # ── effort calibration ──────────────────────────────────────────────────
@@ -710,6 +748,8 @@ def main(argv=None):
     t.add_argument("--eval-only", action="store_true",
                    help="evaluation actor (never rows): no reasoning-text checks, think budget counted on the "
                         "usage's reasoning_tokens, reasoning not returned (12-03 gpt-6.2-sol)")
+    t.add_argument("--api", choices=("openrouter", "openai"), default="openrouter",
+                   help="openai: the OpenAI Responses API directly (--key-file ~/.openai_key), actor kind teacher")
     t.add_argument("--sampling", choices=("t1", "endpoint"), default="t1",
                    help="t1: temperature 1.0 / top_p 1.0; endpoint: both omitted (endpoints that accept neither)")
     t.add_argument("--effort", required=True)
