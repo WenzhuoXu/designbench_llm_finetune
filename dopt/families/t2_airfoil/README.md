@@ -61,4 +61,4 @@ The data-ingest workstream re-evaluates the archived airfoils (RAE2822, AirfRANS
 
 ## Measured solve time
 
-See `analysis/scope_20261202/solver_families_report.md`.
+See `dopt/families/REPORT.md`.

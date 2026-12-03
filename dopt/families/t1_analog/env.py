@@ -779,8 +779,10 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
     r_ref = env.rescore(results[id(ref_d)])
     if not r_ref.feasible:
         raise RuntimeError("T1 %s: reference design not feasible under its own spec" % name)
-    # ---- start design: repairable infeasible sample, or feasible with headroom
-    start = "repair" if rng.random() < 0.5 else "headroom"
+    # ---- start design (mix allocated by index parity): repairable infeasible
+    # sample, or a feasible over-biased sizing with headroom
+    rng.random()
+    start = "headroom" if index % 2 else "repair"
     scored = []
     for d, _n in meas:
         if d is ref_d:
@@ -797,6 +799,22 @@ def _make(name: str, index: int, seed: int, rng, split: str, witnesses: bool, n_
         cands = [s for s in scored if s[2] == 0 and s[1].objective["value"] > r_ref.objective["value"]]
         if cands:
             design0 = cands[int(rng.integers(len(cands)))][0]
+        else:
+            # the reference over-biased: bias currents x1.3-1.8 (tail-gate bias
+            # voltages Vb / Vb1 +30..80 mV); kept only if still feasible
+            for fct in (float(rng.uniform(1.3, 1.8)), 1.15):
+                e = copy.deepcopy(ref_d)
+                for bn, (p, u) in topo.bias.items():
+                    if u == "uA":
+                        e["params"][p] = _clip_param(env, p, e["params"][p] * fct)
+                    elif bn in ("Vb", "Vb1"):
+                        e["params"][p] = _clip_param(env, p, e["params"][p] + 0.1 * (fct - 1.0))
+                if env.key(e) == env.key(ref_d):
+                    continue
+                re_ = env.solve(e)
+                if re_.feasible and re_.objective["value"] > r_ref.objective["value"]:
+                    design0 = e
+                    break
     if design0 is None:
         start = "repair" if start == "headroom" else "headroom"
         if start == "repair":

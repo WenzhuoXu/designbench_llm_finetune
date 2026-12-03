@@ -13,7 +13,7 @@ _SI = {"f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "meg":
 
 AMP_ORDER = ["Leung_NMCF_Pin_3", "Leung_NMCNR_Pin_3", "Fan_SMC_Pin_3", "HoiLee_AFFC_Pin_3",
              "Peng_IAC_Pin_3", "Ramos_PFC_Pin_3", "Sau_CFCC_Pin_3", "Peng_TCFC_Pin_3",
-             "Leung_DFCFC1_Pin_3", "Leung_DFCFC2_Pin_3", "Peng_ACBC_Pin_3", "Qu_LEC_Pin_3",
+             "Leung_DFCFC1_Pin_3", "Leung_DFCFC2_Pin_3", "Peng_ACBC_Pin_3",
              "Qu2017_AZC_Pin_3", "Song_DACFC_Pin_3", "Tan_CLIA_Pin_3", "Yan_AZ_Pin_3",
              "Alfio_RAFFC_Pin_3"]
 LDO_ORDER = ["ldo_simple", "ldo_folded_cascode", "ldo_1", "ldo_2"]

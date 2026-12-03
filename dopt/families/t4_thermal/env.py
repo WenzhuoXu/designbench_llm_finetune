@@ -786,21 +786,34 @@ def _try_problem(index, rng, split, seed, attempt, witnesses):
     masses = [env.added_mass_g(e)[0] for e in (env.min_uniform(d, m) for m in SHEETS) if e is not None]
     if not masses:
         return None
-    spec["mass_budget_g"] = float("%.3g" % (min(masses) * float(rng.uniform(1.1, 2.0))))
+    spec["mass_budget_g"] = float("%.3g" % (min(masses) * float(rng.uniform(1.3, 2.5))))
     cons.append({"name": "added_mass", "op": "<=", "limit": spec["mass_budget_g"], "units": "g"})
     env.load(static_problem(pid, FAMILY, spec, {"name": "scikit-fem"}, OBJECTIVE, cons))
     ordinary = env.cheapest_uniform(d)
     if ordinary is None:
         return None
-    start = "repair" if rng.random() < 0.5 else "headroom"
+    rng.random()                                   # keeps later draws unchanged
+    start = "headroom" if index % 2 else "repair"  # mix allocated by index parity
     design0 = d
     if start == "headroom":
-        mat, t0 = ordinary["spreader"][env.regions[0]]
-        for fct in (float(rng.uniform(1.4, 2.0)), 1.2):
-            e = env.uniform(d, mat, min(SHEETS[mat][3], round(t0 * fct, 3)))
-            if env.key(e) != env.key(ordinary) and env.worst(e)[0]:
-                design0 = e
-                break
+        # an over-built uniform sheet: any material, thicker than its least
+        # feasible thickness, within the mass budget, dearer than the ordinary
+        c_ord = env.added_cost(ordinary)[0]
+        cands = []
+        for mat in SHEETS:
+            e0 = env.min_uniform(d, mat)
+            if e0 is None:
+                continue
+            t0 = e0["spreader"][env.regions[0]][1]
+            for fct in (float(rng.uniform(1.4, 2.0)), 1.25, 1.1):
+                t = min(SHEETS[mat][3], round(t0 * fct, 3))
+                e = env.uniform(d, mat, t)
+                if (t > t0 and env.added_cost(e)[0] > c_ord
+                        and env.added_mass_g(e)[0] <= spec["mass_budget_g"] and env.worst(e)[0]):
+                    cands.append(e)
+                    break
+        if cands:
+            design0 = cands[int(rng.integers(len(cands)))]
         else:
             start = "repair"
     if start == "repair" and env.worst(design0)[0]:

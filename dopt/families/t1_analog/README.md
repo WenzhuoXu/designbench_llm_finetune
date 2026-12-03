@@ -9,7 +9,7 @@
 ## Topologies
 
 These are vendored from AnalogGym (BSD-3, `topologies/LICENSE`, commit 0a9d1390):
-- **17 op-amps** (`topologies/amp`, three-stage and two-stage compensation schemes: NMCF, NMCNR, SMC, AFFC, IAC, PFC, CFCC, TCFC, DFCFC1/2, ACBC, LEC, AZC, DACFC, CLIA, AZ, RAFFC);
+- **16 op-amps** (`topologies/amp`, three-stage and two-stage compensation schemes: NMCF, NMCNR, SMC, AFFC, IAC, PFC, CFCC, TCFC, DFCFC1/2, ACBC, AZC, DACFC, CLIA, AZ, RAFFC). AnalogGym also lists Qu_LEC, but its netlist file is empty upstream (0 bytes at 0a9d1390), so it is left out;
 - **4 LDOs** (`topologies/ldo`: ldo_simple, ldo_folded_cascode, ldo_1, ldo_2).
 
 The default sizes are AnalogGym's design-variable files. The SLIC tasks, pphilip/analog-circuits-sky130 rows and LOADBench archives come in through the ingest workstream as further problems, prior evaluations and witnesses on the same interface.
@@ -73,9 +73,9 @@ A failed operating point or AC run counts as one call and returns a failure. A l
 2. **Sampling:** 40 sizings are drawn log-uniformly (÷3..×3) around the AnalogGym default and simulated. If none is stable (PM ≥ 45° amp / 30° LDO), a second round enlarges the capacitors ×2..×10. If neither round finds a stable sizing, the next topology is used.
 3. **Reference:** a stable sample with the best gain/UGF/power (amp) or loop-gain/Iq (LDO) trade-off.
 4. **Spec:** set just inside the reference's measured performance (spec tightness is a generator knob), so the reference is feasible.
-5. **Start:** 50/50 between two kinds.
+5. **Start:** even indices are *repair*, odd indices *headroom*.
    - *repair*: a sampled sizing that violates 1–2 requirements.
-   - *headroom*: a feasible sample that draws more power or Iq than the reference.
+   - *headroom*: a feasible sample that draws more power or Iq than the reference. If there is none, the reference over-biased instead: bias currents ×1.3–1.8, tail-gate bias voltages +30–80 mV, kept only if still feasible.
 6. **Witnesses:**
    - *ordinary*: the reference.
    - *better*: coordinate search from the reference (×0.8 / ×1.25 per parameter, 120 calls), keeping feasible objective gains.
@@ -83,4 +83,4 @@ A failed operating point or AC run counts as one call and returns a failure. A l
 
 ## Measured solve time
 
-See `analysis/scope_20261202/solver_families_report.md`.
+See `dopt/families/REPORT.md`.

@@ -60,7 +60,7 @@ The resolution says T4 is judged on cost past feasibility.
 - **Constraints:**
   - `Tj_<U> <= limit` for every component;
   - `T_board_max <= 130 C`;
-  - `added_mass <= budget` (g). This counts the sheets plus the copper fill above the laminate: fill fraction × (ρ_Cu − ρ_laminate) × t_board × area. The budget is 1.1–2 × the lightest uniform sheet that meets the thermal limits on the start layout.
+  - `added_mass <= budget` (g). This counts the sheets plus the copper fill above the laminate: fill fraction × (ρ_Cu − ρ_laminate) × t_board × area. The budget is 1.3–2.5 × the lightest uniform sheet that meets the thermal limits on the start layout.
 
 ## Printout
 
@@ -83,14 +83,14 @@ The parametric board:
 - coolant at 25–40 °C, h_sink 1.5–5 kW/m²K.
 
 **Power calibration.** Temperatures are affine in the power scale. The scale is set so that two things hold:
-- the board *after a layout search with no hardware* still misses its worst limit by 6–25 K;
+- the board *after a layout search with no hardware* still misses its worst limit by 8–30 K;
 - the start layout with a full 2 mm copper sheet is feasible.
 
-Placement alone therefore cannot reach zero added mass, and problems where it still does are redrawn.
+Placement alone therefore cannot reach zero cost, and problems where it still does are redrawn.
 
-- **Start:** 50/50 between two kinds.
+- **Start:** even indices are *repair*, odd indices *headroom*.
   - *repair*: a random legal layout with no hardware (infeasible).
-  - *headroom*: the ordinary witness's sheet at 1.4–2× its thickness (still within the mass budget).
+  - *headroom*: a uniform sheet of any material at 1.1–2× its least feasible thickness, within the mass budget and dearer than the ordinary witness. If no such sheet exists, the problem falls back to a repair start.
 - **Ordinary witness:** the start layout under one uniform sheet: the cheapest of Cu, Al and PGS at its least thickness that meets the thermal limits (bisection), within the mass budget.
 - **Better witness:**
   1. pattern search over pad and part positions on the worst thermal margin;
@@ -100,4 +100,4 @@ Placement alone therefore cannot reach zero added mass, and problems where it st
 
 ## Measured solve time
 
-See `analysis/scope_20261202/solver_families_report.md`.
+See `dopt/families/REPORT.md`.
