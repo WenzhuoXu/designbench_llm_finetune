@@ -69,7 +69,7 @@ REL_TOL = 1e-9          # the replay verifier's tolerance
 
 def _is_timing(path: str) -> bool:
     leaf = path.rsplit(".", 1)[-1].split("[", 1)[0]
-    return leaf in TIMING
+    return leaf in TIMING or leaf.endswith("_seconds")
 
 
 def _rel(a, b) -> float:
