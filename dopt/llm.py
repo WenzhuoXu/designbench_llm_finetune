@@ -62,8 +62,9 @@ def server_load(root: str) -> Optional[float]:
         with urllib.request.urlopen(root + "/metrics", timeout=5) as r:
             txt = r.read().decode(errors="replace")
         load = 0.0
-        for line in txt.splitlines():
-            if line.startswith(("vllm:num_requests_running", "vllm:num_requests_waiting")):
+        for line in txt.splitlines():       # exact names (not e.g. num_requests_waiting_by_reason)
+            if line.startswith(("vllm:num_requests_running{", "vllm:num_requests_running ",
+                                "vllm:num_requests_waiting{", "vllm:num_requests_waiting ")):
                 try:
                     load += float(line.rsplit(" ", 1)[1])
                 except ValueError:
