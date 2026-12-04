@@ -1,0 +1,20 @@
+Not applied. For the 9B line only, when the owner decides to run RL: the rollout sampler then matches the 9B
+measurement sampler (dopt/llm.py --presence-penalty 1.5, from the Qwen3.5-9B model card). Against
+analysis/dopt_b1/impl/dopt_rl/agent_loop.py md5 605811d2d7e318e4dab6e11bc5a49616 (12-03 23:59). With the variable
+unset (the 27B B1) nothing changes. Set DOPT_PRESENCE_PENALTY=1.5 in b1_stage.sh's environment and add it to
+b1.yaml's ray_kwargs.ray_init.runtime_env.env_vars so the agent-loop workers see it.
+
+--- a/dopt_rl/agent_loop.py
++++ b/dopt_rl/agent_loop.py
+@@ (in __init__, after `eos, self.rep_pen = _generation_defaults(self.model_path)`)
+         eos, self.rep_pen = _generation_defaults(self.model_path)
++        # 9B line: presence penalty of the measurement sampler (model card); 0 = not sent (the 27B B1)
++        self.pres_pen = float(os.environ.get("DOPT_PRESENCE_PENALTY") or 0.0)
+@@ (in _gen)
+         params["repetition_penalty"] = self.rep_pen             # measurement server: generation_config.json
++        if self.pres_pen:
++            params["presence_penalty"] = self.pres_pen
+@@ (in _session)
+         sampling.update({"min_p": 0.0, "repetition_penalty": self.rep_pen})
++        if self.pres_pen:
++            sampling["presence_penalty"] = self.pres_pen

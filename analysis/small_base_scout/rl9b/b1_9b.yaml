@@ -1,0 +1,47 @@
+# B1 for the 9B line (coordinator 12-03 addenda). PREPARED ONLY: nothing runs, queues or reserves a GPU until the
+# owner decides, after the cold-start evaluation, whether to run RL and on how many GPUs.
+# Composes b1.yaml of analysis/dopt_b1/impl/configs (the 27B B1 as it runs on 12-03, with tonight's findings:
+# use_fused_kernels true (triton), vLLM gpu_memory_utilization 0.75, rollout cache + checkpoint + trigger before the
+# weight sync in dopt_rl/trainer.py, no warm-up (veRL steps its scheduler once per update, lr_lambda(0) = 0),
+# loss dopt_gpg with the per-update policy-change metrics, GPG first with trigger_line_per_day 0, 384 rows per
+# optimizer step) and changes only what the 9B needs. Copy next to b1.yaml in the impl's configs/ and launch with
+# --config-name=b1_9b (scripts/b1_stage.sh; env below).
+#   QWEN38_27B           = the Qwen3.5-9B snapshot (b1_stage.sh exports the model path under this name)
+#   DOPT_9B_SFT_ADAPTER  = the cold-start adapter (drc /home/wxu/dopt_9b/run1/final, PEFT r 64 / alpha 32)
+#   DOPT_B1_NGPUS        = GPUs on the node (owner's decision); DOPT_B1_SP = Ulysses SP (<= min(NGPUS, 4));
+#   DOPT_B1_TOK_PER_GPU  = 131072 / DOPT_B1_SP (every row up to max_model_len fits one SP group)
+defaults:
+  - b1
+  - _self_
+
+actor_rollout_ref:
+  model:
+    path: ${oc.env:QWEN38_27B}
+    lora_rank: 64
+    lora_alpha: 32                # the cold-start adapter's own r / alpha (cfg_sft9b.yaml); a continued adapter keeps them
+    lora_adapter_path: ${oc.env:DOPT_9B_SFT_ADAPTER}
+                                  # design_v2 sections 0 and 6: B1 starts from the cold-start adapter. design_v3 moved the
+                                  # 27B to the base because the teacher was level with it; for the 9B the teacher is well
+                                  # ahead (scout REPORT section 2), so the v2 start applies. KL stays off (b1.yaml), so the
+                                  # adapter-off reference of veRL is never used.
+  actor:
+    ppo_max_token_len_per_gpu: ${oc.decode:${oc.env:DOPT_B1_TOK_PER_GPU,32768}}
+    fsdp_config:
+      ulysses_sequence_parallel_size: ${oc.decode:${oc.env:DOPT_B1_SP,4}}   # 9B: 16 query / 4 KV heads, 16 / 32 GDN heads
+    optim:
+      lr: 4.0e-5                  # lr_plan.md at alpha 32 / r 64: (alpha/r) x lr = 2e-5, inside its 1e-5..8e-5 bounds;
+                                  # alpha x lr = 1.28e-3, between Tinker's two Qwen3.5-9B RL runs (lr 2e-5 and 8e-5 at
+                                  # alpha 32, i.e. 6.4e-4..2.6e-3; lr_lit.md L10, L11). Then lr_plan's K rule (target
+                                  # 1.5 x actor/ppo_kl near 0.01; x / ÷ 1.5) within lr 2e-5..1.6e-4 (the same (alpha/r) x lr
+                                  # bounds at alpha/r 0.5); scripts/set_ckpt_lr.py on resume.
+  rollout:
+    tensor_model_parallel_size: 1 # 19 GB of bf16 weights: one engine per GPU (the env chain check ran this model at TP 1,
+                                  # Orchard job 180171)
+    max_num_seqs: 64              # KV per token 32 KB (half the 27B's): ~40 GB pool per H100 at 0.75 = ~1.2M tokens
+    temperature: 1.0              # = the 9B measurement sampler (model card): T 1.0, top-p .95, top-k 20, and presence
+                                  # penalty 1.5, which dopt_rl/agent_loop.py does not send yet (agent_loop_presence.patch)
+    log_prob_max_token_len_per_gpu: ${oc.decode:${oc.env:DOPT_B1_TOK_PER_GPU,32768}}
+
+trainer:
+  n_gpus_per_node: ${oc.decode:${oc.env:DOPT_B1_NGPUS,4}}
+  experiment_name: ${oc.env:DOPT_B1_EXP,b1_9b_gpg}

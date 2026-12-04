@@ -50,6 +50,25 @@ _LOADS: dict = {}            # root -> (time read, running + waiting) for this p
 _RR = itertools.count()
 
 
+_AUTH: Optional[dict] = None
+
+
+def auth_headers() -> dict:
+    """Bearer key of a keyed endpoint (the owner's Colab vLLM behind a tunnel, analysis/colab_infra): the
+    environment's DOPT_API_KEY, else line 2 of the file named by DOPT_ENDPOINT_FILE (the ~/.colab_vllm format:
+    line 1 URL, line 2 key). Keys never go on a command line. {} when neither is set (local servers)."""
+    global _AUTH
+    if _AUTH is None:
+        import os
+        key = os.environ.get("DOPT_API_KEY") or ""
+        f = os.environ.get("DOPT_ENDPOINT_FILE")
+        if not key and f:
+            lines = open(os.path.expanduser(f)).read().splitlines()
+            key = lines[1].strip() if len(lines) > 1 else ""
+        _AUTH = {"Authorization": "Bearer " + key} if key else {}
+    return _AUTH
+
+
 def server_load(root: str) -> Optional[float]:
     """Running + waiting requests of a vLLM server from /metrics (None when it does not answer)."""
     now = time.time()
@@ -59,7 +78,7 @@ def server_load(root: str) -> Optional[float]:
             return c[1]
     load = None
     try:
-        with urllib.request.urlopen(root + "/metrics", timeout=5) as r:
+        with urllib.request.urlopen(urllib.request.Request(root + "/metrics", headers=auth_headers()), timeout=5) as r:
             txt = r.read().decode(errors="replace")
         load = 0.0
         for line in txt.splitlines():       # exact names (not e.g. num_requests_waiting_by_reason)
@@ -172,7 +191,7 @@ class LLMActor:
         body = {"model": self.model, "prompt": prompt_ids, "max_tokens": max_tokens, "seed": seed,
                 **self.sampling, "stop_token_ids": stop_ids, "skip_special_tokens": False,
                 "include_stop_str_in_output": True, "return_token_ids": True}
-        r = post_json((root or self.root) + "/v1/completions", body, {}, self.retry_window_s, self.timeout_s)
+        r = post_json((root or self.root) + "/v1/completions", body, auth_headers(), self.retry_window_s, self.timeout_s)
         ch = r["choices"][0]
         ids = ch.get("token_ids")
         method = "server"
