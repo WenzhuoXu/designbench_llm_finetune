@@ -87,8 +87,15 @@ def load_tokenizer(path: str):
     return AutoTokenizer.from_pretrained(path)
 
 
+INFLIGHT_WINDOW_S = 3 * 3600
+
+
 def post_json(url: str, body: dict, headers: dict, retry_window_s: float, timeout_s: float) -> dict:
-    t_end, wait = time.time() + retry_window_s, 5.0
+    """POST with retries on 408/429/5xx and network errors within retry_window_s. OpenRouter's HTTP 402
+    'in_flight_budget_exhausted' (the credit held for requests in flight, 12-04) is a wait, not a refusal:
+    retried after Retry-After within INFLIGHT_WINDOW_S; any other 402 raises."""
+    t0 = time.time()
+    t_end, wait = t0 + retry_window_s, 5.0
     while True:
         try:
             req = urllib.request.Request(url, data=json.dumps(body).encode(),
@@ -100,6 +107,15 @@ def post_json(url: str, body: dict, headers: dict, retry_window_s: float, timeou
             if e.code == 400 and ("maximum context length" in msg or "max_model_len" in msg
                                   or "context length" in msg):
                 raise ContextOverflow(msg)
+            if e.code == 402 and "in_flight_budget" in msg:
+                if time.time() > t0 + max(retry_window_s, INFLIGHT_WINDOW_S):
+                    raise EndpointError(f"HTTP 402 in-flight budget for {INFLIGHT_WINDOW_S} s: {msg[:300]}")
+                try:
+                    ra = float(e.headers.get("Retry-After") or 0)
+                except (TypeError, ValueError):
+                    ra = 0.0
+                time.sleep(max(ra, 5.0) + 10.0 * (zlib.crc32(str(time.time()).encode()) % 100) / 100)
+                continue
             if e.code < 500 and e.code not in (408, 429):
                 raise EndpointError(f"HTTP {e.code}: {msg}")
             err = f"HTTP {e.code}: {msg[:300]}"
