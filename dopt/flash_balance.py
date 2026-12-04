@@ -12,6 +12,7 @@ without replay (all 200 episodes replay-verified 12-03).
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -92,6 +93,29 @@ def one_episode(job) -> dict:
             "skipped": er["skipped"], "first_feasible_call": first_feas, "start_feasible": h is not None and
             any(r["type"] == "supplied" and r["node"]["result"]["feasible"] for r in recs),
             "wall_total_s": decs[-1].get("wall_s") if decs else None}
+
+
+def supply(a):
+    """Row supply (rows.py rule, uncapped, 9B tokenizer lengths) of every episode under --episodes/<method>/,
+    per family: by phase, by start, rows over 65,536 tokens; optionally beside a base set's balance json."""
+    jobs = [(p, a.tokenizer) for p in sorted(glob.glob(os.path.join(a.episodes, "*", "*.jsonl")))]
+    with ProcessPoolExecutor(a.workers) as ex:
+        res = list(ex.map(one_episode, jobs, chunksize=2))
+    out = {}
+    for f in FAMS:
+        rows = [r | {"start": e["start"]} for e in res if family_of(e["family"]) == f for r in e["rows"]]
+        out[f] = {"episodes": sum(1 for e in res if family_of(e["family"]) == f),
+                  "rows": len(rows), "rows_by_phase": dict(Counter(r["phase"] for r in rows)),
+                  "rows_by_start": dict(Counter(r["start"] for r in rows)),
+                  "rows_over_65536": sum(r["n"] > 65536 for r in rows),
+                  "skipped": sum(1 for e in res if family_of(e["family"]) == f and e["skipped"])}
+    if a.base and os.path.exists(a.base):
+        b = json.load(open(a.base))
+        for f in FAMS:
+            out[f]["base_200"] = {"rows": b[f]["rows_supply"], "rows_by_phase": b[f]["rows_by_phase"],
+                                  "rows_by_start": b[f]["rows_by_start"], "rows_over_65536": b[f]["rows_over_65536"]}
+    json.dump(out, open(a.out, "w"), indent=1)
+    print(json.dumps(out))
 
 
 def _q(xs, p):
@@ -371,6 +395,12 @@ def main(argv=None):
     pl = sub.add_parser("plan")
     pl.add_argument("--families", required=True)
     pl.add_argument("--out", required=True)
+    sp = sub.add_parser("supply")
+    sp.add_argument("--episodes", required=True)
+    sp.add_argument("--tokenizer", required=True)
+    sp.add_argument("--base", default=None, help="balance json of the 200 v4 Flash episodes")
+    sp.add_argument("--out", required=True)
+    sp.add_argument("--workers", type=int, default=16)
     x = sub.add_parser("extend")
     x.add_argument("--plan", required=True)
     x.add_argument("--families", required=True)
@@ -388,6 +418,8 @@ def main(argv=None):
         make_plan(a)
     elif a.cmd == "extend":
         extend_plan(a)
+    elif a.cmd == "supply":
+        supply(a)
     else:
         manifest(a)
 
