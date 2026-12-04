@@ -3,6 +3,10 @@
 All eligible rows of the 200 Flash v4 train episodes (rows_v4 rules, no 750 cap, 9B tokenizer). Built without drc's
 replay step (rows_noreplay.py): drc's XFOIL replay of T2 diverged from the trace results in 44 of 50 episodes (one T3
 episode too); the eligible counts below equal rows_v4's trace build exactly.
+Cause (harness session, 12-04; drc /storage/wxu/dopt/runs/t2_machine): the first mismatch is the design key (hash of the
+full-precision design), from last-bit CST geometry differences between CPU-dispatched numpy/OpenBLAS and libm on drc
+(Sapphire Rapids) and trace (Zen 3); objective, CL/CM/CD, transition points, reading text, feasibility and failure text
+are identical. With the bundle's env_pinned.sh, drc replays T2 and T3 50/50 bitwise.
 
 | family | eligible (repair / improve) | eligible in rows_v4's trace build | over 65,536 tokens dropped (repair) | kept (repair / improve) | already in round 1 / new | tokens kept | total tokens p50 / p90 / max |
 |---|---|---|---|---|---|---|---|
