@@ -105,7 +105,7 @@ tables() {   # suffix
   local S=$1 EP=() PR=()
   for F in $FAMS; do
     PR+=(--problems $(pf $F))
-    for A in $ARMS; do [ -d $M/runs/$A/episodes_$F ] && EP+=(--episodes $M/runs/$A/episodes_$F); done
+    for A in sft base; do [ -d $M/runs/$A/episodes_$F ] && EP+=(--episodes $M/runs/$A/episodes_$F); done   # every arm run so far
     [ -d $M/ref/v4_heldout_base/episodes_$F ] && EP+=(--episodes $M/ref/v4_heldout_base/episodes_$F)
     [ -d $M/ref/gates_$F ] && EP+=(--episodes $M/ref/gates_$F)
   done

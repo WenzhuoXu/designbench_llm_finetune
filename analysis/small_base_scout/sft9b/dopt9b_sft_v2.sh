@@ -8,8 +8,13 @@
 #               and the measurement's render kwargs; rows > 65,536 tokens dropped (rerender_rows.py)
 #   3 chain   : 16 rows (4 per family), 4 optimizer steps of 4 rows, adapter saves, the adapter served by vLLM as
 #               LoRA, one reply through the harness (a T2 train problem with budget_B 1)
-#   4 train   : the full run, cfg_sft9b.yaml (recipe_v2 values), full checkpoint every 50 optimizer steps
-#   5 eval    : base 9B and the SFT'd 9B on v4 heldout on this GPU (addendum 3), seed 0 first (dopt9b_measure.sh)
+#   4 train   : the full run, cfg_sft9b.yaml (recipe_v2 values) with ONE epoch (coordinator 12-04 00:05: 184 optimizer
+#               steps, warm-up ceil(5%) = 10, cosine to 0 at the end of this epoch); full checkpoint (adapter, optimizer,
+#               scheduler) every 50 steps and at the end. grpo.offload_min_tokens 32768: rows under 32k tokens skip the
+#               CPU offload / sequence chunking of the long-row path (memory only, the math is unchanged; peak was
+#               27.8 GiB of 96 in the chain run)
+#   5 eval    : seed 0 on v4 heldout on this GPU, the SFT arm on all four families first, then the base-9B arm
+#               (coordinator 12-04 00:05; seeds 1-2 only on the coordinator's order)
 set -uo pipefail
 W=/home/wxu/dopt_9b
 C=$W/deps                                           # copies of /storage/wxu/con1/{repo_kshot2,pylib,pylib_fla}:
@@ -20,7 +25,7 @@ REV=c202236235762e1c871ad0ccb60c8ee5ba337b9a
 MODEL=$W/hf/hub/models--Qwen--Qwen3.5-9B/snapshots/$REV
 SOLV=/storage/wxu/dopt/solvers                       # harness solver bundle (env.sh: DOPT_PY, XFOIL, ...)
 T2P=/storage/wxu/dopt/runs/v4_train_base/problems_train.jsonl
-R=$W/rows; CH=$W/chain; RUN=$W/run1; LOG=$W/LOG.txt
+R=$W/rows; CH=$W/chain; RUN=$W/run1e1; LOG=$W/LOG.txt     # run1e1: 1 epoch (coordinator 12-04 00:05)
 export HF_HOME=$W/hf HF_HUB_CACHE=$W/hf/hub HF_HUB_DISABLE_XET=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=4 OMP_NUM_THREADS=8 TMPDIR=$W/tmp
 export VLLM_CACHE_ROOT=$W/cache/vllm CUDA_CACHE_PATH=$W/cache/nv VLLM_NO_USAGE_STATS=1 VLLM_USE_FLASHINFER_SAMPLER=0
@@ -110,7 +115,7 @@ fi
 if [ ! -e $RUN/final/adapter_model.safetensors ] || [ ! -e $RUN/DONE ]; then
   sleep 10; gpu_free
   log "stage 4 train START ($(wc -l < $R/rows_9b.jsonl) rows, cfg_sft9b.yaml)"
-  train $RUN $R/rows_9b.jsonl
+  train $RUN $R/rows_9b.jsonl sft.epochs=1.0 grpo.offload_min_tokens=32768
   RC=$?
   log "stage 4 train END rc=$RC: $(grep 'step [0-9]*/' $RUN/trainer.log | tail -1 | cut -c1-200)"
   [ $RC -eq 0 ] && [ -e $RUN/final/adapter_model.safetensors ] || { log "ABORT stage 4"; exit 24; }
@@ -119,7 +124,7 @@ fi
 
 # ---- 5 evaluation (coordinator addendum 3): base Qwen3.5-9B and the SFT'd 9B on v4 heldout, on this GPU, one vLLM
 # server (127.0.0.1) serving the base as "base" and the adapter as the LoRA module "sft9b"; seed 0 of both arms
-# first, then seeds 1-2 (dopt9b_measure.sh, SEED_PHASES "1 3"); per-decision checkpoints, restartable.
+# first (SFT arm, then base arm), seed 0 only; per-decision checkpoints, restartable.
 if [ ! -e $W/meas/EVAL_DONE ]; then
   sleep 10; gpu_free
   log "stage 5 evaluation START (adapter $RUN/final)"
@@ -138,9 +143,12 @@ if [ ! -e $W/meas/EVAL_DONE ]; then
     sleep 10
   done
   log "eval vLLM ready ($(( $(date +%s) - T0 )) s); $(grep -E 'KV cache|Maximum concurrency' $W/logs/vllm_eval.log | tail -2 | tr '\n' ' ' | cut -c1-200)"
-  URLS=http://127.0.0.1:$PORT/v1 ADAPTER=$RUN/final CONC=${EVAL_CONC:-10} SEED_PHASES="1 3" \
-    bash $W/code_meas/dopt9b_measure.sh > $W/logs/measure.log 2>&1
-  RC=$?
+  RC=0
+  for A in sft base; do
+    URLS=http://127.0.0.1:$PORT/v1 ADAPTER=$RUN/final CONC=${EVAL_CONC:-10} SEED_PHASES=1 ARMS=$A \
+      bash $W/code_meas/dopt9b_measure.sh >> $W/logs/measure.log 2>&1 || RC=$?
+    log "stage 5: arm $A seed 0 finished (rc $RC): $(grep -E 'TABLE|done' $W/meas/LOG.txt | tail -1 | cut -c1-160)"
+  done
   kill -TERM -- -$SP 2>/dev/null; sleep 15; kill -KILL -- -$SP 2>/dev/null
   [ $RC -eq 0 ] && touch $W/meas/EVAL_DONE
   log "stage 5 evaluation END rc=$RC ($(tail -1 $W/meas/LOG.txt | cut -c1-200))"

@@ -53,9 +53,10 @@ def load_episode(path):
     h, sc = recs[0], recs[-1]["score"]
     ds = [r for r in recs if r.get("type") == "decision"]
     kinds = defaultdict(int)
-    think, forced, student = [], 0, False
+    think, forced, student, calls = [], 0, False, 0
     for d in ds:
         kinds[d["outcome"]["kind"]] += 1
+        calls += int(d["outcome"].get("charged") or 0)
         rep = d.get("reply") or {}
         if "think_tokens" in rep:
             student = True
@@ -67,7 +68,7 @@ def load_episode(path):
                 think.append(t)
     n = max(1, len(ds))
     return {"method": h["method"], "problem_id": h["problem_id"], "seed": h.get("seed"), "family": fam_of(h["family"]),
-            "feasible_B": bool(sc.get("feasible_B")), "objective_B": sc.get("objective_B"), "decisions": len(ds),
+            "feasible_B": bool(sc.get("feasible_B")), "objective_B": sc.get("objective_B"), "decisions": len(ds), "calls_used": calls,
             "malformed": kinds["malformed"] + kinds["unfinished"], "refused": kinds["refused"],
             "think_mean": sum(think) / len(think) if think else None,
             "forced_rate": forced / n if student else None}
@@ -119,9 +120,10 @@ def main():
         direction = {p: prob[p]["objective"]["direction"] for p in pids}
         units = prob[pids[0]]["objective"].get("units", "") if pids else ""
         L += ["## %s (%d problems; objective %s, %s)" % (fam, len(pids), units, direction[pids[0]] if pids else "-"), "",
-              "| method | episodes | S_20 | S_B | dS_20 vs ref | dS_B vs ref | feasible@B | objective@B median | "
-              "objective log gain vs ref | thinking tok / decision | forced close | malformed / decision | refused / decision |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "| method | problems / episodes | S_20 (se) | S_B (se) | dS_20 vs ref | dS_B vs ref | feasible@B | objective@B median | "
+              "objective log gain vs ref | thinking tok / decision | forced close (think-budget hit) | malformed / decision | "
+              "refused / decision | invalid / decision | calls used / episode |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         fam_out = {}
         ref_obj = {}
         by_m = {}
@@ -137,13 +139,16 @@ def main():
         for m, lab in arms:
             es, pobj = by_m[m]
             if not es:
-                L.append("| %s | 0 | - | - | - | - | - | - | - | - | - | - | - |" % lab)
+                L.append("| %s | 0 | - | - | - | - | - | - | - | - | - | - | - | - | - |" % lab)
                 continue
             dec = sum(e["decisions"] for e in es)
             th = [e["think_mean"] for e in es if e["think_mean"] is not None]
             fc = [e["forced_rate"] for e in es if e["forced_rate"] is not None]
             feas_objs = [e["objective_B"] for e in es if e["feasible_B"] and e["objective_B"] is not None]
-            s = S.get((m, fam), {})
+            s = dict(S.get((m, fam), {}))
+            for k in ("S_B", "S_20"):
+                vals = [v[k] for v in perS.get((m, fam), {}).values() if v[k] is not None]
+                s[k + "_se"] = mse(vals)[1]
             pair = {}
             if m != a.ref:
                 for k in ("S_B", "S_20"):
@@ -164,15 +169,20 @@ def main():
                    "S_20": s.get("S_20"), "S_B": s.get("S_B"), "feasible_B": sum(e["feasible_B"] for e in es) / len(es),
                    "objective_B_median": median(feas_objs), "think_per_decision": sum(th) / len(th) if th else None,
                    "forced_close": sum(fc) / len(fc) if fc else None, "malformed_rate": sum(e["malformed"] for e in es) / max(1, dec),
-                   "refused_rate": sum(e["refused"] for e in es) / max(1, dec), "paired_vs_ref": pair}
+                   "refused_rate": sum(e["refused"] for e in es) / max(1, dec),
+                   "invalid_rate": sum(e["malformed"] + e["refused"] for e in es) / max(1, dec),
+                   "calls_used": sum(e["calls_used"] for e in es) / len(es),
+                   "S_20_se": s.get("S_20_se"), "S_B_se": s.get("S_B_se"), "paired_vs_ref": pair}
             fam_out[m] = row
             pf = lambda k: "-" if k not in pair or pair[k]["mean"] is None else "%+.3f (%s, %d/%d/%d, %d)" % (
                 pair[k]["mean"], f3(pair[k]["se"]), *pair[k]["wtl"], pair[k]["n"])
-            L.append("| %s | %d | %s | %s | %s | %s | %.2f | %s | %s | %s | %s | %.3f | %.3f |" % (
-                lab, len(es), f3(row["S_20"]), f3(row["S_B"]), pf("S_20"), pf("S_B"), row["feasible_B"],
+            L.append("| %s | %d / %d | %s (%s) | %s (%s) | %s | %s | %.2f | %s | %s | %s | %s | %.3f | %.3f | %.3f | %.1f |" % (
+                lab, row["problems"], len(es), f3(row["S_20"]), f3(row["S_20_se"]), f3(row["S_B"]), f3(row["S_B_se"]),
+                pf("S_20"), pf("S_B"), row["feasible_B"],
                 "-" if row["objective_B_median"] is None else "%.4g" % row["objective_B_median"], pf("log_gain"),
                 "-" if row["think_per_decision"] is None else "%.0f" % row["think_per_decision"],
-                "-" if row["forced_close"] is None else "%.3f" % row["forced_close"], row["malformed_rate"], row["refused_rate"]))
+                "-" if row["forced_close"] is None else "%.3f" % row["forced_close"], row["malformed_rate"], row["refused_rate"],
+                row["invalid_rate"], row["calls_used"]))
         out["families"][fam] = fam_out
         L.append("")
     json.dump(out, open(a.out + ".json", "w"), indent=1)
