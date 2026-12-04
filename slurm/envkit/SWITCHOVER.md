@@ -82,5 +82,8 @@ on PATH) are fixed inside the image (ENV_MANIFEST.md 1.3).
 - Same versions as the live layered env for every distribution it imports (the image installs the live env's
   effective freeze with `--no-deps`); plus causal-conv1d 1.7.0, so transformers' Qwen3.5 GDN short conv uses the
   CUDA kernel instead of the torch conv1d fallback in the trainer's forward/backward.
-- Container start: CONTAINER_START, once per stage start.
+- Container start: 18-21 s per stage start (pyxis/enroot from the 5.4 GB sqsh on `/project/community`; chain check,
+  job 180171). The re-entry runs `bash "$0"`, so `$0` must be a path the container sees: `chain.sh` runs each stage as
+  `bash $D/stages/<NN>_*.sh` under `/project/community/wxu2`, which is mounted. A stage submitted directly with
+  `sbatch` would have `$0` in Slurm's spool directory: give it the absolute script path instead.
 - Rolling back: start the stage without the block and with the old `VENV`/`VPY` lines (the live envs stay as they are).

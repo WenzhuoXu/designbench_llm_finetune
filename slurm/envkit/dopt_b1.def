@@ -93,11 +93,11 @@ PYEOF
   export CAUSAL_CONV1D_FORCE_BUILD=TRUE DOPT_SM90_ONLY=1 TORCH_CUDA_ARCH_LIST=9.0 MAX_JOBS=${DOPT_MAX_JOBS:-16} NVCC_THREADS=2
   $PY -m pip install --no-deps --no-build-isolation -v /opt/dopt/src/causal_conv1d-1.7.0 2>&1 | tail -20
   rm -rf /opt/dopt/src/causal_conv1d-1.7.0/build
-  # 4b. remove what the live stack does not have: the vLLM image's extra pip distributions (flashinfer-jit-cache and
-  #     flashinfer-cubin switch FlashInfer from JIT-compiled to prebuilt kernels; DeepEP, nixl, mooncake, lmcache,
-  #     cupy, runai streamer, timm, modelscope, cloud SDKs, pytest). v2 of this image kept them and vLLM's first
-  #     attention call failed on an H100 ("torch_call_dispatcher aten::new_empty API call failed"). Ubuntu's own
-  #     python packages under /usr/lib/python3/dist-packages stay.
+  # 4b. remove what the live stack does not have, so the image holds exactly the live stack: the vLLM image's extra
+  #     pip distributions (flashinfer-jit-cache and flashinfer-cubin switch FlashInfer from JIT-compiled to prebuilt
+  #     kernels; DeepEP, nixl, mooncake, lmcache, cupy, runai streamer, timm, modelscope, cloud SDKs, pytest).
+  #     Ubuntu's own python packages under /usr/lib/python3/dist-packages stay.
+  #     (The v3 sif on Drive was built from this recipe with an older wording of this comment only.)
   $PY - > /opt/dopt/removed_from_base.txt <<'PYEOF'
 import importlib.metadata as md, re
 norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()

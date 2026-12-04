@@ -73,9 +73,9 @@ A copy of this file is on Drive at `gdrive:dopt_backup/ENV_MANIFEST.md`.
 | run on Orchard | pyxis: `export NVIDIA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-all} NVIDIA_DRIVER_CAPABILITIES=compute,utility; srun --ntasks=1 --cpus-per-task=${SLURM_CPUS_ON_NODE} --container-image=$W/images/dopt_b1_20261203_v3.sqsh --container-mounts=$W:$W,$HOME:$HOME,/tmp:/tmp --no-container-remap-root /opt/dopt/bin/dopt-env python ...` (`--cpus-per-task` gives the step all of the job's CPUs; the harness solvers run in it) |
 | run with apptainer (trace) | `apptainer exec --nv dopt_b1_20261203_v3.sif python ...` |
 | GPU scope | flash-attn and causal-conv1d are compiled for sm_90 only: H100 (Orchard). Not for drc's RTX 4000 Ada (sm_89) / RTX PRO 6000 (sm_120) or trace's A40 (sm_86) |
-| check on Orchard | `slurm/envkit/chain/orchard_chain_check.sh` (general, 1 H100; section 1.3): CHECK_RESULT |
+| check on Orchard | `slurm/envkit/chain/orchard_chain_check.sh` (general, 1 H100; section 1.3): the B1 stage through the switch-over, one-GPU chain on Qwen3.5-9B, passed (job 180171). Imports against the pins, causal-conv1d (max abs diff 0.030 vs torch conv1d in bf16) and flash-attn kernels, NCCL 2.29.7 passed. Qwen3.8-27B in plain vLLM at TP 1 replies with `max_num_seqs` 128 (job 180187); FlashInfer JIT with ninja passes (180183). Section 1.3 |
 | switch-over | [`slurm/envkit/SWITCHOVER.md`](slurm/envkit/SWITCHOVER.md) |
-| earlier builds `dopt_b1_20261203` (v1) and `_v2` (superseded) | v1: the vLLM image sets `UV_OVERRIDE=/etc/uv-overrides.txt`, which kept nvidia-nccl-cu13 at 2.30.7 against the live 2.29.7, and `apptainer exec` kept the host's `ROCR_VISIBLE_DEVICES` (an `unset` in `%environment` does not apply to inherited variables). On an Orchard H100 (job 180101) its vLLM engine failed at the first attention call (`_vllm_fa3_C.fwd`: "torch_call_dispatcher aten::new_empty API call failed") although `_vllm_fa3_C.abi3.so` and `libtorch_cuda.so` are byte-identical to the live env's. v2 fixed NCCL and the variables but still carried the vLLM image's prebuilt FlashInfer kernels and other extras. Both were deleted on 12-03 from trace `envimg/out/` and from Drive (`rclone purge`, so in Drive's trash for 30 days); ledger rows `deleted` in `LEDGER_trace.tsv`. The v1 sqsh on Orchard (`/project/community/wxu2/images/dopt_b1_20261203.sqsh`) stays until the wipe |
+| earlier builds `dopt_b1_20261203` (v1) and `_v2` (superseded) | v1: the vLLM image sets `UV_OVERRIDE=/etc/uv-overrides.txt`, which kept nvidia-nccl-cu13 at 2.30.7 against the live 2.29.7, and `apptainer exec` kept the host's `ROCR_VISIBLE_DEVICES` (an `unset` in `%environment` does not apply to inherited variables). On an Orchard H100 (job 180101), Qwen3.8-27B in plain vLLM at TP 1 ran out of GPU memory in vLLM's CUDA-graph memory profiling (free 384 MB at the 402 MB request), and the OOM surfaced as "torch_call_dispatcher aten::new_empty API call failed"; v3 shows the identical OOM at that setting (section 1.3), so it says nothing about v1's packages. v2 fixed NCCL and the variables but still carried the vLLM image's prebuilt FlashInfer kernels and other extras; it never ran on a GPU. Both were deleted on 12-03 from trace `envimg/out/` and from Drive (`rclone purge`, so in Drive's trash for 30 days); ledger rows `deleted` in `LEDGER_trace.tsv`. The v1 sqsh on Orchard (`/project/community/wxu2/images/dopt_b1_20261203.sqsh`) stays until the wipe |
 
 ### 1.3 B1 start attempts on 12-03: every fault and where the image or the switch-over covers it
 
@@ -87,7 +87,7 @@ the run first reached that stage (coordinator's record, 12-03 20:10).
 | 1 | veRL's worker refuses to start | Orchard's Slurm sets `ROCR_VISIBLE_DEVICES`, `GPU_DEVICE_ORDINAL`, `HIP_VISIBLE_DEVICES`; `single_controller/base/worker.py:267` raises when ROCR is set next to `CUDA_VISIBLE_DEVICES` | image: `00_dopt_drop_amd_env.pth` (every python process, also Ray workers), `/opt/dopt/bin/dopt-env`, `%environment` |
 | 2 | weight load fails (`_is_hf_initialized` passed into `Parameter.__new__`) | accelerate 1.11 with transformers 5.12 | image: accelerate 1.16.0 pinned (build fails on any pin mismatch) |
 | 3 | `import cutlass` fails in vLLM's FlashInfer GDN prefill on H100 | the layered venv's plain `.pth` path line does not run the base env's own `.pth` hooks; `nvidia_cutlass_dsl` adds `cutlass` that way | image: one site-packages, no layering; nvidia-cutlass-dsl 4.6.2's `.pth` sits in it |
-| 4 | FlashInfer JIT at vLLM start: `FileNotFoundError: 'ninja'` | ninja only in `envs/kshot/bin`, not on PATH | image: `/usr/local/bin/ninja` 1.13.2 and `/usr/local/cuda/bin/nvcc` 13.0 on the image PATH; `dopt-env` under pyxis resets PATH to the image's PATH; the switch-over only prepends |
+| 4 | FlashInfer JIT at vLLM start: `FileNotFoundError: 'ninja'` | ninja only in `envs/kshot/bin`, not on PATH | image: `/usr/local/bin/ninja` 1.13.2 and `/usr/local/cuda/bin/nvcc` 13.0 on the image PATH; `dopt-env` under pyxis resets PATH to the image's PATH; the switch-over only prepends. B1's failing JIT module builds in the image (job 180183, below) |
 | 5 | Colab: `pip install vllm` gives vLLM 0.34 / torch 2.14, not the pin | no pinned env outside Orchard/drc (`analysis/colab_infra/README.md`) | not covered: Colab runs no containers; a Colab env would install `/opt/dopt/pins.txt` (in the image and next to the sif on Drive) with `--no-deps`. Not built or measured |
 | 6 | training OOM on logits | 32,768 tokens per GPU (Ulysses SP 4 over a 131,072-token micro-batch) × 248k vocab: 12.6 GiB for `logits / temperature` alone, on top of 57 GiB | run setting, `configs/b1.yaml`: `actor_rollout_ref.model.use_fused_kernels: true`, `fused_kernel_options.impl_backend: triton` (step then held 76-80 GB per GPU) |
 | 7 | vLLM wake-up OOM after the first training step | vLLM re-takes its start-up KV size at wake-up; the trainer leaves memory on each GPU after a step (amount not measured) | run setting, `b1.yaml`: `rollout.gpu_memory_utilization: 0.75` (63.8 GB per GPU at start, 80.3 at 0.9); `VERL_LOGGING_LEVEL=INFO` prints veRL's memory lines around the sync |
@@ -105,9 +105,61 @@ with `configs/b1.yaml`, reduced to 1 GPU (TP 1, SP 1) and 4 prefixes × 4 siblin
 same `gpu_memory_utilization` 0.75. Run A: FSDP load, vLLM in sleep mode, update 1 (rollout with the solver harness,
 rollout cache, fused-kernel training step, trigger, checkpoint, weight sync with wake-up), update 2 on the synced
 weights (checkpoint, sync). Run B: the stage again, resume from update 2's checkpoint, update 3. Caches (vLLM, XDG,
-FlashInfer JIT) are the job's own, so the FlashInfer JIT build with ninja runs from scratch.
+FlashInfer JIT) are the job's own.
 
-CHAIN_RESULT
+**Result (job 180171, orchard-community-3, 12-03 20:30-21:07, 37 min): run A and run B both exit 0.**
+
+| stage | run A (fresh) | run B (resume) |
+|---|---|---|
+| container start (`srun --container-image`, 5.4 GB sqsh) to the first stage line inside | 18 s | 21 s |
+| stage start to trainer config (Ray up) | 42 s | 42 s |
+| FSDP load of the 9B (fp32, 35.7 GB allocated) | 15 s (done 2 min after launch) | 13 s |
+| vLLM server up: weights 3 s, CUDA graphs, FlashInfer autotune | 2.1 min | 1.4 min (torch.compile cache of run A) |
+| launch to the first rollout (incl. the initial weight sync, vLLM asleep/awake) | 7.3 min | 4.5 min to the checkpoint load |
+| checkpoint load (LoRA-only 496 keys, optimizer, rng, lr scheduler; "setting global step to 2") | — | 17 s |
+| update: rollout (`timing_s/gen`) | 110 s / 96 s (updates 1 / 2) | 110 s (update 3) |
+| update: fused-kernel training step (`update_actor`; 19 / 20 / 16 rows trained) | 231 s / 121 s | 83 s |
+| update: checkpoint save (before the sync) | 46 s / 39 s | 40 s |
+| update: weight sync with vLLM wake-up (`update_weights`) | 58 s / 55 s | 56 s |
+| update total (`timing_s/step`) | 466 s / 312 s | 308 s |
+| whole run | 20.8 min | 11.5 min |
+
+- Faults 1, 2, 3, 6, 7, 8 did not occur. Slurm set `ROCR_VISIBLE_DEVICES=0` / `GPU_DEVICE_ORDINAL=0` on the host;
+  veRL's workers started in the image without the stage's `unset` line. FSDP weight load and the fresh LoRA worked
+  (accelerate 1.16). vLLM used FlashInfer's GDN prefill kernel on the H100. The fused-kernel step peaked at 52.4 GB
+  allocated / 54.2 GB reserved. The three wake-ups at 0.75 peaked at 72.4 GB (run A) and 72.7 GB (run B) on the
+  80 GB GPU; host memory used by the actor process was 98-107 GB. `trigger.json` and the step-1 checkpoint were
+  written at 20:48:04, before that update's sync; `rollout_cache/gpg_step<N>.pt` was written each update.
+- The solver bundle runs inside the image: its python (3.11.18, numpy 2.4.6, scipy 1.17.1), ngspice, XFOIL and
+  the SLIC binaries find all their libraries; the harness workers solved and scored every session (per-call reward
+  mean 0.15 / 0.02 / 0.02, invalid fraction 0.28 / 0.25 / 0.18 for the base model at updates 1-3).
+- The pyxis step got all 32 CPUs of the job (`nproc` 32 before `env.sh`; the stage's own `nproc` line prints 1
+  because the bundle's `env.sh` sets `OMP_NUM_THREADS=1`).
+- Fault 4 (ninja) was not reached: at TP 1 FlashInfer JIT-built no kernel (`flashinfer_jit.log`: autotune only).
+  B1's 15:15 crash came from vLLM's FlashInfer all-reduce (`trtllm_mnnvl_ar`, `flashinfer/jit/cpp_ext.py:370
+  run_ninja`), which runs only at TP > 1. The same call in the image on an H100 with an empty FlashInfer cache
+  (`slurm/envkit/chain/orchard_ninja_jit_check.sh`, job 180183: `get_trtllm_mnnvl_comm_module()`) built and loaded
+  `trtllm_mnnvl_comm.so` in 51 s with `/usr/local/bin/ninja` 1.13.2 and `/usr/local/cuda/bin/nvcc` from the image's
+  PATH (`dopt-env`: `/opt/dopt/bin:/usr/local/cuda/bin:...:/usr/local/bin:...`).
+- The measurement stage's own vLLM server (TP 2, max-model-len 131072, 0.90, max-num-seqs 30, LoRA enabled) in the
+  image is queued on preempt (`orchard_tp2_server_check.sh`, job 180179, estimated start 12-05; log
+  `~/envkit/logs/tp2_check_180179.out`); not run yet.
+
+**Not covered by the chain check:** the 27B at B1's sizes (TP 4 vLLM, Ulysses SP 4, 131,072-token micro-batches,
+4-GPU NCCL), so the per-GPU memory margins of faults 6 and 7 at B1's scale are not measured; pair mode (the trigger
+line is 0, so GPG continued); reuse of a rollout cache after a crash (no crash happened); the chain's USR1 / exit 75
+stop and `STOP_REQUEST`; rows near the 131,072-token limit (here prompts ≤ 13.6k tokens, responses ≤ 9k).
+
+**Qwen3.8-27B in plain vLLM at TP 1, one reply** (`slurm/envkit/chain/vllm_tp1.py`): passes in the image with
+`max_num_seqs` 128 and the stages' `limit_mm_per_prompt` image 0 / video 0 at `gpu_memory_utilization` 0.90 (job
+180187: load 184 s, KV cache 17.3 GiB = 164,295 tokens, 133-token reply in 3 s). With vLLM's default
+`max_num_seqs` 1024 it fails, in the image and in the live stack alike: Qwen3.8-27B is a hybrid GDN model, each
+decoding sequence needs one GDN-state (Mamba) cache block, and only 325 fit at TP 1. With the vision encoder
+profiled, this surfaces as an OOM in `profile_cudagraph_memory` (free 378 MB) and then "torch_call_dispatcher
+aten::new_empty API call failed" (jobs 180101 v1, 180171 v3 at 0.90; 180178 v3 at 0.85; 180182 the restored live
+kshot env at 0.90). With `limit_mm_per_prompt` 0 it is the plain error "max_num_seqs (1024) exceeds available Mamba
+cache blocks (325)" (job 180182, live kshot env and v3). B1 sets `rollout.max_num_seqs: 128`, the measurement
+stages `--max-num-seqs 30`.
 
 ### 1.4 Other Orchard environments
 

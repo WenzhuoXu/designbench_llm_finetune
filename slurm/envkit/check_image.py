@@ -79,10 +79,12 @@ def check_gpu():
     return 0
 
 
-def check_vllm(model, max_len):
+def check_vllm(model, max_len, gpu_mem):
     from vllm import LLM, SamplingParams
     t0 = time.time()
-    llm = LLM(model=model, tensor_parallel_size=1, max_model_len=max_len, gpu_memory_utilization=0.90,
+    # Qwen3.8-27B at TP 1 runs out of memory in vLLM's CUDA-graph memory profiling at 0.90 (jobs 180101, 180171) and
+    # at 0.85 (180178); the OOM surfaces as "torch_call_dispatcher aten::new_empty API call failed"
+    llm = LLM(model=model, tensor_parallel_size=1, max_model_len=max_len, gpu_memory_utilization=gpu_mem,
               enforce_eager=False, enable_prefix_caching=False)
     t1 = time.time()
     out = llm.chat([{"role": "user", "content": "In two sentences: why does a slender column buckle before it yields?"}],
@@ -98,10 +100,11 @@ def main():
     ap.add_argument("--gpu", action="store_true")
     ap.add_argument("--vllm", default="")
     ap.add_argument("--max-len", type=int, default=4096)
+    ap.add_argument("--gpu-mem", type=float, default=0.90)
     ap.add_argument("--vllm-only", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.vllm_only:
-        sys.exit(check_vllm(a.vllm, a.max_len))
+        sys.exit(check_vllm(a.vllm, a.max_len, a.gpu_mem))
     print("python", sys.version.split()[0], sys.executable, "| image", os.environ.get("DOPT_IMAGE", "?"))
     bad = check_imports()
     if a.gpu:
@@ -111,12 +114,12 @@ def main():
         import subprocess
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "LD_LIBRARY_PATH")}
         r = subprocess.run([sys.executable, os.path.abspath(__file__), "--vllm-only", "--vllm", a.vllm,
-                            "--max-len", str(a.max_len)], env=env)
+                            "--max-len", str(a.max_len), "--gpu-mem", str(a.gpu_mem)], env=env)
         print("vLLM TP1 (PYTHONPATH, LD_LIBRARY_PATH unset): rc", r.returncode)
         if r.returncode != 0:  # once more with synchronous launches, so the error names the kernel that failed
             env["CUDA_LAUNCH_BLOCKING"] = "1"
             d = subprocess.run([sys.executable, os.path.abspath(__file__), "--vllm-only", "--vllm", a.vllm,
-                                "--max-len", str(a.max_len)], env=env)
+                                "--max-len", str(a.max_len), "--gpu-mem", str(a.gpu_mem)], env=env)
             print("vLLM TP1 with CUDA_LAUNCH_BLOCKING=1 (diagnosis only): rc", d.returncode)
         bad += r.returncode != 0
     print("CHECK_IMAGE", "PASS" if bad == 0 else "FAIL (%d)" % bad)
