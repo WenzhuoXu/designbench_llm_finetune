@@ -88,6 +88,7 @@ def load_tokenizer(path: str):
 
 
 INFLIGHT_WINDOW_S = 3 * 3600
+_INFLIGHT_WAITS = [0]
 
 
 def post_json(url: str, body: dict, headers: dict, retry_window_s: float, timeout_s: float) -> dict:
@@ -108,13 +109,14 @@ def post_json(url: str, body: dict, headers: dict, retry_window_s: float, timeou
                                   or "context length" in msg):
                 raise ContextOverflow(msg)
             if e.code == 402 and "in_flight_budget" in msg:
+                # The hold is per request in flight (proportional to max_tokens) and frees as requests finish
+                # (30-60 s), well before the 120 s Retry-After: poll every 5-20 s so the budget stays in use.
                 if time.time() > t0 + max(retry_window_s, INFLIGHT_WINDOW_S):
                     raise EndpointError(f"HTTP 402 in-flight budget for {INFLIGHT_WINDOW_S} s: {msg[:300]}")
-                try:
-                    ra = float(e.headers.get("Retry-After") or 0)
-                except (TypeError, ValueError):
-                    ra = 0.0
-                time.sleep(max(ra, 5.0) + 10.0 * (zlib.crc32(str(time.time()).encode()) % 100) / 100)
+                _INFLIGHT_WAITS[0] += 1
+                if _INFLIGHT_WAITS[0] % 200 == 1:
+                    print(json.dumps({"inflight_402_waits_this_process": _INFLIGHT_WAITS[0]}), flush=True)
+                time.sleep(5.0 + 15.0 * (zlib.crc32(f"{time.time()}{id(body)}".encode()) % 1000) / 1000)
                 continue
             if e.code < 500 and e.code not in (408, 429):
                 raise EndpointError(f"HTTP {e.code}: {msg}")

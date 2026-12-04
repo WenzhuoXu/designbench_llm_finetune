@@ -289,6 +289,8 @@ def manifest(a):
                 ver[r.get("episode_id")] = r
     eps = []
     for root, _d, files in os.walk(a.episodes):
+        if os.path.abspath(root) == os.path.abspath(a.episodes):
+            continue                      # episode logs live in <episodes>/<method>/; the root holds manifests
         for fn in sorted(files):
             if not fn.endswith(".jsonl"):
                 continue
