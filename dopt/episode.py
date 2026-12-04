@@ -426,9 +426,42 @@ def _compare(old: dict, new: dict, tol: float = 1e-9) -> List[dict]:
         out.append({"t": old["t"], "what": "node presence differs"})
     elif on is not None:
         if on["key"] != nn["key"]:
-            out.append({"t": old["t"], "what": f"design key {on['key']} != {nn['key']}"})
+            out.append({"t": old["t"], "what": f"design key {on['key']} != {nn['key']}"
+                        + _design_gap(on.get("design"), nn.get("design"))})
         out.extend({"t": old["t"], "what": w} for w in _diff_result(on["result"], nn["result"], tol))
     return out
+
+
+def _design_gap(a, b) -> str:
+    """' (logged vs replay: largest |difference| D at PATH, n numbers differ)' for two design records."""
+    diffs = []
+
+    def walk(x, y, p):
+        if isinstance(x, dict) and isinstance(y, dict):
+            for k in sorted(set(x) | set(y)):
+                if k in x and k in y:
+                    walk(x[k], y[k], f"{p}.{k}" if p else str(k))
+                else:
+                    diffs.append((math.inf, f"{p}.{k}"))
+        elif isinstance(x, (list, tuple)) and isinstance(y, (list, tuple)):
+            if len(x) != len(y):
+                diffs.append((math.inf, f"{p} length"))
+            for i, (u, v) in enumerate(zip(x, y)):
+                walk(u, v, f"{p}[{i}]")
+        elif isinstance(x, (int, float)) and isinstance(y, (int, float)) and not isinstance(x, bool):
+            if x != y:
+                diffs.append((abs(x - y), p))
+        elif x != y:
+            diffs.append((math.inf, p))
+
+    try:
+        walk(a, b, "")
+    except Exception:
+        return ""
+    if not diffs:
+        return " (designs equal; key function differs)"
+    d, p = max(diffs)
+    return f" (logged vs replay: largest |difference| {d:.3g} at {p}; {len(diffs)} numbers differ)"
 
 
 def _diff_result(a: dict, b: dict, tol: float) -> List[str]:

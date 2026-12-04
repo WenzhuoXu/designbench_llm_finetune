@@ -54,7 +54,7 @@ def episode_rows(records: List[dict], tok, env_factory: Callable, problems: Opti
                  replay: bool = True) -> dict:
     h = records[0]
     p = h["problem"]
-    out = {"episode_id": h["episode_id"], "rows": [], "skipped": None, "truncated_at": None}
+    out = {"episode_id": h["episode_id"], "rows": [], "skipped": None, "truncated_at": None, "first_mismatch": None}
     if p.get("split") != "train":
         out["skipped"] = f"split {p.get('split')!r} (rows come from split 'train' only)"
         return out
@@ -65,10 +65,12 @@ def episode_rows(records: List[dict], tok, env_factory: Callable, problems: Opti
                     and not str(e["what"]).startswith("score")]
         if ep_level:
             out["skipped"] = "episode-level replay mismatch: " + ep_level[0]["what"]
+            out["first_mismatch"] = ep_level[0]
             return out
         ts = [e["t"] for e in rep["errors"] if e["t"] is not None]
         if ts:
             out["truncated_at"] = min(ts)
+            out["first_mismatch"] = next(e for e in rep["errors"] if e["t"] == min(ts))   # field, logged, replay
             decs = [r for r in decs if r["t"] < out["truncated_at"]]
     d = p["objective"]["direction"]
     # call-0 state from the supplied designs
@@ -293,7 +295,8 @@ def build(paths: Iterable, tok, env_factory: Callable, problems: Optional[Dict[s
                 eps.append({"episode_id": h["episode_id"], "skipped": "failed or unfinished episode"})
                 continue
             er = episode_rows(recs, tok, env_factory, problems)
-            eps.append({k: er[k] for k in ("episode_id", "skipped", "truncated_at")} | {"n_rows": len(er["rows"])})
+            eps.append({k: er[k] for k in ("episode_id", "skipped", "truncated_at", "first_mismatch")}
+                       | {"n_rows": len(er["rows"])})
             rows += er["rows"]
     if mode == "strata":
         b = balance_strata(rows, quota, cap_per_source_group=cap_per_source_group)
