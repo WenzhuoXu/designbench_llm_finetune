@@ -1,0 +1,42 @@
+# Small-model line (coordinator 12-03 23:35): cold-start SFT of Qwen/Qwen3.5-9B @ c2022362 on the v4 Flash rows
+# re-rendered with the 9B tokenizer, recipe_v2 values (analysis/dopt_sft_recipe/recipe_v2.md): fresh LoRA r 64,
+# alpha 32, no dropout, on every text-tower linear layer (GDN in_proj_qkv/z/a/b + out_proj, attention q/k/v/o,
+# MLP gate/up/down; the vision tower is not matched); AdamW lr 1e-4, betas .9/.999, weight decay .01, clip 1.0;
+# linear warm-up over ceil(5% of the optimizer steps), counted in optimizer steps, first step at lr/(warm+1);
+# cosine to 0; 2 epochs; 16 rows per optimizer step (accumulation on one GPU); per-row mean NLL over the target;
+# no truncation (rows <= 65,536 tokens; the trainer's long-sequence path: offloaded checkpoints, chunked layers and
+# lm-head). Full checkpoint every 50 optimizer steps (resumable), adapters kept every 50.
+# Trainer: llm_finetune.rl_dataxp.sft_rows at 2db800e (drc /storage/wxu/con1/repo_kshot2, md5 01ae1c10).
+seed: 0
+
+model:
+  path: /home/wxu/dopt_9b/hf/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  torch_dtype: bfloat16
+  attn_implementation: sdpa
+  gradient_checkpointing: true
+
+policy:
+  init_adapter: null
+  require_init_adapter: false
+  lora:
+    r: 64
+    lora_alpha: 32
+    lora_dropout: 0.0
+    target_modules: "model\\.language_model\\.layers\\.\\d+\\.(linear_attn\\.(in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj)|self_attn\\.(q_proj|k_proj|v_proj|o_proj)|mlp\\.(gate_proj|up_proj|down_proj))"
+
+sft:
+  epochs: 2.0
+  rows_per_step: 16
+  lr: 1.0e-4
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  lora_dropout: 0.0
+  temperature: 1.0
+  seed: 42
+  save_every: 50
+  keep_last: 1
+  keep_adapter_every: 50
+  dev_every: 0
+  lazy_rows: true
+  check_rows: true
