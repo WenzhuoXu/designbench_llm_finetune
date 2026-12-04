@@ -246,6 +246,33 @@ def make_plan(a):
     print(json.dumps({"jobs": len(jobs), "by_family_tier": dict(Counter(f"{pid[:2]}/{t}" for pid, _s, _x, t in jobs))}))
 
 
+def extend_plan(a):
+    """E (owner: spend the credit): after the plan, full episodes in rounds, one per train problem per round,
+    families in turn; seeds 3.. (headroom problems of T2-T4, which hold seeds 1-3 from B, from seed 4)."""
+    lines = [l for l in open(a.plan) if l.strip()]
+    have = {tuple(l.split("\t")[:2]) for l in lines if not l.startswith("#")}
+    fam_e = {}
+    for f in FAMS:
+        tr = [json.loads(l) for l in open(os.path.join(a.families, f, "train.jsonl")) if l.strip()]
+        rounds = []
+        for k in range(a.rounds):
+            r = []
+            for p in tr:
+                sd = 3 + k + (1 if (f != "T1" and p.get("start") != "repair") else 0)
+                if (p["problem_id"], str(sd)) not in have:
+                    r.append((p["problem_id"], sd))
+            rounds.append(r)
+        fam_e[f] = rounds
+    E = []
+    for k in range(a.rounds):
+        E += _rr([fam_e[f][k] for f in FAMS])
+    with open(a.out, "w") as fh:
+        fh.writelines(lines)
+        for pid, sd in E:
+            fh.write(f"{pid}\t{sd}\t\tE\n")
+    print(json.dumps({"plan": len(have), "E": len(E)}))
+
+
 def manifest(a):
     """Per episode and per (family, start, tier) cell: decisions, refused share, cost, replay check."""
     plan = {}
@@ -342,6 +369,11 @@ def main(argv=None):
     pl = sub.add_parser("plan")
     pl.add_argument("--families", required=True)
     pl.add_argument("--out", required=True)
+    x = sub.add_parser("extend")
+    x.add_argument("--plan", required=True)
+    x.add_argument("--families", required=True)
+    x.add_argument("--rounds", type=int, default=4)
+    x.add_argument("--out", required=True)
     m = sub.add_parser("manifest")
     m.add_argument("--episodes", required=True)
     m.add_argument("--plan", required=True)
@@ -352,6 +384,8 @@ def main(argv=None):
         analyze(a)
     elif a.cmd == "plan":
         make_plan(a)
+    elif a.cmd == "extend":
+        extend_plan(a)
     else:
         manifest(a)
 
