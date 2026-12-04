@@ -27,8 +27,13 @@ from .context import MAX_MODEL_LEN
 
 
 def _load_problems(path):
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(l) for l in f if l.strip()]
+    """One problems file, or a comma list of them."""
+    out = []
+    for pf in str(path).split(","):
+        if pf.strip():
+            with open(pf.strip(), encoding="utf-8") as f:
+                out += [json.loads(l) for l in f if l.strip()]
+    return out
 
 
 def _rng(*parts):

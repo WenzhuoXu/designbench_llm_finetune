@@ -232,7 +232,7 @@ def _reserve(cfg, spent, lock, st) -> Optional[str]:
                     st["key_usage"], st["key_spent"], st["key_t"] = u, spent.value, now
             est = st["key_usage"] + (spent.value - st["key_spent"])
             if est >= cfg["key_stop"]:
-                return f"key usage ${est:.2f} reached the stop ${cfg['key_stop']} (hard total $49)"
+                return f"key usage ${est:.2f} reached the stop ${cfg['key_stop']}"
         c = st["spent_run"] / st["n_dec"] if st["n_dec"] else 0.0
         fam_c = [st["cost_" + f] / st["n_" + f] for f in ("T1", "T2", "T3", "T4") if st.get("n_" + f)]
         c = max([c] + fam_c)                      # mixed families: the dearest family's mean per decision
@@ -240,6 +240,17 @@ def _reserve(cfg, spent, lock, st) -> Optional[str]:
             return f"cost cap ${cfg['cap']} reached (projected with {st['inflight']} calls in flight)"
         st["inflight"] = st["inflight"] + 1
     return None
+
+
+def _after_feasible(ep) -> int:
+    """Decisions recorded after the one that first gave a held feasible design, for an episode whose
+    supplied designs are all infeasible (-1 while none is held; -1 for a start that is already feasible)."""
+    if any(n.source == "supplied" and n.result.feasible for n in ep.nodes):
+        return -1
+    for i, r in enumerate(ep.records):
+        if r.get("incumbent") is not None:
+            return len(ep.records) - (i + 1)
+    return -1
 
 
 def teacher_worker(job: dict, spent, lock, st=None, prog=None) -> dict:
@@ -278,8 +289,14 @@ def teacher_worker(job: dict, spent, lock, st=None, prog=None) -> dict:
                 ep = None
         except Exception:
             ep = None
+    saf = job.get("stop_after_feasible")      # 12-04 repair-phase set: end m decisions after feasibility
     if ep is None:
-        ep = Episode(p, env, method=cfg["method"], actor=teacher.meta, seed=seed,
+        meta = dict(teacher.meta)
+        if saf is not None:
+            meta["stop_after_feasible"] = int(saf)
+        if cfg.get("overflow_ends"):
+            meta["overflow_ends"] = True
+        ep = Episode(p, env, method=cfg["method"], actor=meta, seed=seed,
                      context_cfg={"k_recent": cfg["k_recent"]}, think_budget=cfg.get("think_budget"),
                      episode_id=f"{p['problem_id']}__{cfg['method']}__s{seed}")
     start_calls = ep.calls if cfg.get("max_new_calls") else 0
@@ -287,8 +304,12 @@ def teacher_worker(job: dict, spent, lock, st=None, prog=None) -> dict:
         while not ep.done:
             if cfg.get("max_new_calls") and len(ep.records) >= cfg["max_new_calls"]:
                 break
+            if saf is not None and _after_feasible(ep) >= int(saf):
+                break
             msgs, k, n = fit_messages(ep, teacher.count, teacher.max_model_len, ep.think_budget, teacher.fit_cap)
             if n is not None and n + ep.think_budget + teacher.fit_cap > teacher.max_model_len:
+                if cfg.get("overflow_ends"):     # 12-04: the episode ends here (kept), the rows so far all fit
+                    break
                 ep.fail(f"ContextOverflow: prompt {n} tokens at k=0 > max_model_len {teacher.max_model_len}")
                 break
             ctx = context_record(msgs, k, n)
@@ -470,16 +491,30 @@ def run_teacher(a):
     if a.api == "openrouter" and u0 >= a.key_stop:
         print(json.dumps({"key_usage": round(u0, 4), "key_stop": a.key_stop, "jobs": 0}), flush=True)
         return
-    probs = [json.loads(l) for l in open(a.problems, encoding="utf-8") if l.strip()]
+    probs = [json.loads(l) for pf in a.problems.split(",") if pf.strip()
+             for l in open(pf.strip(), encoding="utf-8") if l.strip()]
     if a.problem_ids:
         keep = set(a.problem_ids.split(","))
         probs = [p for p in probs if p["problem_id"] in keep]
     probs = [p for p in probs if p.get("split", "train") == "train"]     # teacher episodes: train only
+    plan = None
+    if a.plan:                       # 12-04 Flash 9B set: one (problem_id, seed) per line, admitted in file order
+        by_id = {p["problem_id"]: p for p in probs}
+        plan = []
+        for line in open(a.plan, encoding="utf-8"):
+            if not line.strip() or line.startswith("#"):
+                continue
+            cols = line.rstrip("\n").split("\t")
+            pid, sd = cols[0], int(cols[1])
+            saf = int(cols[2]) if len(cols) > 2 and cols[2].strip() else None
+            if pid not in by_id:
+                raise SystemExit(f"plan: {pid} is not a train problem of --problems")
+            plan.append((by_id[pid], sd, saf))
     base = {"method": a.method, "tokenizer": a.tokenizer, "key_file": a.key_file, "model": a.model,
             "provider": a.provider, "max_tokens": a.max_tokens, "answer_cap": a.answer_cap,
             "max_model_len": a.max_model_len, "k_recent": a.k_recent, "think_budget": a.think_budget,
             "max_new_calls": a.max_new_calls, "cap": a.cap, "ledger": a.ledger, "key_stop": a.key_stop,
-            "eval_only": a.eval_only, "sampling": a.sampling, "api": a.api}
+            "eval_only": a.eval_only, "sampling": a.sampling, "api": a.api, "overflow_ends": a.overflow_ends}
     levels = parse_effort(a.effort)
     # several levels (calibration): one sub-directory per level, all in one process pool
     cfgs = [dict(base, effort=lv, out=os.path.join(a.out, lv) if len(levels) > 1 else a.out) for lv in levels]
@@ -491,7 +526,10 @@ def run_teacher(a):
         st = mgr.dict(key_usage=u0, key_spent=spent.value, key_t=time.time(), inflight=0, spent_run=0.0,
                       n_dec=0, noreason="", gate_done=not a.require_reasoning)
         prog = mgr.dict()
-        jobs = [{"problem": p, "seed": s, "cfg": c} for c in cfgs for p in probs for s in range(a.seeds)]
+        if plan is not None:
+            jobs = [{"problem": p, "seed": s, "cfg": c, "stop_after_feasible": saf} for c in cfgs for p, s, saf in plan]
+        else:
+            jobs = [{"problem": p, "seed": s, "cfg": c} for c in cfgs for p in probs for s in range(a.seeds)]
         print(json.dumps({"jobs": len(jobs), "model": a.model, "provider": a.provider, "effort": levels,
                           "already_spent": round(spent.value, 4), "cap": a.cap, "key_usage": round(u0, 4),
                           "key_stop": a.key_stop, "admission": a.admission,
@@ -739,7 +777,7 @@ def main(argv=None):
     t.add_argument("--provider", default="deepinfra/fp8", help="one endpoint or an ordered comma list")
     t.add_argument("--model", default=TEACHER_MODEL_DEFAULT)
     t.add_argument("--key-stop", type=float, default=46.0,
-                   help="no new call once the key's total usage reaches this (hard total $49, 12-03)")
+                   help="no new call once the key's total usage (/key) reaches this")
     t.add_argument("--require-reasoning", action="store_true",
                    help="gate decision first; a model with no reasoning text stops after it")
     t.add_argument("--admission", action="store_true",
@@ -760,6 +798,10 @@ def main(argv=None):
     t.add_argument("--think-budget", type=int, default=None)
     t.add_argument("--max-new-calls", type=int, default=None, help="stop after this many decisions")
     t.add_argument("--seeds", type=int, default=1)
+    t.add_argument("--overflow-ends", action="store_true",
+                   help="a prompt that no longer fits max_model_len at k=0 ends the episode (kept) instead of failing it")
+    t.add_argument("--plan", default=None,
+                   help="TSV problem_id<TAB>seed per line (admission order); --problems may be a comma list")
     t.add_argument("--workers", type=int, default=24)
     t.add_argument("--cap", type=float, required=True)
     t.add_argument("--ledger", required=True)
