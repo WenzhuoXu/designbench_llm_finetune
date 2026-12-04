@@ -70,14 +70,46 @@ A copy of this file is on Drive at `gdrive:dopt_backup/ENV_MANIFEST.md`.
 | records inside | `/opt/dopt/freeze_image.txt`, `/opt/dopt/freeze_live_verl_effective.txt`, `/opt/dopt/freeze_base_vllm_image.txt`, `/opt/dopt/pip_check.txt`, `/opt/dopt/BUILD_INFO` |
 | files | `dopt_b1_20261203_v3.sif` 5.4 GB (5,400,338,432 B), md5 `5f856880226d8daa656aede8ec203470`; `dopt_b1_20261203_v3.sqsh` (its squashfs partition, for pyxis) 5.4 GB, md5 `1c3b3399606fe4214387606c3438f4b8`; plus `dopt_b1.def`, `dopt-env`, `check_image.py`, `pins.txt`, `freeze_image.txt`, `BASE_DIGEST`, `MD5SUMS` |
 | where | Drive `gdrive:dopt_backup/trace/group/envimg/dopt_b1_20261203_v3/` (sif + sqsh + def + freezes); trace `/trace/group/biosimmlab/wxu2/envimg/out/dopt_b1_20261203_v3/` (not purged); Orchard run copy `/project/community/wxu2/images/dopt_b1_20261203_v3.sqsh` (wiped with community; re-fetched by `orchard_image_check.sh` or `rclone copy`). Neither `$HOME` has room (Orchard 3 GB free, trace home near its 25 GB quota) |
-| run on Orchard | pyxis: `export NVIDIA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-all} NVIDIA_DRIVER_CAPABILITIES=compute,utility; srun --ntasks=1 --container-image=$W/images/dopt_b1_20261203_v3.sqsh --container-mounts=$W:$W,$HOME:$HOME,/tmp:/tmp --no-container-remap-root /opt/dopt/bin/dopt-env python ...` |
+| run on Orchard | pyxis: `export NVIDIA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-all} NVIDIA_DRIVER_CAPABILITIES=compute,utility; srun --ntasks=1 --cpus-per-task=${SLURM_CPUS_ON_NODE} --container-image=$W/images/dopt_b1_20261203_v3.sqsh --container-mounts=$W:$W,$HOME:$HOME,/tmp:/tmp --no-container-remap-root /opt/dopt/bin/dopt-env python ...` (`--cpus-per-task` gives the step all of the job's CPUs; the harness solvers run in it) |
 | run with apptainer (trace) | `apptainer exec --nv dopt_b1_20261203_v3.sif python ...` |
 | GPU scope | flash-attn and causal-conv1d are compiled for sm_90 only: H100 (Orchard). Not for drc's RTX 4000 Ada (sm_89) / RTX PRO 6000 (sm_120) or trace's A40 (sm_86) |
-| check on Orchard | `slurm/envkit/orchard_image_check.sh` (general, 1 H100): CHECK_RESULT |
+| check on Orchard | `slurm/envkit/chain/orchard_chain_check.sh` (general, 1 H100; section 1.3): CHECK_RESULT |
 | switch-over | [`slurm/envkit/SWITCHOVER.md`](slurm/envkit/SWITCHOVER.md) |
 | earlier builds `dopt_b1_20261203` (v1) and `_v2` (superseded) | v1: the vLLM image sets `UV_OVERRIDE=/etc/uv-overrides.txt`, which kept nvidia-nccl-cu13 at 2.30.7 against the live 2.29.7, and `apptainer exec` kept the host's `ROCR_VISIBLE_DEVICES` (an `unset` in `%environment` does not apply to inherited variables). On an Orchard H100 (job 180101) its vLLM engine failed at the first attention call (`_vllm_fa3_C.fwd`: "torch_call_dispatcher aten::new_empty API call failed") although `_vllm_fa3_C.abi3.so` and `libtorch_cuda.so` are byte-identical to the live env's. v2 fixed NCCL and the variables but still carried the vLLM image's prebuilt FlashInfer kernels and other extras. Both were deleted on 12-03 from trace `envimg/out/` and from Drive (`rclone purge`, so in Drive's trash for 30 days); ledger rows `deleted` in `LEDGER_trace.tsv`. The v1 sqsh on Orchard (`/project/community/wxu2/images/dopt_b1_20261203.sqsh`) stays until the wipe |
 
-### 1.3 Other Orchard environments
+### 1.3 B1 start attempts on 12-03: every fault and where the image or the switch-over covers it
+
+B1 took 5+ hours of 4×H100 on 12-03 without a kept optimizer step: seven start attempts, each fault surfacing only when
+the run first reached that stage (coordinator's record, 12-03 20:10).
+
+| # | fault | cause | covered by |
+|---|---|---|---|
+| 1 | veRL's worker refuses to start | Orchard's Slurm sets `ROCR_VISIBLE_DEVICES`, `GPU_DEVICE_ORDINAL`, `HIP_VISIBLE_DEVICES`; `single_controller/base/worker.py:267` raises when ROCR is set next to `CUDA_VISIBLE_DEVICES` | image: `00_dopt_drop_amd_env.pth` (every python process, also Ray workers), `/opt/dopt/bin/dopt-env`, `%environment` |
+| 2 | weight load fails (`_is_hf_initialized` passed into `Parameter.__new__`) | accelerate 1.11 with transformers 5.12 | image: accelerate 1.16.0 pinned (build fails on any pin mismatch) |
+| 3 | `import cutlass` fails in vLLM's FlashInfer GDN prefill on H100 | the layered venv's plain `.pth` path line does not run the base env's own `.pth` hooks; `nvidia_cutlass_dsl` adds `cutlass` that way | image: one site-packages, no layering; nvidia-cutlass-dsl 4.6.2's `.pth` sits in it |
+| 4 | FlashInfer JIT at vLLM start: `FileNotFoundError: 'ninja'` | ninja only in `envs/kshot/bin`, not on PATH | image: `/usr/local/bin/ninja` 1.13.2 and `/usr/local/cuda/bin/nvcc` 13.0 on the image PATH; `dopt-env` under pyxis resets PATH to the image's PATH; the switch-over only prepends |
+| 5 | Colab: `pip install vllm` gives vLLM 0.34 / torch 2.14, not the pin | no pinned env outside Orchard/drc (`analysis/colab_infra/README.md`) | not covered: Colab runs no containers; a Colab env would install `/opt/dopt/pins.txt` (in the image and next to the sif on Drive) with `--no-deps`. Not built or measured |
+| 6 | training OOM on logits | 32,768 tokens per GPU (Ulysses SP 4 over a 131,072-token micro-batch) × 248k vocab: 12.6 GiB for `logits / temperature` alone, on top of 57 GiB | run setting, `configs/b1.yaml`: `actor_rollout_ref.model.use_fused_kernels: true`, `fused_kernel_options.impl_backend: triton` (step then held 76-80 GB per GPU) |
+| 7 | vLLM wake-up OOM after the first training step | vLLM re-takes its start-up KV size at wake-up; the trainer leaves memory on each GPU after a step (amount not measured) | run setting, `b1.yaml`: `rollout.gpu_memory_utilization: 0.75` (63.8 GB per GPU at start, 80.3 at 0.9); `VERL_LOGGING_LEVEL=INFO` prints veRL's memory lines around the sync |
+| 8 | a failed sync lost the 47-min rollout and the 80-min training step | nothing on disk before the sync | trainer (`dopt_rl/trainer.py`, 12-03): rollout written to `run1/rollout_cache/` before training and reused on restart; checkpoint and `trigger.json` saved before the weight sync |
+
+Items 6-8 are in the B1 package (`dopt_b1/impl`) itself; the switch-over keeps them unchanged (SWITCHOVER.md section 3).
+
+**Chain check** (`slurm/envkit/chain/`, Orchard general, 1 H100): the real B1 stage script with the switch-over lines
+applied (container re-entry through `srun --container-image` included), the real entry `python -m dopt_rl.trainer`
+with `configs/b1.yaml`, reduced to 1 GPU (TP 1, SP 1) and 4 prefixes × 4 siblings per update on an 8-prefix pool
+(two shortest-prompt `initial` prefixes per family T1-T4 from `pool_v1`). Model: **Qwen/Qwen3.5-9B** @ c2022362
+(`Qwen3_5ForConditionalGeneration`, vocab 248,320, the class of Qwen3.8-27B); the 27B cannot be trained on one H100
+(fp32 FSDP master weights alone ~108 GB). Per-GPU load is close to B1's: vLLM holds 18 GB of bf16 weights at TP 1
+(B1: 13.5 GB at TP 4), FSDP 36 GB fp32 (B1: 27 GB per GPU), the same 32,768 tokens per GPU per micro-batch and the
+same `gpu_memory_utilization` 0.75. Run A: FSDP load, vLLM in sleep mode, update 1 (rollout with the solver harness,
+rollout cache, fused-kernel training step, trigger, checkpoint, weight sync with wake-up), update 2 on the synced
+weights (checkpoint, sync). Run B: the stage again, resume from update 2's checkpoint, update 3. Caches (vLLM, XDG,
+FlashInfer JIT) are the job's own, so the FlashInfer JIT build with ninja runs from scratch.
+
+CHAIN_RESULT
+
+### 1.4 Other Orchard environments
 
 | path | what / used by | versions, notes | backup / rebuild |
 |---|---|---|---|
@@ -90,12 +122,13 @@ A copy of this file is on Drive at `gdrive:dopt_backup/ENV_MANIFEST.md`.
 | `/home/wxu2/images/eda.sqsh` | deleted 11-29; copy on trace `/trace/scratch/biosimmlab/wxu2/hard/eda/` (`eda.sqsh.WHERE`) | CUDA 12.8.1, torch 2.7.1, DREAMPlace 6627f33 | — |
 | gone in the 11-30 wipe | `rl/envs/{train,vllm,sim}`, `envs/{vllm029,corpus_o,ownrows_o,d27o}` | rebuild scripts: `scripts/rl/orchard_rebuild.sbatch` + `scripts/rl/corpus_env_lock.txt` (branches con1-*), `slurm/industrial/render/orchard_vllm_setup.sh` | not backed up |
 
-### 1.4 Model weights on Orchard
+### 1.5 Model weights on Orchard
 
 | path | model / revision | size | backup / re-fetch |
 |---|---|---|---|
 | `/project/community/wxu2/hf/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0` (`HF_HUB_CACHE=/project/community/wxu2/hf`; blobs under `hf/blobs`) | Qwen/Qwen3.8-27B @ 1d4bf0f2 (32 files, 18 safetensors shards) | 52 GB | **not on Drive.** Re-download as `envs/setup_kshot.sh` does: `HF_HUB_CACHE=$W/hf HF_XET_HIGH_PERFORMANCE=1 $W/envs/hfdl/bin/hf download Qwen/Qwen3.8-27B --revision 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0` (3 min 20 s on 12-01), then `envs/hfdl/bin/python envs/verify_weights.py Qwen/Qwen3.8-27B <rev> <snapshot>` must print `WEIGHTS_OK` (sha256 of every file against the hub, 0 mismatched on 12-01) |
 | `/project/community/wxu2/hf/models--deepseek-ai--DeepSeek-V4-Flash-0731` (snapshot 7872f01b1d1fe23eabc4c98b48bffcef5a386062) | DeepSeek-V4-Flash, used by `dsv4_teach` | 27 GB visible in the model dir (+ blobs) | not on Drive; re-download at that revision |
+| `/project/community/wxu2/hf/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a` | Qwen/Qwen3.5-9B @ c2022362, the one-GPU chain check's model (section 1.3) | 19 GB | not on Drive; `hf download Qwen/Qwen3.5-9B --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a` (1 min 48 s on 12-03) |
 | LoRA adapters referenced by stages | `dopt_sft/run1/adapter` (30_measure_sft), B1 checkpoints `dopt_b1/run1/ckpt_*` | | owned by the coordinator session; not part of this manifest's backups |
 
 ---
@@ -107,7 +140,7 @@ A copy of this file is on Drive at `gdrive:dopt_backup/ENV_MANIFEST.md`.
 | `/trace/scratch/biosimmlab/wxu2/dopt/envs/harness` (link from `~/dopt/envs/harness`) | micromamba env: dopt harness client, comparators, teacher runs (`slurm/dopt_v4_run.sh`, `dopt_pilot.sh`, `dopt_toy_run.sh`; branch claude/confident-hodgkin-3ec799) | python 3.11.18 (conda-forge): numpy, scipy, openai, cma, pymoo, botorch, gpytorch, torch (CPU), scikit-fem 12.0.2, transformers, jinja2. Freeze: `/trace/home/wxu2/dopt/envs/harness.freeze.txt` | not on Drive; recreated by `slurm/dopt_toy_run.sh` (micromamba, `MAMBA_ROOT_PREFIX=/trace/scratch/biosimmlab/wxu2/dopt/mamba`) |
 | `/trace/scratch/biosimmlab/wxu2/dopt/envs/dopt` | families' solver python; source of the bundle's `py/` | python 3.11.18, numpy 2.4.6, scipy 1.17.1, scikit-fem 12.0.2, gfortran | its packages are in the bundle (conda-pack) on Drive; no build script |
 | `/trace/scratch/biosimmlab/wxu2/dopt/envs/ngspice`, `/trace/home/wxu2/dopt/envs/bin/{xfoil,micromamba}` | ngspice 44.2 (source build, KLU), XFOIL 6.99 (MIT source), micromamba | AnalogGym warns conda's ngspice 41 is wrong for some DC sweeps | binaries are in the bundle on Drive |
-| `/trace/scratch/biosimmlab/wxu2/dopt/bundle/dopt_solvers_v1{,_glibc}` | the solver bundle installed on Orchard and drc | see 1.3 | Drive (ledger ok); build `slurm/dopt_bundle_build.sh v1`, `slurm/dopt_bundle_glibc.sh` |
+| `/trace/scratch/biosimmlab/wxu2/dopt/bundle/dopt_solvers_v1{,_glibc}` | the solver bundle installed on Orchard and drc | see 1.4 | Drive (ledger ok); build `slurm/dopt_bundle_build.sh v1`, `slurm/dopt_bundle_glibc.sh` |
 | `/trace/scratch/biosimmlab/wxu2/dopt/hf/Qwen3.8-27B-tok` | tokenizer + config only, rev 1d4bf0f2 (dopt client) | template equals dx38's | `slurm/dopt_teacher_check.sh` re-fetches it |
 | `/trace/scratch/biosimmlab/wxu2/dopt_bench/envs/{slic,engibench_py310,agenticbbo}` | benchmark envs (W5; branch claude/serene-feistel-67df37, `dopt/bench/*/install.sh`) | slic: python 3.12.14, ngspice 41, slic-agent 6f26623. engibench: python 3.10.9 (anaconda3/2023.03-1; the python/3.11.2 module lacks `_ctypes`), EngiBench 0a028c0. agenticbbo: uv 0.13.12, CPython 3.11.18 | each `install.sh`; slic is also inside the bundle |
 | `/trace/scratch/biosimmlab/wxu2/dopt_bench/images/*.sif`, `dopt_bench/envs/engdesign/engdesign.sif` | pyadjoint (HeatConduction2D), AgenticBBO agent and surrogate, EngDesign (webots R2023b) | pulled/built by digest (`dopt/bench/README.md`) | Drive `trace/scratch/dopt_bench/images`, `.../engdesign.sif` (ledger ok) |
@@ -123,16 +156,16 @@ A copy of this file is on Drive at `gdrive:dopt_backup/ENV_MANIFEST.md`.
 | `/storage/wenwenw/envs/vllm_drc` | venv (python 3.12.7 from `/opt/anaconda3`): vLLM server **and** trainer python on GPU 4 (`slurm/dopt_v4_base_drc.sh`, `scripts/con1/drc_arm.sh`, kshot1/2 training) | torch 2.13.0, vLLM 0.29.0, transformers 5.17.0, flashinfer 0.6.18, NCCL 2.29.7, no fla, no accelerate. It sits under the `wenwenw` directory; ownership unconfirmed | no build script; its freeze is `envs/freeze_vllm_drc.txt` (202 lines) in the Orchard backup set (`envs_buildfiles.tar.zst`), which is how envs/kshot was built |
 | `/storage/wxu/con1/pylib_fla`, `/storage/wxu/con1/pylib` | `PYTHONPATH` overlays for vllm_drc: flash-linear-attention 0.5.2 (pylib_fla), accelerate 1.11.0 and more (pylib) | without fla, Qwen3.5's gated delta rule falls back to the reference kernel (~760 s/step); fla checked against it, cos ≥ 0.9999 | not on Drive |
 | `/home/wxu/corpus_env` (link from `/storage/wxu/corpus/env`) | simulator / corpus client python | python 3.12.14 (uv-managed `/home/wxu/.local/bin/python3.12`), numpy 1.26.4, scipy 1.13.1, pandas 2.3.3, engibench 0.2.0 | `ops/drc_pipeline/build_env.sh` (branch datav4-corpus); freeze `scripts/rl/corpus_env_lock.txt` |
-| `/storage/wxu/dopt/solvers` | solver bundle v1 (+ glibc overlay) for the drc dopt arms | as 1.3 | Drive (trace bundle) |
+| `/storage/wxu/dopt/solvers` | solver bundle v1 (+ glibc overlay) for the drc dopt arms | as 1.4 | Drive (trace bundle) |
 | `/home/wxu/.conda/envs/vllm` | alternative vLLM 0.29 / torch 2.13 env | **broken**: `libtorch_cuda.so: undefined symbol: ncclCommResume` (checked 12-03) | do not use |
 | `/storage/wenwenw/envs/d27_drc`, `/storage/wxu/cotenv` | old client envs (dx eval, synthetic CoT) | contents not recorded | — |
-| `/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0` (`HF_HOME=/storage/wxu/huggingface`) | the same Qwen3.8-27B revision as Orchard | 52 GB | not on Drive; re-download as 1.4 |
+| `/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0` (`HF_HOME=/storage/wxu/huggingface`) | the same Qwen3.8-27B revision as Orchard | 52 GB | not on Drive; re-download as 1.5 |
 
 ---
 
 ## 4. After the 12-14 Orchard wipe: order of restore
 
 1. Envs: `bash ~/envkit/restore_envs.sh` (live layered stack), **or** the image: `rclone copy gdrive:dopt_backup/trace/group/envimg/dopt_b1_20261203_v3 /project/community/wxu2/images --include dopt_b1_20261203_v3.sqsh --include MD5SUMS` and `md5sum -c`.
-2. Weights: the `hf download` + `verify_weights.py` lines of 1.4 (needs `envs/hfdl`, restored in step 1 by `envs_buildfiles.tar.zst`).
+2. Weights: the `hf download` + `verify_weights.py` lines of 1.5 (needs `envs/hfdl`, restored in step 1 by `envs_buildfiles.tar.zst`).
 3. Solver bundle: `rclone copy gdrive:dopt_backup/trace/scratch/dopt/bundle/dopt_solvers_v1 ...` then `slurm/dopt_bundle_install.sh v1 /project/community/wxu2/dopt/solvers` (and the `_glibc` overlay).
 4. Harness checkout and B1 run state (`dopt_b1/`, checkpoints, pool) are the coordinator session's to restore; B1 resumes from its checkpoint with veRL `resume_mode=auto`.
