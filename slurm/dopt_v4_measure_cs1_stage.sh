@@ -38,6 +38,8 @@ log() { echo "=== $(date '+%F %T') $*"; }
 [ -f $B/env.sh ] || { log "ABORT: solver bundle $B missing"; exit 2; }
 [ -f $ADAPTER/adapter_config.json ] || { log "ABORT: adapter $ADAPTER missing"; exit 4; }
 source $B/env.sh
+# 12-04: numerics identical to trace (python on glibc 2.28, numpy X86_V3, OpenBLAS Zen; slurm/dopt_bundle_pin.sh)
+[ -f $B/env_pinned.sh ] && source $B/env_pinned.sh
 export DOPT_CODE=$H PYTHONPATH=$H
 HPY=$DOPT_PY
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
