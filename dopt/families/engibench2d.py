@@ -143,6 +143,10 @@ def to_harness_record(rec: dict, budget: int = 40, think: int = 8000) -> dict:
     env.load(rec)
     res = env.from_adapter(rec["reading0"])
     out = dict(rec)
+    # the benchmark records write 'minimize'; the harness (prompt OBJECTIVE line, incumbent, score) reads
+    # 'min' / 'max' and treats anything else as maximisation
+    d = {"minimize": "min", "min": "min", "maximize": "max", "max": "max"}[rec["objective"]["direction"]]
+    out["objective"] = {**rec["objective"], "direction": d}
     out["reading0"] = {"result": res.to_json(), "text": env.render(res)}
     out["constraints"] = [{"name": CONS_NAME, "op": "<=", "limit": VOL_TOL, "units": ""}]
     out["budget_B"], out["think_budget_tokens"] = budget, think
