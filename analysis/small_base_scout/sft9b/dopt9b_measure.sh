@@ -25,7 +25,8 @@ ADAPTER=${ADAPTER:-$W/run1/final}
 BASE_NAME=${BASE_NAME:-base}; SFT_NAME=${SFT_NAME:-sft9b}
 ARMS=${ARMS:-"sft base"}
 FAMS=${FAMS:-"T4 T3 T1 T2"}
-CONC=${CONC:-6}                                 # episodes at once per arm and family (2 x 4 x 6 = 48 in all)
+CONC=${CONC:-6}                                 # episodes at once per arm and family
+SEED_PHASES=${SEED_PHASES:-"1 3"}               # addendum 3: seed 0 of both arms first, then seeds 1-2
 SAMPLING="--temperature 1.0 --top-p 0.95 --top-k 20 --presence-penalty 1.5"
 pf() {
   local v="PF_$1"; [ -n "${!v:-}" ] && { echo "${!v}"; return; }
@@ -98,62 +99,20 @@ ready() {
   fi
 }
 
-declare -A PID FAILS
-LASTP=0
-while :; do
-  for K in "${!PID[@]}"; do
-    kill -0 ${PID[$K]} 2>/dev/null && continue
-    wait ${PID[$K]}; rc=$?
-    A=${K%%:*}; F=${K##*:}
-    log "$A $F: client exit $rc ($(tail -1 $M/logs/${A}_$F.client.log | cut -c1-200))"
-    unset "PID[$K]"
-    partial $A $F
-    if [ $rc -eq 0 ]; then
-      $HPY -m dopt.cli verify --episodes $M/runs/$A/episodes_$F --problems $(pf $F) --workers 16 --out $M/runs/$A/verify_$F.json \
-        > $M/logs/${A}_$F.verify.log 2>&1
-      $HPY -m dopt.cli score --episodes $M/runs/$A/episodes_$F --out $M/runs/$A/score_$F.json >> $M/logs/${A}_$F.verify.log 2>&1
-      touch $M/state/${A}_$F.done
-      log "$A $F verify: $(head -c 140 $M/runs/$A/verify_$F.json | tr -d '\n')"
-    else
-      FAILS[$K]=$(( ${FAILS[$K]:-0} + 1 ))
-      [ ${FAILS[$K]} -ge 3 ] && { touch $M/state/${A}_$F.bad; log "$A $F: 3 client failures; stopped"; }
-    fi
-  done
-  for A in $ARMS; do
-    for F in $FAMS; do
-      K=$A:$F
-      [ -f $M/state/${A}_$F.done ] || [ -f $M/state/${A}_$F.bad ] || [ -n "${PID[$K]:-}" ] && continue
-      ready $F || continue
-      log "$A $F: seeds 0-2 start (model $(arm_model $A))"
-      $HPY -m dopt.cli llm --problems $(pf $F) --base-url $URLS --model $(arm_model $A) \
-        --tokenizer $MODEL --method $(arm_method $A) --actor-id "$(arm_actor $A)" --checkpoint "$(arm_ckpt $A)" \
-        --seeds 3 --concurrency $CONC --think-budget 8000 --answer-cap 1024 --max-model-len 131072 $SAMPLING \
-        --no-token-ids --out $M/runs/$A/episodes_$F >> $M/logs/${A}_$F.client.log 2>&1 &
-      PID[$K]=$!
-    done
-  done
-  if [ $(( $(date +%s) - LASTP )) -ge 1200 ]; then
-    for A in $ARMS; do for F in $FAMS; do [ -d $M/runs/$A/episodes_$F ] && partial $A $F; done; done; LASTP=$(date +%s)
-  fi
-  left=0
-  for A in $ARMS; do for F in $FAMS; do
-    [ -f $M/state/${A}_$F.done ] || [ -f $M/state/${A}_$F.bad ] || [ -f $M/state/$F.bad ] || left=1
-  done; done
-  if [ $left -eq 0 ] && [ ${#PID[@]} -eq 0 ]; then log "all arms and families done"; break; fi
-  sleep 60
-done
 
 # ---- tables: every arm re-scored against the measurement's files (scale of record: T4 log), then the table
-EP=(); PR=()
-for F in $FAMS; do
-  PR+=(--problems $(pf $F))
-  for A in $ARMS; do [ -d $M/runs/$A/episodes_$F ] && EP+=(--episodes $M/runs/$A/episodes_$F); done
-  [ -d $M/ref/v4_heldout_base/episodes_$F ] && EP+=(--episodes $M/ref/v4_heldout_base/episodes_$F)
-  [ -d $M/ref/gates_$F ] && EP+=(--episodes $M/ref/gates_$F)
-done
-$HPY -m dopt.rescore score "${EP[@]}" "${PR[@]}" --pair cs1_qwen35_9b:base_qwen35_9b --out $M/rescore > $M/logs/rescore.log 2>&1 \
-  || log "rescore failed ($(tail -2 $M/logs/rescore.log))"
-GATE_ARMS=$($HPY -c "
+tables() {   # suffix
+  local S=$1 EP=() PR=()
+  for F in $FAMS; do
+    PR+=(--problems $(pf $F))
+    for A in $ARMS; do [ -d $M/runs/$A/episodes_$F ] && EP+=(--episodes $M/runs/$A/episodes_$F); done
+    [ -d $M/ref/v4_heldout_base/episodes_$F ] && EP+=(--episodes $M/ref/v4_heldout_base/episodes_$F)
+    [ -d $M/ref/gates_$F ] && EP+=(--episodes $M/ref/gates_$F)
+  done
+  $HPY -m dopt.rescore score "${EP[@]}" "${PR[@]}" --pair cs1_qwen35_9b:base_qwen35_9b --out $M/rescore_$S > $M/logs/rescore_$S.log 2>&1 \
+    || log "rescore $S failed ($(tail -2 $M/logs/rescore_$S.log))"
+  local GATE_ARMS
+  GATE_ARMS=$($HPY -c "
 import glob, json
 ms = set()
 for p in glob.glob('$M/ref/gates_*/**/*.jsonl', recursive=True):
@@ -162,10 +121,66 @@ for p in glob.glob('$M/ref/gates_*/**/*.jsonl', recursive=True):
     except Exception:
         pass
 print(' '.join('--arm %s=gate:%s' % (m, m) for m in sorted(ms)))")
-$HPY $W/code_meas/meas_table.py --rescore $M/rescore.json "${PR[@]}" "${EP[@]}" \
-  --arm cs1_qwen35_9b="SFT 9B (cs1)" --arm base_qwen35_9b="base Qwen3.5-9B" --arm base_qwen38="base Qwen3.8-27B" \
-  --arm teacher_dsv41f="Flash teacher" $GATE_ARMS --ref base_qwen35_9b --out $M/compare > $M/logs/table.log 2>&1 \
-  && log "table: $M/compare.md" || log "table failed ($(tail -3 $M/logs/table.log))"
+  $HPY $W/code_meas/meas_table.py --rescore $M/rescore_$S.json "${PR[@]}" "${EP[@]}" \
+    --arm cs1_qwen35_9b="SFT 9B (cs1)" --arm base_qwen35_9b="base Qwen3.5-9B" --arm base_qwen38="base Qwen3.8-27B" \
+    --arm teacher_dsv41f="Flash teacher" $GATE_ARMS --ref base_qwen35_9b --out $M/compare_$S > $M/logs/table_$S.log 2>&1 \
+    && log "TABLE $S READY: $M/compare_$S.md" || log "table $S failed ($(tail -3 $M/logs/table_$S.log))"
+}
+
+# ---- phases (addendum 3): seed 0 of every arm and family first, then seeds 1-2. dopt.cli llm --seeds N runs
+# seeds 0..N-1 and skips finished episodes (per-decision checkpoints resume partial ones).
+LAST_PHASE=${SEED_PHASES##* }
+for NS in $SEED_PHASES; do
+  declare -A PID=() FAILS=()
+  LASTP=0
+  log "phase: seeds 0-$((NS - 1)) for arms '$ARMS', families '$FAMS'"
+  while :; do
+    for K in "${!PID[@]}"; do
+      kill -0 ${PID[$K]} 2>/dev/null && continue
+      wait ${PID[$K]}; rc=$?
+      A=${K%%:*}; F=${K##*:}
+      log "$A $F (seeds <$NS): client exit $rc ($(tail -1 $M/logs/${A}_$F.client.log | cut -c1-200))"
+      unset "PID[$K]"
+      partial $A $F
+      if [ $rc -eq 0 ]; then
+        touch $M/state/${A}_$F.n$NS.done
+        if [ "$NS" = "$LAST_PHASE" ]; then
+          $HPY -m dopt.cli verify --episodes $M/runs/$A/episodes_$F --problems $(pf $F) --workers 16 \
+            --out $M/runs/$A/verify_$F.json > $M/logs/${A}_$F.verify.log 2>&1
+          $HPY -m dopt.cli score --episodes $M/runs/$A/episodes_$F --out $M/runs/$A/score_$F.json >> $M/logs/${A}_$F.verify.log 2>&1
+          log "$A $F verify: $(head -c 140 $M/runs/$A/verify_$F.json | tr -d '\n')"
+        fi
+      else
+        FAILS[$K]=$(( ${FAILS[$K]:-0} + 1 ))
+        [ ${FAILS[$K]} -ge 3 ] && { touch $M/state/${A}_$F.bad; log "$A $F: 3 client failures; stopped"; }
+      fi
+    done
+    for A in $ARMS; do
+      for F in $FAMS; do
+        K=$A:$F
+        [ -f $M/state/${A}_$F.n$NS.done ] || [ -f $M/state/${A}_$F.bad ] || [ -n "${PID[$K]:-}" ] && continue
+        ready $F || continue
+        log "$A $F: seeds 0-$((NS - 1)) start (model $(arm_model $A))"
+        $HPY -m dopt.cli llm --problems $(pf $F) --base-url $URLS --model $(arm_model $A) \
+          --tokenizer $MODEL --method $(arm_method $A) --actor-id "$(arm_actor $A)" --checkpoint "$(arm_ckpt $A)" \
+          --seeds $NS --concurrency $CONC --think-budget 8000 --answer-cap 1024 --max-model-len 131072 $SAMPLING \
+          --no-token-ids --out $M/runs/$A/episodes_$F >> $M/logs/${A}_$F.client.log 2>&1 &
+        PID[$K]=$!
+      done
+    done
+    if [ $(( $(date +%s) - LASTP )) -ge 1200 ]; then
+      for A in $ARMS; do for F in $FAMS; do [ -d $M/runs/$A/episodes_$F ] && partial $A $F; done; done; LASTP=$(date +%s)
+    fi
+    left=0
+    for A in $ARMS; do for F in $FAMS; do
+      [ -f $M/state/${A}_$F.n$NS.done ] || [ -f $M/state/${A}_$F.bad ] || [ -f $M/state/$F.bad ] || left=1
+    done; done
+    if [ $left -eq 0 ] && [ ${#PID[@]} -eq 0 ]; then log "phase seeds <$NS done"; break; fi
+    sleep 60
+  done
+  tables s$NS
+  unset PID FAILS
+done
 if [ -x ~/bin/gbk.sh ]; then
   ~/bin/gbk.sh $M drc/home/dopt_9b/meas keep >> $M/logs/backup.log 2>&1 && log "backed up to gdrive:dopt_backup/drc/home/dopt_9b/meas"
 else
