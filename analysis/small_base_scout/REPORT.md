@@ -46,7 +46,63 @@ Every fact is from the model's Hugging Face card, its `config.json` / `tokenizer
 
 ## 2. Measured: teacher margin on the training families (paired Flash − candidate)
 
-PENDING
+**Setup.** The same harness and settings as the Qwen3.8-27B base arm:
+- format v2, B = 40, k_recent 3, seed 0;
+- thinking force-closed at 8,000 tokens, answer cap 1,024, serving length 131,072;
+- template-default thinking, render kwargs `{preserve_thinking: False}`;
+- sampling from each model card or `generation_config.json`:
+  - Qwen3.5-9B: T 1.0, top-p 0.95, top-k 20, presence penalty 1.5;
+  - MiMo: T 0.6, top-p 0.95, top-k 20.
+
+**Problems:** the 12 T2 train problems of `teacher_select`, plus 3 train problems each of T1, T3 and T4 (the `teacher_gpt/batch1` set). Flash episodes exist for all 21.
+
+**Where it ran.** On trace, one A40 per arm, vLLM 0.29.0+cu129:
+- Qwen3.5-9B: job 776713, 41 episodes in 3 h 47 min, 0 failed.
+- Episodes: `/trace/scratch/biosimmlab/wxu2/dopt/scout/runs/<slug>/episodes`, backed up to Drive at `trace/scratch/dopt/scout/runs/<slug>`.
+- Tables: `code/table_train_q35.{md,json}`, built by `code/scout_table.py`.
+
+**Metrics.**
+- Paired = Flash − candidate on the same problem: mean (se, wins/ties/losses for Flash).
+- S_B / S_20 are the primary metric where the witnesses are not saturated (T1, T2).
+- For T3 (mass) and T4 (added cost) the final raw objective is the primary metric. It is shown as log(objective ratio), with > 0 meaning the candidate's design is worse, on problems where both end feasible.
+
+### 2.1 Flash − Qwen3.5-9B (with Flash − Qwen3.8-27B on the same problems)
+
+| family (n) | ΔS_B vs 9B | ΔS_20 vs 9B | objective, 9B vs Flash | ΔS_B vs 27B | ΔS_20 vs 27B |
+|---|---|---|---|---|---|
+| T2 (12) | **+.216** (.037, 12/0/0) | **+.127** (.041, 11/0/1) | L/D lower on 11/11 both-feasible; mean log ratio +.245 (.038) | +.029 (.034, 9/0/3) | −.043 (.035, 6/0/6) |
+| T3 (3) | **+.456** (.040, 3/0/0) | **+.447** (.065, 3/0/0) | mass +34% (log +.291, se .067, 3/0/0) | +.059 (.030) | +.150 (.078) |
+| T4 (3) | +.120 (.091, 3/0/0) | +.139 (.096, 3/0/0) | cost 1.4–33.8 USD vs Flash 0.016–0.16 (log +4.41, se 1.61, 3/0/0) | −.009 (.034, n 2) | −.018 (.068, n 2) |
+| T1 (3) | +.007 (.016, 1/1/1) | +.014 (.033) | power ×2.1 on the 2 both-feasible (log +.742, se .303) | +.005 (.006) | +.009 (.013) |
+
+- **On T2, Flash beats the 9B on all 12 problems.** S_B is .754 for Flash and .538 for the 9B; the 9B ends infeasible on `T2_naca_0040`.
+- **On T3 and T4, Flash's designs are better on every problem.** The 9B's T3 S_B (.462) sits barely above the feasibility level of .5. On T4 its final costs are 14–2,100× Flash's.
+- **On T1 the S scores tie** (three headroom/repair problems, S saturated; both fail `T1_ldo_folded_cascode_0086`), but the 9B's designs use about twice the power.
+- **The 27B is level with Flash on every family.**
+
+### 2.2 Behaviour per family
+
+| arm | family | S_20 | S_B | feasible_B | format errors / decision | refused / decision | thinking tokens / decision | forced close |
+|---|---|---|---|---|---|---|---|---|
+| Flash | T1 / T2 / T3 / T4 | .649 / .612 / .860 / .932 | .658 / .754 / .918 / .966 | .67 / 1 / 1 / 1 | 0 / 0 / 0 / 0 | .008 / .004 / 0 / .033 | 7,028 / 2,414 / 3,529 / 1,779 | (redraws) |
+| Qwen3.8-27B | T1 / T2 / T3 / T4 | .640 / .655 / .710 / .954 | .653 / .725 / .859 / .977 | .67 / 1 / 1 / 1 | .022 / 0 / .111 / .025 | .007 / 0 / .016 / .087 | 7,096 / 6,300 / 7,081 / 7,349 | .75 / .48 / .76 / .76 |
+| **Qwen3.5-9B** | T1 / T2 / T3 / T4 | .635 / .485 / .412 / .793 | .651 / .538 / .462 / .846 | .67 / .92 / 1 / 1 | 0 / .047 / .016 / .078 | .008 / .008 / .047 / .222 | **618 / 530 / 558 / 749** | 0 / 0 / .04 / .01 |
+
+- **The 9B thinks about a tenth as long as the 27B** and closes its thinking itself; the 8k budget almost never binds. Flash's kept decisions think 1.8–7k tokens. The cold-start rows would therefore teach the 9B much longer deliberation than it does now. That is the gap the teacher can fill.
+- **Format holds:** at most 7.8% malformed replies (T4) and 0–4.7% elsewhere. T4 has the most refusals (22%, mostly out-of-range or illegal edits).
+
+### 2.3 MiMo-V2.6-Distill-Qwen-9B: stopped after 196 decisions (job 776740)
+
+| decisions | malformed (no `ACTION:` line) | of which `<tool_call>` markup | empty thinking | thinking tokens / decision |
+|---|---|---|---|---|
+| T2: 137 | 36 (26%) | all | 92% | 46 |
+| EngiBench: 59 | 54 (92%) | all | 71% | 161 |
+
+- **Cause:** the chat template renders every past assistant turn as `<think>{reasoning_content}</think>` + content, and the generation prompt does not open `<think>`.
+  - The harness never puts past thinking in the context. That is a fixed rule of the shared prompt, and the teacher rows' prefixes are built the same way.
+  - Every past turn therefore reads `<think></think>`, and the model stops thinking.
+  - Its agentic tuning (Terminal-Bench, SWE, Toolathlon) makes it answer with `<tool_call><function=mcp__…>` markup although no tools are offered.
+- **Why it was stopped:** under the existing pipeline MiMo neither thinks nor keeps the reply format. Making it fit would change the shared prompt (keeping past reasoning) that the teacher rows, measurement and B1 all use. The arm was stopped so the GPU went to the Qwen3.5-9B held-out rerun.
 
 ## 3. Measured: held-out simulators (EngiBench Beams2D / HeatConduction2D)
 
