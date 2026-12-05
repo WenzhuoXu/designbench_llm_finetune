@@ -1,0 +1,5 @@
+repo_q4 = drc /home/wxu/dopt_9b/repo_meas (commit 55159df's dopt) + two env switches for the Qwen4 measurement,
+both defaulting to the unchanged behaviour:
+  DOPT_TRUST_REMOTE_CODE=1  load_tokenizer passes trust_remote_code (Qwen4's reference tokenizer, tiktoken)
+  DOPT_CLOSE_TEXT           the forced-close text (default '\n</think>\n\n'; Qwen4: '</think>', its template's form)
+usage: python make_repo_q4.py <src repo> <dst repo>
