@@ -1,7 +1,7 @@
-# 9B line: evidence pack for the small-vs-large question (2026-12-05 00:45)
+# 9B line: evidence pack for the small-vs-large question (2026-12-05 00:20, drc clock)
 
-Facts only. Sources are the files named in each section and drc `/home/wxu/dopt_9b` as read at 00:30-00:45. "not measured"
-marks what has no measurement. The round-2 heldout result is not in this pack (j2951 is running; ends ~02:30).
+Facts only. Sources are the files named in each section and drc `/home/wxu/dopt_9b` as read at 23:55-00:20 (drc clock). "not measured"
+marks what has no measurement. The round-2 heldout result is not in this pack (j2951 is running; its arm started 23:53, round 1's took 92 min).
 
 ## (a) Round 1 on the v4 heldout problems (seed 0; `sft9b/RESULTS_seed0.md`)
 
@@ -96,7 +96,7 @@ gradient checkpointing, rows up to 65,536 tokens, no CPU offload. Peak 34-64 GiB
   the measured headroom by arithmetic; not measured.
 - Full fine-tune: the snapshot is 19 GB bf16 (~9.5B params with the vision tower). bf16 weights + grads 38 GB, fp32 Adam
   moments 76 GB (+ fp32 master weights 38 GB) = 114-152 GB before activations: over the card. Offloading the optimizer to
-  host RAM needs ~76-114 GB; drc has 93 GiB RAM in total, 46 GiB available at 00:40 (measured). 8-bit or paged optimizers:
+  host RAM needs ~76-114 GB; drc has 93 GiB RAM in total, 46 GiB available at 00:12 (measured). 8-bit or paged optimizers:
   not measured.
 - drc host: 24 CPUs; 104 GB free disk on `/`.
 
