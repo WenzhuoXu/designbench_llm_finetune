@@ -1,0 +1,140 @@
+# 9B B1 on Orchard 4 × H100: prepared files (2026-12-05; nothing run, nothing queued)
+
+Coordinator request, 12-05 01:55. The owner decides at 10:00 whether the four Orchard H100s now running the 27B B1 move to
+a 9B RL run. These files prepare that layout so that a yes costs no time. Scope: method and data only.
+
+The overlay is written against the Orchard impl as it is now. That impl has estimator c and the mix1 sampler. The md5s of
+`/project/community/wxu2/dopt_b1/impl` match the local copy `analysis/dopt_b1/impl` (branch datav4-corpus):
+- adv.py 8e341b68
+- trainer.py 3333e7d2
+- agent_loop.py 605811d2
+- pool.py da6a4803
+- b1.yaml b1448065
+- b1_stage.sh ba4c7e6e
+- build_pool.sh a115e0d2
+
+## Where the files are
+
+| what | branch (this folder) | Orchard (copied 12-05 01:52) | trace (copied 01:52) |
+|---|---|---|---|
+| impl = Orchard `dopt_b1/impl` + 9B overlay | `overlay/` | `/project/community/wxu2/dopt_b1_9b/impl` (MD5SUMS) | `$S/code/b1_9b/impl` |
+| harness = commit 55159df's `dopt` (= drc `repo_meas`, md5 context cb17d5d4, llm bd815b8c, cli ccab0f60) | `git archive 55159df dopt` | `/project/community/wxu2/dopt_b1_9b/harness` | `$S/code/b1_9b/harness` |
+| merge, train-pool, pool and deploy scripts | `scripts/` | `/project/community/wxu2/dopt_b1_9b/scripts` | `$S/code/b1_9b/scripts` |
+
+`$S` = `/trace/scratch/biosimmlab/wxu2/dopt`. The 27B job's directory `/project/community/wxu2/dopt_b1/impl` was only
+read. `scripts/deploy_9b.sh` checks the md5s above and leaves an existing destination as it is. Orchard
+`/project/community` is cleaned every two weeks; the sources are on this branch and in `dopt_b1_9b/src`.
+
+## 1. Two-request generation: `overlay/dopt_rl/agent_loop.py` (`agent_loop_two_request.patch`)
+
+- **New kwarg.** `presence_penalty` (default 0), set to 1.5 in `configs/agent_loops_9b.yaml`.
+- **Above 0, `_decide2` follows `dopt/llm.py` `LLMActor.reply`.**
+  - **Think request:** max_tokens = think budget, stop at `</think>` and `<|im_end|>`.
+  - **Answer request:** from P + think + (`</think>` sampled, mask 1 | forced-close ids, mask 0), max_tokens = 1,024, stop
+    at `<|im_end|>`.
+  - **Penalty:** sent on both requests.
+  - **Unchanged:** `<|im_end|>` dropped, another EOS kept, the answer cut at the cap or the first EOS, decode as
+    measurement.
+  - **Episode header:** `sampling.presence_penalty` 1.5, `think_mode` `forced_close_kshot3` (measurement's value).
+- **At 0, the 27B single-request path is untouched.**
+- **Stop token outside `token_ids`.** If the server returns the stop token outside `token_ids` (a think request ending
+  before the budget with no stop id), the decision is a natural close. `</think>` is appended with mask 1 and log-prob 0,
+  and the row carries `dopt.hidden_stop = 1`.
+- **Checked:** imports in Orchard `envs/verl`; the agent-loop yaml loads.
+
+## 2. Merge: `scripts/merge_sft_adapter.py`
+
+- **Method.** `W ← bf16(fp32 W + (α/r)·B·A)` on the snapshot's own shards. Keys, shard names, index, config and tokenizer
+  files are kept byte for byte. No `generation_config.json` is written; snapshot c2022362 has none.
+- **Output.** `<out>/MERGE.json` holds the adapter path and sha1, r, α, scale, modules merged, per-shard sha1 and max |ΔW|.
+- **Works for run2/final and run3/final.** Both are r 64 / α 32 on the same 248 modules.
+- **Dry run (headers only)** on drc against run2/final: 248 modules map onto 248 snapshot keys with matching shapes;
+  scale 0.5.
+- **Run on an Orchard CPU node** (snapshot already at `$W/hf/models--Qwen--Qwen3.5-9B/snapshots/c2022362…`):
+  ```
+  $W/envs/kshot/bin/python -I $W/dopt_b1_9b/scripts/merge_sft_adapter.py --base <snapshot> \
+      --adapter <run3/final copied from drc / Drive> --out $W/dopt_b1_9b/merged_run3
+  ```
+  Expect ~19 GB written and ~12 GB RAM. The adapter has to come from drc first: run2/final is on Drive
+  (`drc/home/dopt_9b/run2/final`); run3/final exists when j2968 ends (~05:40 12-06), and its script makes no Drive copy.
+
+## 3. `overlay/configs/b1_9b.yaml`: keys that differ from `b1.yaml`
+
+A full copy of b1.yaml. A flattened key-by-key comparison gives exactly these differences:
+
+| key | b1.yaml (27B) | b1_9b.yaml | why |
+|---|---|---|---|
+| `actor_rollout_ref.rollout.tensor_model_parallel_size` | 4 | 1 | four TP1 replicas, one per GPU |
+| `actor_rollout_ref.rollout.temperature` | 0.6 | 1.0 | 9B measurement sampler (top-p .95, top-k 20 unchanged) |
+| `actor_rollout_ref.rollout.max_num_seqs` | 128 | 64 | per replica: ~38 GB KV ≈ 1.2 M tokens ≈ 50 sequences at ~23k; 512 sessions / 4 = 128 each |
+| `actor_rollout_ref.rollout.agent.agent_loop_config_path` | agent_loops.yaml | agent_loops_9b.yaml | presence 1.5 → two-request decisions |
+| `ray_kwargs.ray_init.runtime_env.env_vars.NPY_DISABLE_CPU_FEATURES` | absent | `${oc.env:…,""}` | bundle `env_pinned.sh` numerics in the harness workers |
+| `ray_kwargs.ray_init.runtime_env.env_vars.OPENBLAS_CORETYPE` | absent | `${oc.env:…,""}` | same |
+
+Unchanged on purpose (already the requested setting):
+- the merged start + fresh LoRA: `model.path` = env `QWEN38_27B`, which `b1_stage_9b.sh` sets to the merged dir;
+  `lora_adapter_path` null, r 64, α 128, `lora.merge` true;
+- lr 2e-5 constant;
+- SP 4 with 32,768 tokens per GPU (= 131,072 per row);
+- mini-batch 96 × n 4, 128 prefixes per update;
+- `dopt.adv_version` c;
+- `gpu_memory_utilization` 0.75;
+- `trigger_line_per_day` 0.
+
+**`overlay/scripts/b1_stage_9b.sh`** is b1_stage.sh with these changes:
+- defaults under `$W/dopt_b1_9b` (impl, run1, pool_v1_9b, harness, merged_run3);
+- `POOL_DREL` = `trace/scratch/dopt/b1/pool_v1_9b`;
+- sources the bundle's `env_pinned.sh` after `env.sh` (python_pinned, numerics identical to trace, where the pool is
+  built and replay-verified);
+- requires `MERGE.json`;
+- `--config-name=b1_9b`.
+
+Launch shape (not run):
+```
+bash /project/community/wxu2/dopt_b1_9b/impl/scripts/b1_stage_9b.sh      # optional: QWEN38_27B=<merged dir>
+```
+
+## 4. Train-pool episodes and pool
+
+- **`scripts/trainpool_9b_orchard.sh`**, inside the 4-GPU allocation:
+  - four TP1 vLLM servers (kshot env, vLLM 0.29.0) serving the merged dir;
+  - one `dopt.cli llm` client over all 200 v4 train problems (T4, T1, T3, T2), CONC 200, sticky least-loaded dispatch;
+  - 9B measurement settings (B 40, think 8,000, cap 1,024, T 1.0 / .95 / 20 / presence 1.5), pinned numerics;
+  - per-family solver check, then verify, score and Drive relay to `orchard/project/dopt_b1_9b/trainpool`.
+  - Method name: `cs3_qwen35_9b_merged` for run3 (cs2 for run2).
+- **`scripts/build_pool_9b_trace.sh`**, sbatch on trace:
+  - fetches those episodes to `$S/runs/v4_train_sft9b/episodes`;
+  - runs the impl's unchanged `build_pool.sh` with `TOK` = the trace snapshot c2022362, `H` = 55159df,
+    `IMPL` = the 9B copy (pool.py da6a4803, the trainer's), `OUT` = `$S/b1/pool_v1_9b`;
+  - relays to `trace/scratch/dopt/b1/pool_v1_9b`, which `b1_stage_9b.sh` fetches.
+
+**Order after a yes:**
+1. merge (Orchard CPU);
+2. train-pool episodes (4 GPUs, est. 1.5-2.5 h; not measured);
+3. pool build on trace (CPU);
+4. `b1_stage_9b.sh`.
+
+Steps 1-2 can use run2/final at once, or wait for run3/final (~05:40 12-06).
+
+## Not verified
+
+1. veRL 4f8f090a with rollout TP 1 on 4 GPUs (hybrid engine). Not run here:
+   - building four vLLM replicas;
+   - routing a session's requests to one replica by its request id;
+   - syncing merged weights to all four.
+   The 27B runs one TP4 engine; chain check 180171 ran the 9B on one GPU.
+2. SP 4 training of Qwen3.5-9B (FSDP2 + Ulysses). Not run; the 27B runs SP 4, and the 9B ran SP 1. The head counts
+   divide by 4 (16 q / 4 kv / 16 linear-k / 32 linear-v).
+3. Per-replica memory at `gpu_memory_utilization` 0.75 next to the SP-4 trainer's residue, and the KV size behind
+   `max_num_seqs` 64. Arithmetic only.
+4. Whether veRL's `generate` returns the `</think>` stop id in `token_ids`. Handled either way; `dopt.hidden_stop` counts
+   the second case.
+5. `python_pinned` as the harness-worker python under Ray, and whether the two numerics variables reach the harness
+   workers. Not run. Orchard-generated pinned episodes replaying bitwise on trace rests on the harness session's
+   statement for `env_pinned.sh`; not run for these episodes.
+6. Merge: only the dry run has run. The full write is not run.
+7. The train-pool run on Orchard: time and KV fill are not measured.
+8. The pool build with pool.py da6a4803 (mix1) has not run. The 27B pool_v1 was built with the pre-mix1 pool.py (trace
+   copy 9483d87d). The mix1 diff touches only module constants and `DoptPrefixDataset`; `build()` and its helpers are
+   identical.
+9. The lr and stop rules read the 9B run's own update 1 (`PORT_1GPU.md` §4); no 9B readings exist.

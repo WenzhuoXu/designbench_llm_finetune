@@ -1,0 +1,134 @@
+--- a/dopt_rl/agent_loop.py
++++ b/dopt_rl/agent_loop.py
+@@ -40,6 +40,14 @@
+       max_tokens = answer_cap.
+   Cutting a longer sample at a token limit gives the distribution of a request that stops at that
+   limit, so this is the two-request actor of dopt/llm.py with one prefill in the closed case.
++With presence_penalty > 0 (agent_loops yaml kwarg; the Qwen3.5-9B measurement sampler uses 1.5) every decision
++is the two requests of dopt/llm.py LLMActor.reply instead (_decide2): vLLM's presence penalty counts only the
++request's own output tokens, so measurement's answer request is not penalised for tokens of its thinking, which a
++single think + answer request would do.
++    think   P, max_tokens = think_budget, stop at '</think>' (and the EOS ids), presence penalty on
++    answer  P + think + ('</think>' sampled, mask 1 | forced-close ids, mask 0), max_tokens = answer_cap,
++            stop at <|im_end|>, presence penalty on (counted over the answer request's own tokens only)
++With presence_penalty 0 (the 27B run) the single-request path above is unchanged.
+ The prompt (system, brief, grammar, solver printouts as user turns) is never part of the response,
+ so observations carry no loss; the only mask-0 response tokens are the forced-close ids. The answer
+ text is decoded with special tokens kept and only <|im_end|> stripped, as measurement does.
+@@ -282,8 +290,9 @@
+     one instance per session (agent_loop.py:713-724)."""
+ 
+     def __init__(self, *args, k_calls: int = 2, answer_cap: int = 1024, log_dir: Optional[str] = None,
+-                 name: Optional[str] = None, **kwargs):
++                 name: Optional[str] = None, presence_penalty: float = 0.0, **kwargs):
+         super().__init__(*args, **kwargs)
++        self.pp = float(presence_penalty or 0.0)                # > 0: two-request decisions (_decide2)
+         if not os.path.exists(FORMAT_V2_MARKER):
+             raise RuntimeError(f"dopt checkout lacks {FORMAT_V2_MARKER} (prompt format v2)")
+         tok = self.tokenizer
+@@ -305,12 +314,15 @@
+         self.log_dir = log_dir
+ 
+     # ── one generate request ─────────────────────────────────────────────────────
+-    async def _gen(self, rid: str, prompt_ids: List[int], sp: dict, max_tokens: int):
++    async def _gen(self, rid: str, prompt_ids: List[int], sp: dict, max_tokens: int,
++                   stop: Optional[List[int]] = None):
+         params = dict(sp)                                       # V1 shares sp across siblings: never mutate it
+         params["max_tokens"] = int(max_tokens)
+-        params["stop_token_ids"] = [self.im_end]
++        params["stop_token_ids"] = list(stop) if stop else [self.im_end]
+         params["min_p"] = 0.0                                   # dopt/llm.py LLMActor sends min_p 0.0
+         params["repetition_penalty"] = self.rep_pen             # measurement server: generation_config.json
++        if self.pp > 0:                                         # dopt/llm.py sends it on both requests
++            params["presence_penalty"] = self.pp
+         out = await self.server_manager.generate(rid, prompt_ids=list(prompt_ids), sampling_params=params)
+         if out.stop_reason == "aborted":
+             raise _Aborted()
+@@ -367,6 +379,54 @@
+             },
+         }
+ 
++    async def _decide2(self, rid: str, P: List[int], sp: dict, budget: int, close_ids: List[int]) -> dict:
++        """dopt/llm.py LLMActor.reply as two generate requests (presence_penalty > 0)."""
++        t0 = time.time()
++        # think request: stop at '</think>'; <|im_end|> is listed as well, which equals measurement's stop
++        # behaviour because <|im_end|> is a generation-config EOS id there (the server stops on it either way)
++        ids, lps, xf = await self._gen(rid, P, sp, budget, stop=[self.think_end, self.im_end])
++        xfs = [xf]
++        ids, lps = ids[:budget], lps[:budget]
++        hidden = 0
++        if ids and ids[-1] == self.think_end:                        # natural close: sampled '</think>', mask 1
++            end, think, tl, close = "closed", ids, lps, []
++            n_think = len(ids) - 1
++        elif ids and ids[-1] in self.eos_ids:                        # EOS before '</think>'
++            end = "im_end"
++            if ids[-1] == self.im_end:                               # dropped, as dopt/llm.py
++                think, tl = ids[:-1], lps[:-1]
++            else:                                                    # dopt/llm.py keeps another EOS id
++                think, tl = ids, lps
++            close, n_think = list(close_ids), len(think)
++        elif len(ids) >= budget:                                     # think budget reached
++            end, think, tl, close = "budget", ids, lps, list(close_ids)
++            n_think = len(think)
++        else:
++            # stopped before the budget with no stop id in token_ids: the server returned the stop token
++            # outside token_ids. '</think>' is the only stop id that is not an EOS, so the decision closed
++            # naturally: append it (mask 1, log-prob 0; the rollout log-prob feeds metrics only in bypass mode)
++            end, think, tl, close = "closed", ids + [self.think_end], lps + [0.0], []
++            n_think, hidden = len(ids), 1
++        # answer request from P + think (+ forced close), as dopt/llm.py: P + tids + close
++        a_ids, a_lps, xf2 = await self._gen(rid, P + think + close, sp, self.cap, stop=[self.im_end])
++        xfs.append(xf2)
++        ans, al, fin = self._cut_answer(a_ids, a_lps)
++        reasoning = self.tokenizer.decode(think[:n_think], skip_special_tokens=False,
++                                          clean_up_tokenization_spaces=False)
++        answer = self.tokenizer.decode(ans, skip_special_tokens=False,
++                                       clean_up_tokenization_spaces=False).replace("<|im_end|>", "").strip()
++        return {
++            "think": think, "tl": tl, "close": close, "ans": ans, "al": al, "n_req": 2, "xfs": xfs,
++            "hidden_stop": hidden,
++            "reply": {
++                "model": "b1_learner", "seed": None, "latency_s": round(time.time() - t0, 3),
++                "reasoning": reasoning, "answer": answer, "think_end": end, "think_tokens": n_think,
++                "think_budget": budget, "forced_close": end != "closed", "finish_reason": fin,
++                "prompt_tokens": len(P), "answer_tokens": len(ans), "ids_method": ["server", "server"],
++                "usage": None, "error": None,
++            },
++        }
++
+     # ── one session ──────────────────────────────────────────────────────────────
+     async def run(self, sampling_params: dict[str, Any], **kwargs) -> List[AgentLoopOutput]:
+         info = dict(kwargs["extra_info"])          # pool entry (pool.py), passed as a dataset field
+@@ -386,10 +446,14 @@
+         hp = _harness_pool(self.model_path)
+         sampling = {k: sampling_params.get(k) for k in ("temperature", "top_p", "top_k")}
+         sampling.update({"min_p": 0.0, "repetition_penalty": self.rep_pen})
++        if self.pp > 0:
++            sampling["presence_penalty"] = self.pp
++        decide = self._decide2 if self.pp > 0 else self._decide
+         meta = {"kind": "llm", "actor_id": "b1_learner", "model": "b1_learner",
+                 "checkpoint": f"global_step_{step}", "sampling": sampling,
+                 "answer_cap": self.cap, "max_model_len": self.max_len,
+-                "think_mode": "forced_close_kshot3_single_request", "close_text": CLOSE_TEXT,
++                "think_mode": "forced_close_kshot3" if self.pp > 0 else "forced_close_kshot3_single_request",
++                "close_text": CLOSE_TEXT,
+                 "render": "apply_chat_template", "chat_template_kwargs": dict(TEMPLATE_KWARGS)}
+         key = f"{uid}_{sess}_{uuid4().hex[:8]}"
+         h = await hp.acquire()
+@@ -411,7 +475,7 @@
+             nxt = res["next"]
+             while nxt.get("P") is not None:         # None: done / k calls / k + 1 decisions / feasible / overflow
+                 P, k_used = list(nxt["P"]), nxt["k_used"]
+-                d = await self._decide(rid, P, sp, budget, close_ids)
++                d = await decide(rid, P, sp, budget, close_ids)
+                 st = await hp.call(h, "step", key=key, reply=d["reply"])
+                 r, u, c_before = float(st["r"]), float(st["u"]), int(st["c_before"])
+                 rs.append(r)
+@@ -432,6 +496,7 @@
+                             "call": st.get("call"), "parent": st.get("parent"), "action": st.get("action"),
+                             "think_end": d["reply"]["think_end"], "think_tokens": d["reply"]["think_tokens"],
+                             "answer_tokens": len(d["ans"]), "gen_requests": d["n_req"],
++                            "hidden_stop": d.get("hidden_stop", 0),
+                             "cached": (d["xfs"][0] or {}).get("num_cached_tokens"),
+                             "prefix_id": info["prefix_id"], "stratum": info["stratum"],
+                             "family_id": info["family_id"], "phase0": phase0, "prompt_len": len(P),
