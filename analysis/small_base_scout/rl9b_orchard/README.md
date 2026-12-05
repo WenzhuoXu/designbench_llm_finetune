@@ -56,7 +56,14 @@ read. `scripts/deploy_9b.sh` checks the md5s above and leaves an existing destin
       --adapter <run3/final copied from drc / Drive> --out $W/dopt_b1_9b/merged_run3
   ```
   Expect ~19 GB written and ~12 GB RAM. The adapter has to come from drc first: run2/final is on Drive
-  (`drc/home/dopt_9b/run2/final`); run3/final exists when j2968 ends (~05:40 12-06), and its script makes no Drive copy.
+  (`drc/home/dopt_9b/run2/final`); run3/final exists when j2968 ends (~05:00 12-06), and its script makes no Drive copy.
+- **Round 3, queued 12-05 09:49 (coordinator 09:33): `scripts/merge_run3_orchard.sh`**, Orchard job 181645 (general,
+  8 CPUs, 64 GB, no GPU, eligible 2026-12-06 04:00, 10 h).
+  - drc `code_r3/dopt9b_eval_r3.sh` (j3058, waiting on run3/DONE) copies run3/final to
+    `gdrive:dopt_backup/drc/home/dopt_9b/run3/final` with gbk.sh, then writes `run3/READY` (the adapter sha1).
+  - The Orchard job polls READY every 5 min, fetches the adapter to `$W/dopt_b1_9b/adapters/run3/final`, checks the
+    sha1, merges into `$W/dopt_b1_9b/merged_run3` (the default `MODEL` / `QWEN38_27B`), and writes
+    `merged_run3.SHA1SUMS` beside it.
 
 ## 3. `overlay/configs/b1_9b.yaml`: keys that differ from `b1.yaml`
 
