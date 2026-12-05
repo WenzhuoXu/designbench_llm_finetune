@@ -1,7 +1,7 @@
 # 9B line: evidence pack for the small-vs-large question (2026-12-05 00:20, drc clock)
 
 Facts only. Sources are the files named in each section and drc `/home/wxu/dopt_9b` as read at 23:55-00:20 (drc clock). "not measured"
-marks what has no measurement. The round-2 heldout result is not in this pack (j2951 is running; its arm started 23:53, round 1's took 92 min).
+marks what has no measurement. The round-2 heldout result is not in this pack (j2951 is running; its arm started 23:53, round 1's took 92 min). Round-2 result (01:35): `sft9b/RESULTS_r2_seed0.md`.
 
 ## (a) Round 1 on the v4 heldout problems (seed 0; `sft9b/RESULTS_seed0.md`)
 
