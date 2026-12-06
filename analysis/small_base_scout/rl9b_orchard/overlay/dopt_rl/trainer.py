@@ -126,8 +126,9 @@ def _row_table(keys: List[str], efs: List[dict]) -> List[dict]:
     return out
 
 
-def _write_scalar_adv(partition_id: str, keys: List[str], values: Dict[str, float]) -> None:
-    """advantages = returns = scalar x response_mask, as nested tensors (trainer_base.py:1789-1803)."""
+def _write_scalar_adv(partition_id: str, keys: List[str], values: Dict[str, float]) -> KVBatchMeta:
+    """advantages = returns = scalar x response_mask, as nested tensors (trainer_base.py:1789-1803).
+    Returns kv_batch_put's meta, whose `fields` lists every field now stored for these keys (advantages included)."""
     data = tq.kv_batch_get(keys=keys, partition_id=partition_id, select_fields=["response_mask"])
     nested_mask = data["response_mask"]
     mask = data.to_padded_tensor()["response_mask"].float()
@@ -135,7 +136,7 @@ def _write_scalar_adv(partition_id: str, keys: List[str], values: Dict[str, floa
     adv = a[:, None] * mask                                  # padding rows (uid pad...) -> 0
     out = TensorDict({"advantages": response_to_nested(adv, nested_mask),
                       "returns": response_to_nested(adv.clone(), nested_mask)}, batch_size=len(keys))
-    tq.kv_batch_put(keys=keys, partition_id=partition_id, fields=out)
+    return tq.kv_batch_put(keys=keys, partition_id=partition_id, fields=out)
 
 
 def _session_stats(rows: List[dict]) -> Dict[str, dict]:
@@ -443,8 +444,17 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
     def _compute_advantage(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
         if self.dopt_mode != "gpg":
             raise RuntimeError("pair mode computes its own coefficients (_pair_step_once)")
-        _write_scalar_adv(batch.partition_id, list(batch.keys), self._dopt_adv)
-        return batch                                        # as veRL's own bypass path, trainer_base.py:1647-1649
+        put = _write_scalar_adv(batch.partition_id, list(batch.keys), self._dopt_adv)
+        # 9B fix (12-06 17:00): the workers read only the fields named in the meta's `fields`
+        # (verl/utils/transferqueue_utils.py:309-313). With bypass_mode false the incoming meta is the one
+        # kv_batch_put returned in _compute_old_log_prob (trainer_base.py:1667-1669), whose `fields` were fixed before
+        # the advantages existed, so update_actor got no "advantages" (KeyError in workers/utils/losses.py:103). The
+        # stock _compute_advantage returns kv_batch_put's meta (1799-1801); here the incoming keys, tags and extra_info
+        # are kept and only `fields` is taken from this put (every stored field, advantages included). In bypass mode
+        # the incoming `fields` is None (all fields), which this list matches.
+        fields = list(put.fields) if getattr(put, "fields", None) is not None else None
+        return KVBatchMeta(partition_id=batch.partition_id, keys=list(batch.keys), tags=list(batch.tags),
+                           fields=fields, extra_info=dict(getattr(batch, "extra_info", None) or {}))
 
     def _update_actor(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
         if self.dopt_mode == "gpg" and self._dopt_skip_update:
