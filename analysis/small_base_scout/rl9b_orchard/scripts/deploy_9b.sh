@@ -3,7 +3,8 @@
 #   bash deploy_9b.sh orchard <src dir>     -> /project/community/wxu2/dopt_b1_9b/{impl,harness,scripts}
 #   bash deploy_9b.sh trace   <src dir>     -> /trace/scratch/biosimmlab/wxu2/dopt/code/b1_9b/{impl,harness,scripts}
 # <src dir> holds what was uploaded from branch claude/upbeat-bassi-bb4a89:
-#   overlay/  (dopt_rl/agent_loop.py, configs/b1_9b.yaml, configs/agent_loops_9b.yaml, scripts/b1_stage_9b.sh)
+#   overlay/  (dopt_rl/{agent_loop,losses,trainer}.py, configs/{b1_9b,agent_loops_9b}.yaml, configs/adv_scale_seed_27b.json,
+#              scripts/{b1_stage_9b,ckpt_backup_loop}.sh; an existing impl is updated with update_overlay_9b.sh)
 #   scripts/  (merge_sft_adapter.py, trainpool_9b_orchard.sh, build_pool_9b_trace.sh, deploy_9b.sh)
 #   harness_55159df.tar  (git archive 55159df dopt: the harness of every 9B episode, = drc repo_meas)
 #   impl_base/  (trace only: the Orchard dopt_b1/impl files, md5-checked below)
@@ -37,7 +38,8 @@ else
     [ "$m" = "${EXPECT[$f]}" ] || { log "MD5 MISMATCH $f: $m (expected ${EXPECT[$f]})"; bad=1; }
   done
   [ $bad -eq 0 ] || { log "ABORT: the source impl is not the one the overlay was written against"; rm -rf $D/impl.tmp; exit 3; }
-  for f in dopt_rl/agent_loop.py configs/b1_9b.yaml configs/agent_loops_9b.yaml scripts/b1_stage_9b.sh; do
+  for f in dopt_rl/agent_loop.py dopt_rl/losses.py dopt_rl/trainer.py configs/b1_9b.yaml configs/agent_loops_9b.yaml \
+           configs/adv_scale_seed_27b.json scripts/b1_stage_9b.sh scripts/ckpt_backup_loop.sh; do
     tr -d '\r' < $SRC/overlay/$f > $D/impl.tmp/$f
   done
   chmod +x $D/impl.tmp/scripts/*.sh

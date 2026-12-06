@@ -3,6 +3,10 @@
 # Changes: defaults under $W/dopt_b1_9b (impl, run1, pool_v1_9b, harness = commit 55159df's dopt, merged SFT model),
 # POOL_DREL trace/scratch/dopt/b1/pool_v1_9b, --config-name=b1_9b, the start = merged SFT dir + fresh LoRA (MERGE.json
 # checked), log text. Phases, resume, progress rule and exit codes are those of b1_stage.sh.
+# 12-05 evening (coordinator's review): 9B paths only from DOPT_B1_9B_* (never the 27B's DOPT_B1_RUN / DOPT_B1_POOL /
+# QWEN38_27B) and refused inside $W/dopt_b1; adv_scale.json seeded from the 27B's S on the first start; the checkpoint
+# backup loop of 40_b1.sh (the 27B's live stage = b1_stage.sh + that one line) started beside the trainer, writing to
+# gdrive:dopt_backup/orchard/project/dopt_b1_9b/<run>.
 # Original header:
 # Orchard chain stage: B1 learner RL (analysis/dopt_b1/design_v2.md) on one node, 4 H100, veRL 4f8f090a
 # in /project/community/wxu2/envs/verl. Installed like dopt_sft/pending/20_sft.sh: copy to
@@ -23,17 +27,28 @@
 #             scripts/install_deps.sh on the login node) or the bundle python cannot import the harness
 #             worker, 7 trainer failed, 8 GPG phase ended at
 #             the trigger step without trigger.json, 75 stopped at the chain's time limit (resumable).
+#             9B (12-05 evening): 9 a 9B path resolves into the 27B run's $W/dopt_b1.
 set -uo pipefail
 W=/project/community/wxu2
 B=${DOPT_SOLVER_BUNDLE:-$W/dopt/solvers}
 R9=$W/dopt_b1_9b
-H=${DOPT_HARNESS:-$R9/harness}                        # dopt at commit 55159df = drc repo_meas (the 9B episodes' harness)
-IMPL=${DOPT_B1_IMPL:-$R9/impl}                        # Orchard dopt_b1/impl copy + the 9B overlay (deploy_9b_orchard.sh)
-RUN=${DOPT_B1_RUN:-$R9/run1}
-POOL=${DOPT_B1_POOL:-$R9/pool_v1_9b}                  # pool.jsonl + episodes/ from build_pool_9b_trace.sh
+# 12-05 evening: the 9B paths are never taken from the 27B's variables. The 27B stage exports DOPT_B1_RUN, DOPT_B1_POOL
+# and QWEN38_27B (40_b1.sh), and a shell or chain that ran it can still carry them; inheriting them would train the 9B
+# in the 27B's run dir or on its pool. Overrides use the 9B names below; the 27B names are exported further down, set
+# from these, for b1_9b.yaml.
+H=${DOPT_B1_9B_HARNESS:-$R9/harness}                  # dopt at commit 55159df = drc repo_meas (the 9B episodes' harness)
+IMPL=${DOPT_B1_9B_IMPL:-$R9/impl}                     # Orchard dopt_b1/impl copy + the 9B overlay (deploy_9b.sh)
+RUN=${DOPT_B1_9B_RUN:-$R9/run1}
+POOL=${DOPT_B1_9B_POOL:-$R9/pool_v1_9b}               # pool.jsonl + episodes/ from build_pool_9b_trace.sh
+MODEL=${DOPT_B1_9B_MODEL:-$R9/merged_run3}            # merged SFT start (scripts/merge_sft_adapter.py)
+for p in "$H" "$IMPL" "$RUN" "$POOL" "$MODEL"; do
+  case "$(realpath -m "$p")/" in
+    $W/dopt_b1/*) echo "$(date '+%F %T') [b1] ABORT: $p is inside the 27B run's $W/dopt_b1" >&2; exit 9 ;;
+  esac
+done
+DRIVE_RUN=orchard/project/dopt_b1_9b/$(basename $RUN)  # Drive folder of this run's checkpoints (ckpt_backup_loop.sh)
 VENV=${VENV:-$W/envs/verl}
 VPY=$VENV/bin/python
-MODEL=${QWEN38_27B:-$R9/merged_run3}                   # merged SFT start (scripts/merge_sft_adapter.py); variable name kept for b1_9b.yaml
 CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}                     # chain.sh touches $CHAIN_DIR/USR1 10 min before its time limit
 mkdir -p $RUN/logs
 LOG=$RUN/LOG.txt
@@ -93,6 +108,29 @@ gpus $(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader 2>/dev/nul
 log "pool $POOL ($(wc -l < $POOL/pool.jsonl) prefixes, sha1 $(cut -c1-12 $POOL/pool.sha1 2>/dev/null || echo '?')); \
 start = merged SFT $(basename $MODEL) ($($VPY -c "import json; m=json.load(open('$MODEL/MERGE.json')); print(m['adapter'], m['adapter_sha1'][:12])" 2>/dev/null)) + fresh LoRA r64/a128; harness $(cat $H/COMMIT 2>/dev/null || echo '?')"
 
+# 12-05 evening: estimator c's per-cell scale (adv.py AdvScale) starts from S = {} in a new run dir, and with S = {}
+# update 1 has neither the per-cell scale-down nor the clip (scale_divisors / scale_ref return {} / None), the state
+# the 12-04 audit replaced. On the first start (no adv_scale.json, no checkpoint) S is seeded with the 27B run's
+# current S (dopt_b1/run1/adv_scale.json, read only), steps [], beta 0.2, gain 2.1; the EMA (beta 0.2) then moves S
+# to the 9B's own ranges. If the 27B file cannot be read, the copy impl/configs/adv_scale_seed_27b.json is used.
+if [ ! -f $RUN/adv_scale.json ] && [ ! -f $RUN/ckpt_gpg/latest_checkpointed_iteration.txt ]; then
+  SEED=$($VPY -c "
+import json, os, sys
+src, fb, out = sys.argv[1:4]
+try:
+    S, used = json.load(open(src))['S'], src
+except Exception:
+    S, used = json.load(open(fb))['S'], fb
+assert S, 'empty S in ' + used
+st = {'S': {k: float(v) for k, v in S.items()}, 'steps': [], 'beta': 0.2, 'gain': 2.1, 'seeded_from': used}
+json.dump(st, open(out + '.tmp', 'w'), indent=1)
+os.replace(out + '.tmp', out)
+print(used, ' '.join('%s=%.4g' % kv for kv in sorted(st['S'].items())))
+" $W/dopt_b1/run1/adv_scale.json $IMPL/configs/adv_scale_seed_27b.json $RUN/adv_scale.json) \
+    || { log "ABORT: could not seed $RUN/adv_scale.json"; exit 5; }
+  log "adv_scale.json seeded from $SEED; gain 2.1, beta 0.2, steps []"
+fi
+
 
 trigger_mode() { $VPY -c "import json; print(json.load(open('$RUN/trigger.json')).get('mode', ''))" 2>/dev/null; }
 
@@ -125,6 +163,9 @@ run_phase() {   # $1 = gpg | pair; returns 0 when the trainer exits 0
   ( exec setsid $VPY -m dopt_rl.trainer --config-path=$IMPL/configs --config-name=b1_9b "${extra[@]}" ) \
       >> $RUN/logs/train_$M.log 2>&1 &
   TP=$!
+  # 12-05 evening: every checkpoint and progress.jsonl to Drive, as 40_b1.sh does for the 27B, but into this run's own
+  # folder (gdrive:dopt_backup/$DRIVE_RUN); the loop ends with the trainer
+  ( bash $IMPL/scripts/ckpt_backup_loop.sh $RUN $DOPT_B1_CKPT $TP $DRIVE_RUN >> $RUN/logs/ckpt_backup.log 2>&1 & )
   local tick=0
   while kill -0 $TP 2>/dev/null; do
     if [ -e $CHAIN_DIR/USR1 ] && [ $CHAIN_DIR/USR1 -nt $RUN/.stage_start ]; then

@@ -98,8 +98,58 @@ Unchanged on purpose (already the requested setting):
 
 Launch shape (not run):
 ```
-bash /project/community/wxu2/dopt_b1_9b/impl/scripts/b1_stage_9b.sh      # optional: QWEN38_27B=<merged dir>
+bash /project/community/wxu2/dopt_b1_9b/impl/scripts/b1_stage_9b.sh      # optional: DOPT_B1_9B_MODEL=<merged dir>
 ```
+
+## 3b. Fixes of 12-05 evening (coordinator's review of this folder; redeployed 23:41 to Orchard and trace)
+
+The first 9B run uses the code path running on the 27B (estimator c, `dopt_gpg`, 3 optimizer steps, 128 × 4, k_calls 2).
+Each item below was checked against the files before the change.
+- **Checkpoint backup.** The 27B's live stage `dopt_sft/stages/40_b1.sh` (md5 28463ba0) is `b1_stage.sh` plus one line that
+  starts `ckpt_backup_loop.sh`; that loop (md5 7b2eb690) writes to the fixed Drive folder `orchard/project/dopt_b1/run1`.
+  - `overlay/scripts/ckpt_backup_loop.sh`: the Drive folder is a required 4th argument; a folder under
+    `orchard/project/dopt_b1/` is refused.
+  - `b1_stage_9b.sh` starts the loop beside the trainer with `orchard/project/dopt_b1_9b/<run>`.
+- **First-update advantage scale.** With `S = {}`, `scale_divisors` returns `{}` and `scale_ref` returns `None` (adv.py
+  145-155): update 1 would have no per-cell scale-down and no clip. On the first start (no `adv_scale.json`, no
+  checkpoint) `b1_stage_9b.sh` writes `run1/adv_scale.json` = the 27B's current `S` (read from
+  `dopt_b1/run1/adv_scale.json`), `steps []`, `beta 0.2`, `gain 2.1`. If that file cannot be read it uses
+  `configs/adv_scale_seed_27b.json` (the 27B's S after update 22).
+- **`bypass_mode: false`.** The trainer recomputes old log-probs (`trainer_base.py` 1652 on; `_step_once` order:
+  balance 583, old log-prob 587, advantage 601, update 611), so `ppo_kl` / `clipfrac_mb*` compare trainer with trainer.
+  The IS step sits in the stock `_compute_advantage`, which `DoptTrainerSync` replaces, so no IS weights either way.
+- **Adam betas [0.9, 0.95].** Key `actor_rollout_ref.actor.optim.betas` (`FSDPOptimizerConfig.betas`,
+  `workers/config/optimizer.py:52`, passed to torch AdamW at :333; veRL default [0.9, 0.999]). Source:
+  `analysis/dopt_b1/lr_lit.md` L10. lr 2e-5, no warm-up, LoRA r 64 / α 128 unchanged.
+- **Launch environment.** `b1_stage_9b.sh` no longer reads `DOPT_B1_RUN`, `DOPT_B1_POOL`, `QWEN38_27B`, `DOPT_B1_IMPL`
+  or `DOPT_HARNESS`. The 27B stage exports the first three. Overrides are `DOPT_B1_9B_{RUN,POOL,MODEL,IMPL,HARNESS}`.
+  Any of the five paths resolving inside `/project/community/wxu2/dopt_b1/` stops the stage (exit 9).
+- **Mini-batch index.** `overlay/dopt_rl/trainer.py`: `_update_actor` writes `<run>/update_mark.json` (the update number)
+  before each update. `overlay/dopt_rl/losses.py`: `_mini_batch_index` restarts at 0 when that number changes. The
+  27B's 600 s pause rule is used only when the mark cannot be read.
+
+Installed with `scripts/update_overlay_9b.sh` (temp name + mv, MD5SUMS rewritten). Orchard `dopt_b1_9b/scripts/` (job
+181645) and the 27B's `dopt_b1/` were not written. md5 (first 8) of the installed files, identical on Orchard and trace:
+
+| file | md5 |
+|---|---|
+| dopt_rl/agent_loop.py | 38e405ab (unchanged) |
+| dopt_rl/losses.py | 7eb47ad1 |
+| dopt_rl/trainer.py | 61d54d7c |
+| configs/b1_9b.yaml | 2b5584db |
+| configs/agent_loops_9b.yaml | 844403cf (unchanged) |
+| configs/adv_scale_seed_27b.json | 1b4b814a |
+| scripts/b1_stage_9b.sh | 78b6d004 |
+| scripts/ckpt_backup_loop.sh | 3db8a119 |
+
+**Stop id in `token_ids` (read, no change).** veRL's server returns `final_res.outputs[0].token_ids`
+(`vllm_async_server.py:767`). In vLLM 0.29.0 (kshot site-packages, which `envs/verl` uses):
+- `check_stop` tests `request.output_token_ids[-1]` against `stop_token_ids` after the token is appended;
+- the scheduler trims only tokens after the stop (`scheduler.py:2283-2285`);
+- both detokenizers put the stop id back into `token_ids`; only the text skips it (`detokenizer.py:108-120`).
+
+So the think request's `</think>` or `<|im_end|>` comes back as the last id. The overlay's closed / im_end branches
+read it directly, and the `hidden_stop` branch is not expected to fire on this version.
 
 ## 4. Train-pool episodes and pool
 

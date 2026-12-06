@@ -7,6 +7,8 @@
 #   actor_rollout_ref.rollout.agent.agent_loop_config_path agent_loops.yaml -> agent_loops_9b.yaml
 #   ray_kwargs.ray_init.runtime_env.env_vars             + NPY_DISABLE_CPU_FEATURES, OPENBLAS_CORETYPE (bundle env_pinned.sh,
 #                                                                    sourced by b1_stage_9b.sh; DOPT_PYTHON is then python_pinned)
+#   algorithm.rollout_correction.bypass_mode              true -> false  (12-05 evening) trainer-recomputed old log-probs
+#   actor_rollout_ref.actor.optim.betas                   [0.9, 0.999] (veRL default) -> [0.9, 0.95]  (12-05 evening)
 # Unchanged on purpose: model.path (env QWEN38_27B, set by scripts/b1_stage_9b.sh to the merged SFT dir), LoRA r 64 /
 # alpha 128 / fresh adapter (lora_adapter_path null) / merge true, lr 2e-5 constant, SP 4 with 32,768 tokens per GPU,
 # ppo_mini_batch_size 96, n 4, 128 prefixes per update, dopt.adv_version c, gpu_memory_utilization 0.75.
@@ -58,9 +60,11 @@ algorithm:
   norm_adv_by_std_in_grpo: false  # no per-group std scaling (spec_v1 section 7)
   use_kl_in_reward: false
   rollout_correction:
-    bypass_mode: true             # old_log_probs := rollout_log_probs, skips the actor forward (v1/trainer_base.py:1641-1650)
-                                  # and the IS computation (1766-1772); the loss is still chosen by actor.policy_loss.loss_mode
-                                  # (workers/utils/losses.py:113-115). Pair mode never calls those stock methods.
+    bypass_mode: false            # 9B (12-05 evening; 27B: true): presence_penalty 1.5 makes the sampler's log-probs penalised
+                                  # ones, so old_log_probs are recomputed by the trainer (v1/trainer_base.py:1652-) and
+                                  # ppo_kl / clipfrac_mb* (dopt_rl/losses.py), which the lr rule reads, compare trainer with
+                                  # trainer. The dopt_gpg gradient does not use old_log_probs. The stock IS step (1766-1772) is
+                                  # in trainer_base._compute_advantage, which DoptTrainerSync replaces, so no IS weights either way.
     rollout_is: null              # no IS weights: the gpg loss ignores old_log_probs (core_algos.py:1707-1740)
   filter_groups:
     enable: false                 # zero-advantage rows are dropped in DoptTrainerSync._balance_batch instead
@@ -125,6 +129,9 @@ actor_rollout_ref:
                                   # (torch_functional.py:782-785), so N warm-up steps = update 1 at lr 0 and N updates of ramp
       lr_warmup_steps_ratio: 0.0
       lr_scheduler_type: constant
+      betas: [0.9, 0.95]          # 9B (12-05 evening; 27B: veRL default [0.9, 0.999]): Tinker's Qwen3.5-9B RL recipe
+                                  # (analysis/dopt_b1/lr_lit.md L10: Adam b1 0.9, b2 0.95). FSDPOptimizerConfig.betas
+                                  # (workers/config/optimizer.py:52) -> build_optimizer (:333) -> torch AdamW
       weight_decay: 0.0
       clip_grad: 1.0              # the engine clips with optimizer_config.clip_grad (transformer_impl.py:810-815)
     fsdp_config:
@@ -158,7 +165,7 @@ actor_rollout_ref:
     top_p: 0.95
     top_k: 20
     n: 4                          # siblings per prefix
-    calculate_log_probs: true     # fills rollout_log_probs, which bypass mode copies into old_log_probs
+    calculate_log_probs: true     # fills rollout_log_probs (copied into old_log_probs only in bypass mode, off for the 9B)
     log_prob_use_dynamic_bsz: true
     log_prob_max_token_len_per_gpu: 32768   # = actor.ppo_max_token_len_per_gpu; x SP 4 = 131072. The actor's infer budget
                                   # (engine_workers.py:659-661 infer_max_token_len_per_gpu), used by every compute_log_prob
