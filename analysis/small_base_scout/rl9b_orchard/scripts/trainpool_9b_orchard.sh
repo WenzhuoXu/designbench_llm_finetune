@@ -30,10 +30,24 @@ OUT=${OUT:-$R9/trainpool}
 CONC=${CONC:-200}                               # all 200 episodes at once, ~50 per server
 MAX_SEQS=${MAX_SEQS:-64}                        # per server; KV at 0.90 of 80 GB ~ 1.5 M tokens ~ 60 sequences at ~23k
 FAMS="T4 T1 T3 T2"                              # slowest solver families first (as drc dopt9b_trainpool.sh)
-REL=orchard/project/dopt_b1_9b/trainpool
+REL=${REL:-orchard/project/dopt_b1_9b/trainpool}  # Drive relay (build_pool_9b_trace.sh SRC reads <REL>/episodes)
 RC=${RCLONE:-rclone}
 log() { echo "=== $(date '+%F %T') $*" | tee -a $OUT/LOG.txt; }
 mkdir -p $OUT/logs $OUT/state $OUT/episodes
+# 12-06: start weights not merged yet (e.g. the round-2 fallback): ADAPTER_SRC = Drive dir of <run>/final; it is fetched to
+# $R9/adapters/<run>/final, sha1-logged, and merged into $MODEL with scripts/merge_sft_adapter.py (as job 181645 does)
+if [ ! -s $MODEL/MERGE.json ] && [ -n "${ADAPTER_SRC:-}" ]; then
+  RUNN=$(basename $(dirname $ADAPTER_SRC)); AD=$R9/adapters/$RUNN/final
+  mkdir -p $AD
+  $RC copy $ADAPTER_SRC $AD --contimeout 30s --timeout 300s --retries 5 >> $OUT/logs/fetch.log 2>&1 \
+    || { log "ABORT: fetch of $ADAPTER_SRC failed"; exit 2; }
+  log "adapter $AD sha1 $(sha1sum < $AD/adapter_model.safetensors | cut -d' ' -f1); merging into $MODEL"
+  SNAP=$W/hf/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  $VPY -I $R9/scripts/merge_sft_adapter.py --base $SNAP --adapter $AD --out $MODEL >> $OUT/logs/merge.log 2>&1 \
+    || { log "ABORT: merge into $MODEL failed ($OUT/logs/merge.log)"; exit 2; }
+  (cd $MODEL && find . -type f | sort | xargs sha1sum) > $MODEL.SHA1SUMS
+  log "merged $MODEL (sha1 of SHA1SUMS $(sha1sum < $MODEL.SHA1SUMS | cut -c1-12))"
+fi
 [ -f $H/dopt/FORMAT_V2 ] || { log "ABORT: $H lacks dopt/FORMAT_V2"; exit 3; }
 [ "$(cat $H/COMMIT 2>/dev/null)" = 55159df ] || log "note: harness $H COMMIT is '$(cat $H/COMMIT 2>/dev/null)', not 55159df"
 [ -f $B/env.sh ] || { log "ABORT: solver bundle $B missing"; exit 2; }
@@ -121,6 +135,7 @@ for G in 0 1 2 3; do
 done
 cleanup() { for s in "${SPS[@]}"; do kill -TERM -- -$s 2>/dev/null; done; sleep 10; for s in "${SPS[@]}"; do kill -KILL -- -$s 2>/dev/null; done; }
 trap cleanup EXIT
+trap 'log "TERM: stopping the servers (checkpointed episodes resume on the next run)"; exit 143' TERM   # EXIT trap then runs cleanup
 T0=$(date +%s)
 for P in "${PORTS[@]}"; do
   until curl -sf "http://127.0.0.1:$P/v1/models" >/dev/null 2>&1; do
