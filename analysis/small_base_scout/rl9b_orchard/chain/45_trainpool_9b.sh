@@ -24,6 +24,22 @@ export MODEL OUT=$TRAINPOOL_OUT REL=$TRAINPOOL_REL
 export MODEL_SRC=${MODEL_SRC:-} MODEL_SUMS_SRC=${MODEL_SUMS_SRC:-} HANDOVER_SRC=${HANDOVER_SRC:-} ADAPTER_SRC=${ADAPTER_SRC:-}
 [ -f $OUT/DONE ] && { log "$OUT/DONE exists: nothing to do"; exit 0; }
 mkdir -p $OUT
+# Hand-over from the single-H100 general-partition run (trainpool_9b_1gpu.sbatch) in the same $OUT: ask it to stop at
+# its next poll ($OUT/STOP), wait until its RUNNING marker is gone (it removes it on exit), then resume its episodes.
+# Two clients never write the same episode files: if it has not exited within 20 min this stage refuses (rc 2).
+if [ -s $OUT/RUNNING ]; then
+  log "a train-pool run holds $OUT ($(cat $OUT/RUNNING)): touching $OUT/STOP and waiting for it to exit"
+  touch $OUT/STOP
+  for i in $(seq 1 40); do [ -s $OUT/RUNNING ] || break; sleep 30; done
+  if [ -s $OUT/RUNNING ]; then
+    read J HST PID < $OUT/RUNNING
+    if [ "$J" != "-" ] && squeue -h -j $J 2>/dev/null | grep -q .; then
+      log "ABORT: run $(cat $OUT/RUNNING) still alive 20 min after STOP"; exit 2
+    fi
+    log "stale RUNNING marker ($(cat $OUT/RUNNING); its job is gone): removed"; rm -f $OUT/RUNNING
+  fi
+  log "the earlier run has stopped; resuming its episodes"
+fi
 touch $OUT/.stage_start
 log "start on $(hostname) job ${SLURM_JOB_ID:-x}: MODEL=$MODEL OUT=$OUT REL=$REL MODEL_SRC=${MODEL_SRC:-none} HANDOVER_SRC=${HANDOVER_SRC:-none} ADAPTER_SRC=${ADAPTER_SRC:-none}"
 setsid bash $R9/scripts/trainpool_9b_orchard.sh &

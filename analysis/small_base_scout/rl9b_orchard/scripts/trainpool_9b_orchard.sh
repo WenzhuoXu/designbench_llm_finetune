@@ -27,7 +27,7 @@ IN=$W/dopt/data/families/v4
 VPY=$W/envs/kshot/bin/python                    # vLLM 0.29.0, the env of the Orchard measurement / train-base stages
 MODEL=${MODEL:-$R9/merged_run3}
 OUT=${OUT:-$R9/trainpool}
-CONC=${CONC:-200}                               # all 200 episodes at once, ~50 per server
+CONC=${CONC:-}                                   # default 50 per server (set below from the GPUs visible)
 MAX_SEQS=${MAX_SEQS:-64}                        # per server; KV at 0.90 of 80 GB ~ 1.5 M tokens ~ 60 sequences at ~23k
 FAMS="T4 T1 T3 T2"                              # slowest solver families first (as drc dopt9b_trainpool.sh)
 REL=${REL:-orchard/project/dopt_b1_9b/trainpool}  # Drive relay (build_pool_9b_trace.sh SRC reads <REL>/episodes)
@@ -100,14 +100,30 @@ cd $H
 ADIR=$($HPY -c "import json; print(json.load(open('$MODEL/MERGE.json'))['adapter'])")
 ASHA=$($HPY -c "import json; print(json.load(open('$MODEL/MERGE.json'))['adapter_sha1'][:12])")
 RUNNAME=$(basename $(dirname $ADIR))
-case $RUNNAME in run1e1c) M=cs1;; run2) M=cs2;; run3) M=cs3;; *) M=sft;; esac
+case $RUNNAME in run1e1c) M=cs1;; run2) M=cs2;; run3) M=cs3;; run3s*) M=cs3s${RUNNAME#run3s};; *) M=sft;; esac
 METHOD=${METHOD:-${M}_qwen35_9b_merged}
+
+# ---- one writer per episode dir (12-06): $OUT/RUNNING names the live run (Slurm job or pid). A second run refuses to
+# start while that one is alive; a stale marker (its job gone) is replaced. $OUT/STOP asks the live run to stop at its
+# next poll (<= 30 s): the client is stopped (per-decision checkpoints .partial keep every finished decision), the
+# servers are stopped, RUNNING is removed, exit 75. A later run in the same $OUT resumes (finished skipped, partial
+# resumed, failed rerun).
+alive() {   # "<jobid|-> <host> <pid>" -> 0 if that run still exists
+  local j h p; read j h p < $1 2>/dev/null || return 1
+  if [ "$h" = "$(hostname)" ]; then kill -0 $p 2>/dev/null; return; fi        # same node: the process itself
+  [ "$j" != "-" ] && squeue -h -j $j 2>/dev/null | grep -q .                     # other node: its Slurm job
+}
+if [ -s $OUT/RUNNING ] && alive $OUT/RUNNING; then
+  log "ABORT: another train-pool run is alive in $OUT ($(cat $OUT/RUNNING)); touch $OUT/STOP to stop it first"; exit 2
+fi
+rm -f $OUT/STOP
+echo "${SLURM_JOB_ID:--} $(hostname) $$" > $OUT/RUNNING
 
 # ---- problems: the four v4 train files (T4, T1, T3, T2), one solver check per family on this node
 if [ ! -s $OUT/problems_train.jsonl ]; then
   : > $OUT/problems_train.jsonl.tmp
   for F in $FAMS; do
-    [ -s $IN/$F/train.jsonl ] || { log "ABORT: $IN/$F/train.jsonl missing"; exit 2; }
+    [ -s $IN/$F/train.jsonl ] || { log "ABORT: $IN/$F/train.jsonl missing"; rm -f $OUT/RUNNING; exit 2; }
     cat $IN/$F/train.jsonl >> $OUT/problems_train.jsonl.tmp
   done
   mv $OUT/problems_train.jsonl.tmp $OUT/problems_train.jsonl
@@ -115,16 +131,18 @@ fi
 for F in $FAMS; do
   if [ ! -f $OUT/state/$F.checked ]; then
     $HPY -m dopt.solver_check $IN/$F/train.jsonl --per source --n 1 --out $OUT/state/$F.check.json > $OUT/logs/$F.check.log 2>&1 \
-      || { log "ABORT: $F solver check failed on $(hostname) ($OUT/logs/$F.check.log)"; exit 2; }
+      || { log "ABORT: $F solver check failed on $(hostname) ($OUT/logs/$F.check.log)"; rm -f $OUT/RUNNING; exit 2; }
     touch $OUT/state/$F.checked
   fi
   log "$F: $IN/$F/train.jsonl ($(wc -l < $IN/$F/train.jsonl) problems, sha256 $(sha256sum < $IN/$F/train.jsonl | cut -c1-16)), solver check exact"
 done
 
-# ---- four TP1 servers
+# ---- one TP1 server per allocated GPU (4 in the chain stage, 1 in the general-partition job)
+NG=$(nvidia-smi -L 2>/dev/null | wc -l)
+[ "$NG" -ge 1 ] || { log "ABORT: no GPU visible"; rm -f $OUT/RUNNING; exit 7; }
 port() { $HPY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
-PORTS=(); SPS=()
-for G in 0 1 2 3; do
+PORTS=(); SPS=(); CP=
+for G in $(seq 0 $((NG - 1))); do
   P=$(port); PORTS+=($P)
   ( unset PYTHONPATH LD_LIBRARY_PATH NPY_DISABLE_CPU_FEATURES OPENBLAS_CORETYPE; export CUDA_VISIBLE_DEVICES=$G PATH=$(dirname $VPY):$PATH
     exec setsid $VPY -m vllm.entrypoints.openai.api_server \
@@ -133,32 +151,46 @@ for G in 0 1 2 3; do
       --limit-mm-per-prompt '{"image":0,"video":0}' ) > $OUT/logs/vllm_$G.log 2>&1 &
   SPS+=($!)
 done
-cleanup() { for s in "${SPS[@]}"; do kill -TERM -- -$s 2>/dev/null; done; sleep 10; for s in "${SPS[@]}"; do kill -KILL -- -$s 2>/dev/null; done; }
+cleanup() {
+  [ -n "$CP" ] && { kill -TERM -- -$CP 2>/dev/null; sleep 5; kill -KILL -- -$CP 2>/dev/null; }
+  for s in "${SPS[@]}"; do kill -TERM -- -$s 2>/dev/null; done; sleep 10; for s in "${SPS[@]}"; do kill -KILL -- -$s 2>/dev/null; done
+  [ "$(cut -d' ' -f3 $OUT/RUNNING 2>/dev/null)" = "$$" ] && rm -f $OUT/RUNNING
+}
 trap cleanup EXIT
-trap 'log "TERM: stopping the servers (checkpointed episodes resume on the next run)"; exit 143' TERM   # EXIT trap then runs cleanup
+trap 'log "TERM: stopping the client and servers (checkpointed episodes resume on the next run)"; exit 143' TERM   # EXIT trap runs cleanup
 T0=$(date +%s)
 for P in "${PORTS[@]}"; do
   until curl -sf "http://127.0.0.1:$P/v1/models" >/dev/null 2>&1; do
     for s in "${SPS[@]}"; do kill -0 $s 2>/dev/null || { log "ABORT: a vLLM server exited"; tail -30 $OUT/logs/vllm_*.log; exit 7; }; done
     [ $(( $(date +%s) - T0 )) -lt 3600 ] || { log "ABORT: vLLM not ready in 1 h"; exit 7; }
+    [ -e $OUT/STOP ] && { log "STOP before generation"; exit 75; }
     sleep 10
   done
 done
 URLS=$(printf 'http://127.0.0.1:%s/v1,' "${PORTS[@]}"); URLS=${URLS%,}
-log "4 TP1 servers ready ($(( $(date +%s) - T0 )) s) on $(hostname): ports ${PORTS[*]}; $(grep -hE 'KV cache size' $OUT/logs/vllm_0.log | tail -1 | sed 's/.*\] //')"
+log "$NG TP1 server(s) ready ($(( $(date +%s) - T0 )) s) on $(hostname): ports ${PORTS[*]}; $(grep -hE 'KV cache size' $OUT/logs/vllm_0.log | tail -1 | sed 's/.*\] //')"
 
 # ---- episodes (up to 3 client tries; finished episodes are skipped, partial ones resume)
 N=$(wc -l < $OUT/problems_train.jsonl)
-log "train-pool episodes START: $N problems x seed 0, CONC $CONC, model $MODEL (adapter $ADIR sha1 $ASHA, merged), method $METHOD"
+CONC=${CONC:-$((50 * NG))}
+log "train-pool episodes START: $N problems x seed 0, CONC $CONC, $NG GPU(s), max-num-seqs $MAX_SEQS per server, model $MODEL (adapter $ADIR sha1 $ASHA, merged), method $METHOD; $(nfin) already finished"
 CRC=1
 for TRY in 1 2 3; do
-  $HPY -m dopt.cli llm --problems $OUT/problems_train.jsonl --base-url "$URLS" --model base \
+  setsid $HPY -m dopt.cli llm --problems $OUT/problems_train.jsonl --base-url "$URLS" --model base \
     --tokenizer $MODEL --method $METHOD --actor-id "Qwen/Qwen3.5-9B@c2022362+$RUNNAME@$ASHA(merged)" \
     --checkpoint "$MODEL (merged $ADIR sha1 $ASHA, r/alpha from MERGE.json)" --seeds 1 --concurrency $CONC \
     --think-budget 8000 --answer-cap 1024 --max-model-len 131072 \
     --temperature 1.0 --top-p 0.95 --top-k 20 --presence-penalty 1.5 --no-token-ids --out $OUT/episodes \
-    >> $OUT/logs/client.log 2>&1
-  CRC=$?
+    >> $OUT/logs/client.log 2>&1 &
+  CP=$!
+  while kill -0 $CP 2>/dev/null; do
+    if [ -e $OUT/STOP ]; then
+      log "STOP file: stopping the client at its last checkpointed decisions ($(nfin) of $N finished)"
+      exit 75                                     # EXIT trap: client, servers, RUNNING
+    fi
+    sleep 30
+  done
+  wait $CP; CRC=$?; CP=
   n=$(nfin)
   log "client try $TRY exit $CRC: $n of $N finished episodes"
   [ $CRC -eq 0 ] && [ $n -ge $N ] && break
@@ -169,11 +201,11 @@ $HPY -m dopt.cli verify --episodes $OUT/episodes --problems $OUT/problems_train.
   --out $OUT/verify.json > $OUT/logs/verify.log 2>&1
 $HPY -m dopt.cli score --episodes $OUT/episodes --out $OUT/score.json >> $OUT/logs/verify.log 2>&1
 log "verify: $(head -c 160 $OUT/verify.json | tr -d '\n')"
-$RC copy $OUT gdrive:dopt_backup/$REL --exclude '*.partial' --exclude 'logs/vllm_*' -l --contimeout 20s --timeout 300s \
+n=$(nfin)
+[ $n -ge $N ] && touch $OUT/DONE                  # before the relay: trace's pool watcher starts on <REL>/DONE
+$RC copy $OUT gdrive:dopt_backup/$REL --exclude '*.partial' --exclude 'logs/vllm_*' --exclude 'RUNNING' -l --contimeout 20s --timeout 300s \
   >> $OUT/logs/relay.log 2>&1 && log "relayed to gdrive:dopt_backup/$REL" \
   || log "Drive relay from $(hostname) failed: run the same rclone copy on the login node"
-n=$(nfin)
 [ $n -ge $N ] || { log "unfinished: $n of $N"; exit 8; }
-touch $OUT/DONE
 log "trainpool_9b_orchard.sh done"
 exit 0
