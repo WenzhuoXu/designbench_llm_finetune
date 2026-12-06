@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH -p biosimmlab
+#SBATCH -p biosimmlab,batch
 #SBATCH --qos=normal
 #SBATCH -A biosimmlab
 #SBATCH --gres=gpu:a40:1
-#SBATCH -c 24
-#SBATCH --mem=180G
+#SBATCH -c 12
+#SBATCH --mem=96G
 #SBATCH -t 12:00:00
 #SBATCH --array=0-7
 #SBATCH -J dopt9b_tp_a40
@@ -17,6 +17,10 @@
 # Settings: format v2, B 40, think 8,000 force-closed, answer cap 1,024, k_recent 3, T 1.0 / top-p .95 / top-k 20 /
 # presence 1.5, max-model-len 131072, harness 55159df, method cs3_qwen35_9b_merged, seed 0; decisions checkpointed
 # (a requeued task resumes). All tasks write $S/runs/v4_train_sft9b/episodes (disjoint problem sets).
+# Partitions: biosimmlab (its QoS allows the account 1 GPU at a time) and batch (no GPU cap; jobs there can be requeued
+# by higher-tier partitions, and a requeued task resumes from the decision checkpoints).
+# vLLM 0.29.0+cu129 (trace A40 driver 545 = CUDA 12.3). Sampler: VLLM_USE_FLASHINFER_SAMPLER=0, vLLM's own top-k/top-p
+# filter + sampling (FlashInfer's sampler JIT-compiles and needs nvcc + ninja); same distribution for the same settings.
 set -uo pipefail
 S=/trace/scratch/biosimmlab/wxu2/dopt
 C=$S/code/b1_9b
@@ -72,6 +76,7 @@ done
 PORT=$($PY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 VL=$OUT/logs/vllm_${SLURM_ARRAY_JOB_ID:-x}_$I.log
 ( unset PYTHONPATH LD_LIBRARY_PATH; export VLLM_CACHE_ROOT=$S/cache/vllm VLLM_NO_USAGE_STATS=1 HF_HOME=$S/hf/home
+  export VLLM_USE_FLASHINFER_SAMPLER=0
   exec setsid $VPY -m vllm.entrypoints.openai.api_server --model $MERGED --served-model-name base \
     --host 127.0.0.1 --port $PORT --dtype bfloat16 --tensor-parallel-size 1 --max-model-len 131072 \
     --gpu-memory-utilization 0.92 --max-num-seqs ${MAX_SEQS:-32} --enable-prefix-caching \
@@ -84,7 +89,7 @@ until curl -sf "http://127.0.0.1:$PORT/v1/models" >/dev/null 2>&1; do
   [ $(( $(date +%s) - T0 )) -lt 2400 ] || { log "ABORT: vLLM not ready in 40 min"; exit 7; }
   sleep 10
 done
-log "vLLM ready ($(( $(date +%s) - T0 )) s; $(grep -E 'GPU KV cache size|Maximum concurrency' $VL | tail -2 | sed 's/.*\] //' | tr '\n' ' ')); $N problems, $(nfin) finished"
+log "vLLM ready ($(( $(date +%s) - T0 )) s; $(ls $S/envs/vllm/lib/python3.11/site-packages | grep -E '^(vllm|torch)-[0-9].*dist-info' | sed 's/.dist-info//' | tr '\n' ' '); $(grep -E 'GPU KV cache size|Maximum concurrency' $VL | tail -2 | sed 's/.*\] //' | tr '\n' ' ')); $N problems, $(nfin) finished"
 
 # ---- episodes (up to 3 client tries; finished skipped, partial resumed, failed rerun)
 for TRY in 1 2 3; do
