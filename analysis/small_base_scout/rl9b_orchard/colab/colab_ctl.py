@@ -8,7 +8,7 @@ Files on trace:
   ~/.colab_vllm   line 1: the serving URLs, comma-separated (dopt/llm.py dispatches each decision to the least-loaded
                   one); line 2: the API key, generated here (newkey) and handed to every runtime once through
                   /dopt/pair; chmod 600. dopt/llm.py reads the key from it through DOPT_ENDPOINT_FILE.
-One merge only: the first runtime gets the adapter and merges; its merged dir is copied to trace (--merged-dir,
+One merge only: the first runtime gets the adapter (<run>/final/*) and merges; its merged dir (merged/*) is copied to trace (--merged-dir,
 verified against its SHA1SUMS) and uploaded to any further runtime, so every runtime serves byte-identical weights.
 
   colab_ctl.py newkey --marker PATH        new key in ~/.colab_vllm unless PATH exists (then touches PATH)
@@ -198,7 +198,8 @@ def pull(url, key, dst, sums_out):
 def line(url, st):
     if not st:
         return "%s: no authorised status" % url
-    keys = ("phase", "gpu", "max_num_seqs", "vllm_version", "merge", "sha1sums_sha1", "serving", "kv", "inflight",
+    keys = ("phase", "gpu", "max_num_seqs", "vllm_version", "vllm_args", "merge", "sha1sums_sha1", "serving", "kv",
+            "gpu_mem_mib", "gpu_mem_peak_mib", "gen_tokens_total", "inflight",
             "requests", "keepalive_requests", "upload_error", "error")
     return url + " | " + " | ".join("%s=%s" % (k, str(st.get(k))[:200]) for k in keys if st.get(k) not in (None, ""))
 
@@ -259,7 +260,7 @@ def main():
             if s.get("upload") or s.get("assembling") or s.get("phase") == "error":
                 continue
             if complete():
-                files = {"merged_run3/" + rel: os.path.join(a.merged_dir, rel)
+                files = {"merged/" + rel: os.path.join(a.merged_dir, rel)
                          for rel in sorted(parse_sums(open(a.sums_out).read()))}
                 say("uploading the merged dir (%d files) to %s" % (len(files), u))
                 push(u, key, files)
@@ -268,10 +269,11 @@ def main():
                 if got != a.want_sha1:
                     say("ABORT: local adapter sha1 %s != READY %s" % (got, a.want_sha1))
                     return 5
-                say("uploading merge script + adapter (sha1 %s) to %s" % (got, u))
+                run = os.path.basename(os.path.dirname(os.path.abspath(a.adapter)))   # run2 / run3 (MERGE.json records it)
+                say("uploading merge script + adapter %s (sha1 %s) to %s" % (run, got, u))
                 push(u, key, {"merge_sft_adapter.py": a.merge_script,
-                              "run3/final/adapter_config.json": os.path.join(a.adapter, "adapter_config.json"),
-                              "run3/final/adapter_model.safetensors": os.path.join(a.adapter, "adapter_model.safetensors")})
+                              run + "/final/adapter_config.json": os.path.join(a.adapter, "adapter_config.json"),
+                              run + "/final/adapter_model.safetensors": os.path.join(a.adapter, "adapter_model.safetensors")})
             break                               # one upload per pass; statuses are re-read next pass
         first = eps[0][1] if eps else None
         if first and first.get("phase") == "error" and not serving:

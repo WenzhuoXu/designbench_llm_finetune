@@ -19,7 +19,8 @@
 # Steps: wait for READY (drc j3058) -> fetch + sha1-check the adapter -> Colab: pair, upload, merge, serve -> client
 # (resumable; re-run on endpoint loss) -> Colab shutdown -> verify + score -> Drive -> pool build (build_pool_9b_trace.sh,
 # FETCH=0) -> pool_v1_9b on Drive for b1_stage_9b.sh.
-# Hand-over to the Orchard H100s (coordinator, at the switch): touch $OUT/HANDOVER. The client is stopped (SIGTERM; every
+# Hand-over to the Orchard H100s (coordinator, at the switch): touch $OUT/HANDOVER. The same happens when the epoch in
+# $OUT/STOP_AT is reached (the 80-CU cap across runtimes, written once the CU rates are known). The client is stopped (SIGTERM; every
 # decision is checkpointed in <episode>.jsonl.partial), episodes + checkpoints and the copied merged dir go to Drive,
 # every Colab runtime is deleted, $OUT/HANDOVER_DONE (JSON: finished / failed / partial counts, Drive paths) is written.
 # Exit codes: 0 pool built, 2 inputs, 3 harness, 4 no Colab runtime serving, 8 episodes unfinished, 9 pool build failed,
@@ -32,7 +33,7 @@ PY=$S/envs/harness/bin/python
 TOK=$S/hf/home/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a
 V4=$S/data/families/v4
 OUT=$S/runs/v4_train_sft9b
-AD=$OUT/adapter/final
+AD=$OUT/adapter/run3/final                         # <run>/final: the run name travels into MERGE.json
 SRC=gdrive:dopt_backup/drc/home/dopt_9b/run3
 RC=${RCLONE:-$HOME/bin/rclone}
 CTL="$PY -I $C/colab/colab_ctl.py"
@@ -164,6 +165,9 @@ while [ $(nfin) -lt $N ] && [ $TRY -lt 40 ]; do
   while kill -0 $CP 2>/dev/null; do
     sleep 60
     if [ -e $OUT/HANDOVER ]; then stop_client; handover; fi
+    if [ -s $OUT/STOP_AT ] && [ $(date +%s) -ge $(cat $OUT/STOP_AT) ]; then   # compute-unit cap (epoch written at start)
+      log "compute-unit cap reached (STOP_AT $(cat $OUT/STOP_AT)): handing over"; stop_client; handover
+    fi
     $CTL ensure --quick $CTLARGS >> $OUT/logs/ctl.log 2>&1        # pairs/uploads further runtimes, copies the merge
     relay_merged
     NEW=$(sed -n 1p $HOME/.colab_vllm)
