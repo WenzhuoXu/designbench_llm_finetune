@@ -1,23 +1,31 @@
 #!/usr/bin/env python3
-"""Trace side of the Colab train-pool endpoint (colab/colab_side.py). Nothing secret is printed or logged.
+"""Trace side of the Colab train-pool endpoints (colab/colab_side.py), one or more Colab runtimes.
+Nothing secret is printed or logged.
 
 Files on trace:
-  ~/.colab_pair   line 1 tunnel URL, line 2 the one-time pairing code (both printed by the Colab cell; written here
-                  by the coordinating session). A new URL after a tunnel restart goes to line 1 again.
-  ~/.colab_vllm   line 1 URL, line 2 API key, chmod 600 (analysis/colab_infra format; dopt/llm.py reads the key from it
-                  through DOPT_ENDPOINT_FILE). The key is generated HERE and handed to Colab once through /dopt/pair.
+  ~/.colab_pair   one line per runtime: "<tunnel URL> <one-time pairing code>", both printed by that runtime's cell
+                  (written by the coordinating session). After a tunnel restart the line's URL is replaced.
+  ~/.colab_vllm   line 1: the serving URLs, comma-separated (dopt/llm.py dispatches each decision to the least-loaded
+                  one); line 2: the API key, generated here (newkey) and handed to every runtime once through
+                  /dopt/pair; chmod 600. dopt/llm.py reads the key from it through DOPT_ENDPOINT_FILE.
+One merge only: the first runtime gets the adapter and merges; its merged dir is copied to trace (--merged-dir,
+verified against its SHA1SUMS) and uploaded to any further runtime, so every runtime serves byte-identical weights.
 
-  colab_ctl.py ensure --adapter DIR --merge-script PATH --want-sha1 SHA1 [--wait-min N] [--sums-out PATH]
-      waits until the endpoint answers, pairs if needed, uploads merge_sft_adapter.py and the adapter when Colab lacks
-      them, waits until vLLM serves, saves the merged dir's SHA1SUMS. Exit 0 serving, 4 timeout, 5 Colab-side error.
-  colab_ctl.py status      one line: phase, GPU, vLLM, merge, SHA1SUMS sha1, KV, load, error
-  colab_ctl.py shutdown    Colab stops vLLM and the tunnel and deletes its runtime
+  colab_ctl.py newkey --marker PATH        new key in ~/.colab_vllm unless PATH exists (then touches PATH)
+  colab_ctl.py ensure [--quick] --adapter DIR --merge-script PATH --want-sha1 SHA1 --merged-dir DIR
+                     [--wait-min N] [--sums-out PATH]
+      one pass (--quick) or passes until >= 1 runtime serves: pair, upload (adapter to the first runtime, the merged
+      dir to the others), copy the merged dir to trace (--quick passes only), write ~/.colab_vllm line 1.
+      Exit 0 >= 1 serving, 4 none serving (timeout / quick), 5 the first runtime reports an error.
+  colab_ctl.py status       one line per runtime
+  colab_ctl.py shutdown     every runtime stops vLLM and the tunnel and deletes itself
 """
 import argparse, hashlib, json, os, secrets, sys, time, urllib.error, urllib.request
 
 PAIRF = os.path.expanduser("~/.colab_pair")
 EPF = os.path.expanduser("~/.colab_vllm")
 PART = 64 * 1024 * 1024
+RANGE = 256 * 1024 * 1024
 
 
 def say(msg):
@@ -31,21 +39,35 @@ def lines(p):
         return []
 
 
-def write_ep(url, key):
+def pairs():
+    out = []
+    for l in lines(PAIRF):
+        f = l.split()
+        if f and f[0].startswith("https://"):
+            out.append((f[0].rstrip("/"), f[1] if len(f) > 1 else ""))
+    return out
+
+
+def get_key():
+    e = lines(EPF)
+    return e[1] if len(e) > 1 and len(e[1]) >= 24 else None
+
+
+def write_ep(urls, key):
     tmp = EPF + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        f.write(url + "\n" + key + "\n")
+        f.write(",".join(urls) + "\n" + key + "\n")
     os.chmod(tmp, 0o600)
     os.replace(tmp, EPF)
 
 
-def call(url, path, key=None, data=None, method=None, timeout=120, raw=False, ctype="application/json"):
-    h = {"Content-Type": ctype}
+def call(url, path, key=None, data=None, timeout=120, raw=False, ctype="application/json", headers=None):
+    h = {"Content-Type": ctype, **(headers or {})}
     if key:
         h["Authorization"] = "Bearer " + key
     body = data if (data is None or isinstance(data, bytes)) else json.dumps(data).encode()
-    req = urllib.request.Request(url + path, data=body, headers=h, method=method or ("POST" if body is not None else "GET"))
+    req = urllib.request.Request(url + path, data=body, headers=h, method="POST" if body is not None else "GET")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             b = r.read()
@@ -57,37 +79,27 @@ def call(url, path, key=None, data=None, method=None, timeout=120, raw=False, ct
             return e.code, {}
 
 
-def endpoint():
-    """(url, key, status) once an authorised status answers; pairs with a fresh key when Colab is unpaired."""
-    p, e = lines(PAIRF), lines(EPF)
-    url = (p[0] if p else "") or (e[0] if e else "")
-    if not url.startswith("https://"):
-        return None, None, None
-    key = e[1] if (len(e) > 1 and e[0] == url) else (e[1] if len(e) > 1 else "")
+def authorise(url, code, key):
+    """Status of one runtime with our key, pairing it first when it is unpaired; None when unusable."""
     try:
-        if key:
-            c, st = call(url, "/dopt/status", key, timeout=30)
-            if c == 200:
-                if not e or e[0] != url:
-                    write_ep(url, key)
-                return url, key, st
-        code = p[1] if len(p) > 1 else ""
-        if code:
-            new = secrets.token_urlsafe(32)
-            c, r = call(url, "/dopt/pair", data={"code": code, "key": new}, timeout=30)
+        c, st = call(url, "/dopt/status", key, timeout=30)
+        if c == 200:
+            return st
+        if c == 401 and code:
+            c, r = call(url, "/dopt/pair", data={"code": code, "key": key}, timeout=30)
             if c == 200 and r.get("ok"):
-                write_ep(url, new)
-                say("paired with %s" % url)
-                c, st = call(url, "/dopt/status", new, timeout=30)
-                return url, new, (st if c == 200 else None)
-            say("pairing refused (HTTP %d): needs the current pairing code in ~/.colab_pair" % c)
+                say("paired %s" % url)
+                c, st = call(url, "/dopt/status", key, timeout=30)
+                return st if c == 200 else None
+            say("pairing %s refused (HTTP %d): the line needs that runtime's current pairing code" % (url, c))
     except (urllib.error.URLError, OSError, ValueError) as ex:
-        say("endpoint %s not answering: %s" % (url, type(ex).__name__))
-    return None, None, None
+        say("%s not answering: %s" % (url, type(ex).__name__))
+    return None
 
 
 def push(url, key, files):
-    """files: {remote name: local path}; 64 MB parts with sha256, then a manifest with each file's sha1."""
+    """files: {remote name: local path}; 64 MB parts with sha256 (the quick tunnel caps bodies at 100 MB), then a
+    manifest; Colab assembles in a thread and reports through /dopt/status."""
     man = {}
     for name, path in files.items():
         h, i = hashlib.sha1(), 0
@@ -98,7 +110,7 @@ def push(url, key, files):
                     break
                 h.update(b)
                 q = "/dopt/upload?name=%s&part=%d&sha256=%s" % (name, i, hashlib.sha256(b).hexdigest())
-                for attempt in range(5):
+                for attempt in range(6):
                     try:
                         c, r = call(url, q, key, data=b, timeout=600, ctype="application/octet-stream")
                         if c == 200:
@@ -113,69 +125,166 @@ def push(url, key, files):
                 if not b:
                     break
         man[name] = {"parts": i, "sha1": h.hexdigest()}
-    c, r = call(url, "/dopt/manifest", key, data={"files": man}, timeout=600)
-    say("manifest: HTTP %d %s" % (c, json.dumps(r)[:400]))
+    c, r = call(url, "/dopt/manifest", key, data={"files": man}, timeout=120)
+    say("manifest to %s: HTTP %d %s (%d files)" % (url, c, json.dumps(r)[:200], len(man)))
     return c == 200 and r.get("ok")
 
 
-def line(st):
+def parse_sums(text):
+    out = {}
+    for l in text.splitlines():
+        f = l.split(None, 1)
+        if len(f) == 2:
+            rel = f[1].strip()
+            out[rel[2:] if rel.startswith("./") else rel] = f[0]
+    return out
+
+
+def pull(url, key, dst, sums_out):
+    """Copies the runtime's served merged dir to dst (256 MB ranges), each file checked against its SHA1SUMS."""
+    c, b = call(url, "/dopt/sums", key, raw=True, timeout=60)
+    if c != 200:
+        return False
+    text = b.decode()
+    sums = parse_sums(text)
+    os.makedirs(dst, exist_ok=True)
+    t0, total = time.time(), 0
+    for rel, want in sorted(sums.items()):
+        p = os.path.join(dst, rel)
+        if os.path.exists(p) and hashlib.sha1(open(p, "rb").read()).hexdigest() == want:
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        h, off = hashlib.sha1(), 0
+        with open(p + ".tmp", "wb") as f:
+            while True:
+                ok = False
+                for attempt in range(6):
+                    try:
+                        c, chunk = call(url, "/dopt/merged?name=%s" % rel, key, raw=True, timeout=900,
+                                        headers={"Range": "bytes=%d-%d" % (off, off + RANGE - 1)})
+                        if c in (200, 206):
+                            ok = True
+                            break
+                        if c == 416:            # past the end
+                            chunk, ok = b"", True
+                            break
+                        say("pull %s @%d: HTTP %d" % (rel, off, c))
+                    except (urllib.error.URLError, OSError) as ex:
+                        say("pull %s @%d: %s" % (rel, off, type(ex).__name__))
+                    time.sleep(10 * (attempt + 1))
+                if not ok:
+                    return False
+                if c == 200 and off > 0:        # server ignored Range: it sent the whole file again
+                    say("pull %s: Range not honoured" % rel)
+                    return False
+                f.write(chunk)
+                h.update(chunk)
+                off += len(chunk)
+                total += len(chunk)
+                if c == 200 or len(chunk) < RANGE:
+                    break
+        if h.hexdigest() != want:
+            say("pull %s: sha1 %s != %s" % (rel, h.hexdigest(), want))
+            os.remove(p + ".tmp")
+            return False
+        os.replace(p + ".tmp", p)
+    open(sums_out, "w").write(text)
+    open(os.path.join(dst, ".complete"), "w").write(hashlib.sha1(text.encode()).hexdigest() + "\n")
+    say("merged dir copied to %s: %d files, %.1f GB in %.0f s; SHA1SUMS sha1 %s" % (
+        dst, len(sums), total / 1e9, time.time() - t0, hashlib.sha1(text.encode()).hexdigest()[:12]))
+    return True
+
+
+def line(url, st):
     if not st:
-        return "no authorised status"
+        return "%s: no authorised status" % url
     keys = ("phase", "gpu", "max_num_seqs", "vllm_version", "merge", "sha1sums_sha1", "serving", "kv", "inflight",
-            "requests", "keepalive_requests", "error")
-    return " | ".join("%s=%s" % (k, str(st.get(k))[:220]) for k in keys if st.get(k) not in (None, ""))
+            "requests", "keepalive_requests", "upload_error", "error")
+    return url + " | " + " | ".join("%s=%s" % (k, str(st.get(k))[:200]) for k in keys if st.get(k) not in (None, ""))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ensure", "status", "shutdown"])
+    ap.add_argument("cmd", choices=["newkey", "ensure", "status", "shutdown"])
+    ap.add_argument("--marker")
+    ap.add_argument("--quick", action="store_true")
     ap.add_argument("--adapter")
     ap.add_argument("--merge-script")
     ap.add_argument("--want-sha1")
+    ap.add_argument("--merged-dir")
     ap.add_argument("--wait-min", type=float, default=180)
     ap.add_argument("--sums-out")
     a = ap.parse_args()
+    if a.cmd == "newkey":
+        if a.marker and os.path.exists(a.marker):
+            return 0
+        write_ep([], secrets.token_urlsafe(32))
+        if a.marker:
+            open(a.marker, "w").write(time.strftime("%F %T\n"))
+        say("new key written to ~/.colab_vllm")
+        return 0
+    key = get_key()
+    if not key:
+        say("no key in ~/.colab_vllm (run newkey)")
+        return 4
     if a.cmd == "status":
-        print(line(endpoint()[2]))
+        for url, code in pairs():
+            print(line(url, authorise(url, code, key)))
         return 0
     if a.cmd == "shutdown":
-        url, key, st = endpoint()
-        if not url:
-            say("shutdown: endpoint not reachable")
-            return 4
-        c, r = call(url, "/dopt/shutdown", key, data={})
-        say("shutdown: HTTP %d %s" % (c, r))
-        return 0 if c == 200 else 5
-    t_end, pushed_for = time.time() + 60 * a.wait_min, None
-    while time.time() < t_end:
-        url, key, st = endpoint()
-        if not st:
-            time.sleep(30)
-            continue
-        if st.get("phase") == "error":
-            say("Colab error: " + line(st))
-            return 5
-        if not st.get("upload") and pushed_for != url + key:
-            got = hashlib.sha1(open(os.path.join(a.adapter, "adapter_model.safetensors"), "rb").read()).hexdigest()
-            if got != a.want_sha1:
-                say("ABORT: local adapter sha1 %s != READY %s" % (got, a.want_sha1))
-                return 5
-            say("uploading merge script + adapter (sha1 %s) to %s" % (got, url))
-            ok = push(url, key, {"merge_sft_adapter.py": a.merge_script,
-                                 "final/adapter_config.json": os.path.join(a.adapter, "adapter_config.json"),
-                                 "final/adapter_model.safetensors": os.path.join(a.adapter, "adapter_model.safetensors")})
-            pushed_for = url + key if ok else None
-            continue
-        if st.get("serving"):
-            if a.sums_out:
-                c, b = call(url, "/dopt/sums", key, raw=True)
-                if c == 200:
-                    open(a.sums_out, "wb").write(b)
-            say("serving: " + line(st))
+        rc = 0
+        for url, code in pairs():
+            try:
+                c, r = call(url, "/dopt/shutdown", key, data={}, timeout=30)
+                say("shutdown %s: HTTP %d" % (url, c))
+                rc = rc if c == 200 else 5
+            except (urllib.error.URLError, OSError) as ex:
+                say("shutdown %s: %s (runtime already gone?)" % (url, type(ex).__name__))
+        return rc
+    t_end = time.time() + 60 * a.wait_min
+    complete = lambda: a.merged_dir and os.path.exists(os.path.join(a.merged_dir, ".complete"))
+    while True:
+        eps = [(u, authorise(u, c, key)) for u, c in pairs()]
+        eps = [(u, s) for u, s in eps if s]
+        serving = [u for u, s in eps if s.get("serving")]
+        if serving and not a.quick:
+            write_ep(serving, key)
+            say("serving: " + " ; ".join(line(u, s) for u, s in eps if s.get("serving")))
             return 0
+        if a.quick:
+            src = next((u for u, s in eps if s.get("merge") == "ok" and s.get("serving")), None)
+            if src and not complete():
+                pull(src, key, a.merged_dir, a.sums_out)
+        for u, s in eps:
+            if s.get("upload") or s.get("assembling") or s.get("phase") == "error":
+                continue
+            if complete():
+                files = {"merged_run3/" + rel: os.path.join(a.merged_dir, rel)
+                         for rel in sorted(parse_sums(open(a.sums_out).read()))}
+                say("uploading the merged dir (%d files) to %s" % (len(files), u))
+                push(u, key, files)
+            elif not any(s2.get("upload") or s2.get("assembling") for u2, s2 in eps):
+                got = hashlib.sha1(open(os.path.join(a.adapter, "adapter_model.safetensors"), "rb").read()).hexdigest()
+                if got != a.want_sha1:
+                    say("ABORT: local adapter sha1 %s != READY %s" % (got, a.want_sha1))
+                    return 5
+                say("uploading merge script + adapter (sha1 %s) to %s" % (got, u))
+                push(u, key, {"merge_sft_adapter.py": a.merge_script,
+                              "run3/final/adapter_config.json": os.path.join(a.adapter, "adapter_config.json"),
+                              "run3/final/adapter_model.safetensors": os.path.join(a.adapter, "adapter_model.safetensors")})
+            break                               # one upload per pass; statuses are re-read next pass
+        first = eps[0][1] if eps else None
+        if first and first.get("phase") == "error" and not serving:
+            say("Colab error: " + line(eps[0][0], first))
+            return 5
+        if serving:
+            write_ep(serving, key)
+            return 0
+        if a.quick or time.time() > t_end:
+            if not a.quick:
+                say("timeout after %.0f min: %s" % (a.wait_min, " ; ".join(line(u, s) for u, s in eps) or "no runtime"))
+            return 4
         time.sleep(30)
-    say("timeout after %.0f min: %s" % (a.wait_min, line(endpoint()[2])))
-    return 4
 
 
 if __name__ == "__main__":

@@ -37,7 +37,41 @@ mkdir -p $OUT/logs $OUT/state $OUT/episodes
 [ -f $H/dopt/FORMAT_V2 ] || { log "ABORT: $H lacks dopt/FORMAT_V2"; exit 3; }
 [ "$(cat $H/COMMIT 2>/dev/null)" = 55159df ] || log "note: harness $H COMMIT is '$(cat $H/COMMIT 2>/dev/null)', not 55159df"
 [ -f $B/env.sh ] || { log "ABORT: solver bundle $B missing"; exit 2; }
+# 12-06 hand-over from the Colab head start (trainpool_9b_colab_trace.sh, README section 5):
+#   MODEL_SRC  Drive dir of the merged weights the Colab episodes were generated with (copied here once into $MODEL and
+#              checked against MODEL_SUMS_SRC, the SHA1SUMS of that merge), so the resumed episodes continue on the
+#              same weights by sha1.
+#   HANDOVER_SRC  Drive dir of the Colab episodes: finished ones are skipped, <episode>.jsonl.partial checkpoints
+#              resume at their last decision (dopt/cli.py cmd_llm, solver results from the log), failed ones rerun.
+if [ -n "${MODEL_SRC:-}" ] && [ ! -f $MODEL/.sums_ok ]; then
+  mkdir -p $MODEL
+  $RC copy $MODEL_SRC $MODEL --exclude '.complete' --contimeout 30s --timeout 600s --retries 5 >> $OUT/logs/fetch.log 2>&1 \
+    && $RC copyto ${MODEL_SUMS_SRC:?MODEL_SUMS_SRC unset} $OUT/state/model.SHA1SUMS >> $OUT/logs/fetch.log 2>&1 \
+    || { log "ABORT: fetch of $MODEL_SRC failed"; exit 2; }
+  (cd $MODEL && sha1sum -c --quiet $OUT/state/model.SHA1SUMS) >> $OUT/logs/fetch.log 2>&1 \
+    || { log "ABORT: $MODEL does not match $MODEL_SUMS_SRC"; exit 2; }
+  touch $MODEL/.sums_ok
+  log "model $MODEL from $MODEL_SRC: SHA1SUMS ok ($(wc -l < $OUT/state/model.SHA1SUMS) files, sha1 of SHA1SUMS $(sha1sum < $OUT/state/model.SHA1SUMS | cut -c1-12))"
+fi
 [ -s $MODEL/MERGE.json ] || { log "ABORT: $MODEL/MERGE.json missing (scripts/merge_sft_adapter.py)"; exit 2; }
+if [ -n "${HANDOVER_SRC:-}" ] && [ ! -f $OUT/state/handover_fetched ]; then
+  $RC copy $HANDOVER_SRC $OUT/episodes --include '*.jsonl' --include '*.partial' --contimeout 30s --timeout 600s --retries 5 \
+    >> $OUT/logs/fetch.log 2>&1 || { log "ABORT: fetch of $HANDOVER_SRC failed"; exit 2; }
+  touch $OUT/state/handover_fetched
+  log "hand-over episodes from $HANDOVER_SRC: $(ls $OUT/episodes/*/*.jsonl 2>/dev/null | wc -l) episode files, $(ls $OUT/episodes/*/*.partial 2>/dev/null | wc -l) checkpoints"
+fi
+# finished = the harness's rule (dopt/cli.py _finished): last line a footer without "failed"; failed episodes are rerun
+nfin() { $HPY -c "
+import glob, json, os, sys
+n = 0
+for p in glob.glob(sys.argv[1] + '/*.jsonl'):
+    try:
+        with open(p, 'rb') as f:
+            f.seek(max(0, os.path.getsize(p) - 65536)); last = f.read().decode(errors='replace').strip().splitlines()[-1]
+        d = json.loads(last); n += d.get('type') == 'footer' and not d.get('failed')
+    except Exception:
+        pass
+print(n)" $OUT/episodes/$METHOD; }
 export DOPT_CODE=$H
 source $B/env.sh
 [ -f $B/env_pinned.sh ] && source $B/env_pinned.sh     # pinned CPU dispatch (harness session 12-04): bitwise replay across hosts
@@ -110,7 +144,7 @@ for TRY in 1 2 3; do
     --temperature 1.0 --top-p 0.95 --top-k 20 --presence-penalty 1.5 --no-token-ids --out $OUT/episodes \
     >> $OUT/logs/client.log 2>&1
   CRC=$?
-  n=$(ls $OUT/episodes/$METHOD/*.jsonl 2>/dev/null | wc -l)
+  n=$(nfin)
   log "client try $TRY exit $CRC: $n of $N finished episodes"
   [ $CRC -eq 0 ] && [ $n -ge $N ] && break
 done
@@ -123,7 +157,7 @@ log "verify: $(head -c 160 $OUT/verify.json | tr -d '\n')"
 $RC copy $OUT gdrive:dopt_backup/$REL --exclude '*.partial' --exclude 'logs/vllm_*' -l --contimeout 20s --timeout 300s \
   >> $OUT/logs/relay.log 2>&1 && log "relayed to gdrive:dopt_backup/$REL" \
   || log "Drive relay from $(hostname) failed: run the same rclone copy on the login node"
-n=$(ls $OUT/episodes/$METHOD/*.jsonl 2>/dev/null | wc -l)
+n=$(nfin)
 [ $n -ge $N ] || { log "unfinished: $n of $N"; exit 8; }
 touch $OUT/DONE
 log "trainpool_9b_orchard.sh done"

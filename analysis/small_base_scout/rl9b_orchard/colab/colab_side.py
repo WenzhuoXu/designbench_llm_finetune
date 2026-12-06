@@ -11,9 +11,12 @@
 # Gateway on 127.0.0.1:8000 (the tunnel's origin):
 #   POST /dopt/pair      {"code", "key"}: sets the key once; before that every other route answers 401
 #   POST /dopt/upload    ?name=&part=&sha256=: one part (<= 64 MB; quick tunnels cap request bodies at 100 MB)
-#   POST /dopt/manifest  {"files": {name: {"parts", "sha1"}}}: assembles the parts and checks each file's sha1
+#   POST /dopt/manifest  {"files": {name: {"parts", "sha1"}}}: assembles the parts in a thread, checks each sha1.
+#                        Names run3/final/* = the adapter: this runtime merges. Names merged_run3/* = another
+#                        runtime's merged dir: served as is, so every runtime serves byte-identical weights.
 #   GET  /dopt/status    phase, GPU, vLLM version, merge, SHA1SUMS sha1, KV line, in-flight requests, error
-#   GET  /dopt/sums      SHA1SUMS of the merged dir (the command of merge_run3_orchard.sh)
+#   GET  /dopt/sums      SHA1SUMS of the served merged dir (the command of merge_run3_orchard.sh)
+#   GET  /dopt/merged    ?name=: one file of the served merged dir (Range-capable; trace copies the dir out)
 #   POST /dopt/shutdown  stop vLLM and the tunnel, delete the runtime
 #   anything else        proxied to vLLM on 127.0.0.1:8001. A quick tunnel answers 524 when the origin sends no
 #                        response within 100 s, and think requests run for minutes, so a request vLLM has not answered
@@ -28,8 +31,9 @@ for _d in (ROOT, UP, UP + "/parts", LOGD):
 PAIR = secrets.token_hex(4)
 ST = {"phase": "start", "started": time.strftime("%F %T"), "gpu": None, "max_num_seqs": None, "vllm_version": None,
       "paired": False, "base": None, "upload": None, "merge": None, "sha1sums_sha1": None, "serving": False,
-      "kv": None, "error": None, "inflight": 0, "requests": 0, "keepalive_requests": 0, "url": None}
-G = {"key": None, "last_req": time.time(), "err_t": None, "shutdown": False, "vllm": None, "session": None}
+      "kv": None, "error": None, "inflight": 0, "requests": 0, "keepalive_requests": 0, "url": None,
+      "assembling": False, "upload_error": None}
+G = {"key": None, "last_req": time.time(), "err_t": None, "shutdown": False, "vllm": None, "session": None, "out": None}
 
 
 def log(msg):
@@ -97,34 +101,58 @@ async def h_upload(req):
     return web.json_response({"ok": True, "bytes": len(data)})
 
 
+def _assemble(files):
+    """Runs in a thread (a 19 GB merged dir takes minutes, past the tunnel's 100 s): parts -> files, sha1 each."""
+    try:
+        got = {}
+        for name, info in files.items():
+            name = safe(name)
+            dst = UP + "/" + name
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            h = hashlib.sha1()
+            with open(dst + ".tmp", "wb") as f:
+                for i in range(int(info["parts"])):
+                    p = _part(name, i)
+                    if not os.path.exists(p):
+                        raise RuntimeError("missing part %s %d" % (name, i))
+                    with open(p, "rb") as g:
+                        b = g.read()
+                    h.update(b)
+                    f.write(b)
+                    os.remove(p)
+            if h.hexdigest() != info["sha1"]:
+                raise RuntimeError("sha1 mismatch " + name)
+            os.replace(dst + ".tmp", dst)
+            got[name] = info["sha1"]
+        with open(UP + "/MANIFEST.json", "w") as f:
+            json.dump(got, f)
+        ST["upload"] = {"files": len(got)}
+        ST["upload_error"] = None
+        log("upload complete: %d files" % len(got))
+    except Exception as e:
+        ST["upload_error"] = repr(e)[-500:]
+        log("upload error: " + ST["upload_error"])
+    finally:
+        ST["assembling"] = False
+
+
 async def h_manifest(req):
     m = await req.json()
-    got = {}
-    for name, info in m["files"].items():
-        name = safe(name)
-        dst = UP + "/" + name
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        h = hashlib.sha1()
-        with open(dst + ".tmp", "wb") as f:
-            for i in range(int(info["parts"])):
-                p = _part(name, i)
-                if not os.path.exists(p):
-                    return web.json_response({"ok": False, "error": "missing part %s %d" % (name, i)}, status=400)
-                with open(p, "rb") as g:
-                    b = g.read()
-                h.update(b)
-                f.write(b)
-        if h.hexdigest() != info["sha1"]:
-            return web.json_response({"ok": False, "error": "sha1 mismatch " + name}, status=400)
-        os.replace(dst + ".tmp", dst)
-        got[name] = info["sha1"]
-    shutil.rmtree(UP + "/parts", ignore_errors=True)
-    os.makedirs(UP + "/parts", exist_ok=True)
-    with open(UP + "/MANIFEST.json", "w") as f:
-        json.dump(got, f)
-    ST["upload"] = got
-    log("upload complete: " + json.dumps(got))
-    return web.json_response({"ok": True, "files": got})
+    if ST.get("assembling"):
+        return web.json_response({"ok": False, "error": "assembly running"}, status=409)
+    ST["assembling"], ST["upload_error"] = True, None
+    threading.Thread(target=_assemble, args=(m["files"],), daemon=True).start()
+    return web.json_response({"ok": True, "accepted": len(m["files"])})
+
+
+async def h_merged(req):
+    """GET /dopt/merged?name=<file of the served merged dir>, Range-capable (trace pulls it in 256 MB ranges)."""
+    if not G.get("out"):
+        return web.json_response({"error": "no merged dir yet"}, status=404)
+    p = os.path.join(G["out"], safe(req.query["name"]))
+    if not os.path.isfile(p):
+        return web.json_response({"error": "no such file"}, status=404)
+    return web.FileResponse(p)
 
 
 async def h_status(req):
@@ -196,6 +224,7 @@ def gateway():
     app.router.add_post("/dopt/manifest", h_manifest)
     app.router.add_get("/dopt/status", h_status)
     app.router.add_get("/dopt/sums", h_sums)
+    app.router.add_get("/dopt/merged", h_merged)
     app.router.add_post("/dopt/shutdown", h_shutdown)
     app.router.add_route("*", "/{tail:.*}", proxy)
 
@@ -244,30 +273,45 @@ def prep():
             raise RuntimeError("pip install vllm rc %d: %s" % (r.returncode, r.stderr[-800:]))
         ST["vllm_version"] = subprocess.run([sys.executable, "-c", "import vllm, torch; print(vllm.__version__, torch.__version__)"],
                                             capture_output=True, text=True).stdout.strip()
-        ST["phase"] = "download"
-        r = subprocess.run([sys.executable, "-c", "from huggingface_hub import snapshot_download as s; "
-                            "print(s('Qwen/Qwen3.5-9B', revision='%s', cache_dir='%s/hf'))" % (REV, ROOT)],
-                           capture_output=True, text=True)
-        if r.returncode:
-            raise RuntimeError("base download rc %d: %s" % (r.returncode, r.stderr[-800:]))
-        ST["base"] = r.stdout.strip().splitlines()[-1]
+        dl = {}
+
+        def download():          # the base, in parallel with the wait for trace's upload
+            r = subprocess.run([sys.executable, "-c", "from huggingface_hub import snapshot_download as s; "
+                                "print(s('Qwen/Qwen3.5-9B', revision='%s', cache_dir='%s/hf'))" % (REV, ROOT)],
+                               capture_output=True, text=True)
+            dl["rc"], dl["out"], dl["err"] = r.returncode, r.stdout, r.stderr
+
+        th = threading.Thread(target=download, daemon=True)
+        th.start()
         ST["phase"] = "wait_upload"
         while not os.path.exists(UP + "/MANIFEST.json"):
             time.sleep(10)
-        ST["phase"] = "merge"
-        if not os.path.exists(OUT + "/MERGE.json"):
-            shutil.rmtree(OUT, ignore_errors=True)
-            r = subprocess.run([sys.executable, "-I", UP + "/merge_sft_adapter.py", "--base", ST["base"],
-                                "--adapter", UP + "/final", "--out", OUT], capture_output=True, text=True)
-            open(LOGD + "/merge.log", "w").write(r.stdout + r.stderr)
-            if r.returncode:
-                raise RuntimeError("merge rc %d: %s" % (r.returncode, (r.stdout + r.stderr)[-800:]))
-        sums = subprocess.run("cd %s && find . -type f | LC_ALL=C sort | xargs sha1sum" % OUT, shell=True,
+        if os.path.exists(UP + "/merged_run3/MERGE.json"):
+            # second runtime: trace uploaded the first runtime's merged dir (one merge, identical weights everywhere)
+            out = UP + "/merged_run3"
+            ST["merge"] = "received"
+        else:
+            ST["phase"] = "download"
+            th.join()
+            if dl["rc"]:
+                raise RuntimeError("base download rc %d: %s" % (dl["rc"], dl["err"][-800:]))
+            ST["base"] = dl["out"].strip().splitlines()[-1]
+            ST["phase"] = "merge"
+            out = OUT
+            if not os.path.exists(out + "/MERGE.json"):
+                shutil.rmtree(out, ignore_errors=True)
+                r = subprocess.run([sys.executable, "-I", UP + "/merge_sft_adapter.py", "--base", ST["base"],
+                                    "--adapter", UP + "/run3/final", "--out", out], capture_output=True, text=True)
+                open(LOGD + "/merge.log", "w").write(r.stdout + r.stderr)
+                if r.returncode:
+                    raise RuntimeError("merge rc %d: %s" % (r.returncode, (r.stdout + r.stderr)[-800:]))
+            ST["merge"] = "ok"
+        sums = subprocess.run("cd %s && find . -type f | LC_ALL=C sort | xargs sha1sum" % out, shell=True,
                               capture_output=True, text=True).stdout
         open(ROOT + "/merged_run3.SHA1SUMS", "w").write(sums)
         ST["sha1sums_sha1"] = hashlib.sha1(sums.encode()).hexdigest()
-        ST["merge"] = "ok"
-        start_vllm(OUT)
+        G["out"] = out
+        start_vllm(out)
     except Exception as e:
         ST["error"], ST["phase"] = redact(repr(e))[-1500:], "error"
         G["err_t"] = time.time()

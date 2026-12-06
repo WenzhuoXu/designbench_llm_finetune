@@ -19,7 +19,11 @@
 # Steps: wait for READY (drc j3058) -> fetch + sha1-check the adapter -> Colab: pair, upload, merge, serve -> client
 # (resumable; re-run on endpoint loss) -> Colab shutdown -> verify + score -> Drive -> pool build (build_pool_9b_trace.sh,
 # FETCH=0) -> pool_v1_9b on Drive for b1_stage_9b.sh.
-# Exit codes: 0 pool built, 2 inputs, 3 harness, 4 Colab endpoint not serving, 8 episodes unfinished, 9 pool build failed.
+# Hand-over to the Orchard H100s (coordinator, at the switch): touch $OUT/HANDOVER. The client is stopped (SIGTERM; every
+# decision is checkpointed in <episode>.jsonl.partial), episodes + checkpoints and the copied merged dir go to Drive,
+# every Colab runtime is deleted, $OUT/HANDOVER_DONE (JSON: finished / failed / partial counts, Drive paths) is written.
+# Exit codes: 0 pool built, 2 inputs, 3 harness, 4 no Colab runtime serving, 8 episodes unfinished, 9 pool build failed,
+# 10 handed over.
 set -uo pipefail
 S=/trace/scratch/biosimmlab/wxu2/dopt
 C=$S/code/b1_9b
@@ -86,50 +90,101 @@ for F in $FAMS; do
   fi
 done
 N=$(wc -l < $OUT/problems_train.jsonl)
-done_n() { ls $OUT/episodes/$METHOD/*.jsonl 2>/dev/null | wc -l; }
+EPD=$OUT/episodes/$METHOD
+fin() { $PY -I $C/colab/count_finished.py $EPD 2>/dev/null || echo "0 0 0"; }   # finished failed partial
+nfin() { fin | cut -d' ' -f1; }
+MERGED=$OUT/merged_run3_colab                      # the one merge, copied from the first runtime (Orchard hand-over)
+SUMS=$OUT/merged_run3.colab.SHA1SUMS
+CTLARGS="--adapter $AD --merge-script $C/scripts/merge_sft_adapter.py --want-sha1 $WANT --merged-dir $MERGED --sums-out $SUMS"
+$CTL newkey --marker $OUT/state/key_new >> $OUT/logs/ctl.log 2>&1   # a fresh key for this run, never printed
 
-# ---- background: Colab status every 10 min, episodes to Drive every 20 min
-( while true; do echo "$(date '+%F %T') $($CTL status 2>&1 | tail -1)" >> $OUT/logs/colab_status.log; sleep 600; done ) &
+# ---- background: Colab status every 10 min, episodes (+ checkpoints) to Drive every 20 min
+( while true; do $CTL status 2>&1 | sed "s/^/$(date '+%F %T') /" >> $OUT/logs/colab_status.log; sleep 600; done ) &
 SP=$!
-( while true; do sleep 1200
-    $RC copy $OUT/episodes gdrive:dopt_backup/$DREL/episodes --include '*.jsonl' --contimeout 20s --timeout 300s >> $OUT/logs/relay.log 2>&1 \
-      && echo "$(date '+%F %T') relayed $(done_n)" >> $OUT/logs/relay.log
-  done ) &
+relay_eps() { $RC copy $OUT/episodes gdrive:dopt_backup/$DREL/episodes --include '*.jsonl' --include '*.partial' \
+                --contimeout 20s --timeout 300s >> $OUT/logs/relay.log 2>&1; }
+( while true; do sleep 1200; relay_eps && echo "$(date '+%F %T') relayed: $(fin)" >> $OUT/logs/relay.log; done ) &
 RP=$!
-trap 'kill $SP $RP 2>/dev/null' EXIT
+MP=""
+trap 'kill $SP $RP $MP 2>/dev/null' EXIT
 
-# ---- generation: (re)connect, then the client; finished episodes are skipped, partial ones resume
+CP=""
+stop_client() {     # SIGTERM to the client's process group; the per-decision checkpoints (.partial) are what resumes
+  [ -n "$CP" ] || return 0
+  kill -TERM -- -$CP 2>/dev/null
+  for i in $(seq 1 60); do kill -0 $CP 2>/dev/null || break; sleep 1; done
+  kill -KILL -- -$CP 2>/dev/null
+  wait $CP 2>/dev/null
+  CP=""
+}
+relay_merged() {    # once: the copied merged dir to Drive, for the Orchard hand-over / RL start
+  [ -f $MERGED/.complete ] && [ ! -f $OUT/state/merged_relayed ] && [ -z "$MP" ] || return 0
+  ( $RC copy $MERGED gdrive:dopt_backup/$DREL/merged_run3_colab --contimeout 30s --timeout 600s --retries 5 >> $OUT/logs/relay.log 2>&1 \
+      && $RC copyto $SUMS gdrive:dopt_backup/$DREL/merged_run3.colab.SHA1SUMS >> $OUT/logs/relay.log 2>&1 \
+      && touch $OUT/state/merged_relayed && echo "$(date '+%F %T') merged_run3_colab relayed" >> $OUT/logs/relay.log ) &
+  MP=$!
+}
+handover() {        # coordinator: touch $OUT/HANDOVER -> client stopped, episodes + merged dir on Drive, Colab deleted
+  log "HANDOVER requested: client stopped; $(fin) (finished failed partial)"
+  relay_eps || relay_eps
+  if [ -f $MERGED/.complete ]; then
+    [ -n "$MP" ] && wait $MP; MP=""
+    [ -f $OUT/state/merged_relayed ] || { relay_merged; wait $MP; MP=""; }
+  fi
+  $CTL shutdown >> $OUT/logs/ctl.log 2>&1
+  read F FL P < <(fin)
+  printf '{"time": "%s", "finished": %s, "failed": %s, "partial": %s, "episodes": "gdrive:dopt_backup/%s/episodes", "merged": "%s", "merged_sha1sums": "%s"}\n' \
+    "$(date '+%F %T')" "$F" "$FL" "$P" "$DREL" "$( [ -f $OUT/state/merged_relayed ] && echo gdrive:dopt_backup/$DREL/merged_run3_colab || echo none)" \
+    "$(sha1sum < $SUMS 2>/dev/null | cut -c1-40)" > $OUT/HANDOVER_DONE
+  log "HANDOVER done: $(cat $OUT/HANDOVER_DONE)"
+  exit 10
+}
+
+# ---- generation: >= 1 runtime serving -> client over every serving runtime; restarted when the set changes
 TRY=0
-while [ $(done_n) -lt $N ] && [ $TRY -lt 40 ]; do
+while [ $(nfin) -lt $N ] && [ $TRY -lt 40 ]; do
+  [ -e $OUT/HANDOVER ] && handover
   TRY=$((TRY + 1))
-  $CTL ensure --adapter $AD --merge-script $C/scripts/merge_sft_adapter.py --want-sha1 $WANT --wait-min 180 \
-      --sums-out $OUT/merged_run3.colab.SHA1SUMS >> $OUT/logs/ctl.log 2>&1
+  $CTL ensure $CTLARGS --wait-min 180 >> $OUT/logs/ctl.log 2>&1
   E=$?
   if [ $E -ne 0 ]; then
-    log "endpoint not serving (ensure rc $E, try $TRY): $(tail -1 $OUT/logs/ctl.log | cut -c1-400)"
+    log "no runtime serving (ensure rc $E, try $TRY): $(tail -1 $OUT/logs/ctl.log | cut -c1-400)"
     [ $E -eq 4 ] && break
     sleep 300; continue
   fi
-  URL=$(sed -n 1p $HOME/.colab_vllm)
-  log "client try $TRY: $(done_n)/$N finished; $URL; $(tail -1 $OUT/logs/ctl.log | cut -c1-400)"
-  $PY -m dopt.cli llm --problems $OUT/problems_train.jsonl --base-url "$URL/v1" --model base \
+  URLS=$(sed -n 1p $HOME/.colab_vllm)
+  log "client try $TRY: $(fin) (finished failed partial) of $N; endpoints $URLS"
+  setsid $PY -m dopt.cli llm --problems $OUT/problems_train.jsonl --base-url "$URLS" --model base \
     --tokenizer $TOK --method $METHOD --actor-id "Qwen/Qwen3.5-9B@c2022362+run3@$ASHA(merged)" \
-    --checkpoint "Colab merge of run3/final sha1 $ASHA onto c2022362 (merge_sft_adapter.py; SHA1SUMS in $OUT)" \
+    --checkpoint "merge of run3/final sha1 $ASHA onto c2022362 (merge_sft_adapter.py on Colab; SHA1SUMS in $OUT)" \
     --seeds 1 --concurrency $CONC --think-budget 8000 --answer-cap 1024 --max-model-len 131072 \
     --temperature 1.0 --top-p 0.95 --top-k 20 --presence-penalty 1.5 --no-token-ids --out $OUT/episodes \
-    >> $OUT/logs/client.log 2>&1
-  log "client try $TRY exit $?: $(done_n)/$N finished"
+    >> $OUT/logs/client.log 2>&1 &
+  CP=$!
+  while kill -0 $CP 2>/dev/null; do
+    sleep 60
+    if [ -e $OUT/HANDOVER ]; then stop_client; handover; fi
+    $CTL ensure --quick $CTLARGS >> $OUT/logs/ctl.log 2>&1        # pairs/uploads further runtimes, copies the merge
+    relay_merged
+    NEW=$(sed -n 1p $HOME/.colab_vllm)
+    if [ -n "$NEW" ] && [ "$NEW" != "$URLS" ]; then
+      log "serving runtimes changed: $URLS -> $NEW; restarting the client (checkpoints resume)"
+      stop_client
+    fi
+  done
+  wait $CP 2>/dev/null; CRC=$?; CP=""
+  log "client try $TRY exit $CRC: $(fin) (finished failed partial)"
 done
-$CTL shutdown >> $OUT/logs/ctl.log 2>&1 && log "Colab runtime shutdown requested" || log "Colab shutdown call failed: $(tail -1 $OUT/logs/ctl.log)"
-n=$(done_n)
-[ $n -ge $N ] || { log "unfinished: $n of $N"; $RC copy $OUT/episodes gdrive:dopt_backup/$DREL/episodes --include '*.jsonl' >> $OUT/logs/relay.log 2>&1; exit 8; }
-
+[ -e $OUT/HANDOVER ] && handover
+$CTL shutdown >> $OUT/logs/ctl.log 2>&1 && log "Colab runtimes: shutdown requested" || log "Colab shutdown call failed: $(tail -1 $OUT/logs/ctl.log)"
+n=$(nfin)
+[ $n -ge $N ] || { log "unfinished: $(fin) (finished failed partial) of $N"; relay_eps; exit 8; }
 # ---- verify + score (as trainpool_9b_orchard.sh), Drive, pool build
 $PY -m dopt.cli verify --episodes $OUT/episodes --problems $OUT/problems_train.jsonl --workers 48 \
   --out $OUT/verify.json > $OUT/logs/verify.log 2>&1
 $PY -m dopt.cli score --episodes $OUT/episodes --out $OUT/score.json >> $OUT/logs/verify.log 2>&1
 log "verify: $(head -c 300 $OUT/verify.json | tr -d '\n')"
-$RC copy $OUT gdrive:dopt_backup/$DREL --exclude '*.partial' --exclude 'adapter/**' --contimeout 20s --timeout 300s \
+$RC copy $OUT gdrive:dopt_backup/$DREL --exclude '*.partial' --exclude 'adapter/**' --exclude 'merged_run3_colab/**' --contimeout 20s --timeout 300s \
   >> $OUT/logs/relay.log 2>&1 && log "episodes, verify, score relayed to gdrive:dopt_backup/$DREL"
 touch $OUT/DONE
 FETCH=0 bash $C/scripts/build_pool_9b_trace.sh > $OUT/logs/pool_build.log 2>&1
