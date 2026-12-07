@@ -106,3 +106,30 @@ Each cell gives mean think tokens (forced-close share).
 ## Pending
 
 When j3099 ends, the same breakdown runs with the 9B RL arm added (`RL9B=24 bash run_breakdown.sh`).
+
+## Added 14:30: 9B RL run2 step 24 (j3102, `breakdown_rl9b.md`)
+
+| | S@10 | S@20 | S@30 | S@40 |
+|---|---|---|---|---|
+| 9B RL g24 | .521 | .620 | .673 | .709 |
+| RL9B − cs3, all | +.026 (.025) | +.011 (.027) | −.003 (.026) | −.005 (.026) 22/0/18 |
+| RL9B − cs3 T4 | +.123 (.055) | +.108 (.041) | +.118 (.041) | +.123 (.043) 10/0/0 |
+| RL9B − cs3 T2 | −.108 (.043) | −.103 (.052) | −.105 (.049) | −.090 (.042) 4/0/6 |
+| RL9B − base27 s0, all | −.045 (.027) | −.045 (.024) | −.040 (.022) | −.047 (.022) 12/0/28 |
+
+**Hit rate per charged call.** Each cell gives feas / impr / refused.
+
+| | calls 1–20 | calls 21–40 |
+|---|---|---|
+| 9B RL, all | .430 / .306 / .049 | .416 / .321 / .046 |
+| 9B RL, T1 | .330 / .260 / .010 | .225 / .165 / .010 |
+| cs3, T1 | .365 / .245 / .025 | .420 / .315 / .010 |
+
+**Think tokens per decision** by call bin. Each cell gives tokens (forced-close share).
+
+| | 1–10 | 11–20 | 21–30 | 31–40 |
+|---|---|---|---|---|
+| all | 3,151 (.09) | 2,982 (.05) | 3,053 (.06) | 2,789 (.06) |
+| T1 | 2,742 (.07) | 3,218 (.07) | 3,765 (.11) | 3,917 (.13) |
+
+**Never feasible:** T1_ldo_simple_0181 (1 of 40).
