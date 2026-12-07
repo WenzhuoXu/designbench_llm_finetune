@@ -1,0 +1,539 @@
+"""B1 rollout: a veRL AgentLoop that drives dopt's own Episode / context code (design_v2.md
+section 3).
+
+Scope: method and data only.
+
+One run() = one sibling session = a short continuation of at most K_CALLS counted calls (and at most
+K_CALLS + 1 decisions) from one replayed decision prefix. r3 (coordinator 12-07 12:55, item 3): a repair-origin
+continuation (no feasible design at the prefix) runs to K_CALLS like an improve-origin one (run2 ended it at its
+first feasible design, design_v2 section 2; the stop lived in dopt_rl/harness_worker.py). run() returns one
+AgentLoopOutput per decision: V1 accepts a list (verl/trainer/ppo/v1/agent_loop_tq.py:155-163) and
+stores each element as its own row under key {uid}_{session}_{j} (agent_loop_tq.py:183-204),
+because dopt rebuilds every prompt from episode state and drops past thinking (dopt/context.py
+build_messages), so decision j+1's prompt is not a token continuation of decision j.
+
+Two processes per session:
+  harness   dopt_rl/harness_worker.py under the solver bundle's python ($DOPT_PYTHON), the stack
+            measurement renders and solves with (transformers 5.25.1 / tokenizers 0.23.3 /
+            jinja2 3.1.6, the dopt env's numpy / scipy / scikit-fem builds): prefix restore, fit and
+            render, step_reply (the solver call), per-call reward, end-state fit, lean log.
+            DOPT_AGENT_THREADS single-threaded workers per agent-loop worker process; a session is
+            bound to one of them (the least loaded at its start) for its whole life.
+  veRL      this module: generation only (vLLM through server_manager) and the AgentLoopOutput rows.
+
+Per decision (the same distribution as dopt/llm.py LLMActor.reply, the measurement actor):
+  P   = render_ids(fit_messages(ep, ...))   the harness render itself (dopt/context.py render_ids:
+                                            preserve_thinking=False, template-default effort), with
+                                            k fitted against think budget + answer cap + close ids
+                                            (format v2 #4; dopt/llm.py run_llm_episode), in the worker
+  one generate: max_tokens = think_budget + answer_cap, stop at <|im_end|> (and generation-config EOS),
+    sampler T / top_p / top_k from the rollout config, min_p 0 and the snapshot's generation-config
+    repetition_penalty (measurement's vLLM OpenAI server fills fields the request omits from
+    generation_config.json; dopt/llm.py sends temperature, top_p, top_k and min_p only)
+    - '</think>' among the first think_budget tokens -> 'closed': think (incl. the sampled
+      '</think>', mask 1) + answer cut at answer_cap or the first EOS, inclusive (mask 1)
+    - an EOS before any '</think>' -> 'im_end': an <|im_end|> is dropped (dopt/llm.py drops only
+      <|im_end|>; another EOS id stays a sampled think token), then forced close
+    - no '</think>' in the first think_budget tokens -> 'budget': think = the first think_budget
+      tokens, then forced close
+    - forced close: the ids of '\\n</think>\\n\\n' (the worker's tokenizer, as measurement encodes
+      them; mask 0, logprob 0), then a second generate for the answer from P + think + close with
+      max_tokens = answer_cap.
+  Cutting a longer sample at a token limit gives the distribution of a request that stops at that
+  limit, so this is the two-request actor of dopt/llm.py with one prefill in the closed case.
+With presence_penalty > 0 (agent_loops yaml kwarg; the Qwen3.5-9B measurement sampler uses 1.5) every decision
+is the two requests of dopt/llm.py LLMActor.reply instead (_decide2): vLLM's presence penalty counts only the
+request's own output tokens, so measurement's answer request is not penalised for tokens of its thinking, which a
+single think + answer request would do.
+    think   P, max_tokens = think_budget, stop at '</think>' (and the EOS ids), presence penalty on
+    answer  P + think + ('</think>' sampled, mask 1 | forced-close ids, mask 0), max_tokens = answer_cap,
+            stop at <|im_end|>, presence penalty on (counted over the answer request's own tokens only)
+With presence_penalty 0 (the 27B run) the single-request path above is unchanged.
+The prompt (system, brief, grammar, solver printouts as user turns) is never part of the response,
+so observations carry no loss; the only mask-0 response tokens are the forced-close ids. The answer
+text is decoded with special tokens kept and only <|im_end|> stripped, as measurement does.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import functools
+import json
+import logging
+import os
+import time
+from typing import Any, Dict, List, Optional
+from uuid import uuid4
+
+import dopt
+from verl.experimental.agent_loop.agent_loop import AgentLoopBase, AgentLoopMetrics, AgentLoopOutput
+
+from dopt.context import CLOSE_TEXT, MAX_MODEL_LEN, TEMPLATE_KWARGS
+from dopt.fmt import MARKER as FORMAT_V2_MARKER
+
+from dopt_rl.adv import GAMMA
+from dopt_rl.reward import session_returns
+
+logger = logging.getLogger(__name__)
+logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "WARN"))
+
+_IMPL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_HARNESS_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(dopt.__file__)))
+_LINE_LIMIT = 1 << 26          # asyncio StreamReader line limit (default 64 KiB; a prompt line is ~0.4 MB)
+
+
+@functools.lru_cache(maxsize=4)
+def _generation_defaults(model_path: str) -> tuple:
+    """(EOS ids vLLM stops on besides stop_token_ids, repetition_penalty) from the snapshot's
+    generation_config.json. Measurement's vLLM OpenAI server (no --generation-config flag,
+    dopt_v4_measure_cs1_stage.sh) takes repetition_penalty from this file when the request omits it."""
+    try:
+        from transformers import GenerationConfig
+        gc = GenerationConfig.from_pretrained(model_path)
+    except Exception:          # noqa: BLE001  no generation config: tokenizer EOS ids, penalty 1.0
+        return (), 1.0
+    e = gc.eos_token_id
+    eos = () if e is None else tuple(int(x) for x in (e if isinstance(e, (list, tuple)) else [e]))
+    rp = getattr(gc, "repetition_penalty", None)
+    return eos, (1.0 if rp is None else float(rp))
+
+
+def _jd(o):
+    """JSON fallback for values the dataloader may hand over as numpy / torch scalars."""
+    if hasattr(o, "tolist"):
+        return o.tolist()
+    if isinstance(o, (set, tuple)):
+        return list(o)
+    return str(o)
+
+
+def _global_steps(xfs: List[dict], fallback: int):
+    """min / max weight versions over a decision's generate calls (veRL fills them per request,
+    verl/workers/rollout/llm_server.py; V1 copies them into row tags, agent_loop_tq.py:221-223)."""
+    lo = [x.get("min_global_steps") for x in xfs if x and x.get("min_global_steps") is not None]
+    hi = [x.get("max_global_steps") for x in xfs if x and x.get("max_global_steps") is not None]
+    return (min(lo) if lo else fallback), (max(hi) if hi else fallback)
+
+
+# ───────────────────────── harness workers (bundle python) ─────────────────────────
+
+class HarnessError(RuntimeError):
+    """An op failed inside the harness worker (traceback in the message)."""
+
+
+class _Proc:
+    def __init__(self, idx: int):
+        self.idx = idx
+        self.proc: Optional[asyncio.subprocess.Process] = None
+        self.gen = 0                    # incremented at every (re)start: sessions of a dead process fail
+        self.dead = True
+        self.active = 0                 # sessions bound to this process
+        self.next_id = 0
+        self.pending: Dict[int, asyncio.Future] = {}
+        self.wlock = asyncio.Lock()
+        self.slock = asyncio.Lock()
+        self.reader: Optional[asyncio.Task] = None
+
+
+class _HarnessPool:
+    """DOPT_AGENT_THREADS harness workers for one agent-loop worker process. The launcher sets
+    DOPT_AGENT_THREADS = max(1, (allocated CPUs - 16) // agent.num_workers), so all workers together
+    never run more solver processes than the allocation has CPUs: T1 (ngspice, 180 s timeout) and T2
+    (XFOIL in a fresh process, 60 s timeout) return a solver failure when a call times out under load."""
+
+    def __init__(self, n: int, python: str, tokenizer: str):
+        self.loop = asyncio.get_running_loop()
+        self.python = python
+        self.tokenizer = tokenizer
+        self.procs = [_Proc(i) for i in range(max(1, n))]
+        self.close_ids: Optional[List[int]] = None
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONEXECUTABLE")}
+        env.update({
+            "PYTHONPATH": os.pathsep.join([_HARNESS_ROOT, _IMPL_ROOT]),
+            "PYTHONNOUSERSITE": "1", "PYTHONUNBUFFERED": "1", "TOKENIZERS_PARALLELISM": "false",
+            # the solver bundle's env.sh values, which measurement runs with (dopt_bundle_build.sh env.sh)
+            "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "PYTHONHASHSEED": "0",
+        })
+        self.env = env
+
+    async def _start(self, p: _Proc):
+        async with p.slock:
+            if not p.dead and p.proc is not None and p.proc.returncode is None:
+                return
+            p.proc = await asyncio.create_subprocess_exec(
+                self.python, "-m", "dopt_rl.harness_worker", "--tokenizer", self.tokenizer,
+                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=None,
+                env=self.env, cwd=_IMPL_ROOT, limit=_LINE_LIMIT)
+            p.gen += 1
+            p.dead = False
+            p.pending = {}
+            p.reader = asyncio.ensure_future(self._read(p, p.proc, p.pending))
+            try:
+                hello = await self._request(p, "hello", {})
+            except BaseException:
+                p.dead = True
+                if p.proc.returncode is None:
+                    p.proc.kill()
+                raise
+            if self.close_ids is None:              # the measurement tokenizer's ids of CLOSE_TEXT
+                self.close_ids = [int(x) for x in hello["close_ids"]]
+                logger.warning("dopt harness worker: python %s, transformers %s, close ids %s",
+                               hello.get("python"), hello.get("transformers"), self.close_ids)
+
+    async def _read(self, p: _Proc, proc, pending: Dict[int, asyncio.Future]):
+        try:
+            while True:
+                line = await proc.stdout.readline()
+                if not line:
+                    break
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    logger.error("harness worker %d: unreadable line %r", p.idx, line[:200])
+                    continue
+                fut = pending.pop(msg.get("id"), None)
+                if fut is not None and not fut.done():
+                    fut.set_result(msg)
+        except Exception:                                   # noqa: BLE001
+            logger.exception("harness worker %d: reader failed", p.idx)
+        finally:
+            if p.proc is proc:
+                p.dead = True
+            err = RuntimeError(f"harness worker {p.idx} (pid {proc.pid}) exited")
+            for fut in pending.values():
+                if not fut.done():
+                    fut.set_exception(err)
+            pending.clear()
+            try:
+                if proc.returncode is None:                 # reader failed on a live process: replace it
+                    proc.kill()
+            except ProcessLookupError:
+                pass
+            try:
+                rc = await proc.wait()
+                logger.warning("harness worker %d (pid %s) exited with code %s", p.idx, proc.pid, rc)
+            except Exception:                               # noqa: BLE001
+                pass
+
+    async def _request(self, p: _Proc, op: str, payload: dict) -> dict:
+        if p.dead or p.proc is None:
+            raise RuntimeError(f"harness worker {p.idx} is not running")
+        p.next_id += 1
+        rid = p.next_id
+        fut = self.loop.create_future()
+        pending = p.pending
+        pending[rid] = fut
+        line = (json.dumps({"id": rid, "op": op, **payload}, ensure_ascii=True, default=_jd) + "\n").encode("utf-8")
+        try:
+            async with p.wlock:
+                p.proc.stdin.write(line)
+                await p.proc.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError, RuntimeError) as e:
+            pending.pop(rid, None)
+            raise RuntimeError(f"harness worker {p.idx}: write failed: {e}") from e
+        msg = await fut
+        if not msg.get("ok"):
+            raise HarnessError(f"harness worker {p.idx} op {op}: {msg.get('error')}")
+        return msg["res"]
+
+    async def acquire(self):
+        p = min(self.procs, key=lambda q: (q.active, q.idx))
+        p.active += 1
+        try:
+            if p.dead or p.proc is None or p.proc.returncode is not None:
+                await self._start(p)
+        except BaseException:
+            p.active -= 1
+            raise
+        return p, p.gen
+
+    def release(self, h):
+        h[0].active -= 1
+
+    async def call(self, h, op: str, **payload) -> dict:
+        p, gen = h
+        if p.gen != gen:
+            raise RuntimeError(f"harness worker {p.idx} restarted: the session's state is gone")
+        return await self._request(p, op, payload)
+
+    def notify(self, h, op: str, **payload) -> None:
+        """Fire and forget (close after a failure or a cancellation); the response is ignored."""
+        p, gen = h
+        if p.gen != gen or p.dead or p.proc is None:
+            return
+        try:
+            p.proc.stdin.write((json.dumps({"id": 0, "op": op, **payload}, ensure_ascii=True, default=_jd)
+                                + "\n").encode("utf-8"))
+        except Exception:                                   # noqa: BLE001
+            pass
+
+
+_HP: Optional[_HarnessPool] = None
+
+
+def _harness_pool(model_path: str) -> _HarnessPool:
+    global _HP
+    loop = asyncio.get_running_loop()
+    if _HP is None or _HP.loop is not loop:
+        python = os.environ.get("DOPT_PYTHON") or os.environ.get("DOPT_PY")
+        if not python:
+            raise RuntimeError("DOPT_PYTHON unset: source the solver bundle's env.sh (scripts/b1_stage.sh)")
+        _HP = _HarnessPool(int(os.environ.get("DOPT_AGENT_THREADS", "2")), python, model_path)
+    return _HP
+
+
+# ───────────────────────────────────── the loop ─────────────────────────────────────
+
+class DoptB1AgentLoop(AgentLoopBase):
+    """Registered through configs/agent_loops.yaml (verl/experimental/agent_loop/agent_loop.py:563-569);
+    hydra.utils.instantiate passes the yaml keys (incl. `name`) and the worker's objects as kwargs,
+    one instance per session (agent_loop.py:713-724)."""
+
+    def __init__(self, *args, k_calls: int = 2, answer_cap: int = 1024, log_dir: Optional[str] = None,
+                 name: Optional[str] = None, presence_penalty: float = 0.0, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pp = float(presence_penalty or 0.0)                # > 0: two-request decisions (_decide2)
+        if not os.path.exists(FORMAT_V2_MARKER):
+            raise RuntimeError(f"dopt checkout lacks {FORMAT_V2_MARKER} (prompt format v2)")
+        tok = self.tokenizer
+        self.k = int(k_calls)
+        self.k_dec_max = self.k + 1                             # bounds rows per session (free revisits)
+        self.cap = int(answer_cap)
+        self.max_len = MAX_MODEL_LEN                            # format v2 #4: one serving length for every actor
+        self.model_path = str(self.config.actor_rollout_ref.model.path)
+        self.think_end = tok.convert_tokens_to_ids("</think>")
+        self.im_end = tok.convert_tokens_to_ids("<|im_end|>")
+        eos, self.rep_pen = _generation_defaults(self.model_path)
+        # generation_config.json of snapshot 1d4bf0f2 (read on Orchard 12-03): eos_token_id [248046 <|im_end|>,
+        #   248044 <|endoftext|>], temperature 1.0 / top_k 20 / top_p 0.95, no repetition / presence / frequency
+        #   penalty (so rep_pen = 1.0). The fallback below assumes the same two ids.
+        eos = set(eos)
+        if not eos:
+            eos = {tok.convert_tokens_to_ids("<|endoftext|>")}
+        self.eos_ids = frozenset(eos | {self.im_end})
+        self.log_dir = log_dir
+
+    # ── one generate request ─────────────────────────────────────────────────────
+    async def _gen(self, rid: str, prompt_ids: List[int], sp: dict, max_tokens: int,
+                   stop: Optional[List[int]] = None):
+        params = dict(sp)                                       # V1 shares sp across siblings: never mutate it
+        params["max_tokens"] = int(max_tokens)
+        params["stop_token_ids"] = list(stop) if stop else [self.im_end]
+        params["min_p"] = 0.0                                   # dopt/llm.py LLMActor sends min_p 0.0
+        params["repetition_penalty"] = self.rep_pen             # measurement server: generation_config.json
+        if self.pp > 0:                                         # dopt/llm.py sends it on both requests
+            params["presence_penalty"] = self.pp
+        out = await self.server_manager.generate(rid, prompt_ids=list(prompt_ids), sampling_params=params)
+        if out.stop_reason == "aborted":
+            raise _Aborted()
+        ids = [int(t) for t in out.token_ids]
+        lps = [float(x) for x in out.log_probs] if out.log_probs is not None else [0.0] * len(ids)
+        return ids, lps, dict(out.extra_fields or {})
+
+    def _cut_answer(self, ids, lps):
+        ids, lps = ids[: self.cap], lps[: self.cap]
+        for e, t in enumerate(ids):
+            if t in self.eos_ids:
+                return ids[: e + 1], lps[: e + 1], "stop"
+        return ids, lps, "length"
+
+    async def _decide(self, rid: str, P: List[int], sp: dict, budget: int, close_ids: List[int]) -> dict:
+        t0 = time.time()
+        ids, lps, xf = await self._gen(rid, P, sp, budget + self.cap)
+        xfs = [xf]
+        head = ids[:budget]
+        if self.think_end in head:                                   # natural close
+            i = head.index(self.think_end)
+            think, tl = ids[: i + 1], lps[: i + 1]                   # sampled '</think>' stays, mask 1
+            ans, al, fin = self._cut_answer(ids[i + 1:], lps[i + 1:])
+            close, end, n_req, n_think = [], "closed", 1, i
+        else:
+            eos = next((p for p, t in enumerate(head) if t in self.eos_ids), None)
+            if eos is not None:
+                end = "im_end"
+                if head[eos] == self.im_end:                         # dropped, as dopt/llm.py
+                    think, tl = ids[:eos], lps[:eos]
+                else:                                                # dopt/llm.py keeps another EOS id
+                    think, tl = ids[: eos + 1], lps[: eos + 1]
+            else:
+                end, think, tl = "budget", head, lps[:budget]
+            close = list(close_ids)                                  # forced: mask 0
+            a_ids, a_lps, xf2 = await self._gen(rid, P + think + close, sp, self.cap)
+            xfs.append(xf2)
+            ans, al, fin = self._cut_answer(a_ids, a_lps)
+            n_req, n_think = 2, len(think)
+        reasoning = self.tokenizer.decode(think[:n_think], skip_special_tokens=False,
+                                          clean_up_tokenization_spaces=False)
+        answer = self.tokenizer.decode(ans, skip_special_tokens=False,
+                                       clean_up_tokenization_spaces=False).replace("<|im_end|>", "").strip()
+        # TODO(confirm): tokenizer.decode(skip_special_tokens=False) equals the vLLM detokenised text
+        #   that dopt/llm.py parses (relevant only for whitespace / special-token edge cases).
+        return {
+            "think": think, "tl": tl, "close": close, "ans": ans, "al": al, "n_req": n_req, "xfs": xfs,
+            "reply": {   # the fields of dopt/llm.py LLMActor.reply (student reply record), no token ids
+                "model": "b1_learner", "seed": None, "latency_s": round(time.time() - t0, 3),
+                "reasoning": reasoning, "answer": answer, "think_end": end, "think_tokens": n_think,
+                "think_budget": budget, "forced_close": end != "closed", "finish_reason": fin,
+                "prompt_tokens": len(P), "answer_tokens": len(ans), "ids_method": ["server"] * n_req,
+                "usage": None, "error": None,
+            },
+        }
+
+    async def _decide2(self, rid: str, P: List[int], sp: dict, budget: int, close_ids: List[int]) -> dict:
+        """dopt/llm.py LLMActor.reply as two generate requests (presence_penalty > 0)."""
+        t0 = time.time()
+        # think request: stop at '</think>'; <|im_end|> is listed as well, which equals measurement's stop
+        # behaviour because <|im_end|> is a generation-config EOS id there (the server stops on it either way)
+        ids, lps, xf = await self._gen(rid, P, sp, budget, stop=[self.think_end, self.im_end])
+        xfs = [xf]
+        ids, lps = ids[:budget], lps[:budget]
+        hidden = 0
+        if ids and ids[-1] == self.think_end:                        # natural close: sampled '</think>', mask 1
+            end, think, tl, close = "closed", ids, lps, []
+            n_think = len(ids) - 1
+        elif ids and ids[-1] in self.eos_ids:                        # EOS before '</think>'
+            end = "im_end"
+            if ids[-1] == self.im_end:                               # dropped, as dopt/llm.py
+                think, tl = ids[:-1], lps[:-1]
+            else:                                                    # dopt/llm.py keeps another EOS id
+                think, tl = ids, lps
+            close, n_think = list(close_ids), len(think)
+        elif len(ids) >= budget:                                     # think budget reached
+            end, think, tl, close = "budget", ids, lps, list(close_ids)
+            n_think = len(think)
+        else:
+            # stopped before the budget with no stop id in token_ids: the server returned the stop token
+            # outside token_ids. '</think>' is the only stop id that is not an EOS, so the decision closed
+            # naturally: append it (mask 1, log-prob 0; the rollout log-prob feeds metrics only in bypass mode)
+            end, think, tl, close = "closed", ids + [self.think_end], lps + [0.0], []
+            n_think, hidden = len(ids), 1
+        # answer request from P + think (+ forced close), as dopt/llm.py: P + tids + close
+        a_ids, a_lps, xf2 = await self._gen(rid, P + think + close, sp, self.cap, stop=[self.im_end])
+        xfs.append(xf2)
+        ans, al, fin = self._cut_answer(a_ids, a_lps)
+        reasoning = self.tokenizer.decode(think[:n_think], skip_special_tokens=False,
+                                          clean_up_tokenization_spaces=False)
+        answer = self.tokenizer.decode(ans, skip_special_tokens=False,
+                                       clean_up_tokenization_spaces=False).replace("<|im_end|>", "").strip()
+        return {
+            "think": think, "tl": tl, "close": close, "ans": ans, "al": al, "n_req": 2, "xfs": xfs,
+            "hidden_stop": hidden,
+            "reply": {
+                "model": "b1_learner", "seed": None, "latency_s": round(time.time() - t0, 3),
+                "reasoning": reasoning, "answer": answer, "think_end": end, "think_tokens": n_think,
+                "think_budget": budget, "forced_close": end != "closed", "finish_reason": fin,
+                "prompt_tokens": len(P), "answer_tokens": len(ans), "ids_method": ["server", "server"],
+                "usage": None, "error": None,
+            },
+        }
+
+    # ── one session ──────────────────────────────────────────────────────────────
+    async def run(self, sampling_params: dict[str, Any], **kwargs) -> List[AgentLoopOutput]:
+        info = dict(kwargs["extra_info"])          # pool entry (pool.py), passed as a dataset field
+        uid = str(kwargs["uid"])                   # agent_loop_tq.py:113, 131 (the row's uid is in **prompt)
+        sess = int(kwargs["session_id"])
+        step = int(kwargs.get("global_steps", 0) or 0)
+        try:
+            return await self._session(sampling_params, info, uid, sess, step)
+        except _Aborted:
+            logger.warning("generation aborted for %s_%s: session returns no rows", uid, sess)
+            return []
+        except Exception:                          # noqa: BLE001  harness / endpoint failure: no rows
+            logger.exception("dopt session %s_%s (prefix %s) failed: no rows", uid, sess, info.get("prefix_id"))
+            return []
+
+    async def _session(self, sampling_params, info, uid, sess, step) -> List[AgentLoopOutput]:
+        hp = _harness_pool(self.model_path)
+        sampling = {k: sampling_params.get(k) for k in ("temperature", "top_p", "top_k")}
+        sampling.update({"min_p": 0.0, "repetition_penalty": self.rep_pen})
+        if self.pp > 0:
+            sampling["presence_penalty"] = self.pp
+        decide = self._decide2 if self.pp > 0 else self._decide
+        meta = {"kind": "llm", "actor_id": "b1_learner", "model": "b1_learner",
+                "checkpoint": f"global_step_{step}", "sampling": sampling,
+                "answer_cap": self.cap, "max_model_len": self.max_len,
+                "think_mode": "forced_close_kshot3" if self.pp > 0 else "forced_close_kshot3_single_request",
+                "close_text": CLOSE_TEXT,
+                "render": "apply_chat_template", "chat_template_kwargs": dict(TEMPLATE_KWARGS)}
+        key = f"{uid}_{sess}_{uuid4().hex[:8]}"
+        h = await hp.acquire()
+        opened = False
+        try:
+            res = await hp.call(h, "open", key=key, info=info, meta=meta, k_calls=self.k,
+                                k_dec_max=self.k_dec_max, answer_cap=self.cap)
+            if res.get("mismatch"):
+                logger.warning("prefix %s restore mismatches %s: no rows", info.get("prefix_id"), res["mismatch"])
+                return []      # the sampler retires a prefix whose draw returns no rows (pool.observe)
+            opened = True
+            budget, phase0 = int(res["think_budget"]), str(res["phase0"])
+            close_ids = list(hp.close_ids)
+            rid = uuid4().hex                       # sticky routing key for every request of the session
+            outs: List[AgentLoopOutput] = []
+            rs: List[float] = []
+            cs: List[int] = []
+            sp = dict(sampling_params)
+            nxt = res["next"]
+            while nxt.get("P") is not None:         # None: done / k calls / k + 1 decisions / overflow (r3: no feasible stop)
+                P, k_used = list(nxt["P"]), nxt["k_used"]
+                d = await decide(rid, P, sp, budget, close_ids)
+                st = await hp.call(h, "step", key=key, reply=d["reply"])
+                r, u, c_before = float(st["r"]), float(st["u"]), int(st["c_before"])
+                rs.append(r)
+                cs.append(c_before)
+                resp = d["think"] + d["close"] + d["ans"]
+                mask = [1] * len(d["think"]) + [0] * len(d["close"]) + [1] * len(d["ans"])
+                lps = d["tl"] + [0.0] * len(d["close"]) + d["al"]
+                gmin, gmax = _global_steps(d["xfs"], max(0, step - 1))
+                outs.append(AgentLoopOutput(                # verl/experimental/agent_loop/agent_loop.py:88-191
+                    prompt_ids=P, response_ids=resp, response_mask=mask,
+                    # V1 sets sampling_params["logprobs"] = rollout.calculate_log_probs (agent_loop_tq.py:66-72)
+                    response_logprobs=lps if sampling_params.get("logprobs") else None,
+                    num_turns=2, metrics=AgentLoopMetrics(),
+                    extra_fields={
+                        "min_global_steps": gmin, "max_global_steps": gmax,
+                        "dopt": {
+                            "j": len(outs), "c": c_before, "r": r, "u": u, "kind": st["kind"],
+                            "call": st.get("call"), "parent": st.get("parent"), "action": st.get("action"),
+                            "think_end": d["reply"]["think_end"], "think_tokens": d["reply"]["think_tokens"],
+                            "answer_tokens": len(d["ans"]), "gen_requests": d["n_req"],
+                            "hidden_stop": d.get("hidden_stop", 0),
+                            "cached": (d["xfs"][0] or {}).get("num_cached_tokens"),
+                            "prefix_id": info["prefix_id"], "stratum": info["stratum"],
+                            "family_id": info["family_id"], "phase0": phase0, "prompt_len": len(P),
+                            "k_used": k_used,
+                        }}))
+                nxt = st["next"]
+
+            if not outs:
+                return []                               # V1 logs a warning, no rows (agent_loop_tq.py:161-163)
+            total, R = session_returns(rs, cs, GAMMA)
+            log_path = None
+            if self.log_dir:
+                # keyed by the dataset row's uid: two draws of one prefix in an update never share a file
+                log_path = os.path.join(self.log_dir, f"step{step:05d}", f"{uid}__s{sess}.jsonl")
+            # end state as a learner prefix (admitted only if a further k calls fit) and the lean log
+            en = await hp.call(h, "end", key=key, log_path=log_path)
+            opened = False
+        finally:
+            if opened:
+                hp.notify(h, "close", key=key)
+            hp.release(h)
+        last_out = outs[-1]
+        # V1 copies the final output's reward_score and reward_extra_info to every row of the
+        # session (agent_loop_tq.py:177-180); per-call values therefore travel in extra_fields["dopt"].
+        # Setting reward_score here skips veRL's reward loop (agent_loop.py _compute_score).
+        last_out.reward_score = R
+        last_out.extra_fields["reward_extra_info"] = {"R": R, "G": total, "n_dec": float(len(outs)),
+                                                      "feasible_end": float(en["feasible_end"])}
+        last_out.extra_fields["dopt_session"] = {
+            "log": log_path, "end_calls": en["end_calls"], "B": en["B"], "done": bool(en["done"]),
+            "end_fit": en["end_fit"], "phase_end": en["phase_end"],
+            "family": info["family"], "family_id": info["family_id"], "problem_id": info["problem_id"],
+            "group_id": info.get("group_id"), "s_P": info["s_P"], "decisions_end": en["decisions_end"],
+            "from_prefix": info["prefix_id"]}
+        return outs
+
+
+class _Aborted(RuntimeError):
+    """vLLM returned stop_reason 'aborted' (pause with abort); the session yields no rows."""
