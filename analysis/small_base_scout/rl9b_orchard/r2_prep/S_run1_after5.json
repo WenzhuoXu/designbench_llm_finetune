@@ -1,0 +1,4 @@
+{"note": "run1/adv_scale.json as read 2026-12-06 ~20:20 (steps 1-5; the S update 6 divided by), gain 2.1",
+ "S": {"T1|improve": 0.2264383958443978, "T2|improve": 0.11071258505210706, "T1|repair": 0.6793996585241926,
+       "T4|improve": 0.11725322895804177, "T3|improve": 0.07334959139315808, "T3|repair": 0.9432507770390642,
+       "T4|repair": 1.853729632873359, "T2|repair": 1.0736839641707188}}
