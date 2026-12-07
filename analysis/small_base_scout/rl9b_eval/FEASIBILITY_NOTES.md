@@ -174,4 +174,73 @@ How the term's weight changes per aggregation mode:
 
 ## (a) New train problems per family
 
-Pending (agent reading the generators).
+The section rests on these sources:
+- the family code at HEAD, which matches v4's;
+- `dopt/scripts/build_v4.py`;
+- `dopt/families/REPORT.md`;
+- the v4 pool and W1 records on trace.
+
+I re-checked the build_v4 selection lines and the group_id lines myself.
+
+**Count: reachable in every family.**
+- Generators take an unbounded index with a per-index seed (`common.py:173-175`).
+- The solvers (ngspice + PDK, XFOIL, scikit-fem) are installed on trace.
+- The binding limit is distinct groups, not problems.
+
+| | train / held-out now | already generated, unused, eligible (repair / headroom, groups) | train groups possible | s per call | s per problem (v4 pool) |
+|---|---|---|---|---|---|
+| T1 AnalogGym | 50 / 10 | 101 (72 / 29, 15) | 16 (19 usable topologies − 3 held out) | 1.75 | 795 median, 2,220 max |
+| T2 NACA/CST | 50 / 10 | 139 (18 / 121, 104) | about 375 | 0.19 | 164–294 mean |
+| T3 frame3d2 | 50 / 10 | 210 (109 / 101, 11) | 11 (16 − 5 held out) | 0.0003 | 1.6 |
+| T4 thermal | 50 / 10 | 45 (8 / 37, 9) | 12 (16 − 4 held out) | 0.051 | 241 mean, 551 max |
+
+**Diversity.** 350 per family means about 22 problems per topology in T1, about 32 per (family, bays) in T3, and
+about 29 per (zone, n) in T4. Only T2 adds new groups.
+
+**More T1 groups exist only in the unused W1 records on trace** (`data/records/`):
+
+| source | train records with a witness pair | groups | starts (repair / headroom) | s per call | licence |
+|---|---|---|---|---|---|
+| LOADBench | 1,222 | 54 | 924 / 298 | 7.7 median | CC-BY-4.0 |
+| sky130 analogtobi | 218 | 218 | 131 / 87 | 1.73 | Apache-2.0 |
+| SLIC sweep | 4,210 | 32 | all repair | 0.08 | PTM cards research-only |
+
+What holds for these records:
+- None shares a device-graph group with the AnalogGym held-out topologies.
+- They use their own benches and conventions, and carry 3 `prior_evals` each; v4 records carry none.
+- **Open:** the 12-03 bundle backend check failed for LOADBench and SLIC (one constraint missing); whether it was fixed
+  later is not verified.
+- **Unusable:** OCB rows (label defect); the AnalogGym W1 file is empty; the SLIC main file is truncated.
+
+**Held-out disjointness.**
+- build_v4 picks held-out first, then train from groups not held out, with an assert (build_v4.py:165-170, :202).
+- Rerunning `select` on a bigger pool would pick a different held-out set, because `pick` depends on the pool.
+- T3's group is fixed by the index, so held-out groups can be skipped up front. T2 and T4 draw the group at random:
+  about 2.5% (T2) and 25% (T4) of new problems would land in held-out groups and be discarded.
+
+**Wall time on trace (estimate).**
+- **Assumptions:**
+  - one problem per core;
+  - per-problem times from the v4 pool;
+  - unused eligible problems reused first;
+  - target 350 per family;
+  - ngspice not slower at 96 parallel processes, which is not measured.
+- **Per family:**
+  - T1 ≈ 60 core-h, ≈ 1.2 h on one 96-core node;
+  - T2 ≈ 16 core-h (57 for a 3:1 repair mix);
+  - T3: minutes;
+  - T4 ≈ 28 core-h (46 for 3:1).
+- **Total:** ≈ 3–4 h on one cpuonly node, ≈ 1 h on the cores idle at 12:40: 256 cpuonly + 340 biosimmlab.
+- **Witnesses:** v4.1-strength T1 witnesses (4,320 calls each) would add about 760 core-h. The RL reward never reads
+  witnesses (reward.py:5-6).
+
+**What is missing:**
+1. **Extend-train mode in build_v4.** It needs:
+   - the frozen v4/v4.1 held-out groups as fixed exclusions;
+   - quotas, since TRAIN_MIX is hard-coded at 50 (build_v4.py:36);
+   - optionally a per-group cap.
+2. **A `start=` argument for T2, T3 and T4.** Only T1 has it. It is needed only to keep the 3:1 repair mix: T2's
+   generated pool is about 30% repair.
+3. **For T1 beyond 16 groups:** the W1 bundle backend check passing, plus a decision on conventions and `prior_evals`.
+4. **`witness_v41.py`** exists only in trace's solver_families checkout, which is not a git repo. It is needed only if
+   train witnesses must be v4.1 strength.
