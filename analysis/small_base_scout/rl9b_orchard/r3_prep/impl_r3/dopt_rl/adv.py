@@ -135,17 +135,31 @@ def dopt_b1_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int]
 #               the first estimator's on updates 7-9: the resumed AdamW second moments were accumulated at
 #               that scale. It changes no row's relative weight.
 #
-# ── estimator "c3" (r3, coordinator 12-07 12:55; dopt.adv_version c3) ─────────────────────────────────────────────
-#   branch only  rows at j >= 1 get A = 0, validity term included, so DoptTrainerSync._balance_batch's |A| > ADV_TOL
-#                filter drops them before any model pass; the j = 0 row keeps its full reward-to-go over the
-#                continuation (both calls), w_0 = 1 + omega and its validity term. Ranges (and so S) come from j = 0
-#                contrast rows only, the only rows trained.
-#   two-sided    A^ret / (S_cell / S_ref) for every cell with S_cell > 0: every cell's running p95 - p5 range is
-#                mapped to S_ref (the median over cells), small-scale cells are scaled up as large ones are scaled
-#                down (PopArt multi-task, arXiv 1809.04474: per-task scale in both directions). The clip at +-S_ref
-#                stays. A cell without a range yet is left unscaled (divisor 1), as in estimator c.
+# ── estimator "c4" (r3, coordinator 12-07 15:35 after the r3 review; dopt.adv_version c4) ──────────────────────────
+#   Estimator c with three changes; every other step (reward-to-go, present-sibling baseline, w_0 = 1 + omega, the
+#   validity term, the shrink of large cells, the clip at +-S_ref, gain, the EMA of S) is c's.
+#   branch only   rows at j >= 1 get A = 0, validity term included, so DoptTrainerSync._balance_batch's
+#                 |A| > ADV_TOL filter drops them before any model pass. The j = 0 row keeps its full reward-to-go
+#                 over the continuation (both calls). Only j = 0 rows are marked as contrast rows, so the per-cell
+#                 ranges that feed S come from j = 0 rows only.
+#   up-weight     after the clip, a cell whose S is below S_ref is multiplied by
+#                   m_cell = min(UP_CAP, S_ref / max(S_cell, S_FLOOR))   (>= 1; cells at or above S_ref: m = 1)
+#                 The clip acts first, in the shrunk units of c (x = clip(A^ret / max(1, S'/S_ref), +-S_ref)), so
+#                 the order of a cell's rows by their return is the same after the multiplier (no row of an
+#                 up-weighted cell is clipped by the up-weighting itself). S' = max(S, S_FLOOR) is used for S_ref,
+#                 the shrink and m alike; S_FLOOR (0.05) lies at the low end of run2's logged per-update cell
+#                 ranges (improve cells: min .025-.081, p10 .035-.095, 28 updates), so on run2's record it never
+#                 decides a multiplier (UP_CAP does while S_ref >= 3 * S_FLOOR = .15; run2's S_ref was .36-.52);
+#                 it keeps a collapsed range (a cell of mostly zero-gain sessions) from being read as a tiny scale.
+#   min rows      a cell's range enters S from SCALE_MIN_ROWS_BRANCH = 12 j = 0 contrast rows (c: 20 rows of every
+#                 j; run2 update 29 held 452 j = 0 rows of 825 trained, 20 x 452/825 = 11; 12 = three groups of 4).
+#   The first update's S is its own ranges (DoptTrainerSync._group_stats: S empty -> ranges first, then advantages
+#   with S = those ranges); gain 1.0.
 SCALE_BETA = 0.2         # EMA weight of one update's range
 SCALE_MIN_ROWS = 20      # a cell's range is updated only from this many contrast rows in the update
+SCALE_MIN_ROWS_BRANCH = 12   # c4: the same rule on j = 0 contrast rows (see above)
+UP_CAP = 3.0             # c4: largest multiplier of a small-range cell
+S_FLOOR = 0.05           # c4: floor of a cell's range (return units of A^ret)
 
 
 def _pctl(xs: List[float], q: float) -> float:
@@ -157,24 +171,37 @@ def scale_ref(S: Dict[str, float]):
     return float(np.median(vals)) if vals else None
 
 
-def scale_divisors(S: Dict[str, float], two_sided: bool = False) -> Dict[str, float]:
+def scale_divisors(S: Dict[str, float]) -> Dict[str, float]:
     vals = [v for v in S.values() if v > 0.0]
     if not vals:
         return {}
     ref = float(np.median(vals))
-    if two_sided:
-        return {k: v / ref for k, v in S.items() if v > 0.0}
     return {k: max(1.0, v / ref) for k, v in S.items() if v > 0.0}
+
+
+def cell_weights(S: Dict[str, float], up_cap: float = UP_CAP, floor: float = S_FLOOR):
+    """c4: (shrink divisor per cell, multiplier per cell, S_ref) from S' = max(S, floor); ({}, {}, None) when S is
+    empty. Cells at or above S_ref get m = 1; cells above S_ref are shrunk as in c."""
+    Sf = {k: max(float(v), floor) for k, v in S.items()}
+    if not Sf:
+        return {}, {}, None
+    ref = float(np.median(list(Sf.values())))
+    div = {k: max(1.0, v / ref) for k, v in Sf.items()}
+    mult = {k: min(up_cap, max(1.0, ref / v)) for k, v in Sf.items()}
+    return div, mult, ref
 
 
 def dopt_b1c_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int], c: Sequence[int],
                         r: Sequence[float], u: Sequence[float], cell: Sequence[str],
                         S: Dict[str, float], gamma: float = GAMMA, omega: float = OMEGA, gain: float = 1.0,
-                        clip: bool = True, branch_only: bool = False,
-                        two_sided: bool = False) -> Tuple[np.ndarray, Dict[str, float], Dict[str, int]]:
+                        clip: bool = True, branch_only: bool = False, up_cap: float = None,
+                        floor: float = S_FLOOR, min_rows: int = SCALE_MIN_ROWS,
+                        stats: dict = None) -> Tuple[np.ndarray, Dict[str, float], Dict[str, int]]:
     """Advantage per row, plus this batch's p95 - p5 range of the unscaled return term per cell (cells with
-    at least SCALE_MIN_ROWS rows in contrast groups) and the row count behind each range.
-    branch_only / two_sided: estimator c3 (see above); both False is estimator c, row for row."""
+    at least min_rows rows in contrast groups) and the row count behind each range.
+    Estimator c: branch_only False, up_cap None (row for row the earlier function). Estimator c4: branch_only True,
+    up_cap UP_CAP, min_rows SCALE_MIN_ROWS_BRANCH (see the c4 block above). stats, if given, receives per cell the
+    contrast rows and the rows at the clip ("clip_rows", "contrast_rows")."""
     n = len(uid)
     adv = np.zeros(n, dtype=np.float64)
     a_ret = np.zeros(n, dtype=np.float64)
@@ -187,8 +214,13 @@ def dopt_b1c_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
     by_uid: Dict[str, List[int]] = defaultdict(list)
     for (uu, s) in rows:
         by_uid[uu].append(s)
-    div = scale_divisors(S, two_sided=two_sided)
-    ref = scale_ref(S) if clip else None
+    if up_cap is None:
+        div, mult = scale_divisors(S), {}
+        ref = scale_ref(S) if clip else None
+    else:
+        div, mult, ref = cell_weights(S, up_cap=up_cap, floor=floor)
+        ref = ref if clip else None
+    clipped = np.zeros(n, dtype=bool)
     for uu, sibs in by_uid.items():
         if len(sibs) < 2:
             continue
@@ -205,7 +237,7 @@ def dopt_b1c_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
                 rtg[i] = float(sum(gamma ** max(0, int(c[d[t2]]) - c0) * float(r[d[t2]]) for t2 in js[a:]))
         T = max(max(rows[(uu, s)]) + 1 for s in sibs)
         if branch_only:
-            T = min(T, 1)                   # c3: rows at j >= 1 keep A = 0 (validity included) and no range
+            T = min(T, 1)                   # c4: rows at j >= 1 keep A = 0 (validity included) and give no range
         idx: List[int] = []
         for t in range(T):
             pres = [s for s in sibs if t in rows[(uu, s)]]
@@ -223,7 +255,9 @@ def dopt_b1c_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
                     bU = float(np.mean(other)) if other else float(u[i])
                 x = a_ret[i] / div.get(str(cell[i]), 1.0)
                 if ref is not None:
+                    clipped[i] = abs(x) > ref
                     x = min(max(x, -ref), ref)
+                x *= mult.get(str(cell[i]), 1.0)    # c4: the up-weight acts after the clip (empty dict for c)
                 adv[i] = gain * x + (float(u[i]) - bU)
         if max(abs(a_ret[i]) for i in idx) > EPS:
             for i in idx:
@@ -232,8 +266,14 @@ def dopt_b1c_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
     for i in range(n):
         if contrast[i]:
             by_cell[str(cell[i])].append(float(a_ret[i]))
-    ranges = {k: _pctl(v, 95) - _pctl(v, 5) for k, v in by_cell.items() if len(v) >= SCALE_MIN_ROWS}
+    ranges = {k: _pctl(v, 95) - _pctl(v, 5) for k, v in by_cell.items() if len(v) >= min_rows}
     counts = {k: len(v) for k, v in by_cell.items()}
+    if stats is not None:
+        for i in range(n):
+            if contrast[i]:
+                st = stats.setdefault(str(cell[i]), {"contrast_rows": 0, "clip_rows": 0})
+                st["contrast_rows"] += 1
+                st["clip_rows"] += int(clipped[i])
     return adv, ranges, counts
 
 

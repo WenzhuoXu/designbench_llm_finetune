@@ -1,16 +1,7 @@
 {
- "S": {
-  "T1|repair": 0.7467185062981755,
-  "T3|repair": 0.44222808572543265,
-  "T2|repair": 1.5165881755127286,
-  "T4|repair": 2.440468036721202,
-  "T4|improve": 0.04011290857476549,
-  "T2|improve": 0.1218010435527398,
-  "T1|improve": 0.5638403200247042,
-  "T3|improve": 0.08871035442105893
- },
+ "S": {},
  "steps": [],
  "beta": 0.2,
  "gain": 1.0,
- "seeded_from": "run2 update 1 branch rows (fallback/update1_branch_rows.pt), estimator c3 j = 0 ranges from 8 contrast rows, repair R moved by the r3 first-feasible credit (r3_measure.py)"
+ "seeded_from": "none: r3 (coordinator 12-07 15:35) divides update 1 by its own j = 0 ranges (trainer.py _group_stats, estimator c4); AdvScale.update then stores them as S"
 }

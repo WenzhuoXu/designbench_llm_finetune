@@ -1,258 +1,210 @@
-# 9B RL r3: files, read-through, shares, pool (2026-12-07)
+# 9B RL r3 as reviewed (coordinator 12-07 15:35): files, read-through, item-2 numbers, pool (2026-12-07 16:20)
 
-Scope: method and data only. Built as ordered (coordinator 12-07 12:55, amended 13:25). **Nothing is installed.**
+Scope: method and data only. **Nothing is installed.**
 
-What exists:
-- Orchard `dopt_b1_9b/impl_r3/` (code + configs);
+What exists on Orchard:
+- `dopt_b1_9b/impl_r3/` (code + configs);
 - `dopt_sft/pending/53_b1_9b_r3.sh` (not in stages);
-- `pool_r3_9b`, on trace, with a Drive copy.
+- `pool_r3_9b`, on trace, with a Drive copy (checked).
 
 What does not exist yet:
 - `run3/` is created by the stage on its first start.
 
 What was not touched:
-- run2's files, impl_r2, pool_v1_9b, dopt_sft/stages, chain_v3.sh;
+- run2 (running again under chain 182445 since 14:57; see the boundary note at the end);
+- impl_r2, pool_v1_9b, dopt_sft/stages, chain_v3.sh;
 - anything under dopt_b1 or the drc RL dirs.
+
+The first r3 build (commit d4b350c: estimator "c3" with two-sided scaling, the item-3 repair credit, a seed from run2 update 1) is superseded. Its item-3 measurements are in `r3_measure.py`.
 
 ## Files and md5
 
-| file | md5 | change against impl_r2 |
+| file | md5 | against impl_r2 |
 |---|---|---|
-| `impl_r3/dopt_rl/adv.py` | e0b30906 | estimator c3: `branch_only` (T = min(T, 1) per prefix), `two_sided` (`scale_divisors`) |
-| `impl_r3/dopt_rl/reward.py` | c8d7565e | `objective_ref`, `feasible_level`, `REPAIR_FLOOR = 0`, `call_reward(..., ref)` |
-| `impl_r3/dopt_rl/harness_worker.py` | d9ca2eaf | `_Session.ref`; the stop at the first feasible design removed; `call_reward(..., ref=S.ref)` |
-| `impl_r3/dopt_rl/trainer.py` | 4939e0e4 | `adv_version: c3` → `branch_only = two_sided = True`; the `adv_div` metric uses the two-sided divisors |
-| `impl_r3/dopt_rl/agent_loop.py` | 1a229207 | docstring and loop comment only |
-| `impl_r3/configs/b1_9b.yaml` | f5cf1a1a | `adv_version c3`, `ppo_mini_batch_size 128`, `bypass_mode true`, `calculate_entropy true` |
-| `impl_r3/configs/adv_scale_seed_9b_r3.json` | 391d25e9 | the r3 seed S (below) |
+| `impl_r3/dopt_rl/adv.py` | 3bd5179f | estimator c4: `branch_only`, `cell_weights` (shrink, capped up-weight, S floor), `min_rows`, clip statistics; c unchanged row for row |
+| `impl_r3/dopt_rl/trainer.py` | 4a68ec7a | `adv_version c4`; self-seeded S on the first update; metrics `adv_mult`, `adv_clipfrac`, `adv_self_seeded`; progress tag `_advc4` |
+| `impl_r3/configs/b1_9b.yaml` | f3f8d4b6 | `adv_version c4`, `ppo_mini_batch_size 128`, `bypass_mode true`, `calculate_entropy true` |
+| `impl_r3/configs/adv_scale_seed_9b_r3.json` | 8af42edf | S empty, steps [], beta 0.2, gain 1.0 |
+| `impl_r3/dopt_rl/{reward,harness_worker,agent_loop}.py` | 4a42cede / b716c2fb / 38e405ab | **impl_r2's bytes** (item 3 dropped) |
 | `impl_r3/dopt_rl/{losses,pool,pairs,ref_adapter}.py`, `scripts/*` | unchanged | losses 7eb47ad1, pool da6a4803, b1_stage_9b.sh 78b6d004 |
-| `dopt_sft/pending/53_b1_9b_r3.sh` | 34df4cea | modelled on 51 |
+| `dopt_sft/pending/53_b1_9b_r3.sh` | c3305538 | modelled on 51 |
 
-`53_b1_9b_r3.sh` sets:
+- `impl_r3/MD5SUMS` lists every file of the dir, and `md5sum -c` passes.
+- Hydra compose plus veRL's `FSDPActorConfig` conversion (`compose_r3.py`) gives: ppo_mini_batch_size 128, n 4, lr 1e-5, betas [.9, .95], clip_grad 1.0, dopt_gpg, seq-mean-token-mean, bypass True, calculate_entropy True, entropy_coeff 0, use_kl_loss False, adv_version c4, ppo_epochs 1.
+
+What 53 does:
 - IMPL = impl_r3, RUN = run3;
 - `DOPT_B1_9B_POOL=$R9/pool_r3_9b`, `POOL_DREL=trace/scratch/dopt/b1/pool_r3_9b`;
-- seeds `run3/adv_scale.json` from the r3 seed on the first start;
-- refuses dopt_b1 paths;
-- then runs `exec`s impl_r3's `b1_stage_9b.sh`.
+- checks `adv_version: c4`;
+- writes `run3/adv_scale.json` from the S-empty seed on the first start. `b1_stage_9b.sh` seeds only when the file is absent, so its 27B seed is never used.
+- Then it `exec`s impl_r3's `b1_stage_9b.sh`. Checkpoints back up to Drive `orchard/project/dopt_b1_9b/run3`.
 
-The env names it exports are the ones `b1_stage_9b.sh` reads: lines 42 and 62 for the pool. The Drive folder for checkpoints is `orchard/project/dopt_b1_9b/run3`.
-
-Local copies (branch claude/upbeat-bassi-bb4a89):
-- `rl9b_orchard/r3_prep/` (impl_r3 files, `select_r3add.py`, `merge_pool_r3.py`, `r3add_pool_trace.sh`, `r3_measure.py`);
-- `rl9b_orchard/chain/53_b1_9b_r3.sh`.
-
-## Item 1: train the branch decision only
+## Item 1: train the branch decision only (kept)
 
 **Code path, read through to the loss:**
-1. `DoptTrainerSync._group_stats` → `dopt_b1c_advantages(..., branch_only=True, two_sided=True)`.
-2. With `T = min(T, 1)`, only index j = 0 is visited per prefix. Every row at j ≥ 1 keeps `adv = 0`. Its validity term `(u − b^u)` is never added, because the loop that adds it is the same loop. Those rows contribute no range.
-3. The j = 0 row keeps:
-   - `rtg = Σ_{t ≥ 0} γ^(c_t − c_0) r_t` over every decision of the session (both calls);
+1. `DoptTrainerSync._balance_batch` → `_group_stats` → `dopt_b1c_advantages(..., branch_only=True, up_cap=3, floor=0.05, min_rows=12)`.
+2. **Branch only:** `T = min(T, 1)` per prefix, so only index j = 0 is visited. Every row at j ≥ 1 keeps `adv = 0`. Its validity term is never added, because it is added in the same loop.
+3. **(a) Ranges from j = 0 rows only:** only visited rows can be marked `contrast`, so the per-cell ranges (`adv.py` by_cell / ranges) come from j = 0 rows only.
+4. **The j = 0 row keeps:**
+   - `rtg = Σ_t γ^(c_t − c_0) r_t` over the whole continuation (both calls);
    - `w_0 = 1 + ω`;
    - its validity term.
-4. `_balance_batch` applies the overlay filter `|A| > ADV_TOL` to drop every j ≥ 1 row, and every j = 0 row of a group with no contrast. Stock padding then pads to a multiple of `ppo_mini_batch_size × n = 512`.
-5. Then `_compute_old_log_prob` runs the bypass branch (`trainer_base.py:1642-1649`): `old_log_probs = rollout_log_probs`. No model pass.
-6. There is no KL stage, so there is no ref pass.
-7. `_compute_advantage` (overlay), then `_update_actor`.
-8. `update_actor` → `train_mini_batch` → `ppo_loss` (`workers/utils/losses.py`) → `dopt_gpg`, which computes `−log π · A` aggregated with `seq-mean-token-mean`, global_batch_size 512.
+5. **(b) Self-seed:**
+   - `run3/adv_scale.json` starts with S = {}.
+   - In `_group_stats`, when S is empty, the trainer first calls the estimator with S = {} to get this update's j = 0 ranges. The ranges do not depend on S.
+   - It then computes the advantages with S = those ranges.
+   - `AdvScale.update(step, ranges)` stores them: a cell with no previous S takes the range itself. From update 2 on, the EMA (β .2) runs as in c.
+   - A cached replay of update 1 after a crash computes the same S, whether or not `update` had already recorded step 1.
+   - gain 1.0.
+6. **Filter and padding:**
+   - The filter `|A| > ADV_TOL` drops every j ≥ 1 row, and the j = 0 rows of groups without contrast.
+   - Stock padding pads to a multiple of `128 × 4 = 512`. The most j = 0 rows an update can hold is 512, so there is always one optimizer step per update (lr 1e-5, betas [.9, .95]).
+7. **Old log-probs:** `_compute_old_log_prob` takes the bypass branch (`trainer_base.py:1642-1649`): `old_log_probs = rollout_log_probs`, with no model pass.
+8. **No reference pass:** `use_kl_loss` is false.
+9. **Loss:** `_update_actor` → `ppo_loss` (`workers/utils/losses.py`) → `dopt_gpg`, i.e. `−log π · A`, aggregated with `seq-mean-token-mean` and global_batch_size 512.
+10. **Pair trigger:** `trigger_line_per_day: 0`, so update 1's trigger always writes mode gpg. run2's update 1 logged 4,104 contrast groups per day.
 
-**Batch size:** the largest number of j = 0 rows is 128 prefixes × 4 siblings = 512. So `ppo_mini_batch_size 128` gives one optimizer step per update, with lr 1e-5 and betas [.9, .95] unchanged. The per-row weight in the sum is 1/512, against run2's 1/1,536 (run2 divided by 384 × 4).
+**Monitors under bypass with presence 1.5:**
+- `old_log_probs` are vLLM's `processed_logprobs`: the sampler's log-probs after temperature and the presence penalty.
+- So `actor/ppo_kl_mb0`, `logratio_abs_mb0` and `clipfrac_mb0` measure the sampler/trainer gap, not policy movement. There is one mini-batch, so there is no mb1.
+- `dopt_gpg` reads only `log_prob` and `advantages`.
 
-**What the monitors show under bypass with presence 1.5:**
-- `old_log_probs` are vLLM's `processed_logprobs` (`rollout.py:233` default, `vllm_async_server.py:358`). These are the sampler's log-probs after temperature and the presence penalty 1.5. The overlay comment in `losses.py` says they are also after top-k/top-p renormalisation; this build was not checked for that.
-- The trainer's `log_prob` is the unpenalised softmax at the same weights.
-- So `actor/ppo_kl_mb0`, `actor/logratio_abs_mb0` and `actor/clipfrac_mb0` measure the sampler/trainer gap, mostly the presence penalty on repeated tokens. They do not measure policy movement: with one step per update there is no mb1.
-- `rollout_corr/*`: bypass mode feeds the same two arrays to the same gap.
-- **Nothing in the loss reads them.** `dopt_gpg` uses `log_prob` and `advantages` only. `old_log_prob` enters only the metrics block (`losses.py:42-62`). `rollout_is_weights` is absent unless rollout correction is configured; it is not.
-
-**Entropy (13:25 question): trainer-side in both runs.**
-- **run2:** `actor/entropy` came from the non-bypass old-log-prob pass (`trainer_base.py:1676-1688`, `calculate_entropy=True`). It is a no-grad forward at the update's starting weights, over every trained row (j = 0, 1, 2 after the |A| filter). It is averaged per row (token mean per row, then the mean over non-padding rows).
-- **r3:** bypass skips that pass, so `actor/entropy` is not logged. `calculate_entropy: true` makes the update forward return entropy (the fused kernel computes it in every forward and keeps it when asked). `ppo_loss` logs `actor/entropy_loss = Σ_rows token-mean entropy / 512`: padding rows have mask 0 and count in the denominator only. The metric aggregation is SUM over micro-batches, then the DP mean.
-- **Per-row mean comparable to run2's `actor/entropy`:** `actor/entropy_loss × 512 / dopt/rows_trained`.
-- Same weights (one step, so the update forward is at the starting weights), same temperature, same per-row token mean.
-- **The row set differs:** r3 has j = 0 rows only, run2 had all trained decisions.
-- `entropy_coeff` stays 0, so the entropy does not enter the loss.
+**Entropy: trainer-side in both runs.**
+- **run2:** `actor/entropy` came from the old-log-prob pass at the update's starting weights, over every trained row (j = 0, 1, 2), as the mean over rows of each row's token mean.
+- **r3:** bypass skips that pass. The update forward returns entropy (`calculate_entropy`), and `ppo_loss` logs `actor/entropy_loss = Σ_rows token-mean entropy / 512`. Padding counts in the denominator only.
+- **Comparable per-row mean:** `actor/entropy_loss × 512 / dopt/rows_trained`. It uses the same weights (one step) and the same temperature, over j = 0 rows only.
+- `entropy_coeff` is 0.
 
 **Not verifiable without a GPU:**
-- that the fused kernel's entropy output under grad equals the no-grad pass's value;
-- that the update forward runs in a mode without dropout differences (LoRA dropout setting not re-read here);
-- memory and time of a 512-row mini-batch (run2's 1,536-row steps fit, so a smaller one is expected to).
+- whether the fused kernel's entropy under grad equals the no-grad value;
+- whether the update forward has any LoRA-dropout difference (the key is not set in the config);
+- memory and time of the 512-row step. run2's 1,536-row steps fit.
 
-## Item 2: two-sided per-cell scaling
+## Item 2: capped up-weight of small cells (changed)
 
-`scale_divisors(S, two_sided=True)` returns `S_cell / S_ref` for every cell with S > 0:
-- run2 used `max(1, S_cell / S_ref)`;
-- the clip at ±S_ref is unchanged;
-- a cell without a range yet gets divisor 1;
-- the `dopt/adv_div/*` metric reports the two-sided divisors.
+**Per cell:**
+- `S' = max(S, S_FLOOR)`;
+- `S_ref = median(S')`;
+- shrink `d = max(1, S'/S_ref)`, as in c;
+- multiplier `m = min(UP_CAP, max(1, S_ref/S'))`.
 
-**Shares on run2's cached rollouts (`r3_measure.py`, Orchard job 182844):**
+**Per row:** `A = gain · m · clip(A^ret / d, ±S_ref) + (u − b^u)`.
+- **The clip comes before the multiplier.** No row of an up-weighted cell is clipped because of the up-weighting, so a cell's rows keep their order by return.
+- For cells at or above S_ref, c4 equals c (m = 1).
+- UP_CAP = 3.
 
-Rows used:
-- **update 1:** the 512 stored j = 0 rows of run2 update 1. Their policy is merged_run3, r3's start.
-- **update 29:** all 1,000 rows of run2's last cached update.
+**S_FLOOR = 0.05.**
+- Source: run2's logged per-update ranges (`dopt/adv_range/*`, estimator c, 28 updates).
+  - Improve cells: T1 .052–.322 (p50 .173), T2 .081–.181 (.111), T3 .025–.136 (.062), T4 .030–.346 (.124).
+  - Repair cells: .26–2.88.
+  - j = 0-only ranges: .040 (T4 improve, update 1) to .188 (T1 improve, update 29) for improve cells.
+- 0.05 sits at the low end of these, below the p10 of three of the four improve cells.
+- **Effect while S_ref ≥ .15 (run2's S_ref was .36–.53):** the cap decides m before the floor. The floor only keeps a collapsed range (a cell of mostly zero-gain sessions) from being read as a near-zero scale.
+- **It also makes a zero range consistent:** without it, a cell with S = 0 would get m = 1 while S = 0.001 got m = 3.
+- **On the measured updates:** it changes no multiplier and no S_ref. At update 1 it floors T4 improve (.040 → .05), whose m is 3 either way.
 
-Rewards are run2's, with no item-3 credit. "run2" means estimator c as trained: update 1 with S = `adv_scale_seed_9b_u1`, update 29 with the S that update divided by (the EMA with step 29 taken out), gain 1.0.
+**SCALE_MIN_ROWS_BRANCH = 12.** In c the rule was 20 rows of every j. run2 update 29 held 452 j = 0 rows of 825 trained, and 20 × 452/825 = 11. 12 is three sibling groups of 4.
 
-| rows | estimator, S | trained rows | mean \|A\| | \|A\| share repair / improve | A² share repair / improve | repair share of rows |
-|---|---|---|---|---|---|---|
-| update 1 | run2 (c) | 440 | .072 | .682 / .318 | .793 / .207 | .345 |
-| update 1 | **r3 (c3), r3 seed S** | 440 | .108 | **.415 / .585** | **.435 / .565** | .345 |
-| update 29 | run2 (c) | 825 (j = 0: 452, j ≥ 1: 373) | .040 | .526 / .474 | .680 / .320 | .252 |
-| update 29 | r3 (c3), update 29's own j = 0 ranges | 452 | .082 | .333 / .667 | .316 / .684 | .283 |
-| update 29 | r3 (c3), r3 seed S | 452 | .133 | .285 / .715 | .247 / .753 | .283 |
+**Numbers on run2's cached rollouts (`r3_shares_c4.py`, Orchard job 182859).** Rewards are run2's, which are r3's.
+- **Update 1** = the 512 stored j = 0 rows of run2's first rollout. Its policy is merged_run3, r3's start. The c4 row with S = its own ranges is exactly what r3's first update computes on this rollout.
+- **Update 29** = all 1,000 rows of run2's last cached update.
 
-- On update 29, run2 put .730 of Σ|A| and .856 of ΣA² on j = 0 rows. r3 drops the remaining .270 / .144 (373 rows).
-- The last row applies the update-1 seed to a policy 28 updates later. T4|improve then takes .360 of |A| and .428 of A² from 24% of the rows, because the seed's T4|improve range (.040) is a third of update 29's own (.123). The EMA (β .2, at least 20 contrast rows per cell per update) moves S to r3's own ranges as it trains.
-
-Per cell, update 1 rows, |A| share / A² share:
-
-| cell (rows) | run2 (c) | r3 (c3, seed) |
-|---|---|---|
-| T1 improve (60) | .139 / .164 | .086 / .100 |
-| T1 repair (44) | .094 / .069 | .070 / .057 |
-| T2 improve (76) | .076 / .020 | .199 / .182 |
-| T2 repair (36) | .152 / .142 | .065 / .039 |
-| T3 improve (68) | .048 / .012 | .145 / .131 |
-| T3 repair (36) | .119 / .104 | .140 / .195 |
-| T4 improve (84) | .055 / .011 | .155 / .153 |
-| T4 repair (36) | .317 / .479 | .140 / .145 |
-
-**r3 seed** (`configs/adv_scale_seed_9b_r3.json`, md5 391d25e9):
-- Source: c3 j = 0 ranges (p95 − p5 of `(1+ω)(rtg − sibling mean)` over contrast rows, 36–76 rows per cell) of run2 update 1's branch rows. Each repair session's R is moved by the item-3 first-feasible credit, `γ^c · (max(0, C_F + C_O·Δ) − C_F)`, which applies to 78 rows. The second call after feasibility that r3 adds is not in run2's data.
-- S: T1 repair .747, T2 repair 1.517, T3 repair .442, T4 repair 2.440, T1 improve .564, T2 improve .122, T3 improve .089, T4 improve .040.
-- S_ref .503. Divisors run from .080 (T4 improve, ×12.5) to 4.85 (T4 repair). gain 1.0, steps [].
-
-**Loss scale:** on update-1 rows, Σ|A| / global batch is .093 in r3 (/512) against .021 in run2 (/1,536), 4.5×.
-- run2's `actor/grad_norm` was .0017–.0087 over updates 4–28, against `clip_grad 1.0`. So the clip stays inactive.
-- With a fresh AdamW state a constant factor on the loss largely cancels. What changes is the relative weight of rows.
-
-## Item 3: the repair return credits the first feasible design's objective
-
-Once feasible, the level of a repair-origin continuation is
-
-`L = max(0, C_F + C_O · sgn · (f − f_ref) / s_P)`
-
-- `f` = the incumbent's objective;
-- `sgn` = −1 for min, +1 for max;
-- `f_ref` = `objective_ref(problem)`: the same source `objective_scale` takes s_P from (design #0's objective, else the first prior evaluation's), and 0 when s_P is the family unit.
-
-The continuation no longer ends at its first feasible design (`harness_worker._next`): it runs to k = 2 calls.
-
-**Read-through:**
-- **Telescoping holds.** `r_j = L(after) − L(before)` for every call:
-  - the call that first reaches feasibility earns `C_P·V_before + L_feasible(after)`, and `−C_P·V_before` is the level before it;
-  - later calls earn `L(after) − L(before)`, which above the floor is `C_O·gain/s_P`. That is exactly the improve-phase rule, so the two phases use the same objective credit after feasibility.
-  - The return of any path is `L(end) − L(start)`.
-- **Per-problem constant under sibling centring:**
-  - `C_F` and `C_O·sgn·f_ref/s_P` are the same for every sibling of a prefix. They cancel between two siblings that both end feasible.
-  - `L(start)` cancels always.
-  - Between a feasible-ending and an infeasible-ending sibling, `f_ref` is what keeps the feasibility bonus near C_F. Without it, `sgn·f/s_P ≈ −1` for a min objective with `s_P = |f(design #0)|`, which would erase C_F; this is measured below as `noref`.
-  - The floor at 0 keeps every feasible level ≥ every infeasible level (`−C_P·V < 0`), the score's order (q = 0 infeasible, q ≥ 0.5 feasible).
-- **Learner end states in the pool:**
-  - In run2 a repair-origin session that became feasible at call 1 stopped there. Its end state was the first feasible design with one call used.
-  - In r3 the same session makes call 2, so its end state is the design after one improve-phase attempt, one call later in the problem's history.
-  - `pool._admit` adds one end state per draw (uniform over its eligible siblings) with stratum `family|phase_end|c(end_calls)`, only when `B − end_calls ≥ k = 2`. For these sessions (about 50 per update, below) the admitted entry moves one call bin up, and one that ends with fewer than 2 calls of budget left is no longer admitted.
-  - Sessions that reach feasibility only at call 2 are unchanged.
-  - `dopt/progress_fixed` values are on a new reward scale for repair prefixes. r3 has its own progress record, so run2's numbers are not a baseline for it.
-- **Not verifiable without a GPU:** two-request sessions running past feasibility. This is the agent-loop path a repair session now takes after feasibility, the same path improve-origin sessions already take, but repair sessions have not exercised it.
-
-**Item-3 numbers on run2's session logs:**
-
-Source: run2 updates 1–29, 14,848 sessions, 5,656 of them repair-origin.
-
-Δ = `sgn·(f − f_ref)/s_P` of the first feasible design. "Inverted" counts feasible-ending vs infeasible-ending sibling pairs (same prefix and update) whose levels come out in the wrong order. Under run2's flat C_F the count is 0 in every family.
-
-| family | repair sessions | reached feasible | of these, with a call left | Δ p10 / p50 / p90 | floor binds (C_F + Δ < 0) | Δ > 0 | inverted: no f_ref / f_ref, no floor / **r3** (f_ref + floor) |
+| rows | estimator, S | trained | mean \|A\| | S_ref | \|A\| share repair / improve | A² share repair / improve | repair share of rows |
 |---|---|---|---|---|---|---|---|
-| T1 | 1,820 | 235 | 136 | −.52 / +.34 / +.68 | 11.5% | 76% | 139 / 32 / **0** of 235 |
-| T2 | 1,004 | 752 | 447 | +.08 / +.18 / +.61 | 0% | 98% | 0 / 0 / **0** of 420 |
-| T3 | 1,232 | 705 | 396 | −.38 / −.28 / −.10 | 3.5% | 0% | 443 / 13 / **0** of 443 |
-| T4 | 1,600 | 776 | 460 | −.53 / −.13 / −.05 | 14.6% | 0% | 72 / 72 / **0** of 794 |
+| update 1 | run2 (c, u1 seed) | 440 | .072 | .518 | .682 / .318 | .793 / .207 | .345 |
+| update 1 | **r3 (c4, own S)** | 440 | .084 | .530 | **.499 / .501** | **.528 / .472** | .345 |
+| update 29 | run2 (c, as trained) | 825 | .040 | .363 | .526 / .474 | .680 / .320 | .252 |
+| update 29 | r3 (c4, own S) | 452 | .085 | .404 | .321 / .679 | .249 / .751 | .283 |
+| update 29 | r3 (c4, update 1's S) | 452 | .093 | .530 | .394 / .606 | .375 / .625 | .283 |
 
-- **Without f_ref**, every T3 and 57% of T1 first-feasible levels fall below 0, i.e. below an infeasible sibling. That is the reason for the reference.
-- **T3:** every first feasible design has a worse objective than design #0 (Δ < 0 throughout). So the T3 feasibility bonus becomes `C_F + Δ` (median .22) instead of .5.
-- **T4:** f_ref = 0 for all 1,600 sessions. These problems take s_P from the family unit, because design #0 has no finite nonzero objective. Their level is `C_F + sgn·f/9.255`. Without the floor, 72 pairs would be inverted.
-- **Where the floor binds** (11.5% T1, 3.5% T3, 14.6% T4 of first feasible designs):
-  - feasibility earns `C_P·V_before` only;
-  - floored feasible siblings tie with each other whatever their objective.
-- **Calls after feasibility:** 1,439 sessions reached feasibility with a call left, **49.6 per update** of 512 sessions. In r3 these continue to call 2 (about 50 more generations and solver calls per update). Their second call earns `C_O·gain/s_P` above the floor.
+Per family, |A| share (A² share), with the row share alongside:
 
-## Item 4: fresh train problems (no new generation)
-
-Pool = already generated, unused, eligible v4 problems:
-- eligible: witnesses ok, start ∈ {repair, headroom};
-- not v4 train or held-out;
-- not held-out-of-record ids or groups (drc v4.1 held-out + T4 rev2 + v4 T2).
-
-The script is `select_r3add.py`, run on trace.
-
-| family | selected | repair / headroom | groups | from groups unused by the 200 SFT/pool train problems | admitted after the solver check |
+| rows | estimator | T1 | T2 | T3 | T4 |
 |---|---|---|---|---|---|
-| T1 | 101 | 72 / 29 | 15 | 0 | 101 |
-| T2 | 139 | 18 / 121 | 104 | 106 (84 groups) | 139 |
-| T3 | 210 | 109 / 101 | 11 | 0 | 208 |
-| T4 | 45 | 8 / 37 | 9 | **0**: all 9 groups are among the SFT/pool train set's 12 | 45 |
+| update 1 | run2 (c) | .233 (.232) | .228 (.162) | .167 (.116) | .373 (.490) |
+| update 1 | **r3 (c4)** | .245 (.320) | .312 (.297) | .204 (.171) | .239 (.213) |
+| update 1 | row share | .236 | .255 | .236 | .273 |
+| update 29 | run2 (c) | .201 (.213) | .288 (.231) | .231 (.274) | .279 (.282) |
+| update 29 | r3 (c4, own S) | .202 (.236) | .298 (.244) | .218 (.278) | .282 (.241) |
+| update 29 | row share (j = 0) | .212 | .274 | .230 | .283 |
 
-**Solver check:** trace04 (AMD EPYC 7713), `solver_check` with the test_v1 bundle and again with the harness env.
-- 493 of 495 exact.
-- T1, T2 and T4 are bitwise.
-- T3: no record is bitwise, but 208 have equal text and max relative difference ≤ 2.3e-12.
-- Not admitted:
-  - `T3_cantilever_0232`: max relative difference 2.85e-9, text equal;
-  - `T3_bridge_0224`: text differs; one field differs by 0.97 relative while the leading fields differ in the last bit.
+Per cell, update 1, r3 (c4, own S):
 
-**pool_r3_9b** = pool_v1_9b's 7,954 entries unchanged + 493 initial-state entries.
-- 8,447 entries, sha1 f886c1c6f67c6b1daaf3908018d4a8794ea7df94.
-- Built with the same settings as pool_v1_9b: k_calls 2, answer cap 1024, think budget 8000, k_recent 3, the Qwen3.5-9B tokenizer.
-- s_P was recomputed with pool_v1_9b's family units. That changed s_P on 8 T4 problems (14.04 → 9.255), the ones whose scale is the family unit.
-- Added entries by stratum, all c0: T1 improve 29 / repair 72; T2 121 / 18; T3 100 / 108; T4 37 / 8.
+| cell | S | d | m | trained rows | \|A\| share | A² share | at the clip |
+|---|---|---|---|---|---|---|---|
+| T1 improve | .564 | 1.06 | 1 | 60 | .117 | .168 | 4 / 56 (7.1%) |
+| T1 repair | .496 | 1 | 1.07 | 44 | .128 | .152 | 2 / 40 (5.0%) |
+| T2 improve | .122 | 1 | **3** | 76 | .196 | .183 | 0 / 76 |
+| T2 repair | 1.153 | 2.18 | 1 | 36 | .116 | .113 | 0 / 36 |
+| T3 improve | .089 | 1 | **3** | 68 | .108 | .075 | 0 / 68 |
+| T3 repair | 1.060 | 2.00 | 1 | 36 | .097 | .095 | 0 / 36 |
+| T4 improve | .040 → .05 | 1 | **3** | 84 | .080 | .045 | 0 / 72 |
+| T4 repair | 3.021 | 5.70 | 1 | 36 | .158 | .168 | 0 / 36 |
 
-Paths:
-- trace `/trace/scratch/biosimmlab/wxu2/dopt/b1/pool_r3_9b`;
-- Drive `gdrive:dopt_backup/trace/scratch/dopt/b1/pool_r3_9b` (gbk.sh ledger 15:12:39: 899 files, 210,225,354 bytes, `rclone check` ok).
-- The stage fetches it from Drive into `$R9/pool_r3_9b` on its first start.
+- Under run2's c the same rows had T4 repair at .317 / .479 with 16.7% at the clip, and T1 improve with 7.1% at the clip.
+- **Update 29, c4 with own S:**
+  - m = 2.15 (T1 improve), 2.56 (T2), 2.74 (T3), 3 (T4), and 1 for repair cells;
+  - at the clip: T1 improve 1.7%, T1 repair 6.2%, every other cell 0.
+- **Loss scale:** on update 1, Σ|A| / global batch is .072 for r3 (/512) against .021 for run2 (/1,536), 3.5×.
+  - run2's `actor/grad_norm` was .0017–.0087 over updates 4–28, against `clip_grad 1.0`.
+  - With a fresh AdamW state a constant factor on the loss largely cancels. The relative row weights above are what change.
 
-**Sampler effect:**
-- `pool.py` gives each stratum `FIX_PER_STRATUM = 2` fixed slots and orders a stratum's problems by `problem_last`, so problems never drawn come first.
-- All 493 new entries are c0 initial states, so the c0 strata draw new problems before old problems' c0 prefixes until each new problem has been drawn once.
-- In T3 repair c0, 108 of 323 entries are new.
+## Item 3: dropped
+
+`reward.py`, `harness_worker.py` and `agent_loop.py` in impl_r3 are impl_r2's files, md5-identical. A repair continuation ends at its first feasible design, with the flat C_F level, as in run2. No item-3 code is left in impl_r3; `grep` for `objective_ref`, `feasible_level` and `REPAIR_FLOOR` finds nothing.
+
+## Item 4: fresh train problems as initial-state entries (kept)
+
+pool_r3_9b = pool_v1_9b + 493 initial-state entries (T1 101, T2 139, T3 208, T4 45). 8,447 entries, sha1 f886c1c6f67c6b1daaf3908018d4a8794ea7df94, on Drive (gbk.sh ledger 15:12:39, `rclone check` ok).
+
+**Frozen s_P and units:**
+- All 7,954 pool_v1_9b entries are byte-identical in pool_r3_9b.
+- `family_units.json` is identical (md5 c58a2e2d…). T1 163.59, T2 91.28, T3 1638.14, T4 9.255.
+- `pool.build()` recomputes units from its problem list. The add-on build computed T4 as 14.04. `merge_pool_r3.py` recomputed every new entry's s_P with pool_v1_9b's units; this changed only the 8 new T4 problems whose scale is the family unit (14.04 → 9.255). The other 485 take |objective(design #0)|, which does not depend on the unit.
+- **At run time nothing recomputes a unit:**
+  - `harness_worker` reads `info["s_P"]` from the entry (`:80`);
+  - learner end states copy the session's s_P (`pool._admit`, `agent_loop.py:532`).
+
+**Groups, held-out, defects** (`vet_r3add.py`, sent to the coordinator 15:5x; JSON on trace `dopt/b1/r3add/vet_r3add.json`):
+- **New groups** (unused by the 200 = pool_v1_9b's initial entries = v4 train.jsonl): T2 has 106 problems in 84 new groups. T1, T3 and T4 have none; all 9 T4 groups are among the 12 train groups.
+- **Held-out:** the 40 held-out problems' groups are disjoint from the selected problems' groups and from the 200's groups in every family. T4 held-out groups zone0/n5, zone0/n7, zone1/n7, zone3/n7 share no group with the 12 train groups.
+- **T2 note:** groups are single NACA codes. 5 of the 10 held-out codes are one thickness point from a train code, and 11 selected problems are within one point of a held-out code.
+- **No defect makes a start unanswerable or zero-reward:**
+  - start labels match the solver reading of design #0;
+  - no non-finite readings;
+  - every problem has feasible witnesses;
+  - no repeated design #0 within the set or shared with the 200 or the 40;
+  - no headroom start at or past the better witness.
+- **T3 headroom is small for some starts:** gap to the better witness min .002 s_P, p10 .03. 32 of the 101 T3 headroom starts are already at or past the ordinary witness.
+
+**Sampler:** all new entries are c0 initial states. `pool._pick` draws never-drawn problems first, so the c0 strata draw new problems before old ones' c0 prefixes.
 
 **Extend-train mode in build_v4 (cost, not built):**
-- frozen held-out groups passed as exclusions;
-- quotas instead of the hard-coded `TRAIN_MIX = 50` (`build_v4.py:36`);
+- frozen held-out groups as exclusions;
+- quotas instead of `TRAIN_MIX = 50` (`build_v4.py:36`);
 - an optional per-group cap;
-- a `start=` argument for T2/T3/T4.
+- `start=` for T2/T3/T4.
 
-About half a day of code. New T4 generation is about 28–46 core-h on trace. See FEASIBILITY_NOTES.
+About half a day of code. New T4 generation is about 28–46 core-hours on trace.
 
-**Timing:**
-- The pool was built at 14:57 (trace job 780350) and on Drive, checked, at 15:12.
-- So r3 can start with all four families, including T4, as soon as the stage is installed. No staged start is needed.
+## KL-stage hazard (KL stage stays uninstalled)
 
-**Config check:** Hydra compose of impl_r3/configs/b1_9b.yaml plus veRL's `FSDPActorConfig` conversion (`compose_r3.py`, Orchard login, verl env) gives:
-- ppo_mini_batch_size 128, n 4, train_batch_size 128;
-- lr 1e-5, betas [.9, .95], clip_grad 1.0;
-- dopt_gpg, seq-mean-token-mean;
-- bypass True, calculate_entropy True, entropy_coeff 0, use_kl_loss False;
-- adv_version c3, ppo_epochs 1.
+The reference pass's `no_lora_adapter=True` is carried in `extra_info` into the actor meta. Only `infer_batch` reads it (`engine_workers.py:435`, `:457`); the update path `update_actor` → `train_mini_batch` → `train_batch` reads neither it nor `compute_loss`. r3 runs no reference pass.
 
-impl_r2 composes to the same values with 384 / False / False / c.
+## The 14:55 chain boundary (run2)
 
-## KL-stage hazard check (KL stage stays uninstalled)
+1. At 14:45:01 chain 181351's USR1 trap fired while the chain waited on stage 51. `wait` returned 138 (128 + SIGUSR1), and the chain logged "51_b1_9b_r2 FAILED rc=138" and marked 51 failed.
+2. The stage itself stopped normally at step 28 (log 14:45:09).
+3. 181351 idled until its time limit at 14:55:32.
+4. Chain 182445 started at 14:55:33. Once 51.failed had been removed (before 14:57:33, not by this session), it restarted 51, which resumed run2 from step 28 on pool_v1_9b.
 
-Question: does the reference pass leave `no_lora_adapter=True` in `extra_info`, so that the overlay's `_compute_advantage` copies it into the actor meta?
-
-- **It is carried:** the flag set for the ref pass stays in the batch's `extra_info`, and the overlay copies `extra_info` into the meta that `update_actor` receives.
-- **It is not read on the update path:**
-  - `no_lora_adapter` is popped and used only in `infer_batch` (`engine_workers.py:435`, `:457`); `compute_loss` likewise only at `:433`.
-  - `update_actor` → `train_mini_batch` → `train_batch` reads neither key. The update runs with the adapter whatever the flag says.
-- **r3 runs no ref pass** (`use_kl_loss` false), so the flag is never set in r3.
+So a USR1 that arrives during the chain's `wait` is recorded as a stage failure.
 
 ## What a first r3 start does
 
-1. 53 checks SWITCH.env, MERGE.json, impl_r3 (config with `adv_version: c3`, the seed), and the pool on Drive.
-2. It seeds `run3/adv_scale.json`.
-3. It `exec`s `b1_stage_9b.sh`. That script fetches pool_r3_9b, starts from merged_run3 with a fresh LoRA, optimizer and sampler, and backs up checkpoints to Drive `run3`.
+1. 53 checks SWITCH.env, MERGE.json, impl_r3 (`adv_version: c4`, the seed file) and the pool on Drive.
+2. It writes `run3/adv_scale.json` with S empty.
+3. It `exec`s `b1_stage_9b.sh`. That script fetches pool_r3_9b, starts from merged_run3 with a fresh LoRA, optimizer and sampler, and backs checkpoints up to Drive `run3`.
+4. Update 1 divides by its own j = 0 ranges; the EMA starts there.
 
-A resumed start keeps run3's own adv_scale state.
+A resumed start keeps run3's adv_scale state.

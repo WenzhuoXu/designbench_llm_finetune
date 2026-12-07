@@ -3,6 +3,9 @@ prespecified P7 fallback (section 9), plus the TaskRunner and hydra entry point.
 
 Scope: method and data only.
 
+r3 (12-07 15:35): dopt.adv_version c4 (adv.py c4 block) = estimator c on j = 0 rows only, small cells up-weighted
+after the clip (cap 3, S floor 0.05), and with no S yet the first update divides by its own ranges (_group_stats).
+
 Launch (one Orchard node, 4 H100; scripts/b1_stage.sh sets the environment):
   python -m dopt_rl.trainer --config-path=<impl>/configs --config-name=b1 [dopt.mode=gpg|pair ...]
 
@@ -22,8 +25,6 @@ GPG mode (dopt.mode=gpg, design_v2 sections 0-8)
                       then let the stock method pad and balance. If no row is left, one row is kept so
                       the pipeline stays valid and the optimizer step is skipped (a zero-gradient Adam
                       step would still move the weights through its moments).
-                      r3 (dopt.adv_version c3, adv.py): rows at j >= 1 get A = 0 (validity included), so this
-                      filter keeps j = 0 rows only; per-cell scaling is two-sided.
   _compute_advantage  writes the cached advantages as nested tensors (the write path of
                       trainer_base.py:1789-1803). Bypass mode skips rollout correction (1766-1772).
   trigger             at update 1 (section 9.1): rate = 1,440 x solver-return contrast groups / elapsed
@@ -82,8 +83,9 @@ from verl.utils.tensordict_utils import list_of_dict_to_tensordict, maybe_fix_3d
 from verl.workers.utils.padding import response_from_nested, response_to_nested
 
 from dopt_rl import pairs as PR
-from dopt_rl.adv import (ADV_TOL, EPS, GAMMA, OMEGA, AdvScale, dopt_b1_advantages, dopt_b1c_advantages,
-                         learning_potential, parse_key, scale_divisors)
+from dopt_rl.adv import (ADV_TOL, EPS, GAMMA, OMEGA, S_FLOOR, SCALE_MIN_ROWS, SCALE_MIN_ROWS_BRANCH, UP_CAP,
+                         AdvScale, cell_weights, dopt_b1_advantages, dopt_b1c_advantages, learning_potential,
+                         parse_key, scale_divisors)
 
 logger = logging.getLogger(__name__)
 logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "INFO"))
@@ -197,12 +199,13 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
         self.pair_temp = float(d.get("pair_temperature", PR.TEMPERATURE))
         self.gamma = float(config.algorithm.get("gamma", GAMMA))
         # 12-04 audit: estimator "c" (reward-to-go, present-sibling baseline, per-cell scale-down; adv.py)
-        # r3 (12-07): estimator "c3" = c with branch-only rows (j >= 1 get A = 0) and two-sided per-cell scaling
+        # r3 (12-07 15:35): estimator "c4" = c on j = 0 rows only, capped up-weight of small cells after the clip,
+        # S of the first update = its own ranges (adv.py c4 block)
         self.adv_version = str(d.get("adv_version", "b1"))
-        if self.adv_version not in ("b1", "c", "c3"):
-            raise ValueError(f"dopt.adv_version must be b1, c or c3, got {self.adv_version!r}")
+        if self.adv_version not in ("b1", "c", "c4"):
+            raise ValueError(f"dopt.adv_version must be b1, c or c4, got {self.adv_version!r}")
         self._adv_scale = (AdvScale(os.path.join(self.dopt_run, "adv_scale.json"))
-                           if self.adv_version in ("c", "c3") else None)
+                           if self.adv_version in ("c", "c4") else None)
         os.makedirs(self.fallback_dir, exist_ok=True)
         self._dopt_adv: Dict[str, float] = {}
         self._dopt_contrast = 0
@@ -298,17 +301,33 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
                                             [r["j"] for r in rows], [r["c"] for r in rows],
                                             [r["r"] for r in rows], [r["u"] for r in rows],
                                             gamma=self.gamma, omega=OMEGA)
-            if self.adv_version in ("c", "c3"):
+            if self.adv_version in ("c", "c4"):
                 # group statistics (signal, sampler feed) keep their definition; only the advantage changes
-                c3 = self.adv_version == "c3"
                 cells = [f"{r['family_id']}|{r['phase0']}" for r in rows]
                 S = self._adv_scale.S
-                adv, ranges, counts = dopt_b1c_advantages(
-                    [r["uid"] for r in rows], [r["sess"] for r in rows], [r["j"] for r in rows],
-                    [r["c"] for r in rows], [r["r"] for r in rows], [r["u"] for r in rows], cells, S,
-                    gamma=self.gamma, omega=OMEGA, gain=self._adv_scale.gain, branch_only=c3, two_sided=c3)
+                c4 = self.adv_version == "c4"
+                kw = dict(gamma=self.gamma, omega=OMEGA, gain=self._adv_scale.gain, branch_only=c4,
+                          up_cap=UP_CAP if c4 else None, floor=S_FLOOR,
+                          min_rows=SCALE_MIN_ROWS_BRANCH if c4 else SCALE_MIN_ROWS)
+                cols = ([r["uid"] for r in rows], [r["sess"] for r in rows], [r["j"] for r in rows],
+                        [r["c"] for r in rows], [r["r"] for r in rows], [r["u"] for r in rows], cells)
+                if c4 and not S:
+                    # r3: no seed file S; the first update divides by its own j = 0 ranges (the ranges do not
+                    # depend on S), then AdvScale.update below stores them as S (EMA start: S = ranges)
+                    _a, S, _n = dopt_b1c_advantages(*cols, {}, **kw)
+                    metrics["dopt/adv_self_seeded"] = 1.0
+                cst: dict = {}
+                adv, ranges, counts = dopt_b1c_advantages(*cols, S, stats=cst, **kw)
                 metrics["dopt/adv_gain"] = self._adv_scale.gain
-                for k, v in scale_divisors(S, two_sided=c3).items():
+                if c4:
+                    div_, mult_, ref_ = cell_weights(S)
+                    for k, v in mult_.items():
+                        metrics[f"dopt/adv_mult/{k}"] = float(v)
+                    for k, v in cst.items():
+                        metrics[f"dopt/adv_clipfrac/{k}"] = v["clip_rows"] / max(1, v["contrast_rows"])
+                else:
+                    div_ = scale_divisors(S)
+                for k, v in div_.items():
                     metrics[f"dopt/adv_div/{k}"] = float(v)
                 for k, v in ranges.items():
                     metrics[f"dopt/adv_range/{k}"] = float(v)
@@ -386,7 +405,7 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
             # mix1 (12-04): batches drawn by the fixed/learner allocation carry their own tag, so the stop rule
             # reads them apart from the first updates (dopt_rl/pool.py _mix_init)
             tag = self.dopt_mode + ("_mix1" if self.dopt_mode == "gpg" and getattr(ds, "mix_version", 0) else "")
-            if self.dopt_mode == "gpg" and getattr(self, "adv_version", "b1") in ("c", "c3"):
+            if self.dopt_mode == "gpg" and getattr(self, "adv_version", "b1") in ("c", "c4"):
                 tag += "_adv" + self.adv_version            # the stop rule counts this estimator's updates apart
             rec = {"time": time.time(), "mode": tag, "step": int(getattr(self, "global_steps", 0)),
                    "rows": len(rows), "fixed_rows": int(sum(len(v) for v in by_st.values())),

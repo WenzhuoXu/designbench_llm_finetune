@@ -1,20 +1,22 @@
-# 9B RL r3 (coordinator 12-07 12:55 / 13:25): restart from update 0 on merged_run3 (fresh LoRA, optimizer, sampler) with
-# four changes. Installed on Orchard as dopt_b1_9b/impl_r3/configs/b1_9b.yaml (the name scripts/b1_stage_9b.sh composes);
+# 9B RL r3 (coordinator 12-07 15:35, after the r3 review): restart from update 0 on merged_run3 (fresh LoRA, optimizer,
+# sampler). Installed on Orchard as dopt_b1_9b/impl_r3/configs/b1_9b.yaml (the name scripts/b1_stage_9b.sh composes);
 # run dir dopt_b1_9b/run3, pool dopt_b1_9b/pool_r3_9b (stages/53_b1_9b_r3.sh). A full copy of run2's b1_9b.yaml
 # (md5 bc51e26e) with these keys changed:
-#   dopt.adv_version                               c -> c3      item 1 + 2 (dopt_rl/adv.py): rows at j >= 1 get A = 0 (validity
+#   dopt.adv_version                               c -> c4      dopt_rl/adv.py c4 block: rows at j >= 1 get A = 0 (validity
 #                                                               term included), so only branch decisions are trained; the j = 0
-#                                                               return stays the two-call reward-to-go; per-cell scaling two-sided
+#                                                               return stays the two-call reward-to-go; ranges from j = 0 rows;
+#                                                               small cells up-weighted after the clip (cap 3, S floor 0.05);
+#                                                               the first update's S = its own ranges (gain 1.0)
 #   actor_rollout_ref.actor.ppo_mini_batch_size    384 -> 128   x n 4 = 512 rows = the most j = 0 rows an update can hold (128
 #                                                               prefixes x 4 siblings), so every update is still ONE step
 #   algorithm.rollout_correction.bypass_mode       false -> true  old_log_probs = the sampler's (presence-penalised) log-probs;
 #                                                               the dopt_gpg gradient never reads them
 #   actor_rollout_ref.actor.calculate_entropy      false -> true  trainer-side entropy from the update's forward pass (the
 #                                                               old_log_prob pass that gave run2's actor/entropy is skipped in bypass)
-# Items 3 and 4 are code / data: dopt_rl/reward.py + harness_worker.py (repair credit, no stop at the first feasible
-# design) and pool_r3_9b (pool_v1_9b + the initial states of 493 already generated, unused v4 train problems; sha1
-# f886c1c6). adv_scale.json is seeded by 53_b1_9b_r3.sh from configs/adv_scale_seed_9b_r3.json. lr 1e-5, betas
-# [0.9, 0.95], one optimizer step per update and everything else are run2's.
+# Data: pool_r3_9b = pool_v1_9b (7,954 entries byte-identical) + the initial states of 493 already generated, unused v4
+# train problems (sha1 f886c1c6); family_units.json and every s_P are pool_v1_9b's (the new problems' s_P computed with
+# those units). Reward, repair continuation, lr 1e-5, betas [0.9, 0.95], one optimizer step per update, sampler and
+# everything else are run2's. adv_scale.json is written by 53_b1_9b_r3.sh with S empty, gain 1.0.
 #
 # run2 header:
 # 9B RL run2 (coordinator 12-06 20:35): restart from update 0 with a smaller step. Installed on Orchard as
@@ -81,7 +83,7 @@ dopt:
   run_dir: ${oc.env:DOPT_B1_RUN}
   trigger_step: 1                     # the trigger is computed from update 1 (section 9.1)
   trigger_line_per_day: 0             # owner 12-03: GPG runs first whatever its rate (was 2000, spec section 10's line); the rate is still logged
-  adv_version: c3                     # r3: branch rows only + two-sided per-cell scaling (dopt_rl/adv.py); c = run2's estimator, b1 = the first
+  adv_version: c4                     # r3: branch rows only + capped up-weight after the clip (dopt_rl/adv.py c4); c = run2's estimator, b1 = the first
   keep_branch_rows: true              # update 1's branch rows are kept before the zero-advantage filter
   first_batch: ${oc.env:DOPT_B1_RUN}/fallback/update1_branch_rows.pt
   pair_margin_scale: 70.0             # m = 70 * (rho_chosen - rho_rejected), section 9.4 (i)
