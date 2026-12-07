@@ -1,0 +1,17 @@
+{
+ "floor": {
+  "T1|improve": 0.01871,
+  "T2|improve": 0.02253,
+  "T3|improve": 0.007927,
+  "T4|improve": 0.002925,
+  "T1|repair": 0.05,
+  "T2|repair": 0.05,
+  "T3|repair": 0.05,
+  "T4|repair": 0.05
+ },
+ "rule": "a pair forms only if R(chosen) - R(rejected) >= floor[family|phase0] (dopt_rl/pairs.py choose_pairs)",
+ "improve": "median R difference over every eligible ordered sibling pair (chosen valid, decisions differ, difference > 1e-9), rounded down to 4 significant digits, among run2's update-1 branch rows (merged_run3 + B = 0 LoRA = the pair run's start); pair_prep/pair_floor_9b.py, measure/pair_floor.json md5 eb8c13f7",
+ "repair": "0.05 = twice the one-call discount of the feasibility credit, C_F (1 - gamma) = 0.5 x 0.05 = 0.025 (dopt_rl/reward.py, gamma 0.95). It removes pairs whose siblings earn the same feasibility credit one counted call apart (difference 0.025 (1 + V) gamma^c) or differ by under 0.1 units of violation. In both cached rollouts it sits in a gap: every removed repair pair is <= 0.044, every kept one >= 0.055. The cells' median differences are not used, because they fall inside the reward's discrete clusters: T2/T3 repair .026/.025 = the one-call discount step; T4 repair .74 = between the partial-repair and feasibility modes",
+ "source_rows": "/project/community/wxu2/dopt_b1_9b/run2/fallback/update1_branch_rows.pt md5 477a00c7",
+ "date": "2026-12-07"
+}
