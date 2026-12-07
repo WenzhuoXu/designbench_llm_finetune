@@ -1,0 +1,13 @@
+# r3h (12-07 16:50): k_calls 2 -> 10, k_dec_max NEW 20 (dopt_rl/agent_loop.py).
+# 9B line (Qwen3.5-9B): configs/agent_loops.yaml plus presence_penalty 1.5, the 9B measurement sampler's value
+# (dopt9b_measure.sh, model card). With presence_penalty > 0 dopt_rl/agent_loop.py (two-request overlay) runs each
+# decision as dopt/llm.py LLMActor.reply does: a think request, then an answer request, the penalty on each.
+# Loaded by every AgentLoopWorker (verl/experimental/agent_loop/agent_loop.py:563-569) from
+# actor_rollout_ref.rollout.agent.agent_loop_config_path; hydra.utils.instantiate passes the keys as __init__ kwargs.
+- name: dopt_b1
+  _target_: dopt_rl.agent_loop.DoptB1AgentLoop
+  k_calls: 10           # r3h item A: H counted calls per continuation (to the end of the budget if fewer remain); = data.dopt_k_calls
+  k_dec_max: 20         # r3h: decisions per continuation at most 2 x k_calls (free revisits do not count calls); absent = k + 1
+  answer_cap: 1024      # dopt/llm.py LLMActor default, the same as measurement
+  presence_penalty: 1.5 # 9B measurement sampler; 0 (absent) keeps the single-request path of the 27B run
+  log_dir: ${oc.env:DOPT_B1_ROLLOUT_DIR}   # lean episode logs, one per session (uid-keyed); learner prefixes are read back from here

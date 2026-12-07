@@ -1,0 +1,7 @@
+{
+ "S": {},
+ "steps": [],
+ "beta": 0.2,
+ "gain": 1.0,
+ "seeded_from": "none: r3h (coordinator 12-07 16:50, item C) divides update 1 by its own j = 0 ranges (trainer.py _group_stats, estimator h); AdvScale.update then stores them as S"
+}
