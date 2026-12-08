@@ -35,7 +35,7 @@ case "$(realpath -m $D)/" in $W/dopt_b1/*) log "ABORT: $D is inside the 27B run'
 [ -f $H/dopt/FORMAT_V2 ] && [ "$(cat $H/COMMIT 2>/dev/null)" = 55159df ] || { log "ABORT: $H is not harness 55159df (format v2)"; exit 3; }
 [ -f $B/env.sh ] || { log "ABORT: solver bundle $B missing"; exit 2; }
 (cd $D && md5sum -c --quiet MD5SUMS) >> $OUT/logs/inputs.log 2>&1 || { log "ABORT: $D/MD5SUMS check failed"; exit 2; }
-[ "$(sha1sum < $STARTS | cut -c1-8)" = STARTSHA ] || { log "ABORT: $STARTS is not the frozen draw (sha1 STARTSHA)"; exit 2; }
+[ "$(sha1sum < $STARTS | cut -c1-8)" = 9b8402aa ] || { log "ABORT: $STARTS is not the frozen draw (sha1 9b8402aa)"; exit 2; }
 [ "$(ls $POOL/T1/*.jsonl $POOL/T2/*.jsonl $POOL/T3/*.jsonl $POOL/T4/*.jsonl 2>/dev/null | wc -l)" = 200 ] || { log "ABORT: $POOL does not hold the 200 seed-0 teacher episodes"; exit 2; }
 for f in $PROBS; do [ -s $f ] || { log "ABORT: $f missing"; exit 2; }; done
 
