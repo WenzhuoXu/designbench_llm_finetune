@@ -1,0 +1,25 @@
+#!/bin/bash
+# Readout C (coordinator 12-08 16:50): uncapped witness fraction f on hzn1, hzn2, the 200 train episodes and the
+# 40 held-out cs3 episodes. CPU only, existing files.
+W=/project/community/wxu2
+R9=$W/dopt_b1_9b
+B=$W/dopt/solvers
+H=$R9/harness
+S=$R9/hzn_split
+D=$W/dopt/data/families
+source $B/env.sh
+[ -f $B/env_pinned.sh ] && source $B/env_pinned.sh
+export DOPT_CODE=$H PYTHONPATH=$H:$R9/hzn1:$R9/hzn2:$S
+TR="--problems $D/v4/T1/train.jsonl --problems $D/v4/T2/train.jsonl --problems $D/v4/T3/train.jsonl --problems $D/v4/T4/train.jsonl"
+ADD="--problems $R9/hzn1/problems_r3add/T1/train_r3add.jsonl --problems $R9/hzn1/problems_r3add/T2/train_r3add.jsonl --problems $R9/hzn1/problems_r3add/T3/train_r3add.jsonl --problems $R9/hzn1/problems_r3add/T4/train_r3add.jsonl"
+HO="--problems $D/v4.1/T1/heldout.jsonl --problems $D/v4/T2/heldout.jsonl --problems $D/v4.1/T3/heldout.jsonl --problems $D/v4.1/T4/heldout_rev2.jsonl"
+cd $S
+echo "start $(date '+%F %T')"
+$DOPT_PY $S/readout_c.py --mode hzn1 --run $R9/hzn1/run --starts $R9/hzn1/starts_hzn1.jsonl $TR $ADD --out $S/c_hzn1 > $S/c_hzn1.log 2>&1 &
+$DOPT_PY $S/readout_c.py --mode hzn2 --run $R9/hzn2/run --starts $R9/hzn2/starts_hzn2.jsonl $TR $ADD --out $S/c_hzn2 > $S/c_hzn2.log 2>&1 &
+$DOPT_PY $S/readout_c.py --mode episodes --arm "teacher=$R9/hzn2/teacher_v4=*__s0.jsonl" --arm "cs3=$R9/pool_v1_9b/episodes=*__cs3_qwen35_9b_merged__s0.jsonl" $TR --out $S/c_train_lin > $S/c_train_lin.log 2>&1 &
+$DOPT_PY $S/readout_c.py --mode episodes --arm "teacher=$R9/hzn2/teacher_v4=*__s0.jsonl" --arm "cs3=$R9/pool_v1_9b/episodes=*__cs3_qwen35_9b_merged__s0.jsonl" $TR --t4-log --out $S/c_train_log > $S/c_train_log.log 2>&1 &
+$DOPT_PY $S/readout_c.py --mode episodes --arm "cs3=$S/heldout_r3=*__s0.jsonl" $HO --out $S/c_heldout > $S/c_heldout.log 2>&1 &
+wait
+echo "end $(date '+%F %T')"
+tail -n 3 $S/c_*.log
