@@ -1,0 +1,192 @@
+{
+ "verbs": {
+  "T1 SET_BIAS": {
+   "train|teacher": 612,
+   "train|cs3": 651,
+   "heldout|cs3": 100,
+   "heldout|run2_g40": 68,
+   "heldout|run2k_g32": 95,
+   "heldout|rl27b_g24": 131
+  },
+  "T1 SET_CC": {
+   "train|teacher": 899,
+   "train|cs3": 769,
+   "heldout|cs3": 142,
+   "heldout|run2_g40": 120,
+   "heldout|run2k_g32": 136,
+   "heldout|rl27b_g24": 130
+  },
+  "T1 SET_L": {
+   "train|teacher": 188,
+   "train|cs3": 224,
+   "heldout|cs3": 62,
+   "heldout|run2_g40": 78,
+   "heldout|run2k_g32": 44,
+   "heldout|rl27b_g24": 90
+  },
+  "T1 SET_M": {
+   "train|teacher": 273,
+   "train|cs3": 205,
+   "heldout|cs3": 43,
+   "heldout|run2_g40": 33,
+   "heldout|run2k_g32": 32,
+   "heldout|rl27b_g24": 34
+  },
+  "T1 SET_RZ": {
+   "train|teacher": 95,
+   "train|cs3": 82,
+   "heldout|cs3": 23,
+   "heldout|run2_g40": 35,
+   "heldout|run2k_g32": 36,
+   "heldout|rl27b_g24": 28
+  },
+  "T1 SET_W": {
+   "train|teacher": 591,
+   "train|cs3": 413,
+   "heldout|cs3": 83,
+   "heldout|run2_g40": 111,
+   "heldout|run2k_g32": 131,
+   "heldout|rl27b_g24": 99
+  },
+  "T2 MOVE_CP": {
+   "train|teacher": 1266,
+   "train|cs3": 1252,
+   "heldout|cs3": 269,
+   "heldout|run2_g40": 245,
+   "heldout|run2k_g32": 242,
+   "heldout|rl27b_g24": 233
+  },
+  "T2 SCALE_THICKNESS": {
+   "train|teacher": 298,
+   "train|cs3": 267,
+   "heldout|cs3": 55,
+   "heldout|run2_g40": 58,
+   "heldout|run2k_g32": 61,
+   "heldout|rl27b_g24": 45
+  },
+  "T2 SET_CAMBER": {
+   "train|teacher": 360,
+   "train|cs3": 319,
+   "heldout|cs3": 41,
+   "heldout|run2_g40": 62,
+   "heldout|run2k_g32": 61,
+   "heldout|rl27b_g24": 119
+  },
+  "T2 SET_LE_RADIUS": {
+   "train|teacher": 212,
+   "train|cs3": 249,
+   "heldout|cs3": 47,
+   "heldout|run2_g40": 54,
+   "heldout|run2k_g32": 46,
+   "heldout|rl27b_g24": 21
+  },
+  "T3 INSTALL_MEMBER": {
+   "train|teacher": 45,
+   "train|cs3": 28,
+   "heldout|cs3": 3,
+   "heldout|run2_g40": 7,
+   "heldout|run2k_g32": 5
+  },
+  "T3 MOVE_JOINT": {
+   "train|teacher": 306,
+   "train|cs3": 222,
+   "heldout|cs3": 28,
+   "heldout|run2_g40": 38,
+   "heldout|run2k_g32": 32,
+   "heldout|rl27b_g24": 11
+  },
+  "T3 REMOVE_MEMBER": {
+   "train|teacher": 16,
+   "train|cs3": 44,
+   "heldout|cs3": 7,
+   "heldout|run2_g40": 41,
+   "heldout|run2k_g32": 7,
+   "heldout|rl27b_g24": 2
+  },
+  "T3 SET_MATERIAL": {
+   "train|teacher": 122,
+   "train|cs3": 183,
+   "heldout|cs3": 23,
+   "heldout|run2_g40": 40,
+   "heldout|run2k_g32": 39,
+   "heldout|rl27b_g24": 19
+  },
+  "T3 SET_RADIUS": {
+   "train|teacher": 1686,
+   "train|cs3": 1664,
+   "heldout|cs3": 353,
+   "heldout|run2_g40": 303,
+   "heldout|run2k_g32": 349,
+   "heldout|rl27b_g24": 353
+  },
+  "T4 ADD_SPREADER": {
+   "train|teacher": 280,
+   "train|cs3": 403,
+   "heldout|cs3": 121,
+   "heldout|run2_g40": 54,
+   "heldout|run2k_g32": 95,
+   "heldout|rl27b_g24": 66
+  },
+  "T4 MOVE_SINK": {
+   "train|teacher": 235,
+   "train|cs3": 270,
+   "heldout|cs3": 42,
+   "heldout|run2_g40": 52,
+   "heldout|run2k_g32": 71,
+   "heldout|rl27b_g24": 53
+  },
+  "T4 PLACE": {
+   "train|teacher": 488,
+   "train|cs3": 537,
+   "heldout|cs3": 131,
+   "heldout|run2_g40": 80,
+   "heldout|run2k_g32": 107,
+   "heldout|rl27b_g24": 82
+  },
+  "T4 REMOVE_SPREADER": {
+   "train|teacher": 184,
+   "train|cs3": 307,
+   "heldout|cs3": 104,
+   "heldout|run2_g40": 109,
+   "heldout|run2k_g32": 102,
+   "heldout|rl27b_g24": 54
+  },
+  "T4 ROTATE": {
+   "train|teacher": 54,
+   "train|cs3": 86,
+   "heldout|cs3": 10,
+   "heldout|run2_g40": 13,
+   "heldout|run2k_g32": 24,
+   "heldout|rl27b_g24": 9
+  },
+  "T4 SET_REGION_K": {
+   "train|teacher": 1228,
+   "train|cs3": 900,
+   "heldout|cs3": 65,
+   "heldout|run2_g40": 151,
+   "heldout|run2k_g32": 129,
+   "heldout|rl27b_g24": 203
+  }
+ },
+ "multi_mixes": {
+  "T3": {
+   "SELECTION+SIZING": 363,
+   "PLACEMENT+SIZING": 71,
+   "SIZING+STRUCTURE": 55,
+   "PLACEMENT+SELECTION+SIZING": 5,
+   "SELECTION+SIZING+STRUCTURE": 5,
+   "PLACEMENT+SELECTION": 1,
+   "SELECTION+STRUCTURE": 1,
+   "PLACEMENT+STRUCTURE": 1
+  },
+  "T4": {
+   "PLACEMENT+SIZING": 489,
+   "PLACEMENT+STRUCTURE": 196,
+   "SIZING+STRUCTURE": 146,
+   "PLACEMENT+SIZING+STRUCTURE": 20,
+   "SELECTION+STRUCTURE": 13,
+   "SELECTION+SIZING": 3,
+   "PLACEMENT+SELECTION+STRUCTURE": 1
+  }
+ }
+}
