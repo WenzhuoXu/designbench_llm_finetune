@@ -108,13 +108,18 @@ def one(args):
             if not complete:
                 complete = terminal
             rows.append({"t": t, "phase": ph, "G": G, "complete": complete,
-                         "boot": (None if complete else T), "calls": st["calls"], "n_steps": end - t})
+                         "boot": (None if complete else T), "calls": st["calls"], "n_steps": end - t, "j": t - at})
         need = sorted({x["t"] for x in rows} | {x["boot"] for x in rows if x["boot"] is not None})
         eid = h.get("episode_id") or os.path.basename(path)
         return {"fam": fam, "src": src, "stage": stage, "step": step, "pid": pid, "pidx": PIDX[fam].get(pid, 0),
                 "eid": eid, "from": (h.get("branch") or {}).get("from_episode"), "sP": sP,
                 "states": {t: states[t] for t in need}, "rows": rows, "terminal": terminal,
-                "vec_fail": tr.vec_fail, "n_dec": T, "at": at}
+                "vec_fail": tr.vec_fail, "n_dec": T, "at": at,
+                # sibling group = the rollout file name before "__s<k>" (one GPG group: same update, same restored start);
+                # fold key: RL = the restored start (from_episode, at_decision), stored = (source, problem)
+                "group": (f"{stage}|{step}|{os.path.basename(path).rsplit('__s', 1)[0]}" if src == "rl" else f"{stage}|{pid}"),
+                "fkey": (f"{(h.get('branch') or {}).get('from_episode')}|{(h.get('branch') or {}).get('at_decision')}"
+                         if src == "rl" else f"{src}|{pid}")}
     except Exception as e:  # noqa: BLE001
         return {"err": f"{path}: {e!r}"[:400]}
 
@@ -230,6 +235,7 @@ def main():
                 rows["src"].append(SOURCES.index(o["src"])); rows["traj"].append(tid); rows["from_traj"].append(fkey)
                 rows["pidx"].append(o["pidx"]); rows["problem"].append(o["pid"]); rows["stage"].append(o["stage"])
                 rows["step"].append(o["step"]); rows["n_steps"].append(rw["n_steps"])
+                rows["j"].append(rw["j"]); rows["group"].append(o["group"]); rows["fkey"].append(o["fkey"])
                 cnt[(o["src"], rw["phase"], "mc" if rw["complete"] else "td")] += 1
         np.savez(os.path.join(a.out, f"{fam}.npz"), vh=vh, vk=vk, vf=vf, ch=ch, cf=cf, g=g, s_phase=s_phase,
                  s_pidx=s_pidx, s_src=s_src,
@@ -240,6 +246,7 @@ def main():
                  r_from_traj=np.asarray(rows["from_traj"], np.int64), r_pidx=np.asarray(rows["pidx"], np.int16),
                  r_problem=np.asarray(rows["problem"]), r_stage=np.asarray(rows["stage"]),
                  r_step=np.asarray(rows["step"], np.int16), r_n_steps=np.asarray(rows["n_steps"], np.int16),
+                 r_j=np.asarray(rows["j"], np.int16), r_group=np.asarray(rows["group"]), r_fkey=np.asarray(rows["fkey"]),
                  traj_names=np.asarray(sorted(traj_ids, key=traj_ids.get)))
         report["families"][fam] = {"logs": len(logs), "states": int(N), "V": int(V), "C": int(C),
                                    "rows": {"|".join(k_): v for k_, v in sorted(cnt.items())},

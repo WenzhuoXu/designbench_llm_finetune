@@ -78,20 +78,53 @@ def stats(y, v, prob, calls) -> dict:
             "ev_wpc": float(ev_wpc), "n_pc": int(len(gy)), "alpha": alpha}
 
 
+def group_stats(y, v, keys) -> dict:
+    """Within-group EV and alpha = clip(cov(dV, dG) / var(dV), 0, 1) over groups of >= 2 rows (d = minus group mean)."""
+    if len(y) == 0:
+        return {"rows": 0, "groups": 0}
+    gy, k1 = _demean(y, keys)
+    gv, _ = _demean(v, keys)
+    gy, gv = gy[k1], gv[k1]
+    ng = len({k for k, keep in zip(keys, k1) if keep})
+    if len(gy) == 0 or np.sum(gv ** 2) <= 0:
+        return {"rows": int(len(gy)), "groups": int(ng)}
+    if np.sum(gy ** 2) <= 1e-8 * len(gy):
+        return {"rows": int(len(gy)), "groups": int(ng), "note": "realized G equal within every group"}
+    b = float(np.sum(gv * gy) / np.sum(gv ** 2))
+    dof = max(len(gy) - ng - 1, 1)                     # rows minus one mean per group minus the slope
+    return {"rows": int(len(gy)), "groups": int(ng),
+            "ev": float(1.0 - np.sum((gy - gv) ** 2) / max(np.sum(gy ** 2), 1e-12)),
+            "alpha": float(np.clip(b, 0.0, 1.0)),
+            "slope_raw": b, "slope_se": float(np.sqrt(np.sum((gy - b * gv) ** 2) / dof / np.sum(gv ** 2))),
+            "corr": float(np.sum(gv * gy) / np.sqrt(np.sum(gv ** 2) * max(np.sum(gy ** 2), 1e-12)))}
+
+
 def run_family(a):
     dev = torch.device("cuda")
     torch.manual_seed(0)
     np.random.seed(0)
     z = dict(np.load(os.path.join(a.data, f"{a.family}.npz"), allow_pickle=False))
     S = {0: s_fit(z, 0), 1: s_fit(z, 1)}
-    hp = dict(HP, arch=a.arch)
+    hp = dict(HP, arch=a.arch, rel_scale=bool(a.rel_scale))
     n_prob = int(max(51, z["s_pidx"].max() + 1))
-    data = Data(z, S, dev)
+    data = Data(z, S, dev, family=a.family, rel_scale=a.rel_scale)
     names = z["traj_names"]
-    tfold = np.array([fold_of(n) for n in names])
     src, stage = z["r_src"], z["r_stage"]
     stored = src != RL
-    row_fold = np.where(stored, tfold[z["r_traj"]], -1)
+    if a.group_folds:
+        # v3 (coordinator 12-09): whole groups out of the fit. Stored: every trajectory of one source on one problem
+        # (all teacher seeds of a problem together). RL: every session restored from the same start (from_episode,
+        # at_decision), so each sibling group is out as a whole, together with the stored trajectory it was restored
+        # from when that trajectory is in the data.
+        row_fold = np.array([fold_of(g) for g in z["r_fkey"]])
+        tfold = np.full(len(names), -1)
+        tfold[z["r_traj"][stored]] = row_fold[stored]
+        ft = z["r_from_traj"]
+        inherit = (~stored) & (ft >= 0) & (tfold[np.maximum(ft, 0)] >= 0)
+        row_fold = np.where(inherit, tfold[np.maximum(ft, 0)], row_fold)
+    else:
+        tfold = np.array([fold_of(n) for n in names])
+        row_fold = np.where(stored, tfold[z["r_traj"]], -1)
     from_fold = np.where(z["r_from_traj"] >= 0, tfold[np.maximum(z["r_from_traj"], 0)], -1)
     rl2 = (src == RL) & np.isin(stage, ["cap2", "cap3"])
     T = lambda m: torch.as_tensor(np.nonzero(m)[0], device=dev)
@@ -131,10 +164,19 @@ def run_family(a):
         by = Counter()
         for s_, c_ in zip(src[m], z["r_complete"][m]):
             by[f"{SOURCES[s_]}_{'mc' if c_ else 'td'}"] += 1
-        e = m & ~np.isnan(oof)
+        e = m & ~np.isnan(oof) & stored
         st = stats(yn[e], oof[e], z["r_problem"][e], z["r_calls"][e])
-        rep["heads"][PH[p]] = {"rows": dict(sorted(by.items())), "rows_total": int(m.sum()), "oof": st,
-                               "alpha": st.get("alpha", 0.0)}
+        hd = {"rows": dict(sorted(by.items())), "rows_total": int(m.sum()), "oof": st, "alpha": st.get("alpha", 0.0)}
+        if a.group_folds:
+            # same problem AND same policy source at equal calls used, rows after the shared start state (j > 0)
+            jt = m & ~np.isnan(oof) & (src == SOURCES.index("teacher")) & (z["r_j"] > 0)
+            hd["teacher_groups"] = group_stats(yn[jt], oof[jt], [f"{q}|{c}" for q, c in zip(z["r_group"][jt], z["r_calls"][jt])])
+            js = m & ~np.isnan(oof) & (src == RL) & (z["r_j"] > 0)
+            hd["sibling_groups"] = group_stats(yn[js], oof[js], [f"{g}|{c}" for g, c in zip(z["r_group"][js], z["r_calls"][js])])
+            sg = hd["sibling_groups"]
+            hd["alpha"] = sg.get("alpha", 0.0)
+            hd["alpha_from"] = "sibling groups" if "alpha" in sg else "not measured (no left-out sibling group with >= 2 complete rows at equal calls): 0"
+        rep["heads"][PH[p]] = hd
     alpha = {PH[p]: rep["heads"][PH[p]]["alpha"] for p in (0, 1)}
     pmap = {}
     for pid, pi in zip(z["r_problem"], z["r_pidx"]):
@@ -167,6 +209,21 @@ def report(a):
                          f"({o['problems']}) | {o['ev']:.3f} | {o['ev_wp']:.3f} | {o['ev_wpc']:.3f} ({o['n_pc']:,}) |")
             else:
                 L.append(f"| {r['family']} | {h} | {rows} | {r['S_fit'][h]:.4g} | {x['alpha']:.3f} | {o.get('n', 0)} | - | - | - |")
+    if any("sibling_groups" in r["heads"][h] for r in reps for h in r["heads"]):
+        L += ["", "Same problem AND same policy source at equal calls used, on groups left out of the fit as a whole, rows "
+              "after the shared start state (j > 0), complete rows (realized remaining gain). Teacher: the teacher's seeds "
+              "of one problem. Sibling: one RL sibling group (same update, same restored start). alpha deployed = the "
+              "sibling-group figure.", "",
+              "| family | head | teacher groups: rows (groups) | EV | slope (se) | sibling groups: rows (groups) | EV | slope (se) | alpha deployed |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        f = lambda x, k: (f"{x[k]:.3f}" if k in x else "-")
+        sl = lambda x: (f"{x['slope_raw']:.2f} ({x['slope_se']:.2f})" if "slope_se" in x else f(x, "slope_raw"))
+        for r in reps:
+            for h in ("repair", "improve"):
+                tg, sg = r["heads"][h].get("teacher_groups", {}), r["heads"][h].get("sibling_groups", {})
+                L.append(f"| {r['family']} | {h} | {tg.get('rows', 0):,} ({tg.get('groups', 0):,}) | {f(tg, 'ev')} | "
+                         f"{sl(tg)} | {sg.get('rows', 0):,} ({sg.get('groups', 0):,}) | {f(sg, 'ev')} | "
+                         f"{sl(sg)} | {r['heads'][h]['alpha']:.3f} |")
     L += ["", "| family | arch | parameters | steps stage 1 / 2 | final loss stage 1 / 2 | seconds |", "|---|---|---|---|---|---|"]
     for r in reps:
         fl = r["final_loss"]
@@ -192,6 +249,9 @@ def main():
     ap.add_argument("--s2-replay", action="store_true",
                     help="stage 2 batches: half rl rows, half complete stored rows (the refresh form)")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--rel-scale", action="store_true", help="v3: improve value relative to the incumbent's level (model.Data)")
+    ap.add_argument("--group-folds", action="store_true",
+                    help="v3: folds hold out whole (source, problem) groups and whole RL sibling groups")
     a = ap.parse_args()
     if a.report:
         report(a)

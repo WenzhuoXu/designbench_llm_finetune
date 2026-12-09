@@ -1,0 +1,108 @@
+{
+ "family": "T1",
+ "arch": "set",
+ "hp": {
+  "arch": "set",
+  "d": 128,
+  "heads": 4,
+  "inducing": 16,
+  "layers": 4,
+  "lr": 0.0003,
+  "lr2": 0.0001,
+  "wd": 0.01,
+  "batch": 256,
+  "tau": 0.995,
+  "unk_p": 0.2,
+  "clip": 1.0,
+  "rel_scale": true
+ },
+ "s2_replay": false,
+ "min1": 1500,
+ "params": 1836930,
+ "S_fit": {
+  "repair": 1.039147051787354,
+  "improve": 0.5012040487443246
+ },
+ "steps": {
+  "stage1": 1500,
+  "stage2": 300
+ },
+ "final_loss": {
+  "stage1": 0.009575770935043693,
+  "stage2": 0.005075776396552101
+ },
+ "seconds": 750.6,
+ "heads": {
+  "repair": {
+   "rows": {
+    "base_mc": 234,
+    "cs3_mc": 602,
+    "rl_mc": 733,
+    "rl_td": 6311,
+    "teacher_mc": 1823,
+    "teacher_td": 293
+   },
+   "rows_total": 9996,
+   "oof": {
+    "n": 2659,
+    "problems": 25,
+    "ev": 0.4627523871053124,
+    "ev_wp": 0.35960650731622845,
+    "ev_wpc": -0.1774012992825056,
+    "n_pc": 2522,
+    "alpha": 0.004404642110844462
+   },
+   "alpha": 1.0,
+   "teacher_groups": {
+    "rows": 1138,
+    "groups": 339,
+    "ev": 0.04931032449614692,
+    "alpha": 0.760914440826007,
+    "slope_raw": 0.760914440826007,
+    "slope_se": 0.11196333478604686,
+    "corr": 0.23390562353713254
+   },
+   "sibling_groups": {
+    "rows": 137,
+    "groups": 54,
+    "ev": 0.4176542575180683,
+    "alpha": 1.0,
+    "slope_raw": 2.8078751786384726,
+    "slope_se": 0.19653843930271556,
+    "corr": 0.8446272703004731
+   },
+   "alpha_from": "sibling groups",
+   "rl_complete_rows": 733
+  },
+  "improve": {
+   "rows": {
+    "base_mc": 309,
+    "cs3_mc": 1417,
+    "teacher_mc": 3167,
+    "teacher_td": 226
+   },
+   "rows_total": 5119,
+   "oof": {
+    "n": 4893,
+    "problems": 48,
+    "ev": 0.7153452411511145,
+    "ev_wp": 0.6054756249312705,
+    "ev_wpc": 0.529825035642518,
+    "n_pc": 4754,
+    "alpha": 1.0
+   },
+   "alpha": 0.0,
+   "teacher_groups": {
+    "rows": 28,
+    "groups": 14,
+    "note": "realized G equal within every group"
+   },
+   "sibling_groups": {
+    "rows": 0,
+    "groups": 0
+   },
+   "alpha_from": "not measured (no left-out RL sibling rows that are complete at equal calls): 0",
+   "rl_complete_rows": 0
+  }
+ }
+}

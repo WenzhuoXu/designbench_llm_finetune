@@ -71,7 +71,7 @@ def main():
     zn = dict(np.load(a.new, allow_pickle=False))
     nr = len(zr["r_G"])
     z = concat(zr, zn)
-    data = Data(z, S, dev)
+    data = Data(z, S, dev, family=ln.meta.get("family", ""), rel_scale=bool(ln.hp.get("rel_scale", False)))
     idx = np.arange(len(z["r_G"]))
     new_rows = torch.as_tensor(idx[nr:], device=dev)
     rep = (idx < nr) & z["r_complete"] & (z["r_src"] != SOURCES.index("rl"))

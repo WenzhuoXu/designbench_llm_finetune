@@ -1,0 +1,118 @@
+{
+ "family": "T4",
+ "arch": "set",
+ "hp": {
+  "arch": "set",
+  "d": 128,
+  "heads": 4,
+  "inducing": 16,
+  "layers": 4,
+  "lr": 0.0003,
+  "lr2": 0.0001,
+  "wd": 0.01,
+  "batch": 256,
+  "tau": 0.995,
+  "unk_p": 0.2,
+  "clip": 1.0,
+  "rel_scale": false
+ },
+ "s2_replay": false,
+ "min1": 1500,
+ "params": 1836930,
+ "S_fit": {
+  "repair": 1.9584936562601796,
+  "improve": 2.7148334442118367
+ },
+ "steps": {
+  "stage1": 1500,
+  "stage2": 300
+ },
+ "final_loss": {
+  "stage1": 0.00582018175511621,
+  "stage2": 0.0036667820205911993
+ },
+ "seconds": 800.1,
+ "heads": {
+  "repair": {
+   "rows": {
+    "base_mc": 16,
+    "cs3_mc": 248,
+    "rl_mc": 2308,
+    "rl_td": 3159,
+    "teacher_mc": 392
+   },
+   "rows_total": 6123,
+   "oof": {
+    "n": 656,
+    "problems": 38,
+    "ev": 0.8730744302392707,
+    "ev_wp": 0.8882574127354961,
+    "ev_wpc": 0.8073799386774763,
+    "n_pc": 525,
+    "alpha": 0.9424441842121507
+   },
+   "alpha": 1.0,
+   "teacher_groups": {
+    "rows": 128,
+    "groups": 47,
+    "ev": 0.9428109047884509,
+    "alpha": 1.0,
+    "slope_raw": 1.1929778061863654,
+    "slope_se": 0.02419426441230949,
+    "corr": 0.9839431673332043
+   },
+   "sibling_groups": {
+    "rows": 344,
+    "groups": 159,
+    "ev": 0.9334903745202399,
+    "alpha": 1.0,
+    "slope_raw": 1.2075511508233243,
+    "slope_se": 0.017715470608828682,
+    "corr": 0.9807685546938697
+   },
+   "alpha_from": "sibling groups",
+   "rl_complete_rows": 2308
+  },
+  "improve": {
+   "rows": {
+    "base_mc": 491,
+    "cs3_mc": 1879,
+    "rl_mc": 917,
+    "rl_td": 14317,
+    "teacher_mc": 5207,
+    "teacher_td": 327
+   },
+   "rows_total": 23138,
+   "oof": {
+    "n": 7577,
+    "problems": 50,
+    "ev": 0.7104226336135742,
+    "ev_wp": 0.7882876092952524,
+    "ev_wpc": 0.12505068663893493,
+    "n_pc": 7523,
+    "alpha": 0.6005912193284099
+   },
+   "alpha": 1.0,
+   "teacher_groups": {
+    "rows": 1922,
+    "groups": 534,
+    "ev": 0.25488495503048614,
+    "alpha": 0.7994775636451089,
+    "slope_raw": 0.7994775636451089,
+    "slope_se": 0.035119934247725026,
+    "corr": 0.5215323411472197
+   },
+   "sibling_groups": {
+    "rows": 691,
+    "groups": 162,
+    "ev": 0.024666132389573936,
+    "alpha": 1.0,
+    "slope_raw": 1.6194095364254177,
+    "slope_se": 0.4085784967948544,
+    "corr": 0.1699799610637322
+   },
+   "alpha_from": "sibling groups",
+   "rl_complete_rows": 917
+  }
+ }
+}

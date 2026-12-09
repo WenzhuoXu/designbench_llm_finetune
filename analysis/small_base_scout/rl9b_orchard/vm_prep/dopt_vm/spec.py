@@ -13,3 +13,5 @@ GLOBALS = (["calls_used", "calls_left", "w_next", "feasible", "gain_start", "lev
            + ["n_constraints", "frac_sat", "decisions"])
 GAIN_COLS = (4, 7, 8, 9)             # divided by S_fit,{F,phase} when the model reads them (model.Data)
 M_CLIP = 1.0e3
+LEVEL_COL = 5                        # GLOBALS[5] = level_slog = slog(L); improve L = U(incumbent)
+LOG_UTILITY_FAMILIES = ("T4",)       # dopt_rl/reward.py UTILITY: T4|improve pays ln-cost; T1-T3 improve: objective / s_P

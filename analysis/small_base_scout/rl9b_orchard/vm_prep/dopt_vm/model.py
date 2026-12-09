@@ -25,7 +25,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from dopt_vm.spec import CON_F, GAIN_COLS, GLOBALS, N_HASH, SOURCES, VAR_F
+from dopt_vm.spec import CON_F, GAIN_COLS, GLOBALS, LEVEL_COL, LOG_UTILITY_FAMILIES, N_HASH, SOURCES, VAR_F
 
 HP = {"arch": "set", "d": 128, "heads": 4, "inducing": 16, "layers": 4, "lr": 3e-4, "lr2": 1e-4, "wd": 0.01,
       "batch": 256, "tau": 0.995, "unk_p": 0.2, "clip": 1.0}
@@ -103,7 +103,7 @@ class ValueNet(nn.Module):
             z = torch.cat([pooled, h[:, 0]], -1)
         out = F.softplus(self.head(z).float())
         v = out.gather(1, b["phase"].view(-1, 1))[:, 0]
-        return v * b["g"][:, 1].float()          # GLOBALS[1] = calls_left / B
+        return v * b["g"][:, 1].float() * b["k"].float()   # GLOBALS[1] = calls_left / B; k = level scale (Data)
 
 
 def n_params(m: nn.Module) -> int:
@@ -112,9 +112,15 @@ def n_params(m: nn.Module) -> int:
 
 class Data:
     """States and rows of one family on the device (npz from extract.py, or the same arrays for a refresh).
-    Gain inputs are divided by S_fit of the state's phase here, once."""
+    Gain inputs are divided by S_fit of the state's phase here, once.
 
-    def __init__(self, z: Dict[str, np.ndarray], S: Dict[int, float], device):
+    rel_scale (v3): an improve state of a family whose improve utility is linear (objective / s_P; T1-T3) carries the
+    level scale k = max(1, |U(incumbent)|), U = objective / s_P signed: the remaining gain is predicted relative to the
+    incumbent's level (V = k * head * calls left / B) and the gain inputs are divided by k as well. k = 1 for repair
+    states and for T4 (ln-cost utility, already relative). k > 1 only where s_P is below the incumbent's objective,
+    i.e. a repair start whose infeasible design #0 has a small objective (T1_Peng_IAC_Pin_3_0105: k 6.9-20.5)."""
+
+    def __init__(self, z: Dict[str, np.ndarray], S: Dict[int, float], device, family: str = "", rel_scale: bool = False):
         t = lambda a, dt=None: torch.as_tensor(np.asarray(a), device=device) if dt is None else \
             torch.as_tensor(np.asarray(a), device=device).to(dt)
         self.vh, self.vk, self.vf = t(z["vh"], torch.long), t(z["vk"], torch.long), t(z["vf"], torch.float32)
@@ -122,8 +128,12 @@ class Data:
         g = t(z["g"], torch.float32).clone()
         sp = t(z["s_phase"], torch.long)
         sc = torch.where(sp == 1, torch.tensor(S[1], device=device), torch.tensor(S[0], device=device))
+        k = torch.ones(len(g), device=device)
+        if rel_scale and family not in LOG_UTILITY_FAMILIES:
+            k = torch.where(sp == 1, torch.expm1(g[:, LEVEL_COL].abs()).clamp_min(1.0), k)
+        self.k = k
         for c in GAIN_COLS:
-            g[:, c] = g[:, c] / sc
+            g[:, c] = g[:, c] / (sc * k)
         self.g = g
         self.s_pidx, self.s_src = t(z["s_pidx"], torch.long), t(z["s_src"], torch.long)
         self.r_state, self.r_boot = t(z["r_state"], torch.long), t(z["r_boot"], torch.long)
@@ -137,7 +147,7 @@ class Data:
     def batch(self, sidx: torch.Tensor, phase: torch.Tensor, unk_p: float = 0.0, src: Optional[torch.Tensor] = None):
         b = {"vh": self.vh[sidx], "vk": self.vk[sidx], "vf": self.vf[sidx], "ch": self.ch[sidx], "cf": self.cf[sidx],
              "g": self.g[sidx], "pidx": self.s_pidx[sidx].clone(), "src": self.s_src[sidx] if src is None else src,
-             "phase": phase}
+             "phase": phase, "k": self.k[sidx]}
         if unk_p > 0:
             b["pidx"][torch.rand(len(sidx), device=self.device) < unk_p] = 0
         # trim padding columns absent from the whole batch (wide families only: one host sync per batch)
@@ -196,7 +206,9 @@ class Learner:
                 y = y + td.float() * vb
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 v = self.model(data.batch(s, ph, unk_p=self.hp["unk_p"]))
-            loss = F.mse_loss(v.float(), y)
+            # error in head units (divided by the level scale k; k = 1 unless Data(rel_scale=True)): one problem whose
+            # reward unit is far below its levels cannot dominate the fit
+            loss = (((v.float() - y) / data.k[s]) ** 2).mean()
             self.opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.hp["clip"])

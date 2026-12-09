@@ -1,0 +1,112 @@
+{
+ "family": "T3",
+ "arch": "set",
+ "hp": {
+  "arch": "set",
+  "d": 128,
+  "heads": 4,
+  "inducing": 16,
+  "layers": 4,
+  "lr": 0.0003,
+  "lr2": 0.0001,
+  "wd": 0.01,
+  "batch": 256,
+  "tau": 0.995,
+  "unk_p": 0.2,
+  "clip": 1.0,
+  "rel_scale": false
+ },
+ "s2_replay": true,
+ "min1": 500,
+ "params": 1836930,
+ "S_fit": {
+  "repair": 0.8833707842499066,
+  "improve": 0.17292285672391375
+ },
+ "steps": {
+  "stage1": 500,
+  "stage2": 300
+ },
+ "final_loss": {
+  "stage1": 0.017541117668151855,
+  "stage2": 0.013705341445747763
+ },
+ "seconds": 946.4,
+ "heads": {
+  "repair": {
+   "rows": {
+    "base_mc": 68,
+    "cs3_mc": 224,
+    "rl_mc": 824,
+    "rl_td": 2763,
+    "teacher_mc": 512
+   },
+   "rows_total": 4391,
+   "oof": {
+    "n": 804,
+    "problems": 38,
+    "ev": 0.7071560309762179,
+    "ev_wp": 0.7861971219271278,
+    "ev_wpc": 0.4943991667727623,
+    "n_pc": 694,
+    "alpha": 0.9571306867390629
+   },
+   "alpha": 1.0,
+   "teacher_groups": {
+    "rows": 225,
+    "groups": 88,
+    "ev": 0.6599019800483102,
+    "alpha": 1.0,
+    "slope_raw": 1.5400075620369864,
+    "slope_se": 0.07575031110748176,
+    "corr": 0.867419786439981
+   },
+   "sibling_groups": {
+    "rows": 156,
+    "groups": 64,
+    "ev": 0.6199554124207838,
+    "alpha": 1.0,
+    "slope_raw": 1.0477075009609693,
+    "slope_se": 0.08575677561443863,
+    "corr": 0.7881900397655025
+   },
+   "alpha_from": "sibling groups",
+   "rl_complete_rows": 824
+  },
+  "improve": {
+   "rows": {
+    "base_mc": 384,
+    "cs3_mc": 1787,
+    "rl_td": 4843,
+    "teacher_mc": 4018,
+    "teacher_td": 602
+   },
+   "rows_total": 11634,
+   "oof": {
+    "n": 6189,
+    "problems": 50,
+    "ev": 0.28024701486733106,
+    "ev_wp": 0.3617161882864808,
+    "ev_wpc": -1.2246404861093714,
+    "n_pc": 6133,
+    "alpha": 0.0
+   },
+   "alpha": 0.0,
+   "teacher_groups": {
+    "rows": 1002,
+    "groups": 362,
+    "ev": 0.1232396821790046,
+    "alpha": 0.7032683961791619,
+    "slope_raw": 0.7032683961791619,
+    "slope_se": 0.06624469610312243,
+    "corr": 0.38720995431584804
+   },
+   "sibling_groups": {
+    "rows": 0,
+    "groups": 0
+   },
+   "alpha_from": "not measured (no left-out RL sibling rows that are complete at equal calls): 0",
+   "rl_complete_rows": 0
+  }
+ }
+}
