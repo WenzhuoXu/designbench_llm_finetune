@@ -1,0 +1,26 @@
+31,32c31,32
+< W=/home/wxu/dopt_9b; E=$W/rl9beval; N=${N:?N (cap2 checkpoint step) unset}; M=${M:-$E/meas_rl9b_cap$N}; M1=$W/meas; M2=$W/meas_r2; M3=$W/meas_r3   # M1: round 1 (data, refs, base + r1 arms); M2: r2 arm
+< SOLV=/storage/wxu/dopt/solvers
+---
+> W=/project/community/wxu2/dopt_b1_9b/rl9beval_orch/drc; E=$W/rl9beval; N=${N:?N (cap2 checkpoint step) unset}; M=${M:-$E/meas_rl9b_cap$N}; M1=$W/meas; M2=$W/meas_r2; M3=$W/meas_r3   # M1: round 1 (data, refs, base + r1 arms); M2: r2 arm
+> SOLV=/project/community/wxu2/dopt/solvers
+34c34
+< MODEL=$W/hf/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a
+---
+> MODEL=/project/community/wxu2/hf/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a
+45c45
+<              *) echo /storage/wxu/dopt/data/families/v4/$1/heldout.jsonl ;; esac
+---
+>              *) echo /project/community/wxu2/dopt/data/families/v4/$1/heldout.jsonl ;; esac
+49c49
+< export TMPDIR=$W/tmp HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
+---
+> export TMPDIR=${ORCH_TMP:-$W/tmp} HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
+201c201
+<   ~/bin/gbk.sh $M drc/home/dopt_9b/rl9beval/meas_rl9b_cap$N keep >> $M/logs/backup.log 2>&1 && log "backed up to gdrive:dopt_backup/drc/home/dopt_9b/rl9beval/meas_rl9b_cap$N"
+---
+>   ~/bin/gbk.sh $M orchard/project/dopt_b1_9b/rl9beval_orch/meas_rl9b_cap$N keep >> $M/logs/backup.log 2>&1 && log "backed up to gdrive:dopt_backup/orchard/project/dopt_b1_9b/rl9beval_orch/meas_rl9b_cap$N"
+203c203
+<   rclone copy $M gdrive:dopt_backup/drc/home/dopt_9b/rl9beval/meas_rl9b_cap$N >> $M/logs/backup.log 2>&1 && log "copied to gdrive:dopt_backup/drc/home/dopt_9b/rl9beval/meas_rl9b_cap$N"
+---
+>   rclone copy $M gdrive:dopt_backup/orchard/project/dopt_b1_9b/rl9beval_orch/meas_rl9b_cap$N >> $M/logs/backup.log 2>&1 && log "copied to gdrive:dopt_backup/orchard/project/dopt_b1_9b/rl9beval_orch/meas_rl9b_cap$N"
