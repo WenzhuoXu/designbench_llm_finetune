@@ -1,0 +1,162 @@
+{
+ "by_band": {
+  "b0": {
+   "entries": 82,
+   "problems": 25
+  },
+  "b1": {
+   "entries": 29,
+   "problems": 8
+  },
+  "b2": {
+   "entries": 18,
+   "problems": 6
+  },
+  "nat": {
+   "entries": 12,
+   "problems": 12
+  }
+ },
+ "dropped": {},
+ "problems": {
+  "T3_bridge_0017": {},
+  "T3_bridge_0035": {
+   "nat_entries": 1
+  },
+  "T3_bridge_0071": {},
+  "T3_bridge_0089": {},
+  "T3_bridge_0131": {},
+  "T3_bridge_0134": {
+   "b0_entries": 4,
+   "b1_entries": 1
+  },
+  "T3_bridge_0146": {
+   "b0_entries": 1
+  },
+  "T3_bridge_0164": {
+   "b0_entries": 6,
+   "b1_entries": 3,
+   "nat_entries": 1
+  },
+  "T3_bridge_0179": {},
+  "T3_bridge_0200": {},
+  "T3_bridge_0203": {
+   "b0_entries": 7
+  },
+  "T3_bridge_0251": {
+   "b0_entries": 1
+  },
+  "T3_bridge_0254": {
+   "b0_entries": 1
+  },
+  "T3_bridge_0257": {},
+  "T3_bridge_0305": {
+   "b0_entries": 1
+  },
+  "T3_bridge_0308": {
+   "b0_entries": 1,
+   "b1_entries": 1,
+   "nat_entries": 1
+  },
+  "T3_bridge_0359": {
+   "b2_entries": 5,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0034": {},
+  "T3_cantilever_0037": {
+   "b0_entries": 2
+  },
+  "T3_cantilever_0058": {},
+  "T3_cantilever_0070": {
+   "b0_entries": 3,
+   "b1_entries": 3,
+   "b2_entries": 3,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0076": {
+   "b0_entries": 1
+  },
+  "T3_cantilever_0109": {
+   "b0_entries": 11,
+   "b1_entries": 2,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0121": {},
+  "T3_cantilever_0157": {},
+  "T3_cantilever_0178": {},
+  "T3_cantilever_0199": {},
+  "T3_cantilever_0235": {
+   "b0_entries": 2
+  },
+  "T3_cantilever_0238": {
+   "b0_entries": 6,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0250": {},
+  "T3_cantilever_0256": {},
+  "T3_cantilever_0283": {
+   "b0_entries": 1,
+   "b2_entries": 2,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0301": {
+   "b1_entries": 1
+  },
+  "T3_cantilever_0343": {
+   "b0_entries": 1
+  },
+  "T3_tower_0015": {
+   "b0_entries": 3,
+   "nat_entries": 1
+  },
+  "T3_tower_0039": {
+   "b0_entries": 5,
+   "b2_entries": 1
+  },
+  "T3_tower_0057": {},
+  "T3_tower_0078": {},
+  "T3_tower_0096": {
+   "b0_entries": 1
+  },
+  "T3_tower_0123": {
+   "b0_entries": 1
+  },
+  "T3_tower_0144": {
+   "b0_entries": 5
+  },
+  "T3_tower_0198": {
+   "b0_entries": 5,
+   "b1_entries": 13,
+   "b2_entries": 5,
+   "nat_entries": 1
+  },
+  "T3_tower_0231": {},
+  "T3_tower_0258": {
+   "b0_entries": 11,
+   "b1_entries": 5,
+   "b2_entries": 2,
+   "nat_entries": 1
+  },
+  "T3_tower_0285": {},
+  "T3_tower_0300": {
+   "b0_entries": 1,
+   "nat_entries": 1
+  },
+  "T3_tower_0306": {},
+  "T3_tower_0318": {
+   "b0_entries": 1
+  },
+  "T3_tower_0327": {},
+  "T3_tower_0336": {}
+ },
+ "prompt_len_max": 18409,
+ "settings": {
+  "k": 5,
+  "max_model_len": 131072,
+  "answer_cap": 1024,
+  "think_budget": 8000,
+  "k_recent": 3,
+  "tokenizer": "/project/community/wxu2/dopt_b1_9b/merged_run3",
+  "pool": "/project/community/wxu2/dopt_b1_9b/pool_r3h_9b/pool.jsonl"
+ }
+}
