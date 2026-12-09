@@ -380,8 +380,249 @@ def f0_table(rows):
             "multi_mixes": {f: dict(c.most_common(8)) for f, c in sorted(multi.items())}}
 
 
+POLS = (("train", "teacher"), ("train", "cs3"), ("heldout", "cs3"), ("heldout", "run2_g40"), ("heldout", "run2k_g32"),
+        ("heldout", "rl27b_g24"))
+PGROUP = {"infeasible": "repair", "f<1": "improve", "f>=1": "improve"}
+
+
+def pctl(x, p):
+    x = sorted(x)
+    if not x:
+        return None
+    j = (len(x) - 1) * p
+    lo, hi = math.floor(j), math.ceil(j)
+    return x[lo] + (x[hi] - x[lo]) * (j - lo)
+
+
+def gain_of(r):
+    return r["r"] if r["phase"] == "infeasible" else r["df_rec"]
+
+
+def hit_stats(rr):
+    h = [r for r in rr if r.get("hit")]
+    return {"n": len(rr), "hit": len(h) / len(rr) if rr else None, "gain": mean([gain_of(r) for r in h]),
+            "r": mean([r["r"] for r in h])}
+
+
+def f2(rows):
+    """SIZING step size: per family, tercile cutpoints over the pure-SIZING calls of the compared policies (train:
+    teacher + cs3; held-out: the four arms); per policy x phase group x tercile and per band median step."""
+    out = {"cuts": {}, "cells": []}
+    siz = [r for r in rows if r["charged"] and r["cls"] == "SIZING" and r.get("step") is not None]
+    for fam in FAMS:
+        for st in ("train", "heldout"):
+            xs = [r["step"] for r in siz if r["fam"] == fam and r["set"] == st]
+            cuts = (pctl(xs, 1 / 3), pctl(xs, 2 / 3))
+            out["cuts"][f"{fam}|{st}"] = cuts
+            for s2, pol in POLS:
+                if s2 != st:
+                    continue
+                pr = [r for r in siz if r["fam"] == fam and r["set"] == st and r["policy"] == pol]
+                for pg in ("repair", "improve"):
+                    gr = [r for r in pr if PGROUP[r["phase"]] == pg]
+                    if not gr:
+                        continue
+                    rec = {"fam": fam, "set": st, "policy": pol, "group": pg, "n": len(gr),
+                           "median_step": pctl([r["step"] for r in gr], .5),
+                           "median_step_hits": pctl([r["step"] for r in gr if r.get("hit")], .5),
+                           "median_step_nohit": pctl([r["step"] for r in gr if not r.get("hit")], .5),
+                           "band_median": {b: pctl([r["step"] for r in gr if r["band"] == b], .5)
+                                           for b in ("1-5", "6-10", "11-20", "21-40")},
+                           "band_n": {b: sum(1 for r in gr if r["band"] == b) for b in ("1-5", "6-10", "11-20", "21-40")},
+                           "terciles": {}}
+                    for k, (lo, hi) in enumerate(((-1, cuts[0]), (cuts[0], cuts[1]), (cuts[1], math.inf))):
+                        tr = [r for r in gr if (r["step"] > lo if k else r["step"] >= 0) and r["step"] <= hi]
+                        rec["terciles"][f"t{k + 1}"] = hit_stats(tr)
+                    out["cells"].append(rec)
+    return out
+
+
+def rel_dir(a, b):
+    """Next decision b relative to decision a: repeat (same element, same direction), reverse (same element, other
+    direction or value), element (other element, same class), class (other class)."""
+    ea, eb = set(a.get("elements") or []), set(b.get("elements") or [])
+    common = ea & eb
+    if not common:
+        return "element" if a["cls"] == b["cls"] else "class"
+    for e in common:
+        da, db = set(a["dirs"].get(e, [])), set(b["dirs"].get(e, []))
+        for x in da:
+            if x.startswith("set:"):
+                if x not in db:
+                    return "reverse"
+                continue
+            opp = x[:-1] + ("-" if x.endswith("+") else "+")
+            if opp in db:
+                return "reverse"
+        if not (da & db):
+            return "reverse"
+    return "repeat"
+
+
+def f3(rows):
+    eps = defaultdict(list)
+    for r in rows:
+        eps[(r["set"], r["policy"], r["fam"], r["pid"])].append(r)
+    after_hit, after_miss = defaultdict(lambda: defaultdict(list)), defaultdict(lambda: defaultdict(list))
+    reps = defaultdict(lambda: Counter())
+    runs = defaultdict(list)
+    enders = defaultdict(Counter)
+    for (st, pol, fam, pid), rr in eps.items():
+        ch = [r for r in rr if r["charged"]]
+        key = (fam, st, pol)
+        reps[key]["episodes"] += 1
+        reps[key]["charged"] += len(ch)
+        reps[key]["revisit_uncharged"] += sum(1 for r in rr if not r["charged"] and r["kind"] == "revisit")
+        reps[key]["exact_charged"] += sum(1 for r in ch if r.get("repeat_exact") and "elements" in r)
+        reps[key]["near_charged"] += sum(1 for r in ch if r.get("repeat_near"))
+        for a, b in zip(ch, ch[1:]):
+            if "elements" not in a:
+                continue
+            pg = PGROUP[a["phase"]]
+            cat = "nodesign" if "elements" not in b else rel_dir(a, b)
+            (after_hit if a.get("hit") else after_miss)[key + (pg,)][cat].append(b)
+        run, start = 0, None
+        for r in ch:
+            if r.get("hit"):
+                if run:
+                    runs[key].append(run)
+                    enders[key][r["cls"]] += 1
+                run = 0
+            else:
+                run += 1
+        if run:
+            runs[key].append(run)
+            enders[key]["(episode end)"] += 1
+    out = {"after_hit": [], "after_miss": [], "repeats": [], "runs": []}
+    for name, src in (("after_hit", after_hit), ("after_miss", after_miss)):
+        for k in sorted(src):
+            tot = sum(len(v) for v in src[k].values())
+            out[name].append({"fam": k[0], "set": k[1], "policy": k[2], "group": k[3], "n": tot,
+                              "cats": {c: {"share": len(v) / tot, **hit_stats(v)} for c, v in sorted(src[k].items())}})
+    for k in sorted(reps):
+        c = reps[k]
+        out["repeats"].append({"fam": k[0], "set": k[1], "policy": k[2], **dict(c),
+                               "revisit_per_ep": c["revisit_uncharged"] / c["episodes"],
+                               "exact_charged_per_ep": c["exact_charged"] / c["episodes"],
+                               "near_charged_per_ep": c["near_charged"] / c["episodes"]})
+    for k in sorted(runs):
+        longest, lend = [], Counter()
+        for (st, pol, fam, pid), rr in eps.items():
+            if (fam, st, pol) != k:
+                continue
+            run, best, best_end = 0, 0, None
+            ch = [r for r in rr if r["charged"]]
+            for j, r in enumerate(ch):
+                if r.get("hit"):
+                    run = 0
+                    continue
+                run += 1
+                if run > best:
+                    best = run
+                    nxt = ch[j + 1] if j + 1 < len(ch) else None
+                    best_end = "(episode end)" if nxt is None else (nxt["cls"] if nxt.get("hit") else None)
+            longest.append(best)
+            lend[(best_end or "(episode end)") if best else "(no miss)"] += 1
+        out["runs"].append({"fam": k[0], "set": k[1], "policy": k[2], "episodes": len(longest),
+                            "longest_median": pctl(longest, .5), "longest_q1": pctl(longest, .25),
+                            "longest_q3": pctl(longest, .75), "longest_max": max(longest),
+                            "runs_ge5": sum(1 for x in runs[k] if x >= 5), "ended_by": dict(enders[k].most_common()),
+                            "longest_ended_by": dict(lend.most_common())})
+    return out
+
+
+def f6(rows):
+    """Calls at or past the train-style better witness (phase f >= 1): per class n, hit, df/hit, share of the summed
+    df; SIZING by step tercile (F2 cuts)."""
+    out = []
+    for fam in FAMS:
+        for st, pol in POLS:
+            rr = [r for r in rows if r["charged"] and r["fam"] == fam and r["set"] == st and r["policy"] == pol
+                  and r["phase"] == "f>=1"]
+            if not rr:
+                continue
+            tot = sum(r["df_rec"] or 0 for r in rr if r.get("hit"))
+            rec = {"fam": fam, "set": st, "policy": pol, "n": len(rr), "df_sum": tot, "classes": {}}
+            for c in CLASSES:
+                cc = [r for r in rr if r["cls"] == c]
+                if cc:
+                    s = hit_stats(cc)
+                    s["df_share"] = (sum(r["df_rec"] or 0 for r in cc if r.get("hit")) / tot) if tot > 0 else None
+                    rec["classes"][c] = s
+            out.append(rec)
+    return out
+
+
+def write_f2_f3_f6(r2, r3, r6, path):
+    L = ["# Readout F2 / F3 / F6", "",
+         "## F2: SIZING step size (pure-SIZING charged calls with a design)", "",
+         "Step: T1 |ln(new/old)|, T2 |new - old| / max(|old|, .02), T3 radius |ln(new/old)|, T4 k and same-material "
+         "spreader thickness |ln(new/old)|; per decision the median over its SIZING leaves. Terciles: cut points per "
+         "family over the compared policies (train: teacher + cs3; held-out: the four arms). gain/hit: r in repair, "
+         f"df (record witness on held-out, train-style on train) in improve. * = under {SMALL}.", "",
+         "Tercile cut points: " + "; ".join(f"{k} {g(v[0])} / {g(v[1])}" for k, v in r2["cuts"].items()), "",
+         "| family | set | policy | group | n | median step (hits / no-hit) | median step by band 1-5 / 6-10 / 11-20 / 21-40 | "
+         "t1: n, hit, gain/hit | t2 | t3 |", "|---" * 10 + "|"]
+    for c in r2["cells"]:
+        t = c["terciles"]
+        L.append(f"| {c['fam']} | {c['set']} | {c['policy']} | {c['group']} | {c['n']} | {g(c['median_step'])} "
+                 f"({g(c['median_step_hits'])} / {g(c['median_step_nohit'])}) | "
+                 + " / ".join(f"{g(c['band_median'][b])}{'*' if c['band_n'][b] < SMALL else ''}" for b in c["band_median"]) + " | "
+                 + " | ".join(f"{t[k]['n']}{'*' if t[k]['n'] < SMALL else ''}: {g(t[k]['hit'], 2)}, {g(t[k]['gain'])}"
+                              for k in ("t1", "t2", "t3")) + " |")
+    L += ["", "## F3 (a, b): the next charged call after a hit / after a no-gain call", "",
+          "Categories of the next call against the call before it: repeat = same element, same direction; reverse = "
+          "same element, other direction or value; element = other element, same class; class = other class; "
+          "nodesign = refused / malformed / unfinished. Cell: share, then the next call's hit rate (n). group = phase "
+          "of the first call (repair = infeasible incumbent).", ""]
+    cats = ("repeat", "reverse", "element", "class", "nodesign")
+    for name in ("after_hit", "after_miss"):
+        L += [f"### {name.replace('_', ' ')}", "", "| family | set | policy | group | n | " + " | ".join(cats) + " |",
+              "|---" * (5 + len(cats)) + "|"]
+        for c in r3[name]:
+            cells = []
+            for k in cats:
+                v = c["cats"].get(k)
+                cells.append("–" if not v else f"{g(v['share'], 2)}, hit {g(v['hit'], 2)} ({v['n']}{'*' if v['n'] < SMALL else ''})")
+            L.append(f"| {c['fam']} | {c['set']} | {c['policy']} | {c['group']} | {c['n']} | " + " | ".join(cells) + " |")
+        L.append("")
+    L += ["## F3 (c): repeats of an evaluated design, per episode", "",
+          "revisit = exact repeat answered from the record, uncharged; exact charged = a charged call whose design key "
+          "was already evaluated; near = every numeric leaf within 1% of an earlier evaluated design, same discrete "
+          "values, not exact.", "",
+          "| family | set | policy | episodes | revisits (uncharged) / ep | exact charged / ep | near charged / ep |",
+          "|---|---|---|---|---|---|---|"]
+    for c in r3["repeats"]:
+        L.append(f"| {c['fam']} | {c['set']} | {c['policy']} | {c['episodes']} | {g(c['revisit_per_ep'], 2)} | "
+                 f"{g(c['exact_charged_per_ep'], 2)} | {g(c['near_charged_per_ep'], 2)} |")
+    L += ["", "## F3 (d): longest run of charged calls without a hit, and the class of the hit that ends a run", "",
+          "| family | set | policy | episodes | longest run median [q1, q3] (max) | longest run ended by (episodes) | "
+          "runs of 5+ | any run ended by |", "|---|---|---|---|---|---|---|---|"]
+    for c in r3["runs"]:
+        L.append(f"| {c['fam']} | {c['set']} | {c['policy']} | {c['episodes']} | {g(c['longest_median'], 1)} "
+                 f"[{g(c['longest_q1'], 1)}, {g(c['longest_q3'], 1)}] ({c['longest_max']}) | "
+                 + ", ".join(f"{k} {v}" for k, v in c["longest_ended_by"].items()) + f" | {c['runs_ge5']} | "
+                 + ", ".join(f"{k} {v}" for k, v in c["ended_by"].items()) + " |")
+    L += ["", "## F6: calls at or past the train-style better witness (f >= 1): which classes produce the gains", "",
+          "Cell: n, hit rate, df/hit, share of the policy's summed df at f >= 1.", "",
+          "| family | set | policy | n | summed df | " + " | ".join(CLASSES[:5]) + " |", "|---" * 10 + "|"]
+    for c in r6:
+        cells = []
+        for k in CLASSES[:5]:
+            v = c["classes"].get(k)
+            cells.append("–" if not v else f"{v['n']}{'*' if v['n'] < SMALL else ''}: {g(v['hit'], 2)}, {g(v['gain'], 3, True)}, "
+                                           f"{g(v['df_share'], 2)}")
+        L.append(f"| {c['fam']} | {c['set']} | {c['policy']} | {c['n']} | {g(c['df_sum'], 2)} | " + " | ".join(cells) + " |")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(L) + "\n")
+
+
 def run_agg(a):
     rows = [json.loads(l) for l in open(a.table, encoding="utf-8") if l.strip()]
+    r2, r3, r6 = f2(rows), f3(rows), f6(rows)
+    with open(a.out + "_f236.json", "w", encoding="utf-8") as fh:
+        json.dump({"f2": r2, "f3": r3, "f6": r6}, fh, indent=1)
+    write_f2_f3_f6(r2, r3, r6, a.out + "_f236.md")
     res = f1(rows)
     with open(a.out + "_f1.json", "w", encoding="utf-8") as fh:
         json.dump(res, fh, indent=1)
