@@ -1,0 +1,223 @@
+{
+ "by_band": {
+  "b0": {
+   "entries": 228,
+   "problems": 33,
+   "entries_by_rule": {
+    "resize": 146,
+    "revert": 82
+   },
+   "problems_by_rule": {
+    "resize": 31,
+    "revert": 25
+   }
+  },
+  "b1": {
+   "entries": 80,
+   "problems": 16,
+   "entries_by_rule": {
+    "resize": 51,
+    "revert": 29
+   },
+   "problems_by_rule": {
+    "resize": 13,
+    "revert": 8
+   }
+  },
+  "b2": {
+   "entries": 39,
+   "problems": 11,
+   "entries_by_rule": {
+    "resize": 21,
+    "revert": 18
+   },
+   "problems_by_rule": {
+    "resize": 7,
+    "revert": 6
+   }
+  },
+  "nat": {
+   "entries": 12,
+   "problems": 12,
+   "entries_by_rule": {
+    "native": 12
+   },
+   "problems_by_rule": {
+    "native": 12
+   }
+  }
+ },
+ "dropped": {},
+ "problems": {
+  "T3_bridge_0017": {
+   "b1_entries": 1
+  },
+  "T3_bridge_0035": {
+   "nat_entries": 1
+  },
+  "T3_bridge_0071": {},
+  "T3_bridge_0089": {
+   "b0_entries": 1
+  },
+  "T3_bridge_0131": {},
+  "T3_bridge_0134": {
+   "b0_entries": 6,
+   "b1_entries": 2
+  },
+  "T3_bridge_0146": {
+   "b0_entries": 5
+  },
+  "T3_bridge_0164": {
+   "b0_entries": 12,
+   "b1_entries": 7,
+   "b2_entries": 1,
+   "nat_entries": 1
+  },
+  "T3_bridge_0179": {},
+  "T3_bridge_0200": {
+   "b0_entries": 2,
+   "b2_entries": 1
+  },
+  "T3_bridge_0203": {
+   "b0_entries": 10,
+   "b1_entries": 2
+  },
+  "T3_bridge_0251": {
+   "b0_entries": 2
+  },
+  "T3_bridge_0254": {
+   "b0_entries": 4,
+   "b1_entries": 1,
+   "b2_entries": 4
+  },
+  "T3_bridge_0257": {},
+  "T3_bridge_0305": {
+   "b0_entries": 1
+  },
+  "T3_bridge_0308": {
+   "b0_entries": 2,
+   "b1_entries": 1,
+   "nat_entries": 1
+  },
+  "T3_bridge_0359": {
+   "b2_entries": 5,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0034": {},
+  "T3_cantilever_0037": {
+   "b0_entries": 3
+  },
+  "T3_cantilever_0058": {
+   "b0_entries": 1
+  },
+  "T3_cantilever_0070": {
+   "b0_entries": 10,
+   "b1_entries": 3,
+   "b2_entries": 3,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0076": {
+   "b0_entries": 3
+  },
+  "T3_cantilever_0109": {
+   "b0_entries": 20,
+   "b1_entries": 5,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0121": {},
+  "T3_cantilever_0157": {},
+  "T3_cantilever_0178": {},
+  "T3_cantilever_0199": {},
+  "T3_cantilever_0235": {
+   "b0_entries": 3,
+   "b1_entries": 1
+  },
+  "T3_cantilever_0238": {
+   "b0_entries": 21,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0250": {},
+  "T3_cantilever_0256": {
+   "b0_entries": 2
+  },
+  "T3_cantilever_0283": {
+   "b0_entries": 19,
+   "b1_entries": 4,
+   "b2_entries": 2,
+   "nat_entries": 1
+  },
+  "T3_cantilever_0301": {
+   "b1_entries": 1
+  },
+  "T3_cantilever_0343": {
+   "b0_entries": 4
+  },
+  "T3_tower_0015": {
+   "b0_entries": 5,
+   "nat_entries": 1
+  },
+  "T3_tower_0039": {
+   "b0_entries": 10,
+   "b2_entries": 2
+  },
+  "T3_tower_0057": {
+   "b0_entries": 7
+  },
+  "T3_tower_0078": {
+   "b0_entries": 1,
+   "b1_entries": 2,
+   "b2_entries": 7
+  },
+  "T3_tower_0096": {
+   "b0_entries": 2
+  },
+  "T3_tower_0123": {
+   "b0_entries": 1
+  },
+  "T3_tower_0144": {
+   "b0_entries": 19,
+   "b1_entries": 1
+  },
+  "T3_tower_0198": {
+   "b0_entries": 8,
+   "b1_entries": 22,
+   "b2_entries": 11,
+   "nat_entries": 1
+  },
+  "T3_tower_0231": {},
+  "T3_tower_0258": {
+   "b0_entries": 31,
+   "b1_entries": 16,
+   "b2_entries": 2,
+   "nat_entries": 1
+  },
+  "T3_tower_0285": {},
+  "T3_tower_0300": {
+   "b0_entries": 2,
+   "nat_entries": 1
+  },
+  "T3_tower_0306": {
+   "b0_entries": 5,
+   "b1_entries": 11,
+   "b2_entries": 1
+  },
+  "T3_tower_0318": {
+   "b0_entries": 4
+  },
+  "T3_tower_0327": {
+   "b0_entries": 2
+  },
+  "T3_tower_0336": {}
+ },
+ "prompt_len_max": 18409,
+ "settings": {
+  "k": 5,
+  "max_model_len": 131072,
+  "answer_cap": 1024,
+  "think_budget": 8000,
+  "k_recent": 3,
+  "tokenizer": "/project/community/wxu2/dopt_b1_9b/merged_run3",
+  "pool": "/project/community/wxu2/dopt_b1_9b/pool_r3h_9b/pool.jsonl",
+  "resize": "/project/community/wxu2/dopt_b1_9b/cap3_prep/resize"
+ }
+}

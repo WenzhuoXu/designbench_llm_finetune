@@ -7,7 +7,7 @@ except where listed under "Recipe vs code".
 
 | item | where (Orchard unless named) | sha1 |
 |---|---|---|
-| stage file | `dopt_sft/stages/62_cap3_9b.sh` (temp name + mv, 08:29) | `f13719d6c99685e480aad4f92fe8d023165ca6d6` |
+| stage file | `dopt_sft/stages/62_cap3_9b.sh` (temp name + mv, 08:29; re-installed 08:39 with bank2) | `56a53a30303ab9488c6ab4cc8cf250b9f65b7d97` (08:29 version `f13719d6`) |
 | impl | `dopt_b1_9b/impl_cap3` (27 files, `MD5SUMS` sha1 `0f7f28f8993630722f8ea3669fb2eba86336a852`) | |
 | changed `dopt_rl/reward.py` | | `c5cc8c9c521b5c6969322bbc28c8c5299bbff8b9` |
 | changed `dopt_rl/harness_worker.py` | | `fef1172d6ea118ac6a9817af16668cf49e61a8ca` |
@@ -17,7 +17,8 @@ except where listed under "Recipe vs code".
 | new `scripts/build_cap3_seed.sh` (replaces build_cap2_seed.sh) | | `a8b65a8f4bde27c4c73c9e500d3936179d2069a8` |
 | new `CAP3.md` (change list) | | `b01573a22a3651aa118221ab6db9f99ad67e8614` |
 | unchanged `scripts/b1_stage_9b.sh` | | md5 `78b6d004` (= cap1 / cap2) |
-| anchor bank | `dopt_b1_9b/cap3_prep/bank/anchor_bank.jsonl` (read-only, sha1 pinned in 62) | `d9613918218fc5e99036783d08fa726196a1061f` |
+| anchor bank | `dopt_b1_9b/cap3_prep/bank/anchor_bank.jsonl` (old rule only; read-only; pinned in 62 until 08:39) | `d9613918218fc5e99036783d08fa726196a1061f` |
+| anchor bank 2 (pinned in 62 since 08:39) | `dopt_b1_9b/cap3_prep/bank2/anchor_bank.jsonl` (read-only; Drive `orchard/project/dopt_b1_9b/cap3_prep/bank2`) | `03281ce3bb3fca51833f57bda11dbbbf3e8ba31c` |
 
 Every other impl_cap3 file is byte-identical to impl_cap2 (md5 compared file by file). Stage 62 run by hand at 08:30
 passed every pre-check (MD5SUMS, cap3 keys, pool sha1, bank sha1) and stopped with rc 4 at "cap2 has not finished
@@ -107,3 +108,35 @@ step 23); S_ref .348; divisors T2|repair 2.83, T3|repair 4.36, T4|repair 4.77, T
 <= .083 (T4 improve). Rows 2,165, trained 476; signal .945 (T2 .99, T3 1.0, T4 .83, T1 .63). Think end: closed .992,
 budget .008; invalid .024 (per-cell think / invalid are not logged per cell). Timings: gen 618 s, update_actor 364 s,
 step 1,105 s (18.1 min).
+
+## Reset bank, rule resize (coordinator 12-09 08:45; bank2, job 184096)
+
+Rule: a reverted member takes design0's installed status and material; if it ends installed it is set to R_MAX (.15 m)
+and the draw is evaluated; infeasible -> discarded; feasible -> the installed reverted members once in random order,
+env.improve's step for one member (R_MIN feasible -> R_MIN, else 14 bisection steps), rounded and re-evaluated as
+env.improve does (a rounded radius that fails keeps R_MAX); kept if env.solve says feasible and strictly heavier than A.
+A member A installed and design0 lacks is removed (radius entry = design0's). Draws 40 per band per problem; every band
+had fewer than 40 problems with a kept reset (either rule) after 40 (b0 30, b1 13, b2 9), so all three went to 80.
+Every evaluation is logged (`cap3_prep/resize/resize/<pid>.b<band>.<draws>.json.gz`; Drive `.../cap3_prep/resize`).
+Code: `cap3_resize.py`, `build_anchor_bank.py --resize`, `run_resize.sh`. Wall 4 s for 12,000 draws (37,934 evaluations).
+
+| band | problems with >= 1 kept reset: resize / old / either | kept resets: resize / old | unique draws solved | infeasible at R_MAX | reverted members, median (kept / all solved) | mass excess over A, median (kept) [IQR] | sized design lighter than A (discarded) |
+|---|---|---|---|---|---|---|---|
+| b0 rho .10-.25 | 31 / 25 / **33** | 146 / 82 | 3,727 | 95.8% | 5 / 6 | 4.6% [1.0-9.4] | 12 |
+| b1 rho .25-.50 | 13 / 8 / **16** | 51 / 29 | 3,882 | 98.7% | 9 / 12 | 15.7% [6.7-20.2] | 0 |
+| b2 rho .50-1.0 | 7 / 6 / **11** | 21 / 18 | 3,731 | 99.4% | 26 / 25 | 81.0% [9.4-155.7] | 0 |
+
+R_MAX infeasibility does not come from removed members: draws that remove nothing are infeasible at R_MAX in 95.4% /
+98.6% / 99.6% (b0 / b1 / b2; 3,446 / 3,540 / 3,302 draws), draws that remove >= 1 member in 99.6% / 99.1% / 98.4%.
+Every R_MAX-feasible draw in b1 and b2 was kept; in b0 146 of 158 (12 sized below A's mass).
+
+One-conversion recovery (5 sampled kept resets, all b0): none of the 23 single-member conversions back to A is among the
+designs already solved for those problems (search stage ii, old-rule bank, this rule's R_MAX and final designs), so it
+is left out.
+
+bank2 = old-rule resets as they were (reset_rule "revert") + resize resets ("resize", prefix ids `_rs_<key>`) + the 12
+native design0 starts ("native"): b0 228 entries / 33 problems, b1 80 / 16, b2 39 / 11, nat 12 / 12; re-solve matched on
+all; prompt_len max 18,409; min remaining 40. Draw simulation from cap2's step-32 sampler state, counter 44, 24 updates:
+b0 9-10 draws per problem (per start median 1, max 10, 68 of 228 never drawn), b1 20 per problem (median 2, max 20, 2 of
+80 never drawn), b2 23-24 per problem (median 4, max 24), nat 5-6; T4 halves and other cells unchanged; 0 ineligible,
+0 cross-cell.

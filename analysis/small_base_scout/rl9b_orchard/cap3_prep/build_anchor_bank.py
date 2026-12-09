@@ -8,13 +8,16 @@ Per qualified T3 train problem (anchor/search/<pid>.json):
                    the record changes, so the prompt is the standard environment prompt with that design at call zero.
   native design0   the problem's own initial state (the record as it is), listed when the search found design0 feasible
                    and heavier than the anchor (and reading0 says feasible).
+  resize resets    (--resize, coordinator 12-09 08:45) the kept resets of cap3_resize.py (reverted members re-sized
+                   from R_MAX by env.improve's bisection instead of taking design0's radius), built the same way. Every
+                   entry carries reset_rule: "revert" (the search's resets, kept as they are), "resize" or "native".
 Each episode is turned into a pool entry by dopt_rl.pool._add_prefixes (the pool build's own code: restore check, the
 ContextOverflow fit with k_recent 3 / think 8,000 / answer cap 1,024, k_used, prompt_len) with k = 5 remaining calls; the
 entry then gets source "anchor", phase "anchor", stratum T3|anchor|<b0|b1|b2|nat>, native s_P (the pool's), and the reset's
 provenance (band, rho, members reverted, anchor and reset mass). Anchors and resets supply no text and no gradient target.
 
   PYTHONPATH=<harness 55159df>:<impl_cap3> $DOPT_PYTHON build_anchor_bank.py --search anchor/search \
-      --pool <pool_r3h_9b>/pool.jsonl --tokenizer <merged_run3> --out bank
+      --pool <pool_r3h_9b>/pool.jsonl --tokenizer <merged_run3> [--resize resize_out] --out bank
   -> bank/anchor_bank.jsonl, bank/episodes/*.jsonl, bank/BANK_REPORT.json
 """
 
@@ -38,6 +41,7 @@ def main():
     ap.add_argument("--tokenizer", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--resize", default=None, help="cap3_resize.py output dir (rule resize)")
     a = ap.parse_args()
 
     from transformers import AutoTokenizer
@@ -133,13 +137,43 @@ def main():
                 p2["prior_evals"] = []
                 add(p2, band, f"{pid}__cap3_anchor_{band}_{key[:12]}",
                     {"rho": c["rho"], "k_reverted": c["k"], "members_reverted": c["members"],
-                     "reset_mass": float(res.objective), "n_diff": r["n_diff"]})
+                     "reset_mass": float(res.objective), "n_diff": r["n_diff"], "reset_rule": "revert"})
+            if a.resize:
+                import gzip
+                for f in sorted(glob.glob(os.path.join(a.resize, "resize", "%s.%s.*.json.gz" % (pid, band)))):
+                    with gzip.open(f, "rt") as fh:
+                        o = json.load(fh)
+                    for c in o["draws"]:
+                        if not c.get("kept"):
+                            continue
+                        d = c["design"]
+                        key = env.key(d)
+                        if key in seen:
+                            pr[f"{band}_resize_same_design"] += 1
+                            continue
+                        seen.add(key)
+                        res = env.solve(d)
+                        ok = bool(res.feasible and res.objective is not None and res.objective > A_mass + 1e-12
+                                  and math.isclose(float(res.objective), float(c["mass"]), rel_tol=1e-9, abs_tol=1e-9))
+                        if not ok:
+                            pr[f"{band}_resize_resolve_differs"] += 1
+                            continue
+                        p2 = copy.deepcopy(prob)
+                        p2["design0"] = d
+                        p2["design0_key"] = key
+                        p2["reading0"] = reading(env, res)
+                        p2["prior_evals"] = []
+                        add(p2, band, f"{pid}__cap3_anchor_{band}_rs_{key[:12]}",
+                            {"rho": c["rho"], "k_reverted": c["k"], "members_reverted": c["members"],
+                             "reset_mass": float(res.objective), "n_diff": r["n_diff"], "reset_rule": "resize",
+                             "members_removed": c["removed"], "sizing_order": c["order"],
+                             "radii_sized": {str(s_["m"]): s_["r"] for s_ in c["sizing"]}, "draw": c["i"] + 1})
         if r.get("native_start"):
             rd = ((prob.get("reading0") or {}).get("result") or {})
             if rd.get("feasible") and rd.get("objective") is not None and float(rd["objective"]) > A_mass + 1e-12:
                 add(prob, "nat", f"{pid}__cap3_anchor_nat",
                     {"rho": None, "k_reverted": r["n_diff"], "members_reverted": None,
-                     "reset_mass": float(rd["objective"]), "n_diff": r["n_diff"]})
+                     "reset_mass": float(rd["objective"]), "n_diff": r["n_diff"], "reset_rule": "native"})
             else:
                 pr["nat_reading0_not_feasible_heavier"] += 1
 
@@ -150,15 +184,19 @@ def main():
         for e in sorted(entries, key=lambda x: (x["stratum"], x["problem_id"], x["prefix_id"])):
             f.write(json.dumps(e) + "\n")
     os.replace(tmp, os.path.join(a.out, "anchor_bank.jsonl"))
-    by_band = defaultdict(lambda: {"entries": 0, "problems": set()})
+    by_band = defaultdict(lambda: {"entries": 0, "problems": set(), "rules": Counter(), "rule_problems": defaultdict(set)})
     for e in entries:
         by_band[e["band"]]["entries"] += 1
         by_band[e["band"]]["problems"].add(e["problem_id"])
-    report = {"by_band": {b: {"entries": v["entries"], "problems": len(v["problems"])} for b, v in sorted(by_band.items())},
+        by_band[e["band"]]["rules"][e["reset_rule"]] += 1
+        by_band[e["band"]]["rule_problems"][e["reset_rule"]].add(e["problem_id"])
+    report = {"by_band": {b: {"entries": v["entries"], "problems": len(v["problems"]), "entries_by_rule": dict(v["rules"]),
+                              "problems_by_rule": {k: len(x) for k, x in v["rule_problems"].items()}}
+                          for b, v in sorted(by_band.items())},
               "dropped": dict(rep["dropped"]), "problems": {k: dict(v) for k, v in sorted(rep["problems"].items())},
               "prompt_len_max": max((e["prompt_len"] for e in entries), default=None),
               "settings": {"k": a.k, "max_model_len": MAX_MODEL_LEN, "answer_cap": 1024, "think_budget": 8000,
-                           "k_recent": 3, "tokenizer": a.tokenizer, "pool": a.pool}}
+                           "k_recent": 3, "tokenizer": a.tokenizer, "pool": a.pool, "resize": a.resize}}
     json.dump(report, open(os.path.join(a.out, "BANK_REPORT.json"), "w"), indent=1)
     print(json.dumps(report["by_band"]), "dropped", dict(rep["dropped"]))
 

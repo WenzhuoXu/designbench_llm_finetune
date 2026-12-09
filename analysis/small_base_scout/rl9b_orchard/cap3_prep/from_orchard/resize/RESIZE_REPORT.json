@@ -1,0 +1,115 @@
+{
+ "bands": {
+  "b0": {
+   "problems_resize": 31,
+   "problems_old": 25,
+   "problems_either": 33,
+   "kept_resize": 146,
+   "kept_old": 82,
+   "solved_rmax": 3727,
+   "infeasible_rmax": 3569,
+   "share_infeasible_rmax": 0.9576066541454252,
+   "median_reverted_kept": 5.0,
+   "median_reverted_solved": 6,
+   "median_excess_pct": 4.6154323106340795,
+   "excess_iqr": [
+    1.0387252522918031,
+    9.438253890295526
+   ],
+   "lighter_than_A": 12,
+   "evaluations": 15621,
+   "not_exact": 0,
+   "draws": 4000,
+   "dups": 273,
+   "illegal": 0
+  },
+  "b1": {
+   "problems_resize": 13,
+   "problems_old": 8,
+   "problems_either": 16,
+   "kept_resize": 51,
+   "kept_old": 29,
+   "solved_rmax": 3882,
+   "infeasible_rmax": 3831,
+   "share_infeasible_rmax": 0.9868624420401855,
+   "median_reverted_kept": 9,
+   "median_reverted_solved": 12.0,
+   "median_excess_pct": 15.73379245190397,
+   "excess_iqr": [
+    6.673170633972323,
+    20.160689530138146
+   ],
+   "lighter_than_A": 0,
+   "evaluations": 10965,
+   "not_exact": 0,
+   "draws": 4000,
+   "dups": 118,
+   "illegal": 0
+  },
+  "b2": {
+   "problems_resize": 7,
+   "problems_old": 6,
+   "problems_either": 11,
+   "kept_resize": 21,
+   "kept_old": 18,
+   "solved_rmax": 3731,
+   "infeasible_rmax": 3710,
+   "share_infeasible_rmax": 0.9943714821763602,
+   "median_reverted_kept": 26,
+   "median_reverted_solved": 25,
+   "median_excess_pct": 80.9630119816531,
+   "excess_iqr": [
+    9.411055494985442,
+    155.65165969593494
+   ],
+   "lighter_than_A": 0,
+   "evaluations": 11348,
+   "not_exact": 0,
+   "draws": 4000,
+   "dups": 269,
+   "illegal": 0
+  }
+ },
+ "raised_to_80": [
+  "b0",
+  "b1",
+  "b2"
+ ],
+ "sample5": [
+  {
+   "problem_id": "T3_bridge_0254",
+   "band": "b0",
+   "k": 6,
+   "excess_pct": 40.07160761475366,
+   "logged_conversions": []
+  },
+  {
+   "problem_id": "T3_tower_0144",
+   "band": "b0",
+   "k": 3,
+   "excess_pct": 1.4021496975556946,
+   "logged_conversions": []
+  },
+  {
+   "problem_id": "T3_bridge_0164",
+   "band": "b0",
+   "k": 1,
+   "excess_pct": 0.0010788555014855212,
+   "logged_conversions": []
+  },
+  {
+   "problem_id": "T3_bridge_0200",
+   "band": "b0",
+   "k": 7,
+   "excess_pct": 6.928292570132164,
+   "logged_conversions": []
+  },
+  {
+   "problem_id": "T3_cantilever_0238",
+   "band": "b0",
+   "k": 6,
+   "excess_pct": 7.793857348503056,
+   "logged_conversions": []
+  }
+ ]
+}
