@@ -1,0 +1,135 @@
+{
+ "bands": {
+  "b0": {
+   "problems_path": 49,
+   "problems_any": 50,
+   "entries_by_rule": {
+    "resize": 146,
+    "revert": 82,
+    "path": 362
+   },
+   "rho_median": 0.1111111111111111,
+   "rho_iqr": [
+    0.058823529411764705,
+    0.1861861861861862
+   ],
+   "excess_median": 0.6847581924839887,
+   "excess_iqr": [
+    0.3098209979812484,
+    1.402799819500772
+   ],
+   "inner_eval_median": 6132.0,
+   "inner_eval_iqr": [
+    3009.0,
+    10389.5
+   ],
+   "seeds": 2
+  },
+  "b1": {
+   "problems_path": 44,
+   "problems_any": 47,
+   "entries_by_rule": {
+    "resize": 51,
+    "revert": 29,
+    "path": 326
+   },
+   "rho_median": 0.39314988290398123,
+   "rho_iqr": [
+    0.32432432432432434,
+    0.45
+   ],
+   "excess_median": 2.108697144519102,
+   "excess_iqr": [
+    1.022659767280204,
+    4.100750466130483
+   ],
+   "inner_eval_median": 2165.5,
+   "inner_eval_iqr": [
+    980.25,
+    4697.75
+   ],
+   "seeds": 3
+  },
+  "b2": {
+   "problems_path": 45,
+   "problems_any": 45,
+   "entries_by_rule": {
+    "resize": 21,
+    "revert": 18,
+    "path": 353
+   },
+   "rho_median": 0.6666666666666666,
+   "rho_iqr": [
+    0.5925925925925926,
+    0.7791327913279134
+   ],
+   "excess_median": 3.6347904404646103,
+   "excess_iqr": [
+    2.0105358668030795,
+    6.734596056565556
+   ],
+   "inner_eval_median": 591,
+   "inner_eval_iqr": [
+    203.0,
+    1475.0
+   ],
+   "seeds": 45
+  }
+ },
+ "comp_change_at": {
+  "n": 5364,
+  "median": 2275.0,
+  "quartiles": [
+   927.5,
+   2275.0,
+   4772.5
+  ]
+ },
+ "comp_change_at_path0": {
+  "n": 1788,
+  "median": 2263.5,
+  "quartiles": [
+   927.5,
+   2263.5,
+   4747.5
+  ]
+ },
+ "rmax_split": {
+  "n": 11110,
+  "b0|n": 3569,
+  "buckling": 9917,
+  "b0|buckling": 3021,
+  "yielding": 10375,
+  "b0|yielding": 3172,
+  "only:buckling+yielding": 6793,
+  "fail_members_none_reverted": 5914,
+  "fail_members_some_not_reverted": 10848,
+  "only:buckling": 585,
+  "only:yielding": 1004,
+  "fail_members_any_reverted": 5156,
+  "b1|n": 3831,
+  "b1|buckling": 3435,
+  "b1|yielding": 3649,
+  "fail_members_only_reverted": 222,
+  "b2|n": 3710,
+  "b2|buckling": 3461,
+  "b2|yielding": 3554,
+  "deflection": 2728,
+  "b0|deflection": 1173,
+  "only:buckling+yielding+deflection": 2409,
+  "b1|deflection": 890,
+  "only:yielding+deflection": 154,
+  "only:buckling+deflection": 115,
+  "b2|deflection": 665,
+  "only:deflection": 35,
+  "deflection_span": 15,
+  "b0|deflection_span": 5,
+  "only:buckling+yielding+deflection+deflection_span": 10,
+  "mechanism": 5,
+  "b0|mechanism": 2,
+  "only:mechanism+buckling+yielding+deflection+deflection_span": 5,
+  "b1|deflection_span": 7,
+  "b1|mechanism": 3,
+  "b2|deflection_span": 3
+ }
+}

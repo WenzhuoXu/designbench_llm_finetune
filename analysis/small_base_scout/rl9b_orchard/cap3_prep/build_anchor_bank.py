@@ -11,6 +11,9 @@ Per qualified T3 train problem (anchor/search/<pid>.json):
   resize resets    (--resize, coordinator 12-09 08:45) the kept resets of cap3_resize.py (reverted members re-sized
                    from R_MAX by env.improve's bisection instead of taking design0's radius), built the same way. Every
                    entry carries reset_rule: "revert" (the search's resets, kept as they are), "resize" or "native".
+  path designs     (--path-select, coordinator 12-09 after the bank2 report) cap3_path.py's selected retained-best
+                   designs of the re-run stage-i paths, reset_rule "path", built the same way; with --only-path only these
+                   are built (bank3 = bank2's lines verbatim + these, assembled by run_path.sh).
 Each episode is turned into a pool entry by dopt_rl.pool._add_prefixes (the pool build's own code: restore check, the
 ContextOverflow fit with k_recent 3 / think 8,000 / answer cap 1,024, k_used, prompt_len) with k = 5 remaining calls; the
 entry then gets source "anchor", phase "anchor", stratum T3|anchor|<b0|b1|b2|nat>, native s_P (the pool's), and the reset's
@@ -42,6 +45,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--resize", default=None, help="cap3_resize.py output dir (rule resize)")
+    ap.add_argument("--path-select", default=None, help="cap3_path.py selected.json (rule path)")
+    ap.add_argument("--only-path", action="store_true", help="build only the path entries")
     a = ap.parse_args()
 
     from transformers import AutoTokenizer
@@ -76,6 +81,7 @@ def main():
                 n_close=len(tok.encode(CLOSE_TEXT, add_special_tokens=False)), s_P=sP)
 
     entries, rep = [], {"problems": {}, "dropped": Counter()}
+    PSEL = json.load(open(a.path_select)) if a.path_select else {}
     for path in sorted(glob.glob(os.path.join(a.search, "*.json"))):
         r = json.load(open(path))
         pid = r["problem_id"]
@@ -116,6 +122,31 @@ def main():
 
         for band in ("b0", "b1", "b2"):
             seen = set()
+            if a.path_select:
+                for c in PSEL.get(pid, {}).get(band, []):
+                    d = c["design"]
+                    key = env.key(d)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    res = env.solve(d)
+                    ok = bool(res.feasible and res.objective is not None and res.objective > A_mass + 1e-12
+                              and math.isclose(float(res.objective), float(c["solve_mass"]), rel_tol=1e-9, abs_tol=1e-9))
+                    if not ok:
+                        pr[f"{band}_path_resolve_differs"] += 1
+                        continue
+                    p2 = copy.deepcopy(prob)
+                    p2["design0"] = d
+                    p2["design0_key"] = key
+                    p2["reading0"] = reading(env, res)
+                    p2["prior_evals"] = []
+                    add(p2, band, f"{pid}__cap3_anchor_{band}_pa_{key[:12]}",
+                        {"rho": c["rho"], "k_reverted": c["n_comp"], "members_reverted": c["members"],
+                         "reset_mass": float(res.objective), "n_diff": r["n_diff"], "reset_rule": "path",
+                         "path": c["path"], "inner_eval": c["at"], "path_src": c["src"],
+                         "n_cand_in_band": c["n_cand_in_band"]})
+            if a.only_path:
+                continue
             for c in r["bank"].get(band, []):
                 if not c.get("kept"):
                     continue
@@ -168,7 +199,7 @@ def main():
                              "reset_mass": float(res.objective), "n_diff": r["n_diff"], "reset_rule": "resize",
                              "members_removed": c["removed"], "sizing_order": c["order"],
                              "radii_sized": {str(s_["m"]): s_["r"] for s_ in c["sizing"]}, "draw": c["i"] + 1})
-        if r.get("native_start"):
+        if r.get("native_start") and not a.only_path:
             rd = ((prob.get("reading0") or {}).get("result") or {})
             if rd.get("feasible") and rd.get("objective") is not None and float(rd["objective"]) > A_mass + 1e-12:
                 add(prob, "nat", f"{pid}__cap3_anchor_nat",
@@ -196,7 +227,8 @@ def main():
               "dropped": dict(rep["dropped"]), "problems": {k: dict(v) for k, v in sorted(rep["problems"].items())},
               "prompt_len_max": max((e["prompt_len"] for e in entries), default=None),
               "settings": {"k": a.k, "max_model_len": MAX_MODEL_LEN, "answer_cap": 1024, "think_budget": 8000,
-                           "k_recent": 3, "tokenizer": a.tokenizer, "pool": a.pool, "resize": a.resize}}
+                           "k_recent": 3, "tokenizer": a.tokenizer, "pool": a.pool, "resize": a.resize,
+                           "path_select": a.path_select, "only_path": a.only_path}}
     json.dump(report, open(os.path.join(a.out, "BANK_REPORT.json"), "w"), indent=1)
     print(json.dumps(report["by_band"]), "dropped", dict(rep["dropped"]))
 

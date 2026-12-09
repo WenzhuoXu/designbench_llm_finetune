@@ -7,7 +7,7 @@ except where listed under "Recipe vs code".
 
 | item | where (Orchard unless named) | sha1 |
 |---|---|---|
-| stage file | `dopt_sft/stages/62_cap3_9b.sh` (temp name + mv, 08:29; re-installed 08:39 with bank2) | `56a53a30303ab9488c6ab4cc8cf250b9f65b7d97` (08:29 version `f13719d6`) |
+| stage file | `dopt_sft/stages/62_cap3_9b.sh` (temp name + mv, 08:29; re-installed 08:39 with bank2, 08:49 with bank3) | `fcb7e7f42d26e38b4c0179ac15ec1dc370533ece` (08:39 `56a53a30`, 08:29 `f13719d6`) |
 | impl | `dopt_b1_9b/impl_cap3` (27 files, `MD5SUMS` sha1 `0f7f28f8993630722f8ea3669fb2eba86336a852`) | |
 | changed `dopt_rl/reward.py` | | `c5cc8c9c521b5c6969322bbc28c8c5299bbff8b9` |
 | changed `dopt_rl/harness_worker.py` | | `fef1172d6ea118ac6a9817af16668cf49e61a8ca` |
@@ -18,7 +18,8 @@ except where listed under "Recipe vs code".
 | new `CAP3.md` (change list) | | `b01573a22a3651aa118221ab6db9f99ad67e8614` |
 | unchanged `scripts/b1_stage_9b.sh` | | md5 `78b6d004` (= cap1 / cap2) |
 | anchor bank | `dopt_b1_9b/cap3_prep/bank/anchor_bank.jsonl` (old rule only; read-only; pinned in 62 until 08:39) | `d9613918218fc5e99036783d08fa726196a1061f` |
-| anchor bank 2 (pinned in 62 since 08:39) | `dopt_b1_9b/cap3_prep/bank2/anchor_bank.jsonl` (read-only; Drive `orchard/project/dopt_b1_9b/cap3_prep/bank2`) | `03281ce3bb3fca51833f57bda11dbbbf3e8ba31c` |
+| anchor bank 2 (pinned in 62 08:39-08:49) | `dopt_b1_9b/cap3_prep/bank2/anchor_bank.jsonl` (read-only; Drive `orchard/project/dopt_b1_9b/cap3_prep/bank2`) | `03281ce3bb3fca51833f57bda11dbbbf3e8ba31c` |
+| anchor bank 3 (pinned in 62 since 08:49) | `dopt_b1_9b/cap3_prep/bank3/anchor_bank.jsonl` (bank2's lines verbatim + 1,041 path entries; read-only; Drive `orchard/project/dopt_b1_9b/cap3_prep/bank3`) | `535820ea5ff02b01c89d5a57a8a6d4c197ffbd13` |
 
 Every other impl_cap3 file is byte-identical to impl_cap2 (md5 compared file by file). Stage 62 run by hand at 08:30
 passed every pre-check (MD5SUMS, cap3 keys, pool sha1, bank sha1) and stopped with rc 4 at "cap2 has not finished
@@ -140,3 +141,35 @@ all; prompt_len max 18,409; min remaining 40. Draw simulation from cap2's step-3
 b0 9-10 draws per problem (per start median 1, max 10, 68 of 228 never drawn), b1 20 per problem (median 2, max 20, 2 of
 80 never drawn), b2 23-24 per problem (median 4, max 24), nat 5-6; T4 halves and other cells unchanged; 0 ineligible,
 0 cross-cell.
+
+## Reset bank, rule path (coordinator 12-09 after the bank2 report; bank3, job 184097)
+
+Stage i of the anchor search re-run exactly (search seed node, 15,000 inner-evaluation cap, witness_v41 t3_search
+unmodified, witnesses_private not read); path 0 = the search's own generator, which reproduces the search's stage-i mass
+and evaluation count on 50 of 50. t3_search takes its generator as an argument (it draws which members to install,
+re-material or scale and which joints to move); env.improve takes no order argument; paths 1-2 pass t3_search other
+generators: 3 paths per problem. Every retained-best update is recorded with its inner-evaluation index
+(`cap3_prep/path/path/<pid>.p<i>.json.gz`). Kept: rho > 0 (composition-differing members vs A over n_diff), env.solve
+feasible, strictly heavier than A; bands (0, .25] / (.25, .5] / > .5; <= 8 per problem and band at evenly spaced rho
+targets, the cs3 seed taking the target nearest its rho. bank3 = bank2's lines verbatim + 1,041 path entries
+(reset_rule "path", prefix ids `_pa_<key>`), all re-solved to their recorded mass. Code: `cap3_path.py`,
+`build_anchor_bank.py --path-select --only-path`, `run_path.sh`.
+
+| band | problems with >= 1 path entry | problems, any rule | entries path / revert / resize | path rho median [IQR] | path mass excess over A, median [IQR] | path inner-eval index, median [IQR] | cs3 seed as entry |
+|---|---|---|---|---|---|---|---|
+| b0 | 49 | 50 | 362 / 82 / 146 | .111 [.059-.186] | 0.7% [0.3-1.4] | 6,130 [3,010-10,400] | 2 |
+| b1 | 44 | 47 | 326 / 29 / 51 | .393 [.324-.450] | 2.1% [1.0-4.1] | 2,170 [980-4,700] | 3 |
+| b2 | 45 | 45 | 353 / 18 / 21 | .667 [.593-.779] | 3.6% [2.0-6.7] | 591 [203-1,480] | 45 |
+
+nat unchanged (12 / 12). Composition changes on the paths (retained-best updates whose installed status or material
+differs from the previous retained best): 5,364 over all paths, inner-evaluation index median 2,275 [928-4,773] of
+15,000; path 0: 1,788, median 2,264.
+
+bank2's 11,110 infeasible R_MAX draws re-evaluated (the log holds feasible and mass only; keys and masses match): FOS
+below 1.5 in 99.7% (yielding 93.4%, buckling 89.3%, both 83.0%), deflection limit 24.6%, mechanism 5 draws; the failing
+members are all non-reverted members of A in 53%, include a reverted member in 47%, only reverted members in 2%.
+
+Draw simulation (cap2's step-33 sampler state, counter 44, 24 updates): b0 50 problems x 6-7 draws (per start median 1,
+max 2), b1 47 x 6-7 (median 1, max 7), b2 45 x 5-6 (median 1, max 3), nat 5-6; T4 halves and other cells unchanged;
+0 ineligible, 0 cross-cell. Within a problem and band the pool (unchanged) takes the least-drawn entries first, uniform
+among them, over entries of any rule.

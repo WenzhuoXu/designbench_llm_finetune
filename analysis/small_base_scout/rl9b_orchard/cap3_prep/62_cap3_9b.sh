@@ -15,10 +15,11 @@
 #     T4|improve and T3|anchor re-seed their S once from their own j = 0 ranges (12-row minimum)
 #   ppo_mini_batch_size 128 (512 rows, one step), bypass_mode true, cap2's sampling; total_training_steps 68
 # Code = $R9/impl_cap3 (impl_cap2 with reward.py, harness_worker.py, pool.py, configs and the seed script changed;
-# CAP3.md lists every change); MD5SUMS checked. Anchor bank = $R9/cap3_prep/bank2 (coordinator 12-09 08:45: the old-rule
-# resets of cap3_prep/bank as they are, reset_rule "revert", plus cap3_resize.py's resets, reset_rule "resize": reverted
-# members take design0's installed status and material, their radii re-sized from R_MAX by env.improve's bisection; plus
-# the 12 native design0 starts; build_anchor_bank.py --resize), sha1 pinned below.
+# CAP3.md lists every change); MD5SUMS checked. Anchor bank = $R9/cap3_prep/bank3 = bank2's lines verbatim (old-rule
+# resets, reset_rule "revert"; cap3_resize.py's re-sized resets, "resize"; 12 native design0 starts, "native") plus
+# cap3_path.py's retained-best designs of the re-run stage-i paths, reset_rule "path" (coordinator 12-09: 3 paths per
+# problem, <= 8 per problem and band spread over rho, bands by rho (0,.25] / (.25,.5] / > .5; build_anchor_bank.py
+# --only-path, assembled by run_path.sh), sha1 pinned below.
 # Run dir = $R9/cap3, seeded at the first start by $IMPL/scripts/build_cap3_seed.sh from cap2's global_step_44 (refused,
 # exit 4, unless cap2/DONE exists and cap2's latest checkpoint is 44). cap2's files are only read.
 # The stage script is impl_cap3's copy of scripts/b1_stage_9b.sh (md5 78b6d004, unchanged): CHAIN_DIR/USR1 -> rc 75
@@ -36,8 +37,8 @@ IMPL=$R9/impl_cap3
 RUN=$R9/cap3
 POOL=$R9/pool_r3h_9b
 POOL_SHA1=f3c8d4d25a76eed74066c6a8e349ad714b34f95f
-BANK=$R9/cap3_prep/bank2/anchor_bank.jsonl
-BANK_SHA1=03281ce3bb3fca51833f57bda11dbbbf3e8ba31c
+BANK=$R9/cap3_prep/bank3/anchor_bank.jsonl
+BANK_SHA1=535820ea5ff02b01c89d5a57a8a6d4c197ffbd13
 log() { echo "$(date '+%F %T') [62_cap3_9b] $*"; }
 [ -s $CONF ] || { log "ABORT: $CONF missing (template dopt_sft/pending/SWITCH.env.template)"; exit 2; }
 source $CONF
