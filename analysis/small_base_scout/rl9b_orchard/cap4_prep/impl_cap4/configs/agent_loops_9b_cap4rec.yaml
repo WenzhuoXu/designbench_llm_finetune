@@ -1,0 +1,20 @@
+# cap4 branch RECOVERED (coordinator 12-09; analysis/b27_eval_20261207/PLAN_cap4_20261209.md (2) Windows): T1 / T3 / T4 improve
+# 2 charged calls / at most 3 decisions; T2 improve kept as cap2's cell, 5 / 10 with the absolute call weight
+# (.3 + .7 (41 - c) / 40); repair cells [k_calls, k_calls + 1] = 2 / 3 (ends at the first feasible design). Everything else is
+# cap3's file (agent_loops_9b.yaml).
+# cap3 (coordinator 12-09 08:20): cell_windows and call_weight_cells add T3|anchor and T4|improve (5 charged calls, at most
+# 10 decisions, weight .3 + .7 (41 - c) / 40 with c the absolute post-call index; anchor starts begin at c = 1).
+# cap2 (coordinator 12-08 21:35): cap1's file plus cell_windows and call_weight_cells (dopt_rl/agent_loop.py cap2 note).
+# 9B line (Qwen3.5-9B): configs/agent_loops.yaml plus presence_penalty 1.5, the 9B measurement sampler's value
+# (dopt9b_measure.sh, model card). With presence_penalty > 0 dopt_rl/agent_loop.py (two-request overlay) runs each
+# decision as dopt/llm.py LLMActor.reply does: a think request, then an answer request, the penalty on each.
+# Loaded by every AgentLoopWorker (verl/experimental/agent_loop/agent_loop.py:563-569) from
+# actor_rollout_ref.rollout.agent.agent_loop_config_path; hydra.utils.instantiate passes the keys as __init__ kwargs.
+- name: dopt_b1
+  _target_: dopt_rl.agent_loop.DoptB1AgentLoop
+  k_calls: 2            # counted calls per continuation (design_v2 section 2); = data.dopt_k_calls
+  cell_windows: {"T1|improve": [2, 3], "T2|improve": [5, 10], "T3|improve": [2, 3], "T4|improve": [2, 3]}   # cap4 REC: [k_calls, k_dec_max] per cell; cells not listed: [k_calls, k_calls + 1]
+  call_weight_cells: ["T2|improve"]   # cap4 REC: T2 keeps cap2's absolute-call weight; no other cell is weighted
+  answer_cap: 1024      # dopt/llm.py LLMActor default, the same as measurement
+  presence_penalty: 1.5 # 9B measurement sampler; 0 (absent) keeps the single-request path of the 27B run
+  log_dir: ${oc.env:DOPT_B1_ROLLOUT_DIR}   # lean episode logs, one per session (uid-keyed); learner prefixes are read back from here

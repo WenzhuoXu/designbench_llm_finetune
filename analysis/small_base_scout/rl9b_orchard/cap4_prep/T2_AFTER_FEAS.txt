@@ -1,0 +1,4 @@
+-0.024063
+# cap2 (step 44) minus cs3, T2, readout-D part (b) "after both feasible, plus the .3 final term", mean over the three seed pairs 0v0 / 1v1 / 2v2 (-0.0465 / +0.0122 / -0.0378); se problems .0229, se pairs .0183
+# source: rl9beval_orch/drc/rl9beval/meas_rl9b_cap44/seed3_vs_cs3.json split.cap2.cells.T2.b (eval job 184111, ended 2026-12-09 15:24)
+# rule (PLAN_cap4_20261209.md): RECOVERED iff >= -.010 -> NOT RECOVERED (stage 64 uses configs/b1_9b_cap4nr.yaml)

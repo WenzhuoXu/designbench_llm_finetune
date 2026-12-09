@@ -1,0 +1,16 @@
+{
+ "S": {
+  "T1|improve": 0.2565207031778499,
+  "T2|improve": 0.14001540906162582,
+  "T1|repair": 0.43309292795196924,
+  "T4|improve": 0.09879602582010241,
+  "T3|improve": 0.08136241944497627,
+  "T3|repair": 1.0454824429461378,
+  "T4|repair": 2.2448959597459432,
+  "T2|repair": 1.0329461708425318
+ },
+ "steps": [],
+ "beta": 0.2,
+ "gain": 2.1,
+ "seeded_from": "Orchard /project/community/wxu2/dopt_b1/run1/adv_scale.json after 27B update 22 (file time 2026-12-05 22:22 EST); fallback copy used by b1_stage_9b.sh only when that file cannot be read"
+}
