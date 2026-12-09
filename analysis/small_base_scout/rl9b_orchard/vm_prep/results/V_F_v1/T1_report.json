@@ -1,0 +1,74 @@
+{
+ "family": "T1",
+ "arch": "set",
+ "hp": {
+  "arch": "set",
+  "d": 128,
+  "heads": 4,
+  "inducing": 16,
+  "layers": 4,
+  "lr": 0.0003,
+  "lr2": 0.0001,
+  "wd": 0.01,
+  "batch": 256,
+  "tau": 0.995,
+  "unk_p": 0.2,
+  "clip": 1.0
+ },
+ "params": 1836930,
+ "S_fit": {
+  "repair": 1.0397890860328365,
+  "improve": 0.5012040487443246
+ },
+ "steps": {
+  "stage1": 1500,
+  "stage2": 300
+ },
+ "final_loss": {
+  "stage1": 0.01642475706990808,
+  "stage2": 0.00607622750569135
+ },
+ "seconds": 383.0,
+ "heads": {
+  "repair": {
+   "rows": {
+    "base_mc": 234,
+    "cs3_mc": 602,
+    "rl_mc": 727,
+    "rl_td": 6268,
+    "teacher_mc": 1823,
+    "teacher_td": 293
+   },
+   "rows_total": 9947,
+   "oof": {
+    "n": 2659,
+    "problems": 25,
+    "ev": 0.6065214524117308,
+    "ev_wp": 0.4026604532913258,
+    "ev_wpc": -0.18482641103766828,
+    "n_pc": 2522,
+    "alpha": 0.0
+   },
+   "alpha": 0.0
+  },
+  "improve": {
+   "rows": {
+    "base_mc": 309,
+    "cs3_mc": 1417,
+    "teacher_mc": 3167,
+    "teacher_td": 226
+   },
+   "rows_total": 5119,
+   "oof": {
+    "n": 4893,
+    "problems": 48,
+    "ev": -0.7914064312601181,
+    "ev_wp": -1.3226915700284585,
+    "ev_wpc": -2.8237089930918233,
+    "n_pc": 4754,
+    "alpha": 0.0
+   },
+   "alpha": 0.0
+  }
+ }
+}

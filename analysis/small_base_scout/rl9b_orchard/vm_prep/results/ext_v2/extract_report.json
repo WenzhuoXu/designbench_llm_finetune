@@ -1,0 +1,135 @@
+{
+ "logs": 26220,
+ "errors": 0,
+ "error_examples": [],
+ "skips": {},
+ "checkpoints": {
+  "cap1": 20,
+  "cap2": 44,
+  "cap3": 49
+ },
+ "family_units": {
+  "T1": 163.59477120000003,
+  "T2": 91.27993044406315,
+  "T3": 1638.1449011689042,
+  "T4": 9.254956199999999
+ },
+ "globals": [
+  "calls_used",
+  "calls_left",
+  "w_next",
+  "feasible",
+  "gain_start",
+  "level_slog",
+  "calls_since_gain",
+  "gain_1",
+  "gain_3",
+  "gain_5",
+  "last1_gain",
+  "last1_nogain",
+  "last1_infeas",
+  "last1_invalid",
+  "last2_gain",
+  "last2_nogain",
+  "last2_infeas",
+  "last2_invalid",
+  "last3_gain",
+  "last3_nogain",
+  "last3_infeas",
+  "last3_invalid",
+  "n_constraints",
+  "frac_sat",
+  "decisions"
+ ],
+ "sources": [
+  "teacher",
+  "base",
+  "cs3",
+  "rl"
+ ],
+ "families": {
+  "T1": {
+   "logs": 3857,
+   "states": 18267,
+   "V": 57,
+   "C": 7,
+   "rows": {
+    "base|improve|mc": 309,
+    "base|repair|mc": 234,
+    "cs3|improve|mc": 1417,
+    "cs3|repair|mc": 602,
+    "rl|repair|mc": 727,
+    "rl|repair|td": 6268,
+    "teacher|improve|mc": 3167,
+    "teacher|improve|td": 226,
+    "teacher|repair|mc": 1823,
+    "teacher|repair|td": 293
+   },
+   "vec_fail": 0,
+   "problems_known": 50
+  },
+  "T2": {
+   "logs": 10740,
+   "states": 68162,
+   "V": 12,
+   "C": 3,
+   "rows": {
+    "base|improve|mc": 1919,
+    "base|repair|mc": 88,
+    "cs3|improve|mc": 1886,
+    "cs3|repair|mc": 119,
+    "rl|improve|mc": 2940,
+    "rl|improve|td": 44915,
+    "rl|repair|mc": 792,
+    "rl|repair|td": 614,
+    "teacher|improve|mc": 4775,
+    "teacher|improve|td": 324,
+    "teacher|repair|mc": 423
+   },
+   "vec_fail": 0,
+   "problems_known": 50
+  },
+  "T3": {
+   "logs": 2962,
+   "states": 17450,
+   "V": 620,
+   "C": 3,
+   "rows": {
+    "base|improve|mc": 384,
+    "base|repair|mc": 68,
+    "cs3|improve|mc": 1787,
+    "cs3|repair|mc": 224,
+    "rl|improve|td": 4038,
+    "rl|repair|mc": 818,
+    "rl|repair|td": 2739,
+    "teacher|improve|mc": 4018,
+    "teacher|improve|td": 602,
+    "teacher|repair|mc": 512
+   },
+   "vec_fail": 0,
+   "problems_known": 50
+  },
+  "T4": {
+   "logs": 8661,
+   "states": 34673,
+   "V": 85,
+   "C": 9,
+   "rows": {
+    "base|improve|mc": 491,
+    "base|repair|mc": 16,
+    "cs3|improve|mc": 1879,
+    "cs3|repair|mc": 248,
+    "rl|improve|mc": 828,
+    "rl|improve|td": 13224,
+    "rl|repair|mc": 2288,
+    "rl|repair|td": 3153,
+    "teacher|improve|mc": 5207,
+    "teacher|improve|td": 327,
+    "teacher|repair|mc": 392
+   },
+   "vec_fail": 0,
+   "problems_known": 50
+  }
+ },
+ "seconds": 8.8
+}
