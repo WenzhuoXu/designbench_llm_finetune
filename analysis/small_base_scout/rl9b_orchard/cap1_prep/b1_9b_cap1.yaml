@@ -1,16 +1,17 @@
-# 9B RL cap1 = capability stage 1, executable actions + reaching feasibility (coordinator 12-08 20:15). Installed on
-# Orchard as dopt_b1_9b/impl_cap1/configs/b1_9b.yaml; impl_cap1 = impl_r2 with this file and dopt_rl/pool.py replaced
-# (cap1_prep/pool.py); run dir dopt_b1_9b/cap1 (stages/60_cap1_9b.sh); pool dopt_b1_9b/pool_r3h_9b (sha1 f3c8d4d2).
-# run2's file (md5 bc51e26e) with ONLY these keys added under data: (the start-state draw, dopt_rl/pool.py docstring):
-#   dopt_fam_counts   T1 28, T2 18, T3 18, T4 64 starts per update (run2: 32 each, round robin)
-#   dopt_fam_phase    T1, T2, T3 repair only (infeasible-incumbent starts); T4 every phase as run2
-#   dopt_fam_fix_lrn  fixed / learner slots T1 14 / 14, T2 9 / 9, T3 9 / 9, T4 16 / 16 (run2: 16 / 16 for every family;
-#                     T4's 64 = run2's 32-slot cycle twice)
-#   dopt_skip_strata  T2|repair|c1, T3|repair|c1 never drawn (3 entries / 1 problem and 9 entries / 2 problems; run2's
-#                     stratum UCB would give each about half of its family's draws)
+# 9B RL cap1 = capability stage 1, executable actions + reaching feasibility (coordinator 12-08 20:15, final recipe
+# 20:35). Installed on Orchard as dopt_b1_9b/impl_cap1/configs/b1_9b.yaml; impl_cap1 = impl_r2 with this file and
+# dopt_rl/pool.py replaced (cap1_prep/pool.py); run dir dopt_b1_9b/cap1 (stages/60_cap1_9b.sh); pool
+# dopt_b1_9b/pool_r3h_9b (sha1 f3c8d4d2). run2's file (md5 bc51e26e) with ONLY these changes:
+#   data.dopt_fam_counts       NEW: T1 34, T2 8, T3 18, T4 68 starts per update (run2: 32 each, round robin)
+#   data.dopt_fam_phase        NEW: T1, T2, T3 repair only (infeasible-incumbent starts and learner states); T4 as run2
+#   data.dopt_fam_fix_lrn      NEW: fixed / learner slots T1 17 / 17, T2 4 / 4, T3 9 / 9, T4 17 / 17 twice (run2: 16 / 16)
+#   data.dopt_fix_min_entries  NEW: 20; fixed strata under 20 fixed entries (T2|repair|c1 3, T3|repair|c1 9) get no
+#                              reserved start and no fixed UCB draw (run2: 2 reserved per stratum whatever its size)
+#   algorithm.rollout_correction.bypass_mode  false -> true: no old-log-prob recompute pass; loss and gradient unchanged
+#   trainer.total_training_steps              100000 -> 20: hard cap
 # Everything else is run2's: fresh LoRA r64 / alpha 128 on merged_run3, lr 1e-5, one optimizer step per update
 # (ppo_mini_batch_size 384), estimator c with the run1-u1 eight-cell scale seed, gamma .95, dopt_gpg, no KL, k_calls 2,
-# repair windows end at the first feasible design (harness_worker.py b716c2fb), save_freq 1.
+# repair windows end at the first feasible design (harness_worker.py b716c2fb), save_freq 1, calculate_entropy false.
 #
 # run2 header:
 # 9B RL run2 (coordinator 12-06 20:35): restart from update 0 with a smaller step. Installed on Orchard as
@@ -91,7 +92,12 @@ algorithm:
   norm_adv_by_std_in_grpo: false  # no per-group std scaling (spec_v1 section 7)
   use_kl_in_reward: false
   rollout_correction:
-    bypass_mode: false            # 9B (12-05 evening; 27B: true): presence_penalty 1.5 makes the sampler's log-probs penalised
+    bypass_mode: true             # cap1 (12-08 20:35): old_log_probs = rollout log-probs, no recompute pass (run2: 301 s of 2,268 s
+                                  # per update). Loss and gradient unchanged: dopt_gpg is -log_prob * A, old_log_prob enters only
+                                  # its no-grad metrics (ppo_kl, clipfrac: now rollout vs trainer); no IS weights (rollout_is null);
+                                  # v1 trainer_base.py:1643-1649 only copies rollout_log_probs (no loss_mode override, unlike the
+                                  # legacy apply_bypass_mode); LoRA dropout 0. Lost: the actor/entropy metric of that pass.
+                                  # run2: false (12-05 evening; 27B: true): presence_penalty 1.5 makes the sampler's log-probs penalised
                                   # ones, so old_log_probs are recomputed by the trainer (v1/trainer_base.py:1652-) and
                                   # ppo_kl / clipfrac_mb* (dopt_rl/losses.py), which the lr rule reads, compare trainer with
                                   # trainer. The dopt_gpg gradient does not use old_log_probs. The stock IS step (1766-1772) is
@@ -117,10 +123,10 @@ data:
   dopt_virtual_len: 10000000      # NEW, read by DoptPrefixDataset
   dopt_k_calls: 2                 # NEW, read by DoptPrefixDataset (learner prefixes need k calls of budget); = agent_loops.yaml k_calls
   dopt_init_state: ${oc.env:DOPT_B1_INIT_STATE,""}   # NEW, pair mode: sampler state after GPG update 1
-  dopt_fam_counts: {T1: 28, T2: 18, T3: 18, T4: 64}   # cap1: starts per family and update (sum = train_batch_size)
+  dopt_fam_counts: {T1: 34, T2: 8, T3: 18, T4: 68}   # cap1: starts per family and update (sum = train_batch_size)
   dopt_fam_phase: {T1: repair, T2: repair, T3: repair}   # cap1: T1-T3 infeasible-incumbent starts only
-  dopt_fam_fix_lrn: {T1: [14, 14], T2: [9, 9], T3: [9, 9], T4: [16, 16]}   # cap1: fixed / learner slot cycle
-  dopt_skip_strata: [T2|repair|c1, T3|repair|c1]   # cap1: 3 / 9 entries (1 / 2 problems); UCB would give them half of T2 / T3
+  dopt_fam_fix_lrn: {T1: [17, 17], T2: [4, 4], T3: [9, 9], T4: [17, 17]}   # cap1: fixed / learner slot cycle
+  dopt_fix_min_entries: 20   # cap1: fixed strata under 20 fixed entries (T2|repair|c1 3, T3|repair|c1 9): no reserve, no fixed UCB
 
 actor_rollout_ref:
   hybrid_engine: true             # colocated actor + rollout (ppo_trainer.yaml:60)
@@ -237,7 +243,8 @@ trainer:
   val_before_train: false
   test_freq: -1
   total_epochs: 1000
-  total_training_steps: 100000    # v3: no fixed length; scripts/b1_stage.sh stops on the progress rule (owner 12-03)
+  total_training_steps: 20        # cap1: hard cap 20 updates (coordinator 12-08 20:35); constant lr, no warm-up, so the cap
+                                  # does not change the schedule; the progress rule (W 24) cannot stop before 72. run2: 100000
   save_freq: 1
   max_actor_ckpt_to_keep: 2       # rotation (ppo_trainer.yaml:220; trainer_base.py _save_checkpoint)
   resume_mode: auto

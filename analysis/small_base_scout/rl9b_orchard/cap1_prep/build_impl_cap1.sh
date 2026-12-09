@@ -14,9 +14,10 @@ rsync -a --exclude __pycache__ --exclude '*.pyc' --exclude MD5SUMS $R9/impl_r2/ 
 cp $SRC/pool.py $R9/impl_cap1.tmp/dopt_rl/pool.py
 cp $SRC/b1_9b_cap1.yaml $R9/impl_cap1.tmp/configs/b1_9b.yaml
 cat > $R9/impl_cap1.tmp/CAP1.md <<'EOF'
-impl_cap1 (coordinator 12-08 20:15) = impl_r2 with two files replaced:
-  dopt_rl/pool.py       cap1 draw keys dopt_fam_counts / dopt_fam_phase / dopt_fam_fix_lrn (absent = run2's draw)
-  configs/b1_9b.yaml    run2's config + those three keys under data
+impl_cap1 (coordinator 12-08 20:15, final recipe 20:35) = impl_r2 with two files replaced:
+  dopt_rl/pool.py       cap1 draw keys dopt_fam_counts / dopt_fam_phase / dopt_fam_fix_lrn / dopt_fix_min_entries
+                        and the phase filter in _admit (keys absent = run2's draw)
+  configs/b1_9b.yaml    run2's config + those four keys under data, bypass_mode true, total_training_steps 20
 Every other file is byte-identical to impl_r2 (trainer.py 326a2421, adv.py 8e341b68, losses.py 7eb47ad1,
 harness_worker.py b716c2fb, reward.py 4a42cede, agent_loop.py 38e405ab, scripts/b1_stage_9b.sh 78b6d004).
 Local sources: analysis/small_base_scout/rl9b_orchard/cap1_prep/.

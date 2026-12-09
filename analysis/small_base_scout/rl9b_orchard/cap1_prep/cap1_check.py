@@ -53,9 +53,24 @@ def leaves(c, pre=""):
     return out
 
 
-def simulate(ds, n_updates, batch):
+def sessions_of(drawn, u, rng):
+    """Learner feedback: one finished session per draw; a repair start reaches feasibility (phase_end improve) with
+    probability .4, so T1-T3 improve end states are offered to _admit."""
+    out = []
+    for k, e in enumerate(drawn):
+        ph = "improve" if e["phase"] == "improve" or rng.random() < 0.4 else "repair"
+        end = int(e["calls"]) + 2
+        out.append({"log": f"/sim/u{u}_{k}_{e['prefix_id']}__s0.jsonl", "done": False, "B": end + 20,
+                    "end_calls": end, "end_fit": {"k_used": 3, "prompt_len": 1000}, "phase_end": ph,
+                    "decisions_end": 3, "family": e["family"], "family_id": e["family_id"],
+                    "problem_id": e["problem_id"], "s_P": e.get("s_P", 1.0), "group_id": None})
+    return out
+
+
+def simulate(ds, n_updates, batch, learner=False):
     seq, per_update = [], []
     item = 0
+    rng = random.Random(1)
     for u in range(n_updates):
         drawn = []
         for _ in range(batch):
@@ -67,7 +82,7 @@ def simulate(ds, n_updates, batch):
         src = Counter(("L" if e.get("source") == "learner" else "F") for e in drawn)
         cells = Counter(f"{e['family_id']}|{e['phase']}" for e in drawn)
         per_update.append({"cells": dict(cells), "src": dict(src), "drawn": drawn})
-        ds.observe(groups, [])
+        ds.observe(groups, sessions_of(drawn, u, rng) if learner else [])
     return seq, per_update
 
 
@@ -91,7 +106,10 @@ def main():
                           "lora_alpha": c1.actor_rollout_ref.model.lora_alpha, "loss": act.policy_loss.loss_mode,
                           "use_kl_loss": act.use_kl_loss, "gamma": c1.algorithm.gamma, "adv_version": c1.dopt.adv_version,
                           "train_batch_size": c1.data.train_batch_size, "k_calls": c1.data.dopt_k_calls,
-                          "save_freq": c1.trainer.save_freq}
+                          "save_freq": c1.trainer.save_freq,
+                          "bypass_mode": c1.algorithm.rollout_correction.bypass_mode,
+                          "total_training_steps": c1.trainer.total_training_steps,
+                          "calculate_entropy": act.calculate_entropy}
     pool_file = os.path.join(a.pool, "pool.jsonl")
     m_cap1 = load_pool_module(os.path.join(a.cap1, "dopt_rl", "pool.py"), "pool_cap1")
     m_r2 = load_pool_module(os.path.join(a.r2, "dopt_rl", "pool.py"), "pool_r2")
@@ -101,8 +119,18 @@ def main():
     s_r2, _ = simulate(m_r2.DoptPrefixDataset(pool_file, config=d2), 4, int(d2.train_batch_size))
     res["identity_keys_absent"] = {"draws": len(s_cap1), "identical": s_cap1 == s_r2,
                                    "first_difference": next((i for i, (x, y) in enumerate(zip(s_cap1, s_r2)) if x != y), None)}
-    # 3. cap1 draw
+    s_cap1, _ = simulate(m_cap1.DoptPrefixDataset(pool_file, config=d2), 6, int(d2.train_batch_size), learner=True)
+    s_r2, _ = simulate(m_r2.DoptPrefixDataset(pool_file, config=d2), 6, int(d2.train_batch_size), learner=True)
+    res["identity_keys_absent_with_learner"] = {"draws": len(s_cap1), "identical": s_cap1 == s_r2}
+    # 3b. cap1 draw with simulated learner feedback (repair starts reach feasibility with probability .4)
     d1 = c1.data
+    dsl = m_cap1.DoptPrefixDataset(pool_file, config=d1)
+    _, perl = simulate(dsl, a.updates, int(d1.train_batch_size), learner=True)
+    res["learner_per_update"] = [{"update": i + 1, "cells": p["cells"], "src": p["src"]} for i, p in enumerate(perl)]
+    lc = Counter(f"{e['family_id']}|{e['phase']}" for e in dsl.entries if e.get("source") == "learner")
+    res["learner_entries_end"] = dict(sorted(lc.items()))
+    res["t13_improve_drawn"] = sum(p["cells"].get(f"T{k}|improve", 0) for p in perl for k in (1, 2, 3))
+    # 3. cap1 draw
     ds = m_cap1.DoptPrefixDataset(pool_file, config=d1)
     res["schedule_first_32"] = ds.sched[:32]
     res["schedule_counts"] = dict(Counter(ds.sched))
@@ -175,11 +203,15 @@ def main():
     shutil.rmtree(tmp)
     with open(a.out + ".json", "w") as f:
         json.dump(res, f, indent=1, default=str)
-    print(json.dumps({k: res[k] for k in ("config_diff", "config_cap1", "identity_keys_absent", "schedule_counts",
+    print(json.dumps({k: res[k] for k in ("config_diff", "config_cap1", "identity_keys_absent", "identity_keys_absent_with_learner",
+                                           "learner_entries_end", "t13_improve_drawn", "schedule_counts",
                                            "cells_mean_per_update", "entry_draws_by_cell", "problem_draws_by_cell",
                                            "state_roundtrip", "estimator_c")}, indent=1, default=str))
     print("per-update cells:")
     for p in res["per_update"]:
+        print(p["update"], json.dumps(p["cells"], sort_keys=True), json.dumps(p["src"]))
+    print("per-update cells, simulated learner feedback:")
+    for p in res["learner_per_update"]:
         print(p["update"], json.dumps(p["cells"], sort_keys=True), json.dumps(p["src"]))
     print("strata:")
     for k, v in res["entry_draws_by_stratum"].items():

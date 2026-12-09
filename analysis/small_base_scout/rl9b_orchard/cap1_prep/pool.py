@@ -24,20 +24,24 @@ Two parts:
           The dataset is torchdata-Stateful (state_dict + load_state_dict), so veRL's data.pt
           checkpoint (trainer_base.py _save_checkpoint / _load_checkpoint) carries the sampler.
 
-cap1 (coordinator 12-08 20:15, stage 1 of the capability stages; the ONLY change against run2's impl_r2 pool.py
-da6a4803): three optional data keys change the start-state draw; with all three absent the draw is run2's.
-  dopt_fam_counts   {T1: 28, T2: 18, T3: 18, T4: 64}: starts per family and update, in place of the round robin
+cap1 (coordinator 12-08 20:15 and 20:35, stage 1 of the capability stages; the ONLY change against run2's impl_r2
+pool.py da6a4803): four optional data keys change the start-state draw; with all four absent the draw is run2's.
+  dopt_fam_counts   {T1: 34, T2: 8, T3: 18, T4: 68}: starts per family and update, in place of the round robin
                     (32 each); the update's family order interleaves the counts (_schedule), index = item % sum.
   dopt_fam_phase    {T1: repair, T2: repair, T3: repair}: a listed family is drawn only from arms (strata) of that
-                    phase, fixed and learner alike, in every path of the draw (reserved, UCB, fallbacks); its other
-                    strata stay in the pool and in target_strata but are never drawn.
-  dopt_fam_fix_lrn  {T1: [14, 14], T2: [9, 9], T3: [9, 9], T4: [16, 16]}: the family's fixed / learner slot cycle in
+                    phase, fixed and learner alike, in every path of the draw (reserved, UCB, fallbacks), and _admit
+                    takes no learner end state of the other phase (a repair window that reached feasibility ends with
+                    phase_end "improve", harness_worker.py op_end); the family's other fixed strata stay in the pool
+                    and in target_strata but are never drawn.
+  dopt_fam_fix_lrn  {T1: [17, 17], T2: [4, 4], T3: [9, 9], T4: [17, 17]}: the family's fixed / learner slot cycle in
                     place of mix1's 16 / 16 (run2's halves); reserved fixed starts (FIX_PER_STRATUM per drawable
-                    target stratum) are capped by the fixed slots. T4's 64 draws run run2's 32-slot cycle twice.
-  dopt_skip_strata  [T2|repair|c1, T3|repair|c1]: strata never drawn. With only two drawable T2 (T3) strata, run2's UCB
-                    over strata gives each about half of the family's surplus draws; c1 holds 3 entries of 1 problem
-                    (T2) and 9 entries of 2 problems (T3) against 131 / 323 in c0, so each c1 entry would be drawn
-                    about 72 (24) times in 24 updates (cap1_check.py, fixed-only bound).
+                    target stratum) are capped by the fixed slots. T4's 68 draws run a 34-slot cycle twice (run2: 32).
+  dopt_fix_min_entries  20: a fixed stratum with fewer fixed entries gets no reserved start and no fixed UCB draw
+                    (learner entries of that stratum are drawn as usual). run2 reserved FIX_PER_STRATUM starts for every
+                    target stratum whatever its size, and with only two drawable T2 (T3) strata the fixed UCB gives
+                    each about half of the family's surplus: T2|repair|c1 (3 entries, 1 problem) and T3|repair|c1
+                    (9 entries, 2 problems) would be drawn about 72 and 24 times per entry in 24 updates (cap1_check.py,
+                    fixed-only bound, 12-08 20:30).
   dopt_pool/draws/<family>|<phase> (per update, in stats) records the drawn mix.
 
 Pool entry (pool.jsonl; `log` is relative to the pool dir and resolved at load):
@@ -318,8 +322,7 @@ class DoptPrefixDataset(Dataset):
         self.fam_counts = {str(k): int(v) for k, v in dict(fc).items()} if fc else None
         fp = _cfg_get(cfg, "dopt_fam_phase", None)
         self.fam_phase = {str(k): str(v) for k, v in dict(fp).items()} if fp else {}
-        sk = _cfg_get(cfg, "dopt_skip_strata", None)
-        self.skip_strata = {str(s) for s in sk} if sk else set()
+        self.fix_min = int(_cfg_get(cfg, "dopt_fix_min_entries", 0) or 0)
         fl = _cfg_get(cfg, "dopt_fam_fix_lrn", None)
         self.fam_fix_lrn = {str(k): (int(v[0]), int(v[1])) for k, v in dict(fl).items()} if fl else {}
         for f in list(self.fam_counts or {}) + list(self.fam_phase) + list(self.fam_fix_lrn):
@@ -350,6 +353,10 @@ class DoptPrefixDataset(Dataset):
             self.load_state_dict(torch.load(init_state, weights_only=False))
 
     def _index(self):
+        self.fix_count: Dict[str, int] = defaultdict(int)       # cap1: fixed entries per stratum
+        for e in self.entries:
+            if not self._is_learner(e):
+                self.fix_count[e["stratum"]] += 1
         self.by_id = {e["prefix_id"]: i for i, e in enumerate(self.entries)}
         self.by_arm: Dict[str, Dict[str, List[int]]] = {}
         for i, e in enumerate(self.entries):
@@ -402,10 +409,10 @@ class DoptPrefixDataset(Dataset):
         until = self.retired_until.get(e["prefix_id"], 0)
         return until < FOREVER if allow_timed else until <= self.update
 
-    def _arm_ok(self, arm: str) -> bool:
-        """cap1: a family listed in dopt_fam_phase is drawn only from strata of that phase; strata listed in
-        dopt_skip_strata are never drawn."""
-        if arm in self.skip_strata:
+    def _arm_ok(self, arm: str, src: str = "L") -> bool:
+        """cap1: a family listed in dopt_fam_phase is drawn only from strata of that phase; a fixed stratum with
+        fewer than dopt_fix_min_entries fixed entries is not drawn from its fixed entries."""
+        if src == "F" and self.fix_min and self.fix_count.get(arm, 0) < self.fix_min:
             return False
         parts = arm.split("|")
         want = self.fam_phase.get(parts[0])
@@ -416,7 +423,7 @@ class DoptPrefixDataset(Dataset):
 
     def _arms(self, fam: Optional[str], src: str, allow_timed: bool = False) -> List[str]:
         return [a for a, probs in self.by_arm.items()
-                if (fam is None or a.startswith(fam + "|")) and self._arm_ok(a)
+                if (fam is None or a.startswith(fam + "|")) and self._arm_ok(a, src)
                 and any(self._usable(i, src, allow_timed) for v in probs.values() for i in v)]
 
     def _ucb_value(self, arm: str, src: str, N: int) -> float:
@@ -451,7 +458,7 @@ class DoptPrefixDataset(Dataset):
         return None
 
     def _draw_fixed(self, fam: str, slot: int) -> Optional[int]:
-        targets = [s for s in self.target_strata if s.startswith(fam + "|") and self._arm_ok(s)]
+        targets = [s for s in self.target_strata if s.startswith(fam + "|") and self._arm_ok(s, "F")]
         reserve = [s for s in targets for _ in range(FIX_PER_STRATUM)][:self._cycle(fam)[0]]
         if slot < len(reserve):                    # reserved start: timed retirement does not apply
             i = self._pick(reserve[slot], "F", allow_timed=True)
@@ -545,6 +552,8 @@ class DoptPrefixDataset(Dataset):
             if pid in self.by_id:
                 continue
             fam = s["family_id"]
+            if not self._arm_ok(stratum_of(fam, s["phase_end"], s["end_calls"])):   # cap1: phase filter
+                continue
             self.seq += 1
             e = {"prefix_id": pid, "source": "learner", "family": s["family"], "family_id": fam,
                  "problem_id": s["problem_id"], "group_id": s.get("group_id"), "log": s["log"],

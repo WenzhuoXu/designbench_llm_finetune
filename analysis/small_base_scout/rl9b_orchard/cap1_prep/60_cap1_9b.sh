@@ -1,9 +1,10 @@
 #!/bin/bash
 # Chain stage (dopt_sft/chain_v3.sh): 9B RL cap1 = capability stage 1, executable actions + reaching feasibility
-# (coordinator 12-08 20:15; analysis/b27_eval_20261207/PLAN_capstage_20261208.md). run2's recipe (stage 51) with ONE
-# change, the start-state draw per update: T4 64 starts (run2's T4 phase mix, its 32-slot cycle twice), T1 28 / T2 18 /
-# T3 18 infeasible-incumbent (repair) starts only; no T1-T3 improve starts. Pool pool_r3h_9b (sha1 f3c8d4d2), learner
-# states drawn as run2 drew them (mix1), restricted to repair strata for T1-T3.
+# (coordinator 12-08 20:15, final recipe 20:35; analysis/b27_eval_20261207/PLAN_capstage_20261208.md). run2's recipe
+# (stage 51) with the start-state draw per update changed: T4 68 starts (run2's T4 phase mix, a 34-slot cycle twice),
+# T1 34 / T3 18 / T2 8 infeasible-incumbent (repair) starts only; no T1-T3 improve starts, none admitted as learner
+# states; fixed strata under 20 entries not drawn. Pool pool_r3h_9b (sha1 f3c8d4d2), learner states as run2 (mix1).
+# Also: bypass_mode true (no old-log-prob recompute; loss unchanged), hard cap 20 updates (total_training_steps).
 # Unchanged from run2: start weights merged_run3 (SWITCH.env MODEL) + fresh LoRA r64 / alpha 128, lr 1e-5, one optimizer
 # step per update, estimator c with the eight-cell seed adv_scale_seed_9b_u1.json (S_ref keeps run2's reference when the
 # T1-T3 improve cells are absent: their S stays at the seed), gamma .95, dopt_gpg, KL 0, k_calls 2, repair windows end at
@@ -36,8 +37,10 @@ done
 [ -s $MODEL/MERGE.json ] || { log "ABORT: merged start weights $MODEL/MERGE.json missing"; exit 5; }
 [ -s $IMPL/scripts/b1_stage_9b.sh ] && [ -s $IMPL/configs/adv_scale_seed_9b_u1.json ] && (cd $IMPL && md5sum -c --quiet MD5SUMS) \
   || { log "ABORT: $IMPL lacks scripts/b1_stage_9b.sh or configs/adv_scale_seed_9b_u1.json, or fails its MD5SUMS"; exit 4; }
-grep -q '^  dopt_fam_counts: {T1: 28, T2: 18, T3: 18, T4: 64}' $IMPL/configs/b1_9b.yaml \
+grep -q '^  dopt_fam_counts: {T1: 34, T2: 8, T3: 18, T4: 68}' $IMPL/configs/b1_9b.yaml \
   && grep -q '^  dopt_fam_phase: {T1: repair, T2: repair, T3: repair}' $IMPL/configs/b1_9b.yaml \
+  && grep -q '^  dopt_fix_min_entries: 20' $IMPL/configs/b1_9b.yaml \
+  && grep -q '^  total_training_steps: 20 ' $IMPL/configs/b1_9b.yaml \
   && grep -q '^    use_kl_loss: false' $IMPL/configs/b1_9b.yaml \
   || { log "ABORT: $IMPL/configs/b1_9b.yaml lacks the cap1 draw keys or has a KL term"; exit 4; }
 if [ -s $POOL/pool.jsonl ]; then

@@ -1,92 +1,109 @@
-# cap1 = capability stage 1 (executable actions + reaching feasibility): prepared 2026-12-08 20:30, NOT installed
+# cap1 = capability stage 1 (executable actions + reaching feasibility): installed 2026-12-08 20:36
 
-Order: coordinator 12-08 20:15. The plan is `analysis/b27_eval_20261207/PLAN_capstage_20261208.md` in the main checkout.
-Scope: method and data only.
+Orders: coordinator 12-08 20:15 (prepare) and 20:35 (GO, final recipe; Gemini review
+`analysis/b27_eval_20261207/gemini_capstage.md` in the main checkout). Scope: method and data only.
 
-## What exists on Orchard (`/project/community/wxu2`)
+## Installed on Orchard (`/project/community/wxu2`)
 
-- **`dopt_b1_9b/pool_r3h_9b/`**
-  - Fetched from Drive `trace/scratch/dopt/b1/pool_r3h_9b` by temp name + mv.
-  - `pool.jsonl` sha1 is `f3c8d4d2…` (= `pool.sha1`); `episodes/` holds 884 files.
-- **`dopt_b1_9b/impl_cap1/`** = `impl_r2` with two files replaced (`CAP1.md`, `MD5SUMS`, `md5sum -c` passes):
-  - `dopt_rl/pool.py` (md5 `999077201517f58b8d5096cf36f9a214`);
-  - `configs/b1_9b.yaml` (md5 `d1e27705caf6110686b8863c49ad19bf`).
-  - Every other file is byte-identical to `impl_r2`: trainer.py 326a2421, adv.py 8e341b68, losses.py 7eb47ad1, harness_worker.py b716c2fb, reward.py 4a42cede, agent_loop.py 38e405ab, b1_stage_9b.sh 78b6d004.
-- **`dopt_sft/pending/60_cap1_9b.sh`**
-  - sha1 `9b059e185ae1d96c5680fec817b8449f4b63ce88`, md5 `64aee21ec5195ccc95d96b445a1fce43`.
-  - It is not in `stages/`.
-- **`dopt_b1_9b/cap1_prep/`** holds the sources, `cap1_check.py` and its log.
+- `dopt_sft/stages/60_cap1_9b.sh` (= `pending/60_cap1_9b.sh`): sha1 `0d1b167d9e88b4db1879566200c98b9295dc224a`, md5
+  `a216f9f2d85d01f006e8bd279823908d`; installed by temp name + mv at 20:36:11.
+- `dopt_b1_9b/impl_cap1/` = `impl_r2` with two files replaced (`CAP1.md`, `MD5SUMS`, `md5sum -c` passes):
+  - `dopt_rl/pool.py`: sha1 `c3700bb9…`, md5 `022eed0a0de2dfb8b5f616eca0c4d1d5`;
+  - `configs/b1_9b.yaml`: sha1 `5b112cfa…`, md5 `a6b8b7677002db4c0607ce8ceae5f8ea`.
+  - Every other file is byte-identical to impl_r2: trainer.py 326a2421, adv.py 8e341b68, losses.py 7eb47ad1,
+    harness_worker.py b716c2fb, reward.py 4a42cede, agent_loop.py 38e405ab, b1_stage_9b.sh 78b6d004.
+- `dopt_b1_9b/pool_r3h_9b/`: fetched from Drive by temp name + mv; `pool.jsonl` sha1 `f3c8d4d2…`; 884 episode files.
+- The run dir `dopt_b1_9b/cap1` is created by the stage on its first start.
 
-`dopt_b1_9b/cap1/` (the run dir) is not created yet; the stage creates it on its first start.
+## Gemini's three code claims, checked against the code
 
-## The draw (the only change against run2)
+1. **True.**
+   - impl_r2 `pool.py` `__getitem__` draws `FAMILIES[item % 4]` with `slot = fam_draws % 32`.
+   - `_admit` has no phase filter.
+   - `harness_worker.py` `op_end` returns `phase_end = "improve"` once the episode has an incumbent. A repair window ends at the first feasible design (`_next`: `feasible_end`) with `done` False, so that end state would enter the learner pool as an improve entry.
+   - The cap1 `pool.py` already restricted every draw path to the family's phase. It now also refuses those entries in `_admit`.
+2. **True.**
+   - `FIX_PER_STRATUM = 2` (pool.py:83) reserves two starts per target stratum whatever its size (`_draw_fixed`).
+   - The fixed UCB then gives a two-arm family about half of its surplus.
+   - Measured on the fixed-only bound: T2|repair|c1 (3 entries) and T3|repair|c1 (9 entries) were drawn about 72 and 24 times per entry in 24 updates.
+   - cap1 rule (`dopt_fix_min_entries: 20`): a fixed stratum under 20 fixed entries gets no reserve and no fixed UCB draw. Learner entries of the stratum are drawn as usual. Without the UCB part, the reserve-only rule would still give c1 about half of T2's and T3's surplus fixed draws.
+3. **True.**
+   - `bypass_mode: false` runs the trainer's old-log-prob pass: run2 `timing_s/old_log_prob` mean 301 s, max 414 s, of `timing_s/step` mean 2,268 s (41 updates).
+   - `dopt_gpg` is `-log_prob * A` (losses.py). `old_log_prob` enters only its no-grad metrics.
+   - `workers/utils/losses.py` (veRL 4f8f090a) passes `rollout_is_weights` only if present, and with `rollout_is: null` it is absent.
+   - The v1 `trainer_base.py:1643-1649` bypass branch only copies `rollout_log_probs` into `old_log_probs`. The legacy `apply_bypass_mode`, which switches `loss_mode` to `bypass_mode`, is not on this path.
+   - LoRA dropout is 0, so the skipped pass consumed no RNG.
+   - Turned on. Loss and update are unchanged.
+   - What changes is logging only:
+     - `actor/entropy` (computed in the skipped pass) is gone;
+     - `actor/ppo_kl` and `clipfrac_mb*` now compare the rollout's presence-penalised log-probs with the trainer's.
+   - `calculate_entropy` stays false. The update pass would compute full-vocabulary entropy with gradient at 32k tokens per GPU (memory), and with `entropy_coeff` 0 it would only be a metric.
 
-| family | starts / update | phases | fixed / learner slots | drawable strata (pool_r3h_9b entries / problems) |
-|---|---|---|---|---|
-| T1 | 28 | repair only | 14 / 14 | repair c0 308/97, c1 161/20, c2 114/12, c3 84/10 |
-| T2 | 18 | repair only | 9 / 9 | repair c0 131/53 (c1 3/1 skipped) |
-| T3 | 18 | repair only | 9 / 9 | repair c0 323/146 (c1 9/2 skipped) |
-| T4 | 64 | both, as run2 | 16 / 16 cycle twice | repair c0 226/46, c1 30/8; improve c0–c3 323/491/570/480 |
+## Diff against run2 (impl_r2), by file and line
 
-**Repair entries in the pool (all strata):**
+**`configs/b1_9b.yaml`**
+- Header, lines 1–15.
+- Lines 94–99: `bypass_mode: false → true`.
+- Lines 125–128, new under `data`:
+  - `dopt_fam_counts: {T1: 34, T2: 8, T3: 18, T4: 68}`
+  - `dopt_fam_phase: {T1: repair, T2: repair, T3: repair}`
+  - `dopt_fam_fix_lrn: {T1: [17, 17], T2: [4, 4], T3: [9, 9], T4: [17, 17]}`
+  - `dopt_fix_min_entries: 20`
+- Lines 245–246: `total_training_steps: 100000 → 20`.
+- Hydra composition: no other leaf differs.
 
-| family | repair entries | problems |
-|---|---|---|
-| T1 | 667 | 97 |
-| T2 | 134 | 53 |
-| T3 | 332 | 146 |
-| T4 | 256 | 46 |
+**`dopt_rl/pool.py`**
+- Docstring paragraph (lines 27–47).
+- `_schedule`.
+- `__init__`: the four keys plus asserts.
+- `_index`: fixed count per stratum.
+- `_arm_ok`: phase filter, plus the fixed-size rule for fixed draws.
+- `_cycle`.
+- `_arms` and `_draw_fixed` call `_arm_ok`.
+- `__getitem__`: per-family schedule and slot cycle.
+- `_admit`: phase filter.
+- `observe`, `stats`, `state_dict`: draw counts per family|phase.
 
-run2 drew from pool_v1_9b instead. pool_r3h_9b adds the add-on problems' initial states. Repair entries: T1 595 → 667, T2 119 → 134, T3 224 → 332, T4 248 → 256.
+**`stages/60_cap1_9b.sh` vs `51_b1_9b_r2.sh`**
+- IMPL impl_cap1, RUN cap1, POOL pool_r3h_9b + POOL_DREL.
+- Checks: MD5SUMS; pool sha1; the cap1 keys, cap and `use_kl_loss: false`.
+- Seeds `adv_scale.json` from `adv_scale_seed_9b_u1.json` on first start.
 
-**T4 mix.**
-- run2: T4's repair share within the family was .417 over 40 updates (readout D `start_mix`), i.e. 26.7 + 37.3 of 64.
-- cap1 runs run2's 32-slot cycle twice per update, so T4's mechanism is run2's.
-- In the fixed-only bound below it draws 21.3 repair + 42.7 improve. In run2, learner T4 picks leaned to repair: 328 learner repair against 296 learner improve over 40 updates.
+## Start mix per update (128)
 
-**Strata skipped (`dopt_skip_strata`).**
-- run2's sampler picks the fixed arm (stratum) by UCB, and with T2/T3 restricted to repair only two strata are drawable. UCB then gives each about half of the family's surplus draws.
-- Without the skip, the fixed-only bound drew:
-  - T2|repair|c1 (3 entries, 1 problem): 216 times in 24 updates, 72 per entry;
-  - T3|repair|c1 (9 entries, 2 problems): 24 per entry.
-- With c1 skipped, T2 and T3 draw from c0 only.
+**Checked draw.** `cap1_check.py` (log `cap1_check.log`), 24 updates on pool_r3h_9b, with simulated learner feedback (repair starts reach feasibility with probability .4):
 
-## Check (`cap1_check.py`, Orchard login node, CPU; log `cap1_check.log`)
+| | T1 repair | T2 repair | T3 repair | T4 repair | T4 improve | T1–T3 improve |
+|---|---|---|---|---|---|---|
+| starts / update | 34 | 8 | 18 | 22–28 | 40–46 | 0 (none drawn, none admitted) |
+| fixed / learner slots | 17 / 17 | 4 / 4 | 9 / 9 | 17 / 17, twice | | |
 
-1. **Config.** Hydra composes impl_cap1 as the trainer does. The only leaves that differ from impl_r2 are the four new `data.dopt_*` keys. The composed values: mini-batch 384, n 4, lr 1e-5, LoRA 64/128, dopt_gpg, use_kl_loss false, gamma .95, adv_version c, batch 128, k_calls 2, save_freq 1.
-2. **Keys absent = run2's draw.** impl_cap1's pool.py and impl_r2's pool.py with run2's data config draw identical prefix-id sequences (512 draws, 4 updates).
-3. **cap1 draw, 24 updates, fixed-only upper bound.** Every group reports contrast and no learner state is admitted, so every learner slot hands over to fixed.
+- T4's phase mix comes from run2's mechanism (reserve, UCB, learner). run2's realised T4 repair share was .417 (≈ 28 of 68); the simulated feedback gives 22–28.
+- Fixed-only upper bound (no learner state, every learner slot handed over), draws per pool entry over 24 updates:
+  - T1 1.2 (max 21, one c1 entry);
+  - T2 1.5 (max 4);
+  - T3 1.3 (max 3);
+  - T4 repair 2.1 (T4|repair|c1, 30 entries: 9.1 per entry, run2's rule, ≥ 20 entries).
+- With keys absent, cap1's pool.py draws the identical sequence to run2's: 512 draws without and 768 with learner feedback.
 
-   | quantity | T1 repair | T2 repair | T3 repair | T4 repair | T4 improve |
-   |---|---|---|---|---|---|
-   | starts per update | 28 | 18 | 18 | 20–22 | 42–44 |
-   | draws per pool entry (24 updates) | 1.0 | 3.3 (c0) | 1.3 | 2.0 | 0.55 |
-   | max draws of one entry | 17 (c1) | 9 | 3 | 35 (c1) | — |
+## Estimator c, logging
 
-   - With learner states filling their half of the slots, as in run2, the fixed draws halve: T2 ≈ 1.6 per entry.
-   - T4|repair|c1 (30 entries, 8 problems) takes about 10.7 starts per update in this bound (8.5 per entry over 24 updates). That is run2's reserve + UCB rule on 64 T4 slots.
-4. **Estimator c.**
-   - `dopt_b1c_advantages` runs on rows from the five cap1 cells only.
-   - `AdvScale.update` leaves T1/T2/T3|improve at their seed S.
-   - S_ref = median over the eight cells: .518 at the seed.
-   - Advantages are finite.
-
-**Logging.**
-- `adv_share` and `adv_range` are written for present cells only; `adv_div` is written for all eight.
-- `signal_frac/<family>` and `signal_frac/<phase>` count present groups.
-- The progress record averages the strata that have ≥ 4 fixed rows.
+- The absent T1/T2/T3|improve cells keep their seed S. S_ref stays the eight-cell median: .518 at the seed.
+- `adv_share` / `adv_range`: present cells only.
+- `signal_frac`: present groups.
+- Progress record: strata present.
 - New per-update metric: `dopt_pool/draws/<family>|<phase>`.
-- The sampler state round-trips through `state_dict`.
 
-## Length, checkpoints, measurement
+## Length
 
-- **Progress rule as run2 had it.** `progress_rule.py` uses W = 24 and cannot stop before 3W = 72 updates. run2 ended at step 41 by STOP_REQUEST. The 16-update minimum is inside that. `$R9/cap1/STOP_REQUEST` is honoured, checked every 10 minutes.
-- **Checkpoints.** save_freq 1 as run2 (Orchard keeps 2). `ckpt_backup_loop.sh` backs every checkpoint up to `gdrive:dopt_backup/orchard/project/dopt_b1_9b/cap1`, so every 8th update is kept. Resume across the 24 h boundary is run2's: USR1 → rc 75, then veRL `resume_mode` auto with the sampler in `data.pt`.
-- **Expected update time.** About run2's 35–41 min. The batch is the same: 128 × 4 sessions, ≤ 2 calls, one optimizer step. Repair windows that reach feasibility end early. This is measured from update 1.
-- **Held-out measurement after the stop.** drc GPU 4, as `meas_rl9b_g24` / g40 (j3099 settings: cs3's measurement sampler, think 8,000, k_recent 3, B 40, harness 55159df, the 40 v4 held-out problems, seed 0). Then readout D's before/after-feasibility split against cs3.
+- Hard cap 20 updates (`total_training_steps: 20`). With constant lr and no warm-up, the cap does not change the schedule.
+- The progress rule (W 24) cannot stop before 72 updates, so the run ends at 20 unless `$R9/cap1/STOP_REQUEST`.
+- Checkpoint every update, as run2, for the resume across the 24 h chain boundary (USR1 → rc 75, resume auto). Orchard keeps 2. Every checkpoint is backed up to `gdrive:dopt_backup/orchard/project/dopt_b1_9b/cap1`, so 8, 16 and 20 are kept.
+- Expected time: run2's 35–41 min per update less the 5 min old-log-prob pass, so about 30–36 min. 20 updates ≈ 10–12 h.
 
-## Install, on "go" only
+## After the stop
 
-1. Copy `pending/60_cap1_9b.sh` to `stages/60_cap1_9b.sh` by temp name + mv.
-2. The chain picks it up within 60 s.
-3. If no chain job is alive, submit the chain as usual.
+One held-out measurement:
+- 40 v4 held-out problems, seed 0, the meas_rl9b_g24/g40 harness and settings, on drc GPU 4;
+- readout D's before/after-feasibility split against cs3;
+- refusals, thinking length and forced closes per family.
