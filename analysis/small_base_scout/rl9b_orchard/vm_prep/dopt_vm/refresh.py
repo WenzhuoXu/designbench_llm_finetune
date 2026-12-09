@@ -3,6 +3,9 @@
 After an RL update:
   1. bundle python:  python -m dopt_vm.extract --rl-dir <run>/rollouts_gpg/stepN --out <dir>    (that update's sessions)
   2. torch python:   python -m dopt_vm.refresh --model V_T2.pt --new <dir>/T2.npz --replay <ext>/T2.npz --out V_T2.pt
+V_F v4 (P7 refresh.py): step 1 with --archive <archive dir> featurizes the update's rows against the archive as it stood
+before the update and writes the archive with the update's designs added (<dir>/arch_T*.pkl, the next update's
+--archive); step 2 runs once per instance, V_T2_repair.pt and V_T2_improve.pt separately, each on its own phase's rows.
 The refresh takes `--steps` training steps of the same loss as the fit (model.Learner.train, the optimizer state and the
 EMA target carried in the checkpoint), each batch half the update's rows (n-step TD to the session end, bootstrapping
 from the target copy) and half replay of complete rows of the stored train episodes (Monte Carlo). S_fit, alpha and the
@@ -66,15 +69,21 @@ def main():
     dev = torch.device("cuda")
     t0 = time.time()
     ln = Learner.load(a.model, dev)
-    S = {0: float(ln.meta["S_fit"]["repair"]), 1: float(ln.meta["S_fit"]["improve"])}
+    phase = ln.meta.get("phase")                     # v4: one instance per phase
+    if phase is not None:
+        sp = float(ln.meta["S_fit"][phase])
+        S = {0: sp, 1: sp}
+    else:
+        S = {0: float(ln.meta["S_fit"]["repair"]), 1: float(ln.meta["S_fit"]["improve"])}
     zr = dict(np.load(a.replay, allow_pickle=False))
     zn = dict(np.load(a.new, allow_pickle=False))
     nr = len(zr["r_G"])
     z = concat(zr, zn)
     data = Data(z, S, dev, family=ln.meta.get("family", ""), rel_scale=bool(ln.hp.get("rel_scale", False)))
     idx = np.arange(len(z["r_G"]))
-    new_rows = torch.as_tensor(idx[nr:], device=dev)
-    rep = (idx < nr) & z["r_complete"] & (z["r_src"] != SOURCES.index("rl"))
+    keep = np.ones(len(idx), bool) if phase is None else (z["r_phase"] == (1 if phase == "improve" else 0))
+    new_rows = torch.as_tensor(idx[(idx >= nr) & keep], device=dev)
+    rep = (idx < nr) & keep & z["r_complete"] & (z["r_src"] != SOURCES.index("rl"))
     rep_rows = torch.as_tensor(idx[rep], device=dev)
     if len(new_rows) == 0:
         print("[vm refresh] no rows in the update; model unchanged", flush=True)

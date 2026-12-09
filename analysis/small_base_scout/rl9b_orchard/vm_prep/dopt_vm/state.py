@@ -31,7 +31,10 @@ from dopt.episode import rank_key
 from dopt_rl.reward import C_P, INVALID, HeldState, call_reward, design_violation
 from dopt_rl.value import utility
 
-from dopt_vm.spec import CON_F, GAIN_COLS, GLOBALS, KINDS, M_CLIP, N_HASH, OUTCOMES, SOURCES, VAR_F  # noqa: F401
+from dopt_vm.spec import CON_F, GAIN_COLS, GLOBALS, GLOBALS_V3, KINDS, M_CLIP, N_HASH, OUTCOMES, SOURCES, VAR_F  # noqa: F401
+
+
+_INTERN: dict = {}
 
 
 def name_hash(s) -> int:
@@ -99,6 +102,7 @@ class Tracker:
         self.last_gain_calls = 0
         self.outcomes: List[str] = []
         self._vec: Dict[int, Tuple[object, Dict[str, float]]] = {}
+        self._vrec: Dict[int, object] = {}
         self.vec_fail = 0
 
     # held set ---------------------------------------------------------------------------------------------------
@@ -247,8 +251,44 @@ class Tracker:
         g += [1.0 if (len(last) >= i and last[i - 1] == oc) else 0.0 for i in (1, 2, 3) for oc in OUTCOMES]
         g += [len(names) / 10.0, (sum(1 for x in mr.values() if x >= 0.0) / len(mr)) if mr else 0.0,
               self.decisions / (3.0 * self.B)]
-        return {"phase": "improve" if feas else "repair", "calls": self.calls,
+        oc = rc.objective
+        ucur = (utility(float(oc), self.direction, self.s_P, self.cell)
+                if oc is not None and math.isfinite(float(oc)) else None)
+        return {"phase": "improve" if feas else "repair", "calls": self.calls, "ref": ref, "cur": cur, "L": float(L),
+                "Ucur": ucur,
                 "vh": np.asarray(vh, np.int32), "vk": np.asarray(vk, np.int8),
                 "vf": np.asarray(vf, np.float32).reshape(-1, VAR_F),
                 "ch": np.asarray(ch, np.int32), "cf": np.asarray(cf, np.float32).reshape(-1, CON_F),
                 "g": np.asarray(g, np.float32)}
+
+    # v4 archive records ----------------------------------------------------------------------------------------------
+    def vrec(self, i: int):
+        """Design i for the per-problem archive (v4): (names, encoded values, kinds). cont / int coordinates are scaled to
+        [0, 1] by the VectorSpace bounds (log coordinates in log space, clipped to [-1, 2]), exactly as the tokens;
+        cat / bool coordinates keep the raw vector value (compared by mismatch). None when the vector is unavailable."""
+        if i not in self._vrec:
+            vs, x = self._vector(i)
+            if vs is None:
+                self._vrec[i] = None
+            else:
+                vals = []
+                for k, nm in enumerate(vs.names):
+                    if vs.kinds[k] in ("cat", "bool"):
+                        try:
+                            v = float(x.get(nm))
+                        except (TypeError, ValueError):
+                            v = float("nan")
+                    else:
+                        v = _scale(x.get(nm), float(vs.lo[k]), float(vs.hi[k]), bool(vs.log[k]))
+                    vals.append(v)
+                nm, kd = tuple(vs.names), tuple(vs.kinds)
+                nm, kd = _INTERN.setdefault(nm, nm), _INTERN.setdefault(kd, kd)   # one object per layout: small pickles
+                self._vrec[i] = (nm, np.asarray(vals, np.float32), kd)
+        return self._vrec[i]
+
+    def design_level(self, i: int) -> Optional[float]:
+        """U of design i when it is feasible with an objective (the improve level it would hold), else None."""
+        res = self.results[i]
+        if res.feasible and res.objective is not None and math.isfinite(float(res.objective)):
+            return utility(float(res.objective), self.direction, self.s_P, self.cell)
+        return None
