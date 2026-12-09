@@ -124,10 +124,31 @@ class Rho:
         return float(np.clip(r, 0.0, 1.0))
 
 
+def _seed(s: int) -> None:
+    torch.manual_seed(s)
+    np.random.seed(s)
+
+
+def _atomic(path: str, write) -> None:
+    """write(f) into a temporary file object, closed, then renamed over path."""
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        write(f)
+    os.replace(tmp, path)
+
+
 def run(a):
-    dev = torch.device(os.environ.get("VM_DEVICE", "cuda"))      # VM_DEVICE=cpu: code check with a few steps
-    torch.manual_seed(0)
-    np.random.seed(0)
+    # restart-safe (preempt partition): an instance whose report exists is skipped; folds finished before a preemption
+    # are read back from the fold file; each fold and the deployed fit seed their own generators (fold k: k + 1,
+    # deployed: 0), so a resumed instance trains exactly as an uninterrupted one
+    final = os.path.join(a.out, f"{a.family}_{a.phase}_report.json")
+    if os.path.exists(final):
+        print(f"[vm4 {a.family}|{a.phase}] report exists: skipped", flush=True)
+        return
+    dev = torch.device(os.environ.get("VM_DEVICE", "cuda"))      # VM_DEVICE=cpu: CPU fit (OMP_NUM_THREADS threads)
+    if dev.type == "cpu" and os.environ.get("OMP_NUM_THREADS"):
+        torch.set_num_threads(int(os.environ["OMP_NUM_THREADS"]))
+    os.makedirs(a.out, exist_ok=True)
     p = PH[a.phase]
     z = dict(np.load(os.path.join(a.data, f"{a.family}.npz"), allow_pickle=False))
     S = {0: s_fit(z, 0), 1: s_fit(z, 1)}
@@ -182,15 +203,25 @@ def run(a):
     tag = f"{a.family}|{a.phase}"
     oof = np.full(len(z["r_G"]), np.nan, np.float32)
     fold_info = []
-    for k in range(N_FOLDS):
+    ffile = os.path.join(a.out, f".{a.family}_{a.phase}_folds.npz")
+    if os.path.exists(ffile):
+        fz = np.load(ffile, allow_pickle=False)
+        oof = fz["oof"].copy()
+        fold_info = json.loads(str(fz["info"]))
+        print(f"[vm4 {tag}] resumed after fold {len(fold_info) - 1}", flush=True)
+    for k in range(len(fold_info), N_FOLDS):
+        _seed(k + 1)
         fit = (row_fold != k) & (from_fold != k)
         ln, info = fit_one(fit, f"{tag} f{k}")
         ev_rows = ph & (row_fold == k)
         oof[ev_rows] = ln.predict(data, T(ev_rows))
         fold_info.append(info)
+        _atomic(ffile, lambda f: np.savez(f, oof=oof, info=np.asarray(json.dumps(fold_info))))
         print(f"[vm4 {tag}] fold {k} {info} {time.time() - t0:.0f}s", flush=True)
         del ln
-        torch.cuda.empty_cache()
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
+    _seed(0)
     ln, info = fit_one(np.ones(len(z["r_G"]), bool), f"{tag} all")
     yn = z["r_G"] / S[p]
     rep_ = {"family": a.family, "phase": a.phase, "hp": hp, "params": n_params(ln.model), "S_fit": S[p],
@@ -262,12 +293,13 @@ def run(a):
     for pid, pi in zip(z["r_problem"], z["r_pidx"]):
         if int(pi) > 0:
             pmap[str(pid)] = int(pi)
-    os.makedirs(a.out, exist_ok=True)
-    ln.save(os.path.join(a.out, f"V_{a.family}_{a.phase}.pt"),
-            {"n_prob": n_prob, "S_fit": {a.phase: S[p]}, "alpha": {a.phase: float(alpha)}, "phase": a.phase,
-             "problem_index": pmap, "family": a.family, "sources": SOURCES, "version": "V_F_v4"})
-    json.dump(rep_, open(os.path.join(a.out, f"{a.family}_{a.phase}_report.json"), "w"), indent=1)
-    np.save(os.path.join(a.out, f"{a.family}_{a.phase}_oof.npy"), oof)
+    meta = {"n_prob": n_prob, "S_fit": {a.phase: S[p]}, "alpha": {a.phase: float(alpha)}, "phase": a.phase,
+            "problem_index": pmap, "family": a.family, "sources": SOURCES, "version": "V_F_v4"}
+    _atomic(os.path.join(a.out, f"V_{a.family}_{a.phase}.pt"), lambda f: ln.save(f, meta))
+    _atomic(os.path.join(a.out, f"{a.family}_{a.phase}_oof.npy"), lambda f: np.save(f, oof))
+    _atomic(final, lambda f: f.write(json.dumps(rep_, indent=1).encode()))     # written last: marks the instance done
+    if os.path.exists(ffile):
+        os.remove(ffile)
     print(f"[vm4 {tag}] done {rep_['seconds']}s S_fit {S[p]:.4g} alpha {alpha:.3f} ({which})", flush=True)
 
 

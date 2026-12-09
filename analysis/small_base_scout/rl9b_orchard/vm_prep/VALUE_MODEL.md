@@ -11,10 +11,107 @@ Scope: method and data only. Part (B) (session form, start selection, credit in 
   stored set x problem, `r_fkey` = fold key; cap1-cap3 to their latest checkpoint at 16:35).
 - Fit: Orchard general job 184217 (1 H100, 12-09 16:00:42 - 16:54:08, released when the queue was empty; the queue
   runner is `gpu_queue.sbatch`, scripts in `qsrc/`). Variants `dopt_b1_9b/vm_data/fit_v1/`, `fit_v2/`, `fit_v3/`.
-- Deployed now: `dopt_b1_9b/vm_data/V_F_v2/` (= fit_v3; SHA1SUMS, fit_report.md, reports, OOF arrays, group_post.py).
+- Deployed now: `dopt_b1_9b/vm_data/V_F_v4/` (8 instances, section V_F_v4 below) and, kept as it is,
+  `dopt_b1_9b/vm_data/V_F_v2/` (= fit_v3; SHA1SUMS, fit_report.md, reports, OOF arrays, group_post.py).
   Earlier: `V_F_v1/` (kept as it is). Report copies in `results/`. Drive: gdrive:dopt_backup/orchard/project/dopt_b1_9b/
   {vm_prep, vm_data/V_F_v1, V_F_v2, fit_v1, fit_v2, fit_v3, ext_v2, ext_v3, logs}.
 - Per-update refresh (`refresh.py`): submitted again when a stage needs it, or run on the trainer's GPUs.
+
+## V_F_v4 (coordinator 12-09 17:0x; roundtable 20261209-162936-8b24, adopted P7, "(3) EXACT CHANGES")
+**Where.**
+- Deployed: `dopt_b1_9b/vm_data/V_F_v4/`, one checkpoint per family and phase, `V_T{1..4}_{repair,improve}.pt`, plus
+  reports, fit_report.md and SHA1SUMS. Copies are in `results/V_F_v4/`.
+- Fit: Orchard preempt CPU job 184275, 64 cores, 8 processes x 8 threads, 12-09 17:27-18:35. No general or preempt GPU
+  could start (earliest general 12-10 20:12, preempt 12-30), so the coordinator moved the fit to the CPU at 17:2x. Same
+  code, data, steps and seeds as on a GPU.
+- Data: `vm_data/ext_v4`, preempt CPU job 184261, 46 s, 0 errors over 59,340 logs. It holds `T*.npz` and the
+  per-problem archives `arch_T*.pkl`.
+- V_F_v2 is untouched. Its repair heads are kept as they are.
+- Drive: gdrive:dopt_backup/orchard/project/dopt_b1_9b/{vm_data/V_F_v4, fit_v4, ext_v4, vm_prep, vm_data/logs}.
+- Code: `archive.py` (new), `extract.py`, `spec.py`, `state.py`, `model.py`, `fit4.py` (new) and `refresh.py`;
+  `qsrc/05_fit_v4.sh`, `fit_v4_cpu.sbatch`.
+- Not built: the prover continuation item; part (B).
+
+**Data added.**
+- run2 (updates 1-41) and run2k (to checkpoint 42) as source rl, beside cap1-cap3 (cap3 to checkpoint 50).
+- hzn1 / hzn2 B logs as source cs3, with rows from the post-call-1 sibling state s_1.
+  - The shared start s_0 is the A meta `start_decisions`. hzn2 sibling i0 replays the source episode's own call 1, so
+    its A header `at_decision` is start + 1.
+  - Group `hzn<k>|s<sss>`. Fold key = source episode | s_0, so each group leaves with its source trajectory.
+- Per row: `r_cend` (calls used at the end of the window), `r_r1` (the sibling's call-1 reward), `r_kind`
+  (stored / hzn / rl) and `r_sib`.
+
+| family | stored rows | hzn rows | rl rows | archive designs |
+|---|---|---|---|---|
+| T1 | 8,071 | 5,147 | 22,001 | 34,682 |
+| T2 | 9,534 | 5,268 | 63,808 | 77,760 |
+| T3 | 7,595 | 5,191 | 22,793 | 33,703 |
+| T4 | 8,560 | 5,554 | 36,276 | 39,872 |
+
+**Archive (`archive.py`).**
+- **Contents.** Every evaluated design of each problem, with its encoded vector, level U (feasible with an objective,
+  else none), kind, trajectory, hzn group and log write time.
+  - The scaling is the token scaling: bound-scaled cont/int, log coordinates in log space; raw cat/bool values.
+- **Distance.** Gower: the RMS of cont/int differences, averaged with the mismatch share on cat/bool. In T3, `r<m>` and
+  `mat<m>` count only where `installed<m>` = 1 in both designs.
+- **Visible to a row.** Stored and hzn designs, minus the row's own trajectory and, for hzn rows, its own sibling group.
+  The supplied designs are visible to all. rl rows also see the rl designs of logs written before the first log of
+  their own update.
+- **Features (31 globals, `spec.ARCH_GLOBALS`).**
+  - Whether any visible design is feasible; slog(Lmax_obs); h = max(0, Lmax_obs - L); [U(current) - L] with a flag
+    when the current design has no objective.
+  - Around the incumbent (repair: the leader) and around the current design:
+    - the best feasible level minus L within rho .05 / .1 / .2;
+    - log(1 + count) within rho;
+    - the best feasible level minus L among the 3 / 10 / 30 nearest;
+    - the mean distance to those 3 / 10 / 30;
+    - the distance to the Lmax_obs design.
+  - h, [U(cur) - L] and every level-excess feature are gain columns (divided by S_fit x k).
+- Improve rows with h > 0: 86-99% in every kind.
+
+**Model and fit (`model.py`, `fit4.py`).**
+- **Architecture.** arch mean, d 64, 324,418 parameters. Head input [mean of all tokens, mean of changed
+  design-variable tokens (|cur - inc| > 1e-6 scaled), global token]. Improve V = k softplus(a h_scaled + Delta)
+  calls left / B, with a learned scalar a. Repair V = softplus(Delta) calls left / B.
+- **Level scale.** k = max(1, |U(inc)|) in T1-T3 improve; k = 1 in T4 and in repair.
+- **Rows.** Repair and improve are fitted independently, on their own phase's rows.
+- **Stage 1.** All rows of the phase, with TD share p_td = min(.5, n_td / (n_mc + n_td)).
+- **Stage 2.** Batches half new rows, half complete stored rows. The new rows are the cap2/cap3 rl rows of the phase,
+  or run2/run2k rows where cap2/cap3 have none (T1 improve).
+- **Folds.** 5 folds by start. Fold k is seeded k + 1 and the deployed fit is seeded 0, so a requeued instance resumes
+  at a fold and trains as an uninterrupted one.
+
+**alpha.**
+- b = cov(dg, dy) / var(dg) within groups on out-of-fold predictions, with se clustered by start (CR1).
+- R: complete RL sibling groups at each sibling's post-call-1 state, g = V(s) at source rl.
+- H: hzn groups, y_i = mean over continuations of G_n / S_fit, g_i = rho_F(c_1, c_n) V(s_1,i) at source cs3.
+  - rho_F comes from the complete cs3 pool rows of the phase at calls used = c_1.
+  - rho = 1 when the continuation's window reached its end. No rho fallback was needed.
+- Deployed alpha = clip(b - se, 0, 1) of whichever of R and H has the smaller se.
+
+| family | head | R sib (groups) | R EV | R slope (se) | H sib (groups) | H EV | H slope (se) | alpha deployed |
+|---|---|---|---|---|---|---|---|---|
+| T1 | repair | 148 (49) | .443 | 2.10 (.80) | 76 (20) | .188 | 1.75 (.38) | 1 (H) |
+| T1 | improve | 155 (39) | -.098 | -9.78 (.33) | 122 (31) | .447 | 1.74 (.26) | 1 (H) |
+| T2 | repair | 356 (133) | .492 | .98 (.17) | 41 (13) | .042 | 3.12 (2.16) | .812 (R) |
+| T2 | improve | 692 (173) | -.014 | -.42 (.36) | 154 (40) | -.007 | .47 (.40) | 0 (R) |
+| T3 | repair | 284 (103) | -.120 | .46 (.10) | 40 (12) | -.192 | .25 (.08) | .169 (H) |
+| T3 | improve | 72 (18) | .008 | 1.82 (1.40) | 156 (40) | .522 | 1.63 (.30) | 1 (H) |
+| T4 | repair | 403 (160) | .711 | 1.03 (.06) | 33 (10) | .298 | 1.17 (.49) | .968 (R) |
+| T4 | improve | 324 (81) | -.034 | -.71 (.85) | 159 (42) | .143 | 1.15 (.70) | .459 (H) |
+
+Equal-level subset (call-1 reward 0) and the within-(problem, source, calls) figures: `results/V_F_v4/fit_report.md`.
+- On the equal-level subset, the only improve head with a positive alpha candidate is T1 improve R: slope 31.6,
+  se 2.7, EV .05.
+- Out-of-fold EV on complete rows, repair / improve: T1 .589 / .663, T2 .893 / .739, T3 .896 / .678,
+  T4 .948 / .847.
+- SHA1: T1 6cc95d5f / aa75d8df; T2 f6ef86d2 / 70d3811a; T3 2d515ecf / 5c717554; T4 a813a03f / 11fdd4ef
+  (repair / improve).
+
+**Refresh (`refresh.py`).**
+1. `extract --rl-dir <stepN> --archive <dir>` featurizes the update's rows against the archive as it stood before the
+   update. It writes the archive with the update's designs added, which is the next update's `--archive`.
+2. `refresh` then runs once per instance, on that phase's rows.
 
 ## V_F_v2 (coordinator 12-09 16:4x: T1 improve cause; alpha on same-policy groups)
 **T1 improve cause.** T1_Peng_IAC_Pin_3_0105's reward unit s_P is the objective of its infeasible design #0 (33.9 uW);
