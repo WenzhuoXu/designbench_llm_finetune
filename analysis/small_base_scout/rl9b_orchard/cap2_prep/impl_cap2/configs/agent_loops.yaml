@@ -1,0 +1,9 @@
+# Loaded by every AgentLoopWorker (verl/experimental/agent_loop/agent_loop.py:563-569) from
+# actor_rollout_ref.rollout.agent.agent_loop_config_path (rollout.yaml:273). hydra.utils.instantiate
+# imports _target_ by name and passes the other keys (name included) as __init__ kwargs, one instance
+# per session (agent_loop.py:713-724).
+- name: dopt_b1
+  _target_: dopt_rl.agent_loop.DoptB1AgentLoop
+  k_calls: 2            # counted calls per continuation (design_v2 section 2); = data.dopt_k_calls
+  answer_cap: 1024      # dopt/llm.py LLMActor default, the same as measurement
+  log_dir: ${oc.env:DOPT_B1_ROLLOUT_DIR}   # lean episode logs, one per session (uid-keyed); learner prefixes are read back from here

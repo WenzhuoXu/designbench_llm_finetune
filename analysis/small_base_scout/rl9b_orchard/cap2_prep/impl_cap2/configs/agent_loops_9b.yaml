@@ -1,0 +1,16 @@
+# cap2 (coordinator 12-08 21:35): cap1's file plus cell_windows and call_weight_cells (dopt_rl/agent_loop.py cap2 note):
+#   T2|improve: 5 charged calls, at most 10 decisions, per-call rewards x (.3 + .7 (41 - c) / 40), c = ep.calls after
+#   the call (dopt_rl/harness_worker.py call_weight); every other cell keeps k_calls 2 / k + 1 = 3 decisions, unweighted.
+# 9B line (Qwen3.5-9B): configs/agent_loops.yaml plus presence_penalty 1.5, the 9B measurement sampler's value
+# (dopt9b_measure.sh, model card). With presence_penalty > 0 dopt_rl/agent_loop.py (two-request overlay) runs each
+# decision as dopt/llm.py LLMActor.reply does: a think request, then an answer request, the penalty on each.
+# Loaded by every AgentLoopWorker (verl/experimental/agent_loop/agent_loop.py:563-569) from
+# actor_rollout_ref.rollout.agent.agent_loop_config_path; hydra.utils.instantiate passes the keys as __init__ kwargs.
+- name: dopt_b1
+  _target_: dopt_rl.agent_loop.DoptB1AgentLoop
+  k_calls: 2            # counted calls per continuation (design_v2 section 2); = data.dopt_k_calls
+  cell_windows: {"T2|improve": [5, 10]}   # cap2: [k_calls, k_dec_max] per cell; cells not listed: [k_calls, k_calls + 1]
+  call_weight_cells: ["T2|improve"]       # cap2: absolute-call weight on the per-call rewards of these cells
+  answer_cap: 1024      # dopt/llm.py LLMActor default, the same as measurement
+  presence_penalty: 1.5 # 9B measurement sampler; 0 (absent) keeps the single-request path of the 27B run
+  log_dir: ${oc.env:DOPT_B1_ROLLOUT_DIR}   # lean episode logs, one per session (uid-keyed); learner prefixes are read back from here
