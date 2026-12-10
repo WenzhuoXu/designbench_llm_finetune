@@ -34,6 +34,7 @@ import argparse
 import glob
 import json
 import os
+import time
 from collections import defaultdict
 from itertools import combinations
 
@@ -250,15 +251,28 @@ def main():
     al = alpha_mu(P, S)
     tm = timing(P)
     tot = defaultdict(int)
+    cov = {}                                     # units with a result / units in work.jsonl, per kind | family
     if a.work:
         for l in open(a.work):
-            tot[json.loads(l)["family"]] += 1
+            x = json.loads(l)
+            tot[x["family"]] += 1
+            c = cov.setdefault(f"{x['kind']}|{x['family']}", {"done": 0, "total": 0})
+            c["total"] += 1
+            c["done"] += int(x["key"] in P)
     txt = render(tb, al, tm, tot)
+    if cov:
+        t1 = cov.get("rl|T1", {"done": 0, "total": 0})
+        txt += (f"\nrl T1 units in this report: {t1['done']:,} of {t1['total']:,} (written "
+                f"{time.strftime('%Y-%m-%dT%H:%M:%S')}; units run in hashed-group order, so a part is a group-random subset).\n")
     print(txt)
     outj = a.out or os.path.join(a.prover.split(",")[0], "prover_report.json")
-    json.dump({"table": {f"{k[0]}|{k[1]}": v for k, v in tb.items()},
-               "alpha_mu": {f"{k[0]}|{k[1]}": v for k, v in al.items()}, "timing": tm,
-               "S_fit": {f"{k[0]}|{k[1]}": v for k, v in S.items()}}, open(outj, "w"), indent=1)
+    rep = {"table": {f"{k[0]}|{k[1]}": v for k, v in tb.items()},
+           "alpha_mu": {f"{k[0]}|{k[1]}": v for k, v in al.items()}, "timing": tm,
+           "S_fit": {f"{k[0]}|{k[1]}": v for k, v in S.items()},
+           "coverage": cov, "T1_units": cov.get("rl|T1"), "written": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    with open(outj + ".tmp", "w") as f:          # temp name + rename: the stage copies this file at its first start
+        json.dump(rep, f, indent=1)
+    os.replace(outj + ".tmp", outj)
     if a.report:
         base = open(a.report).read().split("\n## Prover continuation")[0].rstrip("\n") + "\n"
         tmp = a.report + ".tmp"
