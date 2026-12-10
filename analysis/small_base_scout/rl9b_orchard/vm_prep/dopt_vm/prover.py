@@ -57,7 +57,7 @@ PROVER_ACTOR = {"kind": "prover_greedy", "params": {"comparator": "dopt.comparat
                                                     "K": K, "max_calls": MAX_CALLS, "crn": "seed (start key, k)",
                                                     "restart": "once from the leader at a local optimum"},
                 "provenance": "P7 prover continuation (roundtable 20261209-162936-8b24), training-time only"}
-R9 = "/project/community/wxu2/dopt_b1_9b"
+R9 = os.environ.get("DOPT_R9", "/project/community/wxu2/dopt_b1_9b")   # DOPT_R9: a copy elsewhere (trace, 12-10)
 FU = None
 ENVS = {}
 POST1 = True          # also evaluate the post-call-1 state of sessions that reached the end (alpha_mu R data); off in the hook
