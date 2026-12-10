@@ -154,5 +154,8 @@
  },
  "rho_fallback": 0,
  "hzn_siblings": 41,
- "rho_mean": 0.999617218803156
+ "rho_mean": 0.999617218803156,
+ "alpha_prev": 0.8123567940898103,
+ "alpha_from_prev": "R",
+ "alpha_rule": "choose_alpha: >= 30 start states, R/H sign conflict -> 0 (coordinator 12-09)"
 }

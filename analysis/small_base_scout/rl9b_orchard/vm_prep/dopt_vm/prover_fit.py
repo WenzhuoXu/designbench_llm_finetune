@@ -21,8 +21,11 @@ same calls after the evaluated state, head = phase of the evaluated state:
      y = realized return over the next n = min(20, calls left) calls, g = V_mu over those n calls
   H  hzn siblings at s_1; y = mean over the 3 cs3 continuations of the realized return over its calls (span_m <= 9),
      g = mean over m of V_mu over its first span_m calls
-se clustered by start (CR1; fit4.slope_cl); alpha_mu = clip(b - se, 0, 1) of whichever of R and H has the smaller se,
-0 where neither exists.
+se clustered by start (CR1; fit4.slope_cl); alpha_mu by fit4.choose_alpha (coordinator 12-09 amendments): R or H is
+eligible only with at least 30 start states behind it, otherwise treated as absent; both eligible with slopes of
+opposite sign -> 0; both eligible with the same sign -> clip(b - se, 0, 1) of the one with the smaller se; one eligible
+-> its clip(b - se, 0, 1); none -> 0. The report also lists the heads whose alpha_mu differs from the earlier rule
+(the smaller-se estimate whatever its start count, no sign check) on the same data.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ from itertools import combinations
 
 import numpy as np
 
-from dopt_vm.fit4 import slope_cl
+from dopt_vm.fit4 import MIN_STARTS, choose_alpha, slope_cl
 
 HEADS = ("repair", "improve")
 EPS = 1e-9
@@ -141,8 +144,10 @@ def alpha_mu(P, S):
     for key, e in est.items():
         st = {nm: slope_cl(np.asarray(y), np.asarray(g), k, c) for nm, (y, g, k, c) in e.items()}
         cand = [(v["se"], nm, v["alpha"]) for nm, v in st.items() if "se" in v]
-        _se, which, a = min(cand) if cand else (None, "none", 0.0)
-        out[key] = {"R": st["R"], "H": st["H"], "alpha_mu": float(a), "from": which}
+        _se, which0, a0 = min(cand) if cand else (None, "none", 0.0)
+        a, which = choose_alpha(st)
+        out[key] = {"R": st["R"], "H": st["H"], "alpha_mu": float(a), "from": which,
+                    "alpha_mu_prev_rule": float(a0), "from_prev_rule": which0}
     return out
 
 
@@ -192,6 +197,12 @@ def render(tb, al, tm, tot):
             eq = f"{st['eq_sep'] / st['eq_pairs']:.3f} of {st['eq_pairs']:,}" if st["eq_pairs"] else "- of 0"
             L.append(f"| {fam} | {h} | {st['groups']:,} ({st['rl']:,}, {st['hzn']:,}) | {st['sibs']:,} | {sp} | "
                      f"{st['reord'] / st['groups']:.3f} | {eq} | {alm['alpha_mu']:.3f} ({alm['from']}) |")
+    ch = [f"{f} {h} {x['alpha_mu_prev_rule']:.3f} ({x['from_prev_rule']}) -> {x['alpha_mu']:.3f} ({x['from']})"
+          for (f, h), x in sorted(al.items()) if abs(x["alpha_mu_prev_rule"] - x["alpha_mu"]) > 1e-12]
+    L += ["", f"alpha_mu rule (coordinator 12-09 amendments): R or H eligible only with >= {MIN_STARTS} start states; "
+          "both eligible with opposite slope signs -> 0 (R/H sign); same sign -> the smaller-se estimate; one eligible "
+          "-> it; none -> 0. Heads whose alpha_mu differs from the earlier rule (smaller se whatever the start count, no "
+          "sign check) on the same data: " + ("; ".join(ch) if ch else "none") + "."]
     L += ["", "alpha_mu estimates (head = phase of the evaluated state; rows = siblings in groups of >= 2; se clustered "
           "by start):", "",
           "| family | head | R rows (groups, starts) | R EV | R slope (se) | H rows (groups, starts) | H EV | H slope (se) |",

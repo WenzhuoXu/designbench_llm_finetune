@@ -1,6 +1,6 @@
 # Value model V_F v4, fit report
 
-Roundtable 20261209-162936-8b24, adopted P7, (3). One instance per family and phase (arch mean, d 64, changed-token pool; improve V = k softplus(a h_scaled + Delta) calls left / B). Units: realized remaining S_B-weighted level gain / S_fit,{F,phase}. Figures on sibling groups left out of the fit (5 folds by start; out-of-fold predictions). b = cov(dg, dy) / var(dg) within groups, se clustered by start (CR1), EV = 1 - sum (dy - dg)^2 / sum dy^2. alpha candidate = clip(b - se, 0, 1); deployed = the candidate of R or H with the smaller se, 0 where neither exists.
+Roundtable 20261209-162936-8b24, adopted P7, (3). One instance per family and phase (arch mean, d 64, changed-token pool; improve V = k softplus(a h_scaled + Delta) calls left / B). Units: realized remaining S_B-weighted level gain / S_fit,{F,phase}. Figures on sibling groups left out of the fit (5 folds by start; out-of-fold predictions). b = cov(dg, dy) / var(dg) within groups, se clustered by start (CR1), EV = 1 - sum (dy - dg)^2 / sum dy^2. alpha candidate = clip(b - se, 0, 1); deployed (coordinator 12-09 amendments): R or H eligible only with >= 30 start states; both eligible with opposite slope signs -> 0 (R/H sign); both eligible, same sign -> the candidate with the smaller se; one eligible -> its candidate; none -> 0.
 
 R = complete RL sibling groups (cap1-3, run2, run2k), post-call-1 state of each sibling, g = V(s) at source rl. H = hzn1/hzn2 sibling groups, y_i = mean over continuations of G_n / S_fit, g_i = rho_F(c_1, c_n) V(s_1,i) at source cs3. Equal-level subset: siblings whose call-1 reward is 0.
 
@@ -8,14 +8,16 @@ R = complete RL sibling groups (cap1-3, run2, run2k), post-call-1 state of each 
 
 | family | head | R rows (groups, starts) | R EV | R slope (se) | R alpha cand. | H siblings (groups, starts) | H EV | H slope (se) | H alpha cand. | alpha deployed |
 |---|---|---|---|---|---|---|---|---|---|---|
-| T1 | repair | 148 (49, 37) | 0.443 | 2.10 (0.80) | 1.000 | 76 (20, 20) | 0.188 | 1.75 (0.38) | 1.000 | 1.000 (H) |
-| T1 | improve | 155 (39, 30) | -0.098 | -9.78 (0.33) | 0.000 | 122 (31, 31) | 0.447 | 1.74 (0.26) | 1.000 | 1.000 (H) |
+| T1 | repair | 148 (49, 37) | 0.443 | 2.10 (0.80) | 1.000 | 76 (20, 20) | 0.188 | 1.75 (0.38) | 1.000 | 1.000 (R) |
+| T1 | improve | 155 (39, 30) | -0.098 | -9.78 (0.33) | 0.000 | 122 (31, 31) | 0.447 | 1.74 (0.26) | 1.000 | 0.000 (R/H sign) |
 | T2 | repair | 356 (133, 72) | 0.492 | 0.98 (0.17) | 0.812 | 41 (13, 11) | 0.042 | 3.12 (2.16) | 0.954 | 0.812 (R) |
-| T2 | improve | 692 (173, 121) | -0.014 | -0.42 (0.36) | 0.000 | 154 (40, 40) | -0.007 | 0.47 (0.40) | 0.072 | 0.000 (R) |
-| T3 | repair | 284 (103, 49) | -0.120 | 0.46 (0.10) | 0.354 | 40 (12, 10) | -0.192 | 0.25 (0.08) | 0.169 | 0.169 (H) |
+| T2 | improve | 692 (173, 121) | -0.014 | -0.42 (0.36) | 0.000 | 154 (40, 40) | -0.007 | 0.47 (0.40) | 0.072 | 0.000 (R/H sign) |
+| T3 | repair | 284 (103, 49) | -0.120 | 0.46 (0.10) | 0.354 | 40 (12, 10) | -0.192 | 0.25 (0.08) | 0.169 | 0.354 (R) |
 | T3 | improve | 72 (18, 14) | 0.008 | 1.82 (1.40) | 0.422 | 156 (40, 39) | 0.522 | 1.63 (0.30) | 1.000 | 1.000 (H) |
 | T4 | repair | 403 (160, 72) | 0.711 | 1.03 (0.06) | 0.968 | 33 (10, 10) | 0.298 | 1.17 (0.49) | 0.678 | 0.968 (R) |
-| T4 | improve | 324 (81, 53) | -0.034 | -0.71 (0.85) | 0.000 | 159 (42, 42) | 0.143 | 1.15 (0.70) | 0.459 | 0.459 (H) |
+| T4 | improve | 324 (81, 53) | -0.034 | -0.71 (0.85) | 0.000 | 159 (42, 42) | 0.143 | 1.15 (0.70) | 0.459 | 0.000 (R/H sign) |
+
+Heads whose deployed alpha changes under the 12-09 amendments (fit --realpha; weights and S_fit unchanged): T1 improve 1.000 (H) -> 0.000 (R/H sign); T3 repair 0.169 (H) -> 0.354 (R); T4 improve 0.459 (H) -> 0.000 (R/H sign).
 
 ## Equal-level subset (call-1 reward 0)
 

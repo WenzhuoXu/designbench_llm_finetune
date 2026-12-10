@@ -20,7 +20,11 @@ se(b) clustered by start (CR1):
      complete cs3 rows of the phase at calls used = c_1 (first row at that call count of each cs3 episode); rho = 1
      when the continuation's window reached its end (complete: c_n = B, the episode ended, or repair reached a
      feasible design).
-  Deployed alpha = clip(b - se(b), 0, 1) of whichever of R and H has the smaller se; 0 where neither exists.
+  Deployed alpha (choose_alpha; coordinator 12-09 amendments): an estimate (R or H) is eligible only with a standard
+  error and at least MIN_STARTS = 30 start states (clusters) behind it, otherwise it is treated as absent. Both
+  eligible with slopes of opposite sign -> alpha 0 ("R/H sign"); both eligible with the same sign -> clip(b - se(b),
+  0, 1) of the one with the smaller se; one eligible -> its clip(b - se(b), 0, 1); none -> 0.
+  python -m dopt_vm.fit4 --out <dir> --realpha   re-applies this rule to fitted instances (report JSON + .pt meta).
 """
 
 from __future__ import annotations
@@ -74,6 +78,20 @@ def slope_cl(y, g, keys, clusters) -> dict:
         out["se"] = float(np.sqrt(G / (G - 1) * sum(v * v for v in sc.values())) / sgg)
         out["alpha"] = float(np.clip(b - out["se"], 0.0, 1.0))
     return out
+
+
+MIN_STARTS = 30      # coordinator 12-09 amendment 1: an estimate needs >= 30 start states behind it, else absent
+
+
+def choose_alpha(st: dict, min_starts: int = MIN_STARTS):
+    """(alpha, source) from {"R": slope_cl(...), "H": slope_cl(...)} (coordinator 12-09 amendments 1-2)."""
+    el = {nm: v for nm, v in st.items() if "se" in v and v.get("clusters", 0) >= min_starts}
+    if len(el) == 2 and np.sign(el["R"]["slope"]) != np.sign(el["H"]["slope"]):
+        return 0.0, "R/H sign"
+    if el:
+        _se, nm = min((v["se"], nm) for nm, v in el.items())
+        return float(el[nm]["alpha"]), nm
+    return 0.0, "none"
 
 
 def first_rows(z, sel):
@@ -280,11 +298,7 @@ def run(a):
         hh = [x for x in H if subset(x["r1"])]
         Hst = slope_cl([x["y"] for x in hh], [x["g"] for x in hh], [x["group"] for x in hh], [x["start"] for x in hh])
         res[nm] = {"R": Rst, "H": Hst}
-    cand = [(v["se"], nm_, v["alpha"]) for nm_, v in res["all"].items() if "se" in v]
-    if cand:
-        se_, which, alpha = min(cand)
-    else:
-        which, alpha = "none", 0.0
+    alpha, which = choose_alpha(res["all"])
     rep_.update({"alpha": float(alpha), "alpha_from": which, "groups": res,
                  "rho_fallback": rho.fallback, "hzn_siblings": len(H),
                  "rho_mean": float(np.mean([x["rho"] for x in H])) if H else None})
@@ -313,8 +327,10 @@ def report(a):
          "changed-token pool; improve V = k softplus(a h_scaled + Delta) calls left / B). Units: realized remaining "
          "S_B-weighted level gain / S_fit,{F,phase}. Figures on sibling groups left out of the fit (5 folds by start; "
          "out-of-fold predictions). b = cov(dg, dy) / var(dg) within groups, se clustered by start (CR1), "
-         "EV = 1 - sum (dy - dg)^2 / sum dy^2. alpha candidate = clip(b - se, 0, 1); deployed = the candidate of R or H "
-         "with the smaller se, 0 where neither exists.", "",
+         "EV = 1 - sum (dy - dg)^2 / sum dy^2. alpha candidate = clip(b - se, 0, 1); deployed (coordinator 12-09 "
+         f"amendments): R or H eligible only with >= {MIN_STARTS} start states; both eligible with opposite slope signs "
+         "-> 0 (R/H sign); both eligible, same sign -> the candidate with the smaller se; one eligible -> its candidate; "
+         "none -> 0.", "",
          "R = complete RL sibling groups (cap1-3, run2, run2k), post-call-1 state of each sibling, g = V(s) at source rl. "
          "H = hzn1/hzn2 sibling groups, y_i = mean over continuations of G_n / S_fit, g_i = rho_F(c_1, c_n) V(s_1,i) at "
          "source cs3. Equal-level subset: siblings whose call-1 reward is 0.", ""]
@@ -332,6 +348,12 @@ def report(a):
                 row += f" {r['alpha']:.3f} ({r['alpha_from']}) |"
             L.append(row)
         L.append("")
+        if sub == "all" and any("alpha_prev" in r for r in reps):
+            ch = [f"{r['family']} {r['phase']} {r['alpha_prev']:.3f} ({r['alpha_from_prev']}) -> {r['alpha']:.3f} "
+                  f"({r['alpha_from']})" for r in reps if "alpha_prev" in r
+                  and abs(r["alpha_prev"] - r["alpha"]) > 1e-12]
+            L += ["Heads whose deployed alpha changes under the 12-09 amendments (fit --realpha; weights and S_fit "
+                  "unchanged): " + ("; ".join(ch) if ch else "none") + ".", ""]
     L += ["## Within (problem, source, calls used), out-of-fold complete rows", "",
           "| family | head | rows (groups, starts) | EV | slope (se) | OOF complete rows EV (rows) |", "|---|---|---|---|---|---|"]
     for r in reps:
@@ -354,6 +376,26 @@ def report(a):
     print("\n".join(L))
 
 
+def realpha(a):
+    """Re-apply choose_alpha to the fitted instances in a.out: alpha / alpha_from of each <F>_<phase>_report.json
+    (the first values kept as alpha_prev / alpha_from_prev) and alpha in the meta of V_<F>_<phase>.pt (weights,
+    optimizer state and every other meta entry as saved). Temporary file + rename for each file."""
+    for f in sorted(glob.glob(os.path.join(a.out, "T?_*_report.json"))):
+        r = json.load(open(f))
+        alpha, which = choose_alpha(r["groups"]["all"])
+        if "alpha_prev" not in r:
+            r["alpha_prev"], r["alpha_from_prev"] = r["alpha"], r["alpha_from"]
+        r["alpha"], r["alpha_from"] = float(alpha), which
+        r["alpha_rule"] = f"choose_alpha: >= {MIN_STARTS} start states, R/H sign conflict -> 0 (coordinator 12-09)"
+        pt = os.path.join(a.out, f"V_{r['family']}_{r['phase']}.pt")
+        ck = torch.load(pt, map_location="cpu", weights_only=False)
+        ck["alpha"] = {**ck.get("alpha", {}), r["phase"]: float(alpha)}
+        _atomic(pt, lambda q: torch.save(ck, q))
+        _atomic(f, lambda q: q.write(json.dumps(r, indent=1).encode()))
+        print(f"[realpha] {r['family']} {r['phase']}: {r['alpha_prev']:.3f} ({r['alpha_from_prev']}) -> "
+              f"{alpha:.3f} ({which})", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data")
@@ -367,8 +409,11 @@ def main():
     ap.add_argument("--min1", type=int, default=1500)
     ap.add_argument("--min2", type=int, default=300)
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--realpha", action="store_true", help="re-apply choose_alpha to the fitted instances in --out")
     a = ap.parse_args()
-    if a.report:
+    if a.realpha:
+        realpha(a)
+    elif a.report:
         report(a)
     else:
         run(a)

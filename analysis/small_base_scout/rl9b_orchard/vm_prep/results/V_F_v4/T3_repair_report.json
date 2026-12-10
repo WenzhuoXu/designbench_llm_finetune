@@ -108,8 +108,8 @@
   "se": 0.07831579351174178,
   "alpha": 0.9047835035918517
  },
- "alpha": 0.16883698211747633,
- "alpha_from": "H",
+ "alpha": 0.354327317767219,
+ "alpha_from": "R",
  "groups": {
   "all": {
    "R": {
@@ -154,5 +154,8 @@
  },
  "rho_fallback": 0,
  "hzn_siblings": 40,
- "rho_mean": 0.9994811173751952
+ "rho_mean": 0.9994811173751952,
+ "alpha_prev": 0.16883698211747633,
+ "alpha_from_prev": "H",
+ "alpha_rule": "choose_alpha: >= 30 start states, R/H sign conflict -> 0 (coordinator 12-09)"
 }
