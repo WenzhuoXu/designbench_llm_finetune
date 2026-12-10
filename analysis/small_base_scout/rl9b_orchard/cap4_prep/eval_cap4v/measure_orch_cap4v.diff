@@ -1,0 +1,30 @@
+1a2
+> # cap4v (stage 65, 12-09): measure_orch_cap3.sh with the stage name cap3 -> cap4v (arm name, checkpoint path, log line).
+3c4
+< # code_r3/dopt9b_measure_r3.sh (whose header follows). Arm = merged_run3 + the LoRA of dopt_b1_9b/cap3 global_step_$N
+---
+> # code_r3/dopt9b_measure_r3.sh (whose header follows). Arm = merged_run3 + the LoRA of dopt_b1_9b/cap4v global_step_$N
+31c32
+< W=/project/community/wxu2/dopt_b1_9b/rl9beval_orch/drc; E=$W/rl9beval; N=${N:?N (cap3 checkpoint step) unset}; M=${M:-$E/meas_rl9b_cap$N}; M1=$W/meas; M2=$W/meas_r2; M3=$W/meas_r3   # M1: round 1 (data, refs, base + r1 arms); M2: r2 arm
+---
+> W=/project/community/wxu2/dopt_b1_9b/rl9beval_orch/drc; E=$W/rl9beval; N=${N:?N (cap4v checkpoint step) unset}; M=${M:-$E/meas_rl9b_cap$N}; M1=$W/meas; M2=$W/meas_r2; M3=$W/meas_r3   # M1: round 1 (data, refs, base + r1 arms); M2: r2 arm
+73c74
+< log "9B B1 RL (cap3 step $N) measurement: endpoint(s) $(echo $URLS | sed 's#https\?://\([^/]*\).*#\1#g') serve $BASE_NAME + $SFT_NAME; merged $MERGED (RL adapter sha1 $ASHA, r/alpha $RANK); arms $ARMS; families $FAMS; CONC $CONC"
+---
+> log "9B B1 RL (cap4v step $N) measurement: endpoint(s) $(echo $URLS | sed 's#https\?://\([^/]*\).*#\1#g') serve $BASE_NAME + $SFT_NAME; merged $MERGED (RL adapter sha1 $ASHA, r/alpha $RANK); arms $ARMS; families $FAMS; CONC $CONC"
+77,79c78,80
+< arm_method() { echo b1cap3_qwen35_9b_g$N; }
+< arm_actor() { echo "Qwen/Qwen3.5-9B@c2022362+run3-adapter@072eadbc1d5d+b1_9b_cap3_gpg_step$N@$ASHA(merged)"; }
+< arm_ckpt() { echo "dopt_b1_9b/cap3/ckpt_gpg/global_step_$N (LoRA r/alpha $RANK, converted, merged bf16 on merged_run3; $MERGED)"; }
+---
+> arm_method() { echo b1cap4v_qwen35_9b_g$N; }
+> arm_actor() { echo "Qwen/Qwen3.5-9B@c2022362+run3-adapter@072eadbc1d5d+b1_9b_cap4v_gpg_step$N@$ASHA(merged)"; }
+> arm_ckpt() { echo "dopt_b1_9b/cap4v/ckpt_gpg/global_step_$N (LoRA r/alpha $RANK, converted, merged bf16 on merged_run3; $MERGED)"; }
+126c127
+<   $HPY -m dopt.rescore score "${EP[@]}" "${PR[@]}" --pair b1cap3_qwen35_9b_g$N:cs3_qwen35_9b --pair b1cap3_qwen35_9b_g$N:base_qwen35_9b --pair base_qwen38:b1cap3_qwen35_9b_g$N --pair cs3_qwen35_9b:base_qwen35_9b --pair base_qwen38:cs3_qwen35_9b --out $M/rescore_$S > $M/logs/rescore_$S.log 2>&1 \
+---
+>   $HPY -m dopt.rescore score "${EP[@]}" "${PR[@]}" --pair b1cap4v_qwen35_9b_g$N:cs3_qwen35_9b --pair b1cap4v_qwen35_9b_g$N:base_qwen35_9b --pair base_qwen38:b1cap4v_qwen35_9b_g$N --pair cs3_qwen35_9b:base_qwen35_9b --pair base_qwen38:cs3_qwen35_9b --out $M/rescore_$S > $M/logs/rescore_$S.log 2>&1 \
+139c140
+<     --arm b1cap3_qwen35_9b_g$N="9B B1 RL cap3 (step $N)" --arm cs3_qwen35_9b="SFT 9B round 3 (cs3)" --arm cs2_qwen35_9b="SFT 9B round 2 (cs2)" --arm cs1_qwen35_9b="SFT 9B round 1 (cs1)" --arm base_qwen35_9b="base Qwen3.5-9B" --arm base_qwen38="base Qwen3.8-27B" \
+---
+>     --arm b1cap4v_qwen35_9b_g$N="9B B1 RL cap4v (step $N)" --arm cs3_qwen35_9b="SFT 9B round 3 (cs3)" --arm cs2_qwen35_9b="SFT 9B round 2 (cs2)" --arm cs1_qwen35_9b="SFT 9B round 1 (cs1)" --arm base_qwen35_9b="base Qwen3.5-9B" --arm base_qwen38="base Qwen3.8-27B" \

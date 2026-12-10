@@ -1,0 +1,6 @@
+1a2
+> # cap4v (stage 65, 12-09): eval_orch_cap3.sh with the three-seed tables of code/run_seed3_orch_cap4v.sh (cap4v vs cs3 and vs cap3).
+99c100
+< STAGE=$STAGE N3=$N bash $E/code/run_seed3_orch_cap3.sh >> $EV/logs/seed3_$STAGE.log 2>&1
+---
+> STAGE=$STAGE N4=$N N3C=$(tr -dc 0-9 < $R9/cap3/ckpt_gpg/latest_checkpointed_iteration.txt) bash $E/code/run_seed3_orch_cap4v.sh >> $EV/logs/seed3_$STAGE.log 2>&1

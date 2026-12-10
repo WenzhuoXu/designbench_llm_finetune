@@ -1,0 +1,14 @@
+1a2,3
+> # cap4v (stage 65, 12-09): run_seed3_orch_cap3.sh plus STAGE cap4v (N4 = cap4v step, N3C = cap3 final step; ref cs3 over
+> # cap1, cap2, cap3, cap4v; paired cap4v vs cap3).
+10c12
+< STAGE=${STAGE:?STAGE (cap2 | cap3) unset}
+---
+> STAGE=${STAGE:?STAGE (cap2 | cap3 | cap4v) unset}
+19,20c21,23
+< MD[cap3]=$E/meas_rl9b_cap${N3:-68};    METH[cap3]=b1cap3_qwen35_9b_g${N3:-68}
+< case $STAGE in cap2) PREV=cap1; UPTO="cap1 cap2" ;; cap3) PREV=cap2; UPTO="cap1 cap2 cap3" ;; *) echo "unknown $STAGE"; exit 2 ;; esac
+---
+> N3=${N3C:-${N3:-68}}; MD[cap3]=$E/meas_rl9b_cap$N3;    METH[cap3]=b1cap3_qwen35_9b_g$N3
+> MD[cap4v]=$E/meas_rl9b_cap${N4:-0};    METH[cap4v]=b1cap4v_qwen35_9b_g${N4:-0}
+> case $STAGE in cap2) PREV=cap1; UPTO="cap1 cap2" ;; cap3) PREV=cap2; UPTO="cap1 cap2 cap3" ;; cap4v) PREV=cap3; UPTO="cap1 cap2 cap3 cap4v" ;; *) echo "unknown $STAGE"; exit 2 ;; esac
