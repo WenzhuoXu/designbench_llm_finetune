@@ -399,6 +399,8 @@ def main():
     ap.add_argument("--families", default="T1,T2,T3,T4")
     ap.add_argument("--kinds", default="hzn,rl")
     ap.add_argument("--limit", type=int, default=0, help="first N items of this shard")
+    ap.add_argument("--reverse", action="store_true", help="run the shard's items in reverse order (second chain)")
+    ap.add_argument("--tag", default="", help="output file prover_<shard><tag>.jsonl (e.g. r for a reverse chain)")
     ap.add_argument("--build-work", default="")
     ap.add_argument("--end-only", action="store_true", help="rl: end states only")
     ap.add_argument("--watch", default="", help="trainer-hook mode: rollout log root (serve)")
@@ -416,13 +418,15 @@ def main():
     items = [x for x in items if ("all" in fams or x["family"] in fams) and x["kind"] in kinds
              and zlib.crc32(x["group"].encode()) % a.nshards == a.shard]
     items = order(items)
+    if a.reverse:
+        items = items[::-1]   # a second chain on the same shard from the far end; the two meet in the middle
     if a.limit:
         items = items[:a.limit]
     os.makedirs(a.out, exist_ok=True)
-    outp = os.path.join(a.out, f"prover_{a.shard}.jsonl")
+    outp = os.path.join(a.out, f"prover_{a.shard}{a.tag}.jsonl")
     done = set()
-    if os.path.exists(outp):
-        for l in open(outp):
+    for p in sorted(glob.glob(os.path.join(a.out, "prover_*.jsonl"))):   # every chain's output (prover_fit dedups by key)
+        for l in open(p):
             try:
                 o = json.loads(l)
                 if "err" not in o:
@@ -430,7 +434,8 @@ def main():
             except json.JSONDecodeError:
                 pass
     todo = [x for x in items if x["key"] not in done]
-    print(f"[prover] shard {a.shard}/{a.nshards}: {len(items)} logs, {len(done)} done, {len(todo)} to run", flush=True)
+    print(f"[prover] shard {a.shard}/{a.nshards}{' reverse' if a.reverse else ''}: {len(items)} logs, "
+          f"{len(done & {x['key'] for x in items})} done, {len(todo)} to run", flush=True)
     t0 = time.time()
     n = 0
     with Pool(a.workers, initializer=_init, initargs=(load_fu(), not a.end_only)) as pool, open(outp, "a") as f:
