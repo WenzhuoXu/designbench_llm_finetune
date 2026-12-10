@@ -366,6 +366,13 @@ def _family(path):
         return str(json.loads(f.readline())["family"])[:2]
 
 
+def _fam_phase0(path):
+    """(family, phase0) from the session log header; phase0 None for a log written without it (before the 6-call amendment)."""
+    with open(path, encoding="utf-8") as f:
+        h = json.loads(f.readline())
+    return str(h["family"])[:2], (h.get("actor") or {}).get("phase0")
+
+
 def _claim(cdir, key, tag) -> bool:
     try:
         fd = os.open(os.path.join(cdir, key), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
@@ -406,6 +413,7 @@ def serve_dir(sdir, workers, takeover=False):
         os.makedirs(d, exist_ok=True)
     cfg = json.load(open(os.path.join(ctl, "START.json")))
     seeds = {str(k): (int(v[0]), int(v[1])) for k, v in cfg["seeds"].items()}
+    sel = set(cfg["cells"]) if "cells" in cfg else None   # 6-call amendment: cells with alpha_mu > 0 (absent: every cell)
     log_dir, since = cfg["log_dir"], float(cfg.get("since", 0.0))
     tag = _host_tag()
     hb = os.path.join(adir, tag)
@@ -438,9 +446,15 @@ def serve_dir(sdir, workers, takeover=False):
                     if q in seen:
                         continue
                     try:
-                        fam = _family(q)
+                        fam, ph0 = _fam_phase0(q)
                     except Exception:  # noqa: BLE001  not readable yet: next scan
                         continue
+                    if sel is not None and expected is None:
+                        if ph0 is None:
+                            continue                    # no phase0 in the header: deferred until expected.jsonl names it
+                        if f"{fam}|{ph0}" not in sel:
+                            seen.add(q)                 # a cell without alpha_mu > 0: no units
+                            continue
                     seen.add(q)
                     K, n = seeds.get(fam, (K_DEFAULT, MAX_CALLS))
                     b = os.path.basename(q)

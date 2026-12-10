@@ -254,7 +254,9 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
         self._adv_scale = (AdvScale(os.path.join(self.dopt_run, "adv_scale.json"))
                            if self.adv_version in ("c", "c4", "h", "v", "g") else None)
         # cap4v (stage 64, coordinator 12-09 build order): estimator g = per-decision S_B-weighted reward in S_fit units +
-        # alpha x V_F v4 difference (+ the prover term on the session's last decision), GAE lambda .5, sibling-centred
+        # alpha x V_F v4 difference (+ the prover term on the session's last decision), GAE lambda dopt.gae_lambda (1.0 since the
+        # 6-call amendment 12-10: every reply on its own reward-to-go; .5 before), sibling-centred; lone siblings in alpha_F = 0
+        # cells: physical contrast 0 (adv.py zero_cells)
         self._g = None
         self.prover = None
         if self.adv_version == "g":
@@ -518,7 +520,8 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
         delta = self._g_delta(rows, metrics)
         cols = ([r["uid"] for r in rows], [r["sess"] for r in rows], [r["j"] for r in rows], delta,
                 [r["u"] for r in rows], cells)
-        kw = dict(lam=self.vf_lam, gain=self._adv_scale.gain, min_rows=SCALE_MIN_ROWS_BRANCH)
+        zero = sorted(c for c in set(cells) if float(self.vf_alpha.get(c, 0.0)) == 0.0)   # 6-call amendment: alpha_F = 0 cells
+        kw = dict(lam=self.vf_lam, gain=self._adv_scale.gain, min_rows=SCALE_MIN_ROWS_BRANCH, zero_cells=zero)
         S = self._adv_scale.S
         if not S:                                          # update 1 (adv_scale.json absent): its own j = 0 ranges
             _a, S, _n = dopt_b1g_advantages(*cols, {}, **kw)

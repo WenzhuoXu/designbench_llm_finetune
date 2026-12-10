@@ -464,7 +464,8 @@ class DoptB1AgentLoop(AgentLoopBase):
                 "answer_cap": self.cap, "max_model_len": self.max_len,
                 "think_mode": "forced_close_kshot3" if self.pp > 0 else "forced_close_kshot3_single_request",
                 "close_text": CLOSE_TEXT,
-                "render": "apply_chat_template", "chat_template_kwargs": dict(TEMPLATE_KWARGS)}
+                "render": "apply_chat_template", "chat_template_kwargs": dict(TEMPLATE_KWARGS),
+                "phase0": str(info["phase"])}     # cap4v 6-call amendment: the start cell's phase in the log header (prover)
         key = f"{uid}_{sess}_{uuid4().hex[:8]}"
         h = await hp.acquire()
         opened = False

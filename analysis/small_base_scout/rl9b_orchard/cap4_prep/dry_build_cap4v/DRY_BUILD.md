@@ -1,3 +1,39 @@
+# Stage 64 cap4v, 6-call amendment: dry build (2026-12-10 00:06-00:16)
+
+The amendment is the coordinator's 12-10 build order (roundtable 20261209-233522-18c0, `analysis/b27_eval_20261207/AMEND_cap4v_6call_20261210.md`).
+
+What changed in `impl_cap4v`:
+- `agent_loops_9b_cap4v.yaml`: `k_calls` 6, giving 6 charged calls and at most 7 decisions in every cell.
+- `b1_9b_cap4v.yaml`: rollout `n` 4, `gae_lambda` 1.0, `ppo_mini_batch_size` 448.
+- `harness_worker.py`: a learner end becomes a learner prefix at `B - calls >= 2`.
+- `adv.py` / `trainer.py`: in cells with alpha_F = 0, a lone sibling's physical contrast is 0. Its validity credit is kept.
+- `prover_hook.py` / `prover.py`: START.json carries `cells`, the cells with alpha_mu > 0. The runner reads phase0 from the log header; `agent_loop.py` now writes phase0 into the actor meta. A log without phase0 is deferred until `expected.jsonl` names it. `expected.jsonl` lists only the selected sessions.
+- `64_cap4v_9b.sh`: launcher literals and header updated.
+
+Run: `run_dry3.sbatch`, as an overlapping step (32 CPUs) in prover job 184445, on a node shared with prover workers. Inputs are cap2 step 44 as before. The prover report is `prover_report_partial_2223.json`, with alpha_mu > 0 in T1|improve (.919) and T4|improve (.306) only. Results are in `results3/`.
+
+| part | result |
+|---|---|
+| draw | 64 starts, 16 per family, fixed 32 / learner 32. Improve starts T1-T4: 4 / 12 / 7 / 8. |
+| seed | `build_cap4v_seed.sh` from cap2 step 44: SEED.md5 (31 files) check passes; adv_scale.json absent. |
+| alignment | 512 of 512 sessions aligned; 0 without V; 0 mismatches. |
+| estimator g | lambda 1, update 1 self-seeds. 2,109 of 2,173 rows have a nonzero advantage. |
+| prover | START.json cells [T1\|improve, T4\|improve]. 48 of 512 sessions selected, 384 of 384 units done. Wait 132 s (8 + 8 processes, shared node), no cap hit. 48 sessions valued, 48 with a term. The stored cap2 logs have no phase0, so they waited for `expected.jsonl`. |
+| extract / score | 4.8 s / 0.6 s |
+| refresh | 243 s, in the background (shared node) |
+
+Units per update with this draw:
+- T1|improve: 16 sessions × 4 seeds = 64 units.
+- T4|improve: 32 sessions × 8 seeds = 256 units.
+
+They are served by 32 + 32 trainer-node processes and the companions.
+
+Time per update: about 44-58 min.
+- Generation (about 21 min) and optimizer (15-18 min) are the amendment's derivation from cap3's recorded rates; they are not measured here.
+- Measured here: prover wait at most about 2 min, extract plus score under 10 s. Refresh runs in the background.
+
+Previous installed version (2 calls, n 8, lambda .5): kept on Orchard as `$R9/impl_cap4v.v20261209_2call`.
+
 # Stage 64 cap4v: dry build against cap2 update 44 (2026-12-09)
 
 The run used the installed tree `$R9/cap4_prep/impl_cap4v` (MD5SUMS beside it) and config `b1_9b_cap4v.yaml`.

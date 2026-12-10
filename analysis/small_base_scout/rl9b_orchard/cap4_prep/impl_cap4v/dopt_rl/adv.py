@@ -442,10 +442,13 @@ def dopt_b1v_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
 #               present siblings' mean where n_j >= 2
 #   validity    A = gain x + (u - b^u) (u = -KAPPA for a refused / malformed / unfinished reply; b^u as h)
 #   ranges      p95 - p5 of A_ret over j = 0 contrast rows (min_rows 12) per cell; S starts empty (update 1 self-seeds), EMA .2
+#   6-call amendment (coordinator 12-10): lam 1 (every reply on its own reward-to-go); zero_cells = cells with alpha_F = 0: a
+#               lone sibling at index j (n_j = 1) in such a cell gets physical contrast 0 (A_ret 0, x 0), its validity term kept
 def dopt_b1g_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int], delta: Sequence[float],
                         u: Sequence[float], cell: Sequence[str], S: Dict[str, float], lam: float = 0.5,
-                        gain: float = 1.0, min_rows: int = SCALE_MIN_ROWS_BRANCH, stats: dict = None
-                        ) -> Tuple[np.ndarray, Dict[str, float], Dict[str, int]]:
+                        gain: float = 1.0, min_rows: int = SCALE_MIN_ROWS_BRANCH, stats: dict = None,
+                        zero_cells: Sequence[str] = ()) -> Tuple[np.ndarray, Dict[str, float], Dict[str, int]]:
+    zero_cells = frozenset(str(c) for c in zero_cells)
     n = len(uid)
     adv = np.zeros(n, dtype=np.float64)
     a_raw = np.zeros(n, dtype=np.float64)
@@ -480,6 +483,10 @@ def dopt_b1g_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
             m = float(np.mean([a_raw[i] for i in ids])) if len(ids) >= 2 else 0.0
             x = {}
             for i in ids:
+                if len(ids) == 1 and str(cell[i]) in zero_cells:
+                    a_ret[i] = 0.0                          # lone sibling, alpha_F = 0: no physical contrast (validity below)
+                    x[i] = 0.0
+                    continue
                 a_ret[i] = a_raw[i] - m
                 v = a_ret[i] / div.get(str(cell[i]), 1.0)
                 if ref is not None:

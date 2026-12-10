@@ -26,6 +26,10 @@ Per update N
   add_terminal_terms is not used in cap4v: the trainer adds the term to the delta of the session's last decision before GAE.
 alpha_mu: <prover_report> (dopt_vm/prover_fit.py) {"alpha_mu": {"T1|improve": {"alpha_mu": a, ...}, ...}}, read once at
 construction; 0 for a missing file or key.
+6-call amendment (coordinator 12-10): only sessions whose start cell (family | phase0) has alpha_mu > 0 get prover units.
+START.json carries "cells"; the runner reads phase0 from the session log header's actor meta (agent_loop.py) and defers a log
+without it until expected.jsonl (written here with the selected sessions only) names it. No selected cell: no server, no
+companion, no expected unit, zero wait.
 Seeds x calls: T2 / T3 / T4 8 x 20 (P7); T1 4 x 20 (order item 3: not below 4 x 10, its share within the cap; 20 calls keep
 the quantity alpha_mu was fitted on, V over min(20, calls left)).
 """
@@ -70,6 +74,8 @@ class ProverHook:
         if report and os.path.exists(report):
             rep = json.load(open(report))
             self.alpha = {str(k): float(v.get("alpha_mu", 0.0)) for k, v in (rep.get("alpha_mu") or {}).items()}
+        # 6-call amendment (coordinator 12-10): prover units only for sessions whose start cell has alpha_mu > 0
+        self.cells = sorted(c for c, a in self.alpha.items() if a > 0.0)
         self.root = os.path.join(run_dir, "prover")
         self.run_dir = run_dir
         self.log_root = log_root
@@ -139,11 +145,13 @@ class ProverHook:
         tmp = os.path.join(ctl, "START.json.tmp")
         with open(tmp, "w") as f:
             json.dump({"log_dir": os.path.join(self.log_root, f"step{step:05d}"), "since": t0 - 1.0,
-                       "seeds": self.seeds, "step": int(step), "created": time.strftime("%Y-%m-%dT%H:%M:%S")}, f)
+                       "seeds": self.seeds, "cells": self.cells, "step": int(step),
+                       "created": time.strftime("%Y-%m-%dT%H:%M:%S")}, f)
         os.replace(tmp, os.path.join(ctl, "START.json"))
-        self._run = {"step": step, "dir": sdir, "ctl": ctl, "t0": t0,
-                     "procs": [self._server(sdir, self.procs_gen, False, 10, "gen")]}
-        self._companions()
+        self._run = {"step": step, "dir": sdir, "ctl": ctl, "t0": t0, "procs": []}
+        if self.cells:                                      # an empty selection: no server, no companion, no wait
+            self._run["procs"].append(self._server(sdir, self.procs_gen, False, 10, "gen"))
+            self._companions()
 
     def _stop(self) -> None:
         r, self._run = self._run, None
@@ -169,17 +177,23 @@ class ProverHook:
         r = self._run
         tw = time.time()
         sess: Dict[Tuple[str, int], dict] = {}
+        sel = set(self.cells)
+        n_all = 0
         for x in rows:
             s = x.get("session") or {}
             if s.get("log"):
-                sess[(str(x["uid"]), int(x["sess"]))] = {"path": s["log"], "family": str(x.get("family_id")),
-                                                         "head": str(x.get("phase0"))}
+                k_ = (str(x["uid"]), int(x["sess"]))
+                v_ = {"path": s["log"], "family": str(x.get("family_id")), "head": str(x.get("phase0"))}
+                n_all += int(k_ not in sess)
+                if f"{v_['family']}|{v_['head']}" in sel:      # 6-call amendment: only cells with alpha_mu > 0
+                    sess[k_] = v_
         tmp = os.path.join(r["ctl"], "expected.jsonl.tmp")
         with open(tmp, "w") as f:
             for (uid, _s), v in sorted(sess.items()):
                 f.write(json.dumps({"path": v["path"], "group": uid}) + "\n")
         os.replace(tmp, os.path.join(r["ctl"], "expected.jsonl"))
-        r["procs"].append(self._server(r["dir"], self.procs_tail, True, 0, "tail"))
+        if sess:
+            r["procs"].append(self._server(r["dir"], self.procs_tail, True, 0, "tail"))
         want = {}
         for k, v in sess.items():
             K = self.seeds.get(v["family"], [8, 20])[0]
@@ -229,6 +243,7 @@ class ProverHook:
                 terms[k] = self.alpha.get(cell, 0.0) * (v - m) / max(self.S_fit.get(cell, 1.0), 1e-12)
         nonzero = [abs(t) for t in terms.values() if t != 0.0]
         met = {"prover/wait_s": t1 - tw, "prover/wall_s": t1 - r["t0"], "prover/sessions": float(len(sess)),
+               "prover/sessions_all_cells": float(n_all), "prover/cells_selected": float(len(sel)),
                "prover/sessions_valued": float(len(val)), "prover/sessions_unvalued": float(len(sess) - len(val)),
                "prover/units_expected": float(len(need)), "prover/units_done": float(len(need & set(res))),
                "prover/calls": float(calls), "prover/sessions_with_term": float(len(terms)),

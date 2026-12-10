@@ -1,3 +1,9 @@
+# cap4v 6-call amendment (coordinator 12-10 build order; roundtable 20261209-233522-18c0, analysis/b27_eval_20261207/
+# AMEND_cap4v_6call_20261210.md): agent_loops k_calls 2 -> 6 (every cell 6 charged calls / at most 7 decisions), rollout n 8 -> 4
+# (64 starts x 4 siblings), dopt.gae_lambda .5 -> 1.0 (every reply on its own reward-to-go), ppo_mini_batch_size 192 -> 448
+# (x 4 = 1,792 rows: one step); learner-end prefixes at B - calls >= 2 (harness_worker.py op_end); a lone sibling's physical
+# contrast is 0 in cells with alpha_F = 0, validity kept (adv.py g, zero_cells); the prover runs only for cells with alpha_mu > 0
+# (prover_hook.py START.json "cells", phase0 in the log header's actor meta). Everything below is the installed cap4v file.
 # 9B RL cap4v = stage 64, capability stage 4 (C5, all families) with value / prover credit (coordinator 12-09 build order;
 # roundtable 20261209-152850-77db P3 (B) and (C) with the order's edits 1-5). Installed on Orchard as
 # dopt_b1_9b/impl_cap4v/configs/b1_9b_cap4v.yaml; run dir dopt_b1_9b/cap4v, seeded from cap3's actual final checkpoint
@@ -180,7 +186,7 @@ dopt:
   trigger_step: 1                     # the trigger is computed from update 1 (section 9.1)
   trigger_line_per_day: 0             # owner 12-03: GPG runs first whatever its rate (was 2000, spec section 10's line); the rate is still logged
   adv_version: g                      # cap4v (adv.py g block; trainer.py _g_*); cap4: v; cap2 / cap3: h; cap1: c
-  gae_lambda: 0.5                     # cap4v: GAE lambda over the session (gamma 1)
+  gae_lambda: 1.0                     # cap4v 6-call amendment (12-10): every reply on its own reward-to-go (gamma = lambda = 1); installed form .5
   value_model_dir: ${oc.env:DOPT_B1_VF_MODELS}      # cap4v: the eight V_F v4 instances V_<F>_<phase>.pt (S_fit, alpha in their meta)
   value_archive_dir: ${oc.env:DOPT_B1_VF_ARCHIVE}   # cap4v: per-problem design archive before update 1 (arch_T*.pkl)
   value_replay_dir: ${oc.env:DOPT_B1_VF_REPLAY}     # cap4v: ext_v4 npz (T*.npz): complete non-rl episodes = refresh replay
@@ -205,7 +211,7 @@ dopt:
 
 algorithm:
   adv_estimator: dopt_b1          # free string (trainer/config/algorithm.py); not "gae", so no critic (trainer/ppo/utils.py need_critic)
-  gamma: 1.0                      # cap4v: gamma 1 (estimator g: GAE lambda .5 over the session); cap1-cap4 .95
+  gamma: 1.0                      # cap4v: gamma 1 (estimator g: GAE lambda 1 over the session since the 12-10 amendment, .5 before); cap1-cap4 .95
   norm_adv_by_std_in_grpo: false  # no per-group std scaling (spec_v1 section 7)
   use_kl_in_reward: false
   rollout_correction:
@@ -264,7 +270,7 @@ actor_rollout_ref:
                                   # (trainer_sync.py:31-33; transformer_impl.py:1014-1019, 1067-1096)
   actor:
     strategy: fsdp2
-    ppo_mini_batch_size: 192      # cap4v: x n=8 = 1,536 rows = 64 starts x 8 siblings x 3 decisions, the most an update trains: one step. cap4: 180; x n=8 = 1,440 rows = 768 j = 0 + 672 j = 1, the most an update trains: one step. cap2: x n=4 = 512 rows = 128 x 4 first responses = one step. run2 / cap1: 384, x n=4 = 1,536 rows = one optimizer step per update (the batch is padded to a multiple of
+    ppo_mini_batch_size: 448      # cap4v 6-call amendment (12-10): x n=4 = 1,792 rows = 64 starts x 4 siblings x 7 decisions, the most an update trains: one step. Installed cap4v: 192 (x n=8 = 1,536 = 64 x 8 x 3). cap4: 180; x n=8 = 1,440 rows = 768 j = 0 + 672 j = 1, the most an update trains: one step. cap2: x n=4 = 512 rows = 128 x 4 first responses = one step. run2 / cap1: 384, x n=4 = 1,536 rows = one optimizer step per update (the batch is padded to a multiple of
                                   # 1,536 by upsample_batch_to_divisible_size, padding_utils.py:153; ~750 padding rows of 128 tokens,
                                   # zero advantage). Memory per micro-batch is unchanged (use_dynamic_bsz, 32,768 tokens per GPU;
                                   # forward_backward_batch drops each micro-batch's model output, transformer_impl.py:772-776).
@@ -326,7 +332,7 @@ actor_rollout_ref:
     temperature: 1.0              # = the 9B measurement sampler (dopt9b_measure.sh: T 1.0 / top-p .95 / top-k 20 / presence 1.5)
     top_p: 0.95
     top_k: 20
-    n: 8                          # cap4 / cap4v: siblings per prefix (cap1-cap3: 4)
+    n: 4                          # cap4v 6-call amendment (12-10): siblings per start (installed cap4v and cap4: 8; cap1-cap3: 4)
     calculate_log_probs: true     # fills rollout_log_probs (copied into old_log_probs only in bypass mode, off for the 9B)
     log_prob_use_dynamic_bsz: true
     log_prob_max_token_len_per_gpu: 32768   # = actor.ppo_max_token_len_per_gpu; x SP 4 = 131072. The actor's infer budget

@@ -212,8 +212,8 @@ def op_step(req: dict) -> dict:
 def op_end(req: dict) -> dict:
     S = SESS.pop(req["key"])
     ep = S.ep
-    end_fit = None                          # end state as a learner prefix: only if a further k calls fit
-    if not ep.done and ep.B - ep.calls >= S.k:
+    end_fit = None                          # end state as a learner prefix: only if at least 2 calls remain (cap4v 6-call
+    if not ep.done and ep.B - ep.calls >= 2:   # amendment 12-10; = pool.py _admit with dopt_k_calls 2; was S.k)
         _msgs, k_used, P = _fit(ep, S.cap)
         if _fits(ep, P, S.cap):
             end_fit = {"k_used": k_used, "prompt_len": len(P)}
