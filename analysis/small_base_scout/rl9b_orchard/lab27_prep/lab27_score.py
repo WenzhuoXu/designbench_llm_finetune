@@ -12,8 +12,9 @@ Per continuation: U = sum r_raw (the end incumbent's utility over the state's), 
 objective. A state counts when both 27B samples and four cs3 samples are present. Win: a 27B continuation's U above
 every cs3 sibling's U (strict); margin = best 27B U - best cs3 U.
 
-  PYTHONPATH=<harness>:<lab27> $DOPT_PY lab27_score.py --states S --pool POOL --runs RUN1[,RUN2] --hzn1 HZN1 \
+  PYTHONPATH=<harness>:<lab27> $DOPT_PY lab27_score.py --states S --pool POOL --runs RUN1[,RUN2] \
       --tokenizer 9B_DIR --out OUTDIR [--workers N]
+(hzn1 sibling paths come from the states file.)
 """
 from __future__ import annotations
 
@@ -38,6 +39,15 @@ def _load(path):
     return [dict(r) for r in read_log(path)[0]]
 
 
+def qstats(th, fc):
+    if not th:
+        return {"replies": 0}
+    s = sorted(th)
+    q = lambda p: s[min(len(s) - 1, int(p * len(s)))]
+    return {"replies": len(s), "mean": sum(s) / len(s), "p25": q(.25), "median": statistics.median(s), "p75": q(.75),
+            "forced_close": (sum(fc) / len(fc)) if fc else None}
+
+
 def comp_flags(fam, d0, d1):
     if d0 is None or d1 is None:
         return None
@@ -57,7 +67,6 @@ def score_cont(job):
     recs = _load(path)
     env = make_env(fam)
     decs = [r for r in recs if r.get("type") == "decision"]
-    n_pre = sum(1 for r in recs[:0])  # noqa: F841
     designs = {}
     for r in recs:
         nd = r.get("node") if r.get("type") in ("supplied", "decision") else None
@@ -135,7 +144,6 @@ def main():
     ap.add_argument("--states", required=True)
     ap.add_argument("--pool", required=True)
     ap.add_argument("--runs", required=True)
-    ap.add_argument("--hzn1", required=True)
     ap.add_argument("--tokenizer", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--workers", type=int, default=16)
@@ -152,30 +160,31 @@ def main():
                       if os.path.exists(os.path.join(r, "C", f"{sid}__g27_{j}.jsonl"))), None)
             if p:
                 jobs.append((sid, "g27", j, "fresh", p, up, fam, e["s_P"], True))
-        jobs.append((sid, "cs3", 0, "own_episode", os.path.join(a.pool, e["log"]), up, fam, e["s_P"], False))
+        jobs.append((sid, "cs3", 0, "own_episode", os.path.join(a.pool, e["log"]), up, fam, e["s_P"], True))
         if e.get("hzn1"):
             for k, pth in enumerate(sorted(e["hzn1"]["paths"], key=lambda x: x["i"])[:3], start=1):
-                jobs.append((sid, "cs3", k, f"hzn1_i{pth['i']}", pth["log"], up, fam, e["s_P"], False))
+                jobs.append((sid, "cs3", k, f"hzn1_i{pth['i']}", pth["log"], up, fam, e["s_P"], True))
         else:
             for k in (1, 2, 3):
                 p = next((os.path.join(r, "C", f"{sid}__cs3_{k}.jsonl") for r in runs
                           if os.path.exists(os.path.join(r, "C", f"{sid}__cs3_{k}.jsonl"))), None)
                 if p:
-                    jobs.append((sid, "cs3", k, "fresh", p, up, fam, e["s_P"], False))
+                    jobs.append((sid, "cs3", k, "fresh", p, up, fam, e["s_P"], True))
     with ProcessPoolExecutor(a.workers) as ex:
         conts = list(ex.map(score_cont, jobs, chunksize=4))
     by = collections.defaultdict(dict)
     with open(os.path.join(a.out, "replies_g27.jsonl"), "w", encoding="utf-8", newline="\n") as fr, \
+            open(os.path.join(a.out, "replies_cs3.jsonl"), "w", encoding="utf-8", newline="\n") as fr3, \
             open(os.path.join(a.out, "continuations.jsonl"), "w", encoding="utf-8", newline="\n") as fc:
         for c in conts:
             if c.get("error"):
                 fc.write(json.dumps(c) + "\n")
                 continue
             by[c["sid"]][(c["actor"], c["sample"])] = c
-            if c["actor"] == "g27":
-                for row in c["replies"]:
-                    fr.write(json.dumps({"sid": c["sid"], "problem_id": S[c["sid"]]["problem_id"], "family": c["family"],
-                                         "sample": c["sample"], **row}) + "\n")
+            for row in c["replies"]:
+                (fr if c["actor"] == "g27" else fr3).write(json.dumps(
+                    {"sid": c["sid"], "problem_id": S[c["sid"]]["problem_id"], "family": c["family"],
+                     "actor": c["actor"], "sample": c["sample"], "source": c["source"], **row}) + "\n")
             slim = {k: v for k, v in c.items() if k != "replies"}
             slim["replies"] = [{k: v for k, v in r.items() if k not in ("reasoning", "answer", "shown", "printout")}
                                for r in c["replies"]]
@@ -193,14 +202,16 @@ def main():
         wins = [j for j in (0, 1) if g[j]["U"] > bu + 1e-12]
         wins_w = [j for j in (0, 1) if g[j]["G_w"] > bg + 1e-12]
         inc0 = g[0]["inc_start"]
-        best_c_obj = min(x["inc_end"] for x in c) if e and g[0]["direction"] == "min" else max(x["inc_end"] for x in c)
+        ends_c = [x["inc_end"] for x in c if x["inc_end"] is not None]
+        best_c_obj = (min(ends_c) if g[0]["direction"] == "min" else max(ends_c)) if ends_c else None
         st_rows.append({"sid": sid, "family": e["family_id"], "problem_id": e["problem_id"], "remaining0": e["remaining"],
                         "inc_start": inc0, "U_g27": [x["U"] for x in g], "U_cs3": [x["U"] for x in c],
                         "G_g27": [x["G_w"] for x in g], "G_cs3": [x["G_w"] for x in c],
                         "end_g27": [x["inc_end"] for x in g], "end_cs3": [x["inc_end"] for x in c],
                         "win": bool(wins), "win_samples": wins, "margin_U": (max(g[j]["U"] for j in wins) - bu) if wins else None,
                         "margin_rel_obj": (abs(min(g[j]["inc_end"] for j in wins) - best_c_obj) / abs(inc0)
-                                           if wins and g[0]["direction"] == "min" and inc0 else None),
+                                           if wins and g[0]["direction"] == "min" and inc0 and best_c_obj is not None
+                                           and all(g[j]["inc_end"] is not None for j in wins) else None),
                         "win_w": bool(wins_w), "margin_G": (max(g[j]["G_w"] for j in wins_w) - bg) if wins_w else None,
                         "any_gain_cs3": bu > 0, "any_gain_g27": max(x["U"] for x in g) > 0})
     with open(os.path.join(a.out, "states_scored.jsonl"), "w", encoding="utf-8", newline="\n") as f:
@@ -216,6 +227,7 @@ def main():
     TEMPLATE_KWARGS.update({"preserve_thinking": False})
     n_rows = 0
     win_think = collections.defaultdict(list)
+    win_fc = collections.defaultdict(list)
     with open(os.path.join(a.out, "rows_g27_win.jsonl"), "w", encoding="utf-8", newline="\n") as f:
         for r in st_rows:
             for j in r["win_samples"]:
@@ -225,6 +237,7 @@ def main():
                 env = make_env(r["family"])
                 for row in c["replies"]:
                     win_think[r["family"]].append(row.get("think_tokens") or 0)
+                    win_fc[r["family"]].append(bool(row.get("forced_close")))
                     ep_t, _m = Episode.from_log([dict(x) for x in recs], env, upto=row["t"], resolve=False)
                     k = int(row.get("k_used") if row.get("k_used") is not None else 3)
                     msgs = build_messages(ep_t, k)
@@ -266,13 +279,14 @@ def main():
                          f"{'' if mu is None else f'{mu:.4f}'} | {'' if not mr else f'{statistics.median(mr):.4f}'} | "
                          f"{sum(r['win_w'] for r in Q) / len(Q):.3f} | {sum(r['any_gain_cs3'] for r in Q) / len(Q):.3f} | "
                          f"{sum(r['any_gain_g27'] for r in Q) / len(Q):.3f} |")
-        th = win_think.get(fam) or []
-        summ[f"think_{fam}"] = {"replies": len(th), "mean": (sum(th) / len(th)) if th else None,
-                                "median": statistics.median(th) if th else None}
-    allg = [row for c in conts if not c.get("error") and c["actor"] == "g27" for row in c["replies"]]
-    summ["g27_replies"] = len(allg)
-    summ["g27_think_mean_all"] = (sum((x.get("think_tokens") or 0) for x in allg) / len(allg)) if allg else None
-    summ["g27_forced_close_all"] = (sum(bool(x.get("forced_close")) for x in allg) / len(allg)) if allg else None
+        summ[f"think_win_{fam}"] = qstats(win_think.get(fam) or [], win_fc.get(fam) or [])
+        allf = [row for c in conts if not c.get("error") and c["actor"] == "g27" and c["family"] == fam
+                for row in c["replies"]]
+        summ[f"think_all_g27_{fam}"] = qstats([x.get("think_tokens") or 0 for x in allf],
+                                              [bool(x.get("forced_close")) for x in allf])
+    summ["states_incomplete"] = sorted(set(S) - {r["sid"] for r in st_rows})
+    summ["continuation_errors"] = [{"sid": c["sid"], "actor": c["actor"], "sample": c["sample"], "error": c["error"]}
+                                   for c in conts if c.get("error")]
     with open(os.path.join(a.out, "summary.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n\n" + json.dumps(summ, indent=1) + "\n")
     with open(os.path.join(a.out, "summary.json"), "w", encoding="utf-8", newline="\n") as f:
