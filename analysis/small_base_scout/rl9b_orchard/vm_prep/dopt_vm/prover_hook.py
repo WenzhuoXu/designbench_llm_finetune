@@ -10,8 +10,9 @@ What it does per update
                  waits for the runner, merges the K = 8 seeds per session and returns per session (uid, sess)
                    term = alpha_mu[F, h] x (V_mu(s_end) - mean over the siblings of uid that have a prover value)
                  h = phase of the siblings' shared start; V_mu = mean over the K greedy continuations (common random
-                 numbers per uid) of sum w(c) r_c over min(20, calls left) calls from the session's end state, c counted
-                 on from the end calls (improve: every reward; repair: up to the first feasible design, 0 once the end
+                 numbers per uid) of sum w(c) r_c over min(20, calls left) calls from the session's end state, greedy
+                 started at the node the session's last reply created or revisited (prover.py greedy_from: leader when
+                 none or a divergence; one restart from the leader at a local optimum), c counted on from the end calls (improve: every reward; repair: up to the first feasible design, 0 once the end
                  state is feasible). Units: S_B-weighted call-reward units, those of the value target (the V_F term is
                  S_fit,cell x V in the same units). A uid with one session, or alpha_mu = 0, gives 0.
   add_terminal_terms(rows, terms)

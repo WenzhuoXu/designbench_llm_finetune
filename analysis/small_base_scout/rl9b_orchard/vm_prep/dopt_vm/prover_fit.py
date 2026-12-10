@@ -148,14 +148,26 @@ def alpha_mu(P, S):
 
 def timing(P):
     t = defaultdict(lambda: [0.0, 0, 0, 0])
+    st = defaultdict(lambda: defaultdict(int))
+    ub = defaultdict(list)
+    ul = defaultdict(list)
     for o in P.values():
         x = t[o["family"]]
         x[0] += o["secs"]
         x[1] += int(sum(sum(ev["prover"]["used"]) for ev in o["evals"]))
         x[2] += 1
         x[3] += len(o["evals"])
+        for ev in o["evals"]:
+            pv = ev["prover"]
+            if pv["n"] > 0:
+                st[o["family"]][pv.get("start") or "-"] += 1
+                ub[o["family"]] += list(pv.get("u_b") or [])
+                ul[o["family"]] += list(pv.get("u_l") or [])
     return {f: {"logs": n, "states": ns, "calls": c, "cpu_s": round(s, 1), "s_per_call": round(s / max(c, 1), 3),
-                "s_per_state": round(s / max(ns, 1), 1)} for f, (s, c, n, ns) in sorted(t.items())}
+                "s_per_state": round(s / max(ns, 1), 1), "start": dict(st[f]),
+                "u_b": float(np.mean(ub[f])) if ub[f] else 0.0, "u_l": float(np.mean(ul[f])) if ul[f] else 0.0,
+                "restart_share": float(np.mean([v > 0 for v in ul[f]])) if ul[f] else 0.0}
+            for f, (s, c, n, ns) in sorted(t.items())}
 
 
 def render(tb, al, tm, tot):
@@ -198,6 +210,15 @@ def render(tb, al, tm, tot):
           "per log):", "", "| family | logs | states | solver calls | s per call | s per state |", "|---|---|---|---|---|---|"]
     for f, x in tm.items():
         L.append(f"| {f} | {x['logs']:,} | {x['states']:,} | {x['calls']:,} | {x['s_per_call']} | {x['s_per_state']} |")
+    L += ["", "Start node (states with calls left): current = the node the session's last node-producing decision created "
+          "or revisited; leader_divergence / leader_no_node = the fallbacks. Calls per continuation in the start basin "
+          "(u_b) and after the one restart from the leader (u_l); restarted = share of continuations that restarted:", "",
+          "| family | current | leader_divergence | leader_no_node | mean u_b | mean u_l | restarted |",
+          "|---|---|---|---|---|---|---|"]
+    for f, x in tm.items():
+        s_ = x["start"]
+        L.append(f"| {f} | {s_.get('current', 0):,} | {s_.get('leader_divergence', 0):,} | {s_.get('leader_no_node', 0):,} | "
+                 f"{x['u_b']:.1f} | {x['u_l']:.1f} | {x['restart_share']:.3f} |")
     return "\n".join(L) + "\n"
 
 

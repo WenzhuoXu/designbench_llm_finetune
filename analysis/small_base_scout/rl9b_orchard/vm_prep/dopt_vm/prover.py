@@ -2,14 +2,20 @@
 17:2x, live during RL). Bundle python (harness + solvers), CPU only, PYTHONPATH = harness : impl_cap4 : vm_prep.
 
 For one held state (a logged episode restored after `upto` decisions: held designs, incumbent, latest design, calls used
-c_0) the runner draws K = 8 continuations of the harness greedy comparator (dopt/comparators.py run_greedy:
-first-improvement over random legal edits, from the leader) for n = min(20, B - c_0) solver calls, on the episode as
-Episode.from_log restores it (logged results, no solver call for the prefix). Common random numbers: continuation k of
-every sibling of one start uses the generator seeded by (start key, k). Per continuation the runner stores the
-S_B-weighted level gain w(c) r_c of each of its calls c = c_0 + 1 .. c_0 + n (value target's reward code, state.Tracker:
-dopt_rl.reward.call_reward, T4 improve in ln-cost), twice: `f` every reward, `t` up to and including the first feasible
-design when the state is in repair (the repair head's target; equal to `f` in improve). V_mu(state) = mean over the K
-continuations of the sum over its calls. No witness is read; the actor never sees any of it.
+c_0) the runner draws K = 8 greedy continuations for n = min(20, B - c_0) solver calls, on the episode as
+Episode.from_log restores it (logged results, no solver call for the prefix). Start node (coordinator 12-09, P7 / PAV:
+the continuation runs from the state after the step, and the step's product is the new node): the node the sibling's
+last node-producing decision of its session created or revisited (= ep.current); the leader when that node is a
+divergence (result.failure) or the session produced no node (all replies refused / malformed / unfinished). Greedy as
+dopt/comparators.py run_greedy otherwise: first improvement relative to cur by the episode's rank key over random legal
+edits of cur's design, parent = cur. When it stops at a local optimum of the start node's basin with calls left, it
+continues once from the leader with the remaining calls; the calls of each part are recorded (u_b basin, u_l leader).
+Common random numbers: continuation k of every sibling of one start uses the generator seeded by (start key, k). Per
+continuation the runner stores the S_B-weighted level gain w(c) r_c of each of its calls c = c_0 + 1 .. c_0 + n (value
+target's reward code, state.Tracker: dopt_rl.reward.call_reward, T4 improve in ln-cost, so a continuation pays only when
+it lifts the held state), twice: `f` every reward, `t` up to and including the first feasible design when the state is
+in repair (the repair head's target; equal to `f` in improve). V_mu(state) = mean over the K continuations of the sum
+over its calls. No witness is read; the actor never sees any of it.
 
 Evaluated states (one work item = one log):
   rl   "end": the sibling's state after its session (decisions at .. T); the live credit term uses this state.
@@ -40,16 +46,16 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from dopt.comparators import run_greedy
-from dopt.episode import Episode
+from dopt.episode import Episode, rank_key
 from dopt.families import make_env
 from dopt_rl.reward import objective_scale
 from dopt_vm.state import Tracker, w_call
 
 K = 8
 MAX_CALLS = 20
-PROVER_ACTOR = {"kind": "prover_greedy", "params": {"comparator": "dopt.comparators.run_greedy", "K": K,
-                                                    "max_calls": MAX_CALLS, "crn": "seed (start key, k)"},
+PROVER_ACTOR = {"kind": "prover_greedy", "params": {"comparator": "dopt.comparators.run_greedy from the current node",
+                                                    "K": K, "max_calls": MAX_CALLS, "crn": "seed (start key, k)",
+                                                    "restart": "once from the leader at a local optimum"},
                 "provenance": "P7 prover continuation (roundtable 20261209-162936-8b24), training-time only"}
 R9 = "/project/community/wxu2/dopt_b1_9b"
 FU = None
@@ -119,24 +125,66 @@ def _per_call(tr, decs, c0: int, n: int, repair: bool):
     return f, t
 
 
-def prover_value(recs, env, tr_state, upto: int, start_key: str, ks=None):
-    """Greedy continuations k in ks (default 0..K-1) from the state after `upto` decisions of `recs`; tr_state = Tracker
-    at that state. The trainer hook splits one state into per-seed work units (ks = [k]) and merges them by k."""
+def _start_node(decs, lo: int, hi: int):
+    """Node id of the last decision in [lo, hi) that created or revisited a node (outcome node set), else None."""
+    for t in range(hi - 1, lo - 1, -1):
+        nid = (decs[t].get("outcome") or {}).get("node")
+        if nid is not None:
+            return int(nid)
+    return None
+
+
+def greedy_from(ep: Episode, rng, start_id):
+    """run_greedy from node `start_id` (leader when None or a divergence); one restart from the leader at a local
+    optimum of the start basin while calls are left. Returns (start kind, calls in the basin part, calls after it)."""
+    rk = lambda nd: rank_key(nd.result, ep.direction)  # noqa: E731
+    if start_id is not None and ep.nodes[start_id].result.failure is None:
+        cur, kind = ep.nodes[start_id], "current"
+    else:
+        cur, kind = ep.leader(), ("leader_divergence" if start_id is not None else "leader_no_node")
+    c_start = ep.calls
+    restarted, c_switch = kind != "current", None
+    while not ep.done:
+        ed = ep.env.legal_edits(cur.design, rng)
+        improved = False
+        for i in rng.permutation(len(ed)):
+            if ep.done:
+                break
+            o = ep.step_action(cur.id, ed[int(i)], actor=PROVER_ACTOR)["outcome"]
+            nd = ep.nodes[o["node"]] if o.get("node") is not None else None
+            if nd is not None and nd.result.failure is None and rk(nd) < rk(cur):
+                cur, improved = nd, True
+                break
+        if not improved and not ep.done:
+            if not restarted:
+                restarted, c_switch, cur = True, ep.calls, ep.leader()
+                continue
+            ep.stop("prover greedy: no improving edit (local optimum)", actor=PROVER_ACTOR)
+    if c_switch is None:
+        return kind, ep.calls - c_start, 0
+    return kind, c_switch - c_start, ep.calls - c_switch
+
+
+def prover_value(recs, env, tr_state, upto: int, start_key: str, ks=None, start_id=None):
+    """Greedy continuations k in ks (default 0..K-1) from the state after `upto` decisions of `recs`, started at node
+    start_id (greedy_from); tr_state = Tracker at that state. The trainer hook splits one state into per-seed work units
+    (ks = [k]) and merges them by k."""
     ks = list(range(K)) if ks is None else [int(k) for k in ks]
     c0, B = tr_state.calls, tr_state.B
     n = max(0, min(MAX_CALLS, B - c0))
     repair = not tr_state.feasible
-    F, T, used = [], [], []
+    F, T, used, ub, ul, kind = [], [], [], [], [], None
     for k in (ks if n > 0 else []):
         ep, _mism = Episode.from_log(recs, env, upto=upto, branch=True, actor=PROVER_ACTOR)
         if ep.calls != c0:
             raise RuntimeError(f"restored calls {ep.calls} != tracker calls {c0} at upto {upto}")
         ep.B = c0 + n
         ep.max_decisions = len(ep.records) + 3 * n
-        run_greedy(ep, np.random.default_rng(crn_seed(start_key, k)))
+        kind, b_, l_ = greedy_from(ep, np.random.default_rng(crn_seed(start_key, k)), start_id)
         f, t = _per_call(_clone(tr_state), ep.records[upto:], c0, n, repair)
-        F.append(_r6(f)); T.append(_r6(t)); used.append(ep.calls - c0)
+        F.append(_r6(f)); T.append(_r6(t)); used.append(ep.calls - c0); ub.append(b_); ul.append(l_)
     return {"n": n, "c0": c0, "repair": repair, "k": ks if n > 0 else [], "f": F, "t": T, "used": used,
+            "u_b": ub, "u_l": ul, "start": kind, "start_node": start_id,
             "V_f": float(np.sum(F) / len(F)) if F else 0.0, "V_t": float(np.sum(T) / len(T)) if T else 0.0}
 
 
@@ -212,11 +260,12 @@ def one(item):
             fc = next((t for t in range(a0, T) if rows[t][2] > 0), None)
             if POST1 and terminal and fc is not None and fc + 1 < T:
                 pts.append(("post1", fc + 1))
+        decs = [r for r in recs if r.get("type") == "decision"]
         ev = []
         for where, upto in pts:
             tr_e = _state_at(env, p, sP, fam, B, recs, upto)
             sf, st_ = _sum_w(rows, a0, upto, start_phase == "repair")
-            pv = prover_value(recs, env, tr_e, upto, item["group"], item.get("seeds"))
+            pv = prover_value(recs, env, tr_e, upto, item["group"], item.get("seeds"), _start_node(decs, a0, upto))
             e = {"where": where, "upto": upto, "c_eval": tr_e.calls, "eval_phase": "improve" if tr_e.feasible else "repair",
                  "session_f": sf, "session_t": st_, "prover": pv}
             if where == "post1":
