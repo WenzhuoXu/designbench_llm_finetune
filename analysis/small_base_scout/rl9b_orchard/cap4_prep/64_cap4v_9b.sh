@@ -1,7 +1,7 @@
 #!/bin/bash
 # Chain stage (dopt_sft/chain_v3.sh): 9B RL cap4v = stage 64, capability stage 4 (C5, all families) with value / prover credit
 # (coordinator 12-09 build order; roundtable 20261209-152850-77db P3 (B) CREDIT RULE and (C) CODE, with the order's edits 1-5).
-# Kept in dopt_b1_9b/cap4_prep until the coordinator confirms; NOT in the stages directory.
+# Installed in dopt_sft/stages 12-09 22:35 (coordinator INSTALL CONFIRMED; owner "都装啊"), after 63 (cap3 held-out).
 # Continues the start checkpoint's adapter, optimizer state, scheduler, RNG and sampler / learner pool; one LoRA, KL 0, lr 1e-5,
 # one optimizer step per update, no fixed length (the progress rule ends the stage).
 #   starts per update  64 x 8 siblings, 16 per family round robin, exact 8 fixed pool_r3h_9b / 8 learner per family,

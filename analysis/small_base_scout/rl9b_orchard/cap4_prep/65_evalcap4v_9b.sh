@@ -3,7 +3,7 @@
 # edit 5: "held-out stage 65 (three seeds, as 63) follows"). 63_evalcap3_9b.sh with the stage cap3 -> cap4v: on this chain job's
 # 4 H100s right after 64_cap4v_9b ends, rl9beval_orch/eval_orch_cap4v.sh (= eval_orch_cap3.sh; 4 TP1 vLLM servers, CONC 30 per
 # family: seeds 0-2 of all 40 problems, least-loaded dispatch; tables seed3_vs_cs3 over cap1-cap4v and seed3_vs_cap3 by
-# code/run_seed3_orch_cap4v.sh; Drive backup). Kept in dopt_b1_9b/cap4_prep until the coordinator confirms.
+# code/run_seed3_orch_cap4v.sh; Drive backup). Installed in dopt_sft/stages 12-09 22:35 (coordinator INSTALL CONFIRMED).
 # The three cap4v eval files (made from cap3's by cap4_prep/eval_cap4v/make_eval_cap4v.sh; diffs beside them) are copied from
 # cap4_prep/eval_cap4v into rl9beval_orch and rl9beval_orch/code when absent there (new names; nothing of cap3's is touched).
 # Exit codes: 0 measured + tables; 3 cap4v not finished / GPUs not free; 4 an eval file differs from cap4_prep/eval_cap4v; 75 chain
