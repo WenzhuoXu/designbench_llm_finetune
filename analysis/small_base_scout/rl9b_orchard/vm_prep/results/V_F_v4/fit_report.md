@@ -57,3 +57,53 @@ Heads whose deployed alpha changes under the 12-09 amendments (fit --realpha; we
 | T3 | improve | base_mc 384, cs3_mc 1,787, hzn_mc 205, hzn_td 4,675, rl_mc 148, rl_td 15,789, teacher_mc 4,018, teacher_td 602 | 0.1695 | 0.500 | 1500 / 300 (cap2/cap3, 5,649) | 0.0083 / 0.0082 | 0.739 (0) | 324,418 | 4060.6 |
 | T4 | repair | base_mc 16, cs3_mc 248, hzn_mc 226, hzn_td 299, rl_mc 4,917, rl_td 6,117, teacher_mc 392 | 1.832 | 0.500 | 1500 / 300 (cap2/cap3, 1,153) | 0.0026 / 0.0019 | 0.982 (0) | 324,418 | 389.5 |
 | T4 | improve | base_mc 491, cs3_mc 1,879, hzn_mc 256, hzn_td 4,773, rl_mc 1,268, rl_td 23,974, teacher_mc 5,207, teacher_td 327 | 2.67 | 0.500 | 1500 / 300 (cap2/cap3, 10,539) | 0.0062 / 0.0056 | 0.627 (0) | 324,418 | 362.5 |
+
+## Prover continuation (P7 item, owner approved 12-09 17:2x; dopt_vm/prover.py, prover_fit.py)
+
+K = 8 greedy continuations (dopt/comparators.py run_greedy) per state, n = min(20, calls left) calls, common random numbers per start; no witness read. Units S_fit,{F,head}; head = phase of the siblings' shared start. Logs evaluated: T1 11,456 of 11,456, T2 18,434 of 18,448, T3 11,160 of 11,160, T4 17,080 of 17,080.
+
+| family | head | sibling groups (rl, hzn) | siblings | spread Q_mu / spread R | groups reordered | equal-R pairs separated | alpha_mu (from) |
+|---|---|---|---|---|---|---|---|
+| T1 | repair | 1,800 (1,780, 20) | 7,200 | 0.93 | 0.218 | 0.141 of 4,877 | 0.000 (none) |
+| T1 | improve | 1,064 (1,034, 30) | 4,256 | 0.98 | 0.198 | 0.203 of 2,755 | 0.919 (H) |
+| T2 | repair | 765 (749, 16) | 3,060 | 0.48 | 0.108 | 0.050 of 1,418 | 0.000 (none) |
+| T2 | improve | 3,846 (3,812, 34) | 15,374 | 0.96 | 0.522 | 0.259 of 2,633 | 0.000 (R/H sign) |
+| T3 | repair | 1,115 (1,099, 16) | 4,460 | 0.89 | 0.186 | 0.054 of 1,498 | 0.000 (none) |
+| T3 | improve | 1,675 (1,641, 34) | 6,700 | 0.95 | 0.187 | 0.148 of 3,730 | 0.000 (H) |
+| T4 | repair | 1,652 (1,636, 16) | 6,608 | 0.68 | 0.111 | 0.047 of 3,147 | 0.000 (none) |
+| T4 | improve | 2,618 (2,584, 34) | 10,472 | 0.98 | 0.167 | 0.140 of 4,449 | 0.306 (R) |
+
+alpha_mu rule (coordinator 12-09 amendments): R or H eligible only with >= 30 start states; both eligible with opposite slope signs -> 0 (R/H sign); same sign -> the smaller-se estimate; one eligible -> it; none -> 0. Heads whose alpha_mu differs from the earlier rule (smaller se whatever the start count, no sign check) on the same data: T2 improve 0.236 (H) -> 0.000 (R/H sign); T4 repair 0.177 (R) -> 0.000 (none).
+
+alpha_mu estimates (head = phase of the evaluated state; rows = siblings in groups of >= 2; se clustered by start):
+
+| family | head | R rows (groups, starts) | R EV | R slope (se) | H rows (groups, starts) | H EV | H slope (se) |
+|---|---|---|---|---|---|---|---|
+| T1 | repair | 80 (20, 14) | -0.018 | -0.82 (1.07) | 76 (20, 20) | -0.472 | -0.11 (0.17) |
+| T1 | improve | 161 (41, 32) | 0.003 | 3.84 (0.70) | 122 (31, 31) | 0.348 | 1.13 (0.21) |
+| T2 | repair | 0 (0, 0) | - | - | 41 (13, 11) | -7.771 | 0.04 (0.08) |
+| T2 | improve | 700 (175, 122) | -0.087 | -0.39 (0.26) | 154 (40, 40) | -0.115 | 0.39 (0.16) |
+| T3 | repair | 0 (0, 0) | - | - | 40 (12, 10) | -3.434 | -0.02 (0.04) |
+| T3 | improve | 72 (18, 14) | -0.027 | -5.14 (1.53) | 156 (40, 39) | -0.023 | -1.41 (1.41) |
+| T4 | repair | 203 (73, 6) | 0.010 | 0.68 (0.50) | 33 (10, 10) | 0.015 | 0.94 (1.16) |
+| T4 | improve | 403 (103, 67) | 0.006 | 1.41 (1.10) | 159 (42, 42) | 0.013 | 1.30 (1.83) |
+
+Runner cost (CPU seconds per log, including restore, reward replay and K continuations; one process per log):
+
+| family | logs | states | solver calls | s per call | s per state |
+|---|---|---|---|---|---|
+| T1 | 11,456 | 11,697 | 1,450,832 | 2.746 | 340.6 |
+| T2 | 18,434 | 19,134 | 2,269,048 | 0.532 | 63.1 |
+| T3 | 11,160 | 11,232 | 1,559,136 | 0.006 | 0.8 |
+| T4 | 17,080 | 17,695 | 2,110,504 | 0.156 | 18.6 |
+
+Start node (states with calls left): current = the node the session's last node-producing decision created or revisited; leader_divergence / leader_no_node = the fallbacks. Calls per continuation in the start basin (u_b) and after the one restart from the leader (u_l); restarted = share of continuations that restarted:
+
+| family | current | leader_divergence | leader_no_node | mean u_b | mean u_l | restarted |
+|---|---|---|---|---|---|---|
+| T1 | 11,430 | 3 | 23 | 15.8 | 0.0 | 0.000 |
+| T2 | 18,166 | 242 | 26 | 15.4 | 0.0 | 0.000 |
+| T3 | 10,826 | 47 | 287 | 17.5 | 0.0 | 0.000 |
+| T4 | 15,508 | 0 | 1,576 | 15.4 | 0.0 | 0.000 |
+
+rl T1 units in this report: 11,256 of 11,256 (written 2026-12-10T06:13:47; units run in hashed-group order, so a part is a group-random subset).
