@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH -p preempt
-#SBATCH -c 64
-#SBATCH --mem=200G
+#SBATCH -c 32
+#SBATCH --mem=150G
 #SBATCH -t 02:00:00
 #SBATCH -J cap4v_dry
 #SBATCH -o /project/community/wxu2/dopt_b1_9b/cap4_prep/dry_build_cap4v/dry_%j.out

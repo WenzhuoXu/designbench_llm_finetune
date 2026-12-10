@@ -7,8 +7,8 @@
 #SBATCH --requeue
 #SBATCH -o /project/community/wxu2/dopt_b1_9b/cap4v/prover/companion_%j.log
 # cap4v (stage 64; coordinator 12-09 build order edit 3): companion CPU job of the live prover. Serves every update directory
-# <run>/prover/step<NNNNN> as it opens (START.json present, CLOSED absent), claiming units before it runs them; a preempted
-# companion's claims go stale and the trainer node's tail server re-runs them. Submitted by dopt_vm/prover_hook.py (job name
+# <run>/prover/step<NNNNN> as it opens (START.json present, CLOSED absent), claiming a unit when one of its processes is free
+# to run it; a preempted companion's heartbeat stops and the trainer node's tail server re-runs its claimed units. Submitted by dopt_vm/prover_hook.py (job name
 # vm_prov_<run>, PROVER_ROOT exported); ends when <run>/DONE exists, no update opened for 3 h, or at its 3 h limit (the hook keeps prover_companions of them queued or running at each update). CPU only, no GPU.
 set -u
 R9=/project/community/wxu2/dopt_b1_9b

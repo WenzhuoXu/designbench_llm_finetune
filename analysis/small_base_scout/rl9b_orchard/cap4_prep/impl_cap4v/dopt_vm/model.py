@@ -230,10 +230,10 @@ class Learner:
                 y = data.y_part[sel].clone()
                 td = ~data.r_complete[sel]
                 boot = torch.where(td, data.r_boot[sel], s)          # complete rows: any valid state, masked below
-                with torch.autocast("cuda", dtype=torch.bfloat16):
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=torch.device(self.device).type == "cuda"):
                     vb = self.target(data.batch(boot, ph)).float()
                 y = y + td.float() * vb
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=torch.device(self.device).type == "cuda"):
                 v = self.model(data.batch(s, ph, unk_p=self.hp["unk_p"]))
             # error in head units (divided by the level scale k; k = 1 unless Data(rel_scale=True)): one problem whose
             # reward unit is far below its levels cannot dominate the fit

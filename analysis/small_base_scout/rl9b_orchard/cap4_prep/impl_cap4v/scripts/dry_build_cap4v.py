@@ -94,6 +94,8 @@ def credit(a):
     cfg = OmegaConf.load(a.config)
     d = OmegaConf.to_container(cfg.dopt, resolve=True)
     d["prover_companions"] = 0                          # dry build: this node only
+    d["prover_procs_gen"] = d["prover_procs_tail"] = 8  # dry build on 32 cores: prover path only (its tail is from the
+                                                        # simulation); the extractor and refresh keep their own processes
     os.makedirs(a.out, exist_ok=True)
 
     class Stand:                                        # the trainer's cap4v methods on a stand-in object

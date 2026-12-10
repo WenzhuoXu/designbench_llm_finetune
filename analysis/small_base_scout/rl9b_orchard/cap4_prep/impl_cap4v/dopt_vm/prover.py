@@ -343,16 +343,17 @@ def _complete(path) -> bool:
     except Exception:  # noqa: BLE001
         return False
 
-
 # ── cap4v: one update's prover units served from a shared directory (trainer node + companion CPU jobs) ──────────────────
 #   <run>/prover/step<NNNNN>/ctl/START.json   {"log_dir", "since", "seeds": {family: [K, calls]}, "step"} (ProverHook.start)
 #                          ctl/expected.jsonl the update's sessions {"path", "group"} (ProverHook.finish, generation over)
 #                          ctl/CLOSED         written by the hook at the end of its wait: every server stops at once
-#                          claims/<key>       unit claimed (O_EXCL create; "<log basename>#k<k>")
+#                          alive/<host>_<pid> heartbeat of each server (touched every second by its main loop)
+#                          claims/<key>       "<host>_<pid> <time>": the unit is RUNNING on that server ("<log>#k<k>")
 #                          out/<host>_<pid>.jsonl  one line per finished unit (each server writes its own file)
-#   A unit is (session log, seed k); every server claims before it runs, so a unit runs once. The trainer node's tail server
-#   (--takeover) also re-runs units whose claim is older than STALE_S without a result (a preempted companion).
-STALE_S = 150.0
+#   A server claims a unit only when one of its worker processes is free, so a claim always names a unit in progress. A unit
+#   runs once; the trainer node's tail server (--takeover) re-runs a claimed unit without a result only when the claiming
+#   server's heartbeat is older than HB_STALE_S (that server was preempted or killed).
+HB_STALE_S = 60.0
 
 
 def _host_tag():
@@ -365,14 +366,22 @@ def _family(path):
         return str(json.loads(f.readline())["family"])[:2]
 
 
-def _claim(cdir, key) -> bool:
+def _claim(cdir, key, tag) -> bool:
     try:
         fd = os.open(os.path.join(cdir, key), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
     except FileExistsError:
         return False
-    os.write(fd, f"{_host_tag()} {time.time():.1f}\n".encode())
+    os.write(fd, f"{tag} {time.time():.1f}\n".encode())
     os.close(fd)
     return True
+
+
+def _claim_owner(cdir, key):
+    try:
+        with open(os.path.join(cdir, key)) as f:
+            return f.read().split()[0]
+    except (OSError, IndexError):
+        return None
 
 
 def _results(odir) -> set:
@@ -389,85 +398,95 @@ def _results(odir) -> set:
     return keys
 
 
-def serve_dir(sdir, workers, takeover=False, pool=None):
-    """Serve one update directory until ctl/CLOSED (or, without --takeover, until the expected units this process claimed
-    are done). Returns when the directory is closed or finished; the pool is the caller's when given."""
-    ctl, cdir, odir = (os.path.join(sdir, x) for x in ("ctl", "claims", "out"))
-    for d in (cdir, odir):
+def serve_dir(sdir, workers, takeover=False):
+    """Serve one update directory until ctl/CLOSED (or, without --takeover, until every expected unit has been claimed and
+    this server's own units are done). At most `workers` units in flight; a unit is claimed when it is submitted."""
+    ctl, cdir, odir, adir = (os.path.join(sdir, x) for x in ("ctl", "claims", "out", "alive"))
+    for d in (cdir, odir, adir):
         os.makedirs(d, exist_ok=True)
     cfg = json.load(open(os.path.join(ctl, "START.json")))
     seeds = {str(k): (int(v[0]), int(v[1])) for k, v in cfg["seeds"].items()}
     log_dir, since = cfg["log_dir"], float(cfg.get("since", 0.0))
-    own = pool is None
-    if own:
-        pool = Pool(workers, initializer=_init, initargs=(load_fu(), False))
-    f = open(os.path.join(odir, _host_tag() + ".jsonl"), "a")
+    tag = _host_tag()
+    hb = os.path.join(adir, tag)
+    pool = Pool(workers, initializer=_init, initargs=(load_fu(), False))
+    f = open(os.path.join(odir, tag + ".jsonl"), "a")
 
     def put(o):
         f.write(json.dumps(o) + "\n")
         f.flush()
 
-    seen, mine, expected, t_scan = set(), {}, None, 0.0
-    closed = False
+    seen, queue, inflight = set(), [], {}
+    expected, t_scan, t_take, closed = None, 0.0, 0.0, False
     try:
         while True:
+            open(hb, "a").close()
+            os.utime(hb, None)
             if os.path.exists(os.path.join(ctl, "CLOSED")):
                 closed = True
                 break
             if expected is None and os.path.exists(os.path.join(ctl, "expected.jsonl")):
                 expected = [json.loads(l) for l in open(os.path.join(ctl, "expected.jsonl")) if l.strip()]
-            if expected is not None:
-                cands = [x["path"] for x in expected]
-            else:
-                cands = [q for q in glob.glob(os.path.join(log_dir, "*.jsonl"))
-                         if q not in seen and os.path.getmtime(q) >= since and _complete(q)]
-            units = []
-            for q in cands:
-                if q in seen:
-                    continue
-                try:
-                    fam = _family(q)
-                except Exception:  # noqa: BLE001  not readable yet: next scan
-                    continue
-                seen.add(q)
-                K, n = seeds.get(fam, (K_DEFAULT, MAX_CALLS))
-                b = os.path.basename(q)
-                for k in range(K):
-                    units.append({"key": f"{b}#k{k}", "path": q, "kind": "rl", "group": b.rsplit("__s", 1)[0],
-                                  "seeds": [k], "max_calls": n})
-            for u in units:
-                if _claim(cdir, u["key"]):
-                    mine[u["key"]] = pool.apply_async(one, (u,), callback=put)
-            if expected is not None and takeover and time.time() - t_scan > 10.0:
+            if time.time() - t_scan > 2.0:                 # new finished session logs -> units
                 t_scan = time.time()
-                done = _results(odir)
-                for x in expected:
-                    q = x["path"]
-                    b = os.path.basename(q)
-                    try:
-                        K, n = seeds.get(_family(q), (K_DEFAULT, MAX_CALLS))
-                    except Exception:  # noqa: BLE001
+                if expected is not None:
+                    cands = [x["path"] for x in expected]
+                else:
+                    cands = [q for q in glob.glob(os.path.join(log_dir, "*.jsonl"))
+                             if q not in seen and os.path.getmtime(q) >= since and _complete(q)]
+                for q in cands:
+                    if q in seen:
                         continue
+                    try:
+                        fam = _family(q)
+                    except Exception:  # noqa: BLE001  not readable yet: next scan
+                        continue
+                    seen.add(q)
+                    K, n = seeds.get(fam, (K_DEFAULT, MAX_CALLS))
+                    b = os.path.basename(q)
                     for k in range(K):
-                        key = f"{b}#k{k}"
-                        if key in done or key in mine:
-                            continue
-                        cp = os.path.join(cdir, key)
-                        if not os.path.exists(cp) or time.time() - os.path.getmtime(cp) > STALE_S:
-                            mine[key] = pool.apply_async(one, ({"key": key, "path": q, "kind": "rl",
-                                                                "group": b.rsplit("__s", 1)[0], "seeds": [k],
-                                                                "max_calls": n},), callback=put)
-            if expected is not None and not takeover and all(r.ready() for r in mine.values()):
+                        queue.append({"key": f"{b}#k{k}", "path": q, "kind": "rl", "group": b.rsplit("__s", 1)[0],
+                                      "seeds": [k], "max_calls": n})
+            for key in [k for k, r in inflight.items() if r.ready()]:
+                inflight.pop(key)
+            # takeover (trainer node's tail server): claims of servers whose heartbeat stopped go back to the queue
+            if takeover and expected is not None and time.time() - t_take > 10.0:
+                t_take = time.time()
+                done = _results(odir)
+                beats = {os.path.basename(p): os.path.getmtime(p) for p in glob.glob(os.path.join(adir, "*"))}
+                for c in os.listdir(cdir):
+                    if c in done or c in inflight:
+                        continue
+                    own = _claim_owner(cdir, c)
+                    if own and own != tag and time.time() - beats.get(own, 0.0) > HB_STALE_S:
+                        try:
+                            os.remove(os.path.join(cdir, c))       # released: claimed again below like any queued unit
+                        except FileNotFoundError:
+                            pass
+                        p_, _, k_ = c.rpartition("#k")
+                        q = next((x["path"] for x in expected if os.path.basename(x["path"]) == p_), None)
+                        if q is not None:
+                            K, n = seeds.get(_family(q), (K_DEFAULT, MAX_CALLS))
+                            queue.append({"key": c, "path": q, "kind": "rl", "group": p_.rsplit("__s", 1)[0],
+                                          "seeds": [int(k_)], "max_calls": n})
+            while len(inflight) < workers and queue:
+                u = queue.pop(0)
+                if _claim(cdir, u["key"], tag):
+                    inflight[u["key"]] = pool.apply_async(one, (u,), callback=put)
+            if expected is not None and not takeover and not queue and not inflight:
                 break
-            time.sleep(1.0)
+            time.sleep(0.5)
     finally:
-        if own:
-            if closed:
-                pool.terminate()
-            else:
-                pool.close()
-                pool.join()
+        if closed:
+            pool.terminate()
+        else:
+            pool.close()
+            pool.join()
         f.close()
+        try:
+            os.remove(hb)
+        except OSError:
+            pass
     return closed
 
 
@@ -477,7 +496,7 @@ K_DEFAULT = K
 def companion(root, workers, idle_h=3.0):
     """Companion CPU job: serves the newest open update directory under <run>/prover (START.json present, CLOSED absent),
     then waits for the next; ends when <run>/DONE exists or no update directory opened for idle_h hours. Restart-safe
-    (claims of a killed companion go stale and the trainer node's tail server re-runs them)."""
+    (a killed companion's heartbeat stops; the trainer node's tail server re-runs its claimed units)."""
     run = os.path.dirname(root.rstrip("/"))
     last = time.time()
     served = set()
@@ -488,8 +507,7 @@ def companion(root, workers, idle_h=3.0):
         if open_:
             sd = max(open_)
             print(f"[companion] serving {sd}", flush=True)
-            # a fresh pool per directory: units still running when the hook closes it are abandoned (pool.terminate)
-            serve_dir(sd, workers, takeover=False)
+            serve_dir(sd, workers, takeover=False)        # a fresh pool per directory; units in flight at CLOSED are dropped
             served.add(sd)
             last = time.time()
             continue

@@ -399,6 +399,10 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
         ex = subprocess.Popen([self.vf_python, "-m", "dopt_vm.extract", "--rl-dir", sdir, "--stage", "cap4v",
                                "--archive", arch, "--out", tmp, "--workers", str(self.vf_extract_workers)],
                               env=self._vf_env(), stdout=log, stderr=subprocess.STDOUT)
+        import threading
+        t_ex = {}
+        w_ex = threading.Thread(target=lambda: (ex.wait(), t_ex.setdefault("t", time.time())), daemon=True)
+        w_ex.start()                                        # the extractor's own wall time (it ends before or after the prover wait)
         terms: Dict[tuple, float] = {}
         if self.prover is not None and self.prover.running:
             try:
@@ -408,6 +412,7 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
                 logger.exception("cap4v prover: finish failed; prover terms 0 this update")
                 metrics["prover/failed"] = 1.0
         rc = ex.wait()
+        w_ex.join()
         log.close()
         t1 = time.time()
         vals, info = {}, {}
@@ -424,7 +429,7 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
             logger.error("cap4v extract rc %s (%s): V_F terms 0 this update", rc, sdir)
             metrics["vf/extract_failed"] = 1.0
             self._g_models_used = None
-        metrics.update({"vf/extract_s": t1 - t0, "vf/score_s": time.time() - t1, "vf/arch_from_step":
+        metrics.update({"vf/extract_s": t_ex.get("t", t1) - t0, "vf/prepare_wait_s": t1 - t0, "vf/score_s": time.time() - t1, "vf/arch_from_step":
                         float(int(os.path.basename(arch)[4:]) if os.path.basename(arch).startswith("step") else 0),
                         "vf/logs_scored": float(info.get("logs", 0))})
         self._g = {"terms": terms, "vals": vals, "step": step}

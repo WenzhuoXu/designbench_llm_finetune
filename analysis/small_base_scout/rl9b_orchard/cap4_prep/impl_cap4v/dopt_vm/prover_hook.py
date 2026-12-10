@@ -7,12 +7,13 @@ Per update N
                 and calls per family) and one server on the trainer node, `nice -n 10 python -m dopt_vm.prover --serve-dir
                 ... --workers procs_gen` (below the harness workers' own solver processes during generation). Session logs
                 are taken as they complete; one unit per (session, seed k). Companion preempt CPU jobs
-                (scripts/prover_companion.sbatch, `--companion <run>/prover`) serve the same directory; every unit is
-                claimed before it runs (claims/), so it runs once. Fewer than `companions` queued or running companion jobs
-                of this run: one is submitted (sbatch; a failure is logged, never fatal).
+                (scripts/prover_companion.sbatch, `--companion <run>/prover`) serve the same directory; a server claims a
+                unit (claims/) only when one of its processes is free to run it, so the units spread over every server and
+                each runs once. Fewer than `companions` queued or running companion jobs of this run: one is submitted
+                (sbatch; a failure is logged, never fatal).
   finish(rows)  at the start of _balance_batch (generation over): writes ctl/expected.jsonl (the update's sessions), starts a
-                second trainer-node server (--takeover, procs_tail more processes; re-runs units whose claim went stale
-                without a result), and waits until every unit of every expected session has a result or `cap_s` (300 s)
+                second trainer-node server (--takeover, procs_tail more processes; re-runs the claimed units of a server
+                whose heartbeat (alive/) stopped), and waits until every unit of every expected session has a result or `cap_s` (300 s)
                 have passed, then writes ctl/CLOSED (every server stops) and merges the results. A session has a prover
                 value only when all K of its family's units are done; a session without one gets term 0 and is counted
                 (prover/sessions_unvalued in the update's log line).
