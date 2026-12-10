@@ -437,15 +437,61 @@ def main():
     print(f"[prover] shard {a.shard}/{a.nshards}{' reverse' if a.reverse else ''}: {len(items)} logs, "
           f"{len(done & {x['key'] for x in items})} done, {len(todo)} to run", flush=True)
     t0 = time.time()
-    n = 0
+    n = nskip = 0
+    global _CLAIM_DIR
+    _CLAIM_DIR = os.path.join(a.out, "claims")      # inherited by the forked workers
+    os.makedirs(_CLAIM_DIR, exist_ok=True)
     with Pool(a.workers, initializer=_init, initargs=(load_fu(), not a.end_only)) as pool, open(outp, "a") as f:
-        for o in pool.imap_unordered(one, todo, chunksize=1):
+        for o in pool.imap_unordered(_one_claimed, todo, chunksize=1):
+            if "skip" in o:
+                nskip += 1
+                continue
             f.write(json.dumps(o) + "\n")
             f.flush()
             n += 1
             if n % 200 == 0:
                 print(f"[prover] {n}/{len(todo)} {time.time() - t0:.0f}s", flush=True)
-    print(f"[prover] shard {a.shard} done {n} in {time.time() - t0:.0f}s", flush=True)
+    print(f"[prover] shard {a.shard} done {n}, skipped {nskip} (claimed elsewhere) in {time.time() - t0:.0f}s", flush=True)
+
+
+# Per-unit claims for the batch runner (12-10): any number of jobs may run the same units; a worker claims a unit when it
+# starts it (O_EXCL file run/claims/<sha1(key)>), marks it <claim>.ok on a result, and skips a unit another job holds. A
+# claim older than CLAIM_STALE_S without .ok (its job was preempted or timed out) is taken over. T1 unit wall max 1,562 s.
+_CLAIM_DIR = None
+CLAIM_STALE_S = 2400.0
+
+
+def _claim(key: str) -> bool:
+    p = os.path.join(_CLAIM_DIR, hashlib.sha1(key.encode()).hexdigest())
+    if os.path.exists(p + ".ok"):
+        return False
+    try:
+        fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.write(fd, f"{os.uname().nodename} {os.getpid()} {time.time():.0f}\n".encode())
+        os.close(fd)
+        return True
+    except FileExistsError:
+        try:
+            if time.time() - os.path.getmtime(p) > CLAIM_STALE_S:
+                os.utime(p)                       # stale: take it over
+                return True
+        except OSError:
+            pass
+        return False
+
+
+def _one_claimed(item):
+    if _CLAIM_DIR is None:
+        return one(item)
+    if not _claim(item["key"]):
+        return {"skip": item["key"]}
+    o = one(item)
+    if "err" not in o:
+        try:
+            open(os.path.join(_CLAIM_DIR, hashlib.sha1(item["key"].encode()).hexdigest()) + ".ok", "w").close()
+        except OSError:
+            pass
+    return o
 
 
 if __name__ == "__main__":
