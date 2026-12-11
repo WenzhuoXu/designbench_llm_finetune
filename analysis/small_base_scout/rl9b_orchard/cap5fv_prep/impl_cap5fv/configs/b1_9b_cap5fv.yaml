@@ -1,0 +1,431 @@
+# cap5fv = stage 66 (coordinator 12-11 phase 1; PLAN_cap5fv_20261211.md, Gemini round 2 sections 3.1-3.10 with attack
+# amendments A3, A5, A6, A8, A9, A11, A15): b1_9b_cap4v.yaml (6-call form) with ONLY these changes. DRAFT: phase 2 (hand-off
+# set, payment, repair bonus, prompt text, progress block, stage-67 scorer) is not built yet.
+#   dopt.gae_lambda_cells        NEW {T3|improve: .5, T4|improve: .5} (adv.py lam_cells); other cells 1.0
+#   dopt.value_refresh_steps     200 -> 0 (V_F frozen)
+#   dopt.prover_report           "" (no greedy prover term)
+#   dopt.prover_procs_gen / tail 32 / 32 -> 16 / 16 (A3: processes = cores)
+#   dopt.prover_cap_s            300 -> 420 (R2 3.8; reset from update 1 timings, PLAN S4)
+#   dopt.finisher_*              NEW: cells, budgets {T3: [100000, 600], T4: [1000, 600]} (calls end a finish; 600 s hang limit),
+#                                raw weight .20, repair beta .20, group size 4 (dopt_vm/finisher.py, prover_hook.py, trainer.py)
+#   data.dopt_fam_fix_lrn        removed; data.dopt_cell_counts / dopt_cell_fix_lrn NEW (R2 3.1, 64 starts, 50/50 per key);
+#                                data.dopt_cell_min_remaining NEW {T3|improve: 3, T4|improve: 3} (A15)
+#   actor.ppo_mini_batch_size    448 -> 384 (x 4 = 1,536 >= 1,480 rows: one step)
+#   actor.use_kl_loss            false -> true, kl_loss_coef .01, low_var_kl (reference = adapter-off pass on model.path = the
+#                                merged cap1 step-20 start exported by 66_cap5fv_9b.sh as DOPT_B1_9B_MODEL -> QWEN38_27B)
+#   agent_loop_config_path       agent_loops_9b_cap5fv.yaml (T3/T4 improve [3, 4])
+# Progress tag: gpg_cap4v until phase 2 replaces the progress block (A11).
+# cap4v 6-call amendment (coordinator 12-10 build order; roundtable 20261209-233522-18c0, analysis/b27_eval_20261207/
+# AMEND_cap4v_6call_20261210.md): agent_loops k_calls 2 -> 6 (every cell 6 charged calls / at most 7 decisions), rollout n 8 -> 4
+# (64 starts x 4 siblings), dopt.gae_lambda .5 -> 1.0 (every reply on its own reward-to-go), ppo_mini_batch_size 192 -> 448
+# (x 4 = 1,792 rows: one step); learner-end prefixes at B - calls >= 2 (harness_worker.py op_end); a lone sibling's physical
+# contrast is 0 in cells with alpha_F = 0, validity kept (adv.py g, zero_cells); the prover runs only for cells with alpha_mu > 0
+# (prover_hook.py START.json "cells", phase0 in the log header's actor meta). Everything below is the installed cap4v file.
+# 9B RL cap4v = stage 64, capability stage 4 (C5, all families) with value / prover credit (coordinator 12-09 build order;
+# roundtable 20261209-152850-77db P3 (B) and (C) with the order's edits 1-5). Installed on Orchard as
+# dopt_b1_9b/impl_cap4v/configs/b1_9b_cap4v.yaml; run dir dopt_b1_9b/cap4v, seeded from cap3's actual final checkpoint
+# (LoRA + Adam state + scheduler + RNG + sampler / learner pool) by scripts/build_cap4v_seed.sh, adv_scale.json absent
+# (update 1 self-seeds every active cell from its own j = 0 contrast rows). cap4 NR's file with ONLY these changes:
+#   dopt.adv_version           v -> g (adv.py g block): delta_t = w(c_abs) r_raw / S_fit + alpha (V_F(s_{t+1}) - V_F(s_t)) in
+#                              S_fit units of the head (V_F v4, eight instances, S_fit and alpha from their meta), prover term
+#                              alpha_mu (V_mu(s_end) - sibling mean) / S_fit on the session's last decision; GAE gamma 1,
+#                              lambda .5; every decision trained; sibling-centred at each index; scale-down, clip, re-centre,
+#                              validity as c
+#   dopt.gamma_cells / adv_reseed_cells / value_model_path / value_cells / progress_cells   removed (cap4's)
+#   dopt.gae_lambda, value_*, prover_*   NEW (trainer.py _g_init; dopt_vm/credit.py, prover_hook.py)
+#   algorithm.gamma            .95 -> 1.0
+#   data.train_batch_size      96 -> 64 (16 per family, round robin)
+#   data.dopt_cell_counts / dopt_cell_fix_lrn / dopt_cell_min_remaining   removed (no hand-set cell counts; the pool's UCB
+#                              picks phase and call bin within the family)
+#   data.dopt_fam_fix_lrn      NEW: {T1..T4: [8, 8]} (exact 50 / 50 fixed / learner)
+#   data.dopt_fix_per_stratum  NEW: 1 (pool.py, from impl_r3h)
+#   actor.ppo_mini_batch_size  180 -> 192 (x n 8 = 1,536 rows = 64 x 8 x 3 decisions: one optimizer step)
+#   agent_loop_config_path     agent_loops_9b_cap4v.yaml (every cell 2 calls / 3 decisions; call weight in every cell)
+# Progress tag gpg_cap4v (trainer.py _dopt_progress): per fixed-pool session sum of w(c_abs) r_raw / S_fit of its cell; mean over
+# call bins, cells, families; progress_rule.py --mode gpg_cap4v --window 6.
+#
+# cap4 header:
+# 9B RL cap4 = capability stage 4, branch NOT RECOVERED (cap2's three-seed paired T2 after-feasibility part against cs3 < -.010)
+# (coordinator 12-09; analysis/b27_eval_20261207/PLAN_cap4_20261209.md, roundtable 20261209-144137-edd4 P5 + amendments).
+# Installed on Orchard as dopt_b1_9b/impl_cap4/configs/b1_9b_cap4nr.yaml (stages/64_cap4_9b.sh passes the config name from the
+# recorded branch); run dir dopt_b1_9b/cap4, seeded from the start checkpoint named in dopt_b1_9b/cap4_prep/START.env (default
+# cap3's final checkpoint: LoRA + Adam state + scheduler + RNG + sampler / learner pool) by scripts/build_cap4_seed.sh, which
+# also takes the four improve cells out of adv_scale.json's re-seed record. cap3's file (md5 ddb40e06) with ONLY these changes:
+#   dopt.adv_version           h -> v (adv.py v block): j = 0 as h; j = 1 of the value cells credited R_1 - S_fit x V(x_1),
+#                              centred on siblings present at j = 1 (singleton keeps its residual); post-clip re-centring where
+#                              n_j >= 2; S_ref and divisors over the drawn cells
+#   dopt.gamma_cells           T1|improve, T2|improve, T3|improve, T4|improve .5 (repair cells algorithm.gamma .95)
+#   dopt.adv_reseed_cells      the four improve cells (re-seeded once from their own j = 0 ranges, 12-row minimum)
+#   dopt.value_model_path      NEW: env DOPT_B1_VALUE_MODEL (scripts/fit_value.py output; training-only)
+#   dopt.value_cells           NEW: the four improve cells (j = 1 rows trained)
+#   dopt.progress_cells        NEW: the four improve cells (progress tag gpg_cap4, PLAN (5))
+#   data.train_batch_size      128 -> 96
+#   data.dopt_cell_counts      T4|improve#sheets 16, #bare 16, T2|improve 24, T1|improve 16, T3|improve 12, T1|repair 4,
+#                              T3|repair 2, T4|repair 4, T2|repair 2 (sum 96); no T3|anchor
+#   data.dopt_cell_fix_lrn     half fixed / half learner per key
+#   data.dopt_cell_min_remaining  T1|improve 2, T3|improve 2, T4|improve 2, T2|improve 3 (repair cells dopt_k_calls 2)
+#   data.dopt_anchor_*         removed (no T3|anchor)
+#   rollout.n                  4 -> 8
+#   actor.ppo_mini_batch_size  128 -> 180 (x n 8 = 1,440 rows = the most trained rows of an update: one optimizer step)
+#   actor.loss_agg_mode        seq-mean-token-mean -> token-mean
+#   trainer.total_training_steps  68 -> 100000 (the progress rule ends the stage; b1_stage_9b.sh writes DONE only on a rule stop
+#                              or STOP_REQUEST and raises the ceiling if the trainer ever exits at it)
+#   agent_loop_config_path     agent_loops_9b_cap4nr.yaml (windows T1 / T3 / T4 improve [2, 3], T2 improve [3, 5], no call weight)
+#
+# cap3 header:
+# 9B RL cap3 = capability stage 3, redesign starts (coordinator 12-09 08:20; analysis/b27_eval_20261207/
+# PLAN_capstage_20261208.md "Stage 3 (cap3) as fixed 12-09 08:15", roundtable 20261209-074459-bbdd). Installed on Orchard
+# as dopt_b1_9b/impl_cap3/configs/b1_9b.yaml; run dir dopt_b1_9b/cap3 (stages/62_cap3_9b.sh), seeded at the stage's first
+# start from cap2's global_step_44 (LoRA + Adam state + scheduler + RNG + sampler / learner pool, veRL resume_mode auto:
+# global steps 45-68) and cap2's adv_scale.json with T4|improve taken out of the re-seed record
+# (scripts/build_cap3_seed.sh). cap2's file (md5 ac5582dd) with ONLY these changes:
+#   data.dopt_cell_counts      T4|improve#sheets 28 + T4|improve#bare 28 (design0 with 20 sheets / bare boards after
+#                              feasibility), T3|anchor 40 (reverted-anchor bank), maintenance T2|improve 16, T1|repair 6,
+#                              T3|repair 4, T4|repair 4, T2|repair 2 (sum 128); T1 improve 0
+#   data.dopt_cell_fix_lrn     half fixed / half learner per key; T3|anchor [40, 0] (bank only)
+#   data.dopt_cell_min_remaining  T2|improve 5, T4|improve 5
+#   data.dopt_anchor_bank      NEW: the T3|anchor bank file (env DOPT_B1_ANCHOR_BANK, set by stages/62_cap3_9b.sh)
+#   data.dopt_anchor_start / dopt_anchor_band_len / dopt_anchor_native_slots   NEW: 44 / 8 / 8 (pool.py cap3 block)
+#   dopt.gamma_cells           T2|improve, T4|improve, T3|anchor 1.0; the repair cells keep algorithm.gamma .95
+#   dopt.adv_reseed_cells      T4|improve (its carried S is in linear units) and T3|anchor (new): S replaced once by the
+#                              cell's own j = 0 range, 12-row minimum (adv.py AdvScale.reseed)
+#   trainer.total_training_steps  44 -> 68: hard cap of 24 updates after cap2's 44
+# agent_loops_9b.yaml: cell_windows and call_weight_cells add T4|improve and T3|anchor ([5, 10], weight .3 + .7 (41 - c) / 40).
+# reward.py: T4|improve pays ln[(C_before + .01) / (C_after + .01)] (UTILITY). Everything else is cap2's: estimator h,
+# lr 1e-5, KL 0, dopt_gpg, seq-mean-token-mean, bypass_mode true, ppo_mini_batch_size 128, sampling T 1.0 / top-p .95 /
+# top-k 20 / presence 1.5, repair windows of 2 calls / 3 decisions ending at the first feasible design, save_freq 1.
+#
+# cap2 header:
+# 9B RL cap2 = capability stage 2, C3 sustained refinement in T2 with rehearsal of stage 1's cells (coordinator 12-08
+# 21:35; analysis/b27_eval_20261207/PLAN_capstage_20261208.md "Stage 2 (cap2) as fixed 12-08 21:35"). Installed on
+# Orchard as dopt_b1_9b/impl_cap2/configs/b1_9b.yaml; run dir dopt_b1_9b/cap2 (stages/61_cap2_9b.sh), seeded at the
+# stage's first start from cap1's global_step_20 (LoRA + Adam state + scheduler + RNG + sampler / learner pool, veRL
+# resume_mode auto: global steps 21-44) and cap1's adv_scale.json. cap1's file (md5 a6b8b767) with ONLY these changes:
+#   data.dopt_fam_counts / dopt_fam_phase / dopt_fam_fix_lrn   removed (cap1's family keys)
+#   data.dopt_cell_counts      NEW: T2|improve 96; maintenance T1|repair 8, T2|repair 2, T3|repair 4, T4|repair 6,
+#                              T4|improve 12 (sum 128 = train_batch_size)
+#   data.dopt_cell_fix_lrn     NEW: half fixed / half learner per cell, same-cell fallback (dopt_rl/pool.py cap2 block)
+#   data.dopt_cell_min_remaining  NEW: T2|improve 5 remaining calls (other cells: dopt_k_calls 2), in every draw path,
+#                              in the 20-entry fixed-stratum minimum, and for the destination cell at learner admission
+#   dopt.adv_version           c -> h: first response only (branch_only, up_cap None, 12-row ranges; adv.py h block),
+#                              x2 = (1 + omega) at j = 0, scale-down by max(1, S_cell / S_ref), clip +-S_ref, centred
+#                              own-row validity term; gain stays the carried file's 1.0
+#   dopt.gamma_cells           NEW: {T2|improve: 1.0}; the maintenance cells keep algorithm.gamma .95 (cap1's)
+#   dopt.adv_reseed_cells      NEW: the six drawn cells; each cell's carried S (cap1's j >= 0 ranges) is replaced once by
+#                              its own j = 0 range (adv.py AdvScale.reseed; cap2_prep/range_j0.py: on cap1's update-2
+#                              rows the j = 0 range is 1.15-1.43x the j >= 0 range in every drawn cell)
+#   actor.ppo_mini_batch_size  384 -> 128: x n 4 = 512 rows = 128 prefixes x 4 first responses = one optimizer step
+#   trainer.total_training_steps  20 -> 44: hard cap of 24 updates after cap1's 20
+# agent_loops_9b.yaml: cell_windows {T2|improve: [5, 10]} (5 charged calls, at most 10 decisions; other cells 2 / 3 as
+# cap1) and call_weight_cells [T2|improve] (harness_worker.py: each per-call reward x (.3 + .7 (41 - c) / 40), c =
+# ep.calls after the call). Everything else is cap1's: lr 1e-5, KL 0, dopt_gpg, seq-mean-token-mean, bypass_mode true,
+# sampling T 1.0 / top-p .95 / top-k 20 / presence 1.5, repair windows end at the first feasible design, save_freq 1.
+#
+# cap1 header:
+# 9B RL cap1 = capability stage 1, executable actions + reaching feasibility (coordinator 12-08 20:15, final recipe
+# 20:35). Installed on Orchard as dopt_b1_9b/impl_cap1/configs/b1_9b.yaml; impl_cap1 = impl_r2 with this file and
+# dopt_rl/pool.py replaced (cap1_prep/pool.py); run dir dopt_b1_9b/cap1 (stages/60_cap1_9b.sh); pool
+# dopt_b1_9b/pool_r3h_9b (sha1 f3c8d4d2). run2's file (md5 bc51e26e) with ONLY these changes:
+#   data.dopt_fam_counts       NEW: T1 34, T2 8, T3 18, T4 68 starts per update (run2: 32 each, round robin)
+#   data.dopt_fam_phase        NEW: T1, T2, T3 repair only (infeasible-incumbent starts and learner states); T4 as run2
+#   data.dopt_fam_fix_lrn      NEW: fixed / learner slots T1 17 / 17, T2 4 / 4, T3 9 / 9, T4 17 / 17 twice (run2: 16 / 16)
+#   data.dopt_fix_min_entries  NEW: 20; fixed strata under 20 fixed entries (T2|repair|c1 3, T3|repair|c1 9) get no
+#                              reserved start and no fixed UCB draw (run2: 2 reserved per stratum whatever its size)
+#   algorithm.rollout_correction.bypass_mode  false -> true: no old-log-prob recompute pass; loss and gradient unchanged
+#   trainer.total_training_steps              100000 -> 20: hard cap
+# Everything else is run2's: fresh LoRA r64 / alpha 128 on merged_run3, lr 1e-5, one optimizer step per update
+# (ppo_mini_batch_size 384), estimator c with the run1-u1 eight-cell scale seed, gamma .95, dopt_gpg, no KL, k_calls 2,
+# repair windows end at the first feasible design (harness_worker.py b716c2fb), save_freq 1, calculate_entropy false.
+#
+# run2 header:
+# 9B RL run2 (coordinator 12-06 20:35): restart from update 0 with a smaller step. Installed on Orchard as
+# dopt_b1_9b/impl_r2/configs/b1_9b.yaml (the name scripts/b1_stage_9b.sh composes); impl_r2 = impl with this file
+# and configs/adv_scale_seed_9b_u1.json added; run dir dopt_b1_9b/run2 (stages/51_b1_9b_r2.sh). Same start weights
+# (merged_run3), same pool_v1_9b, fresh LoRA, fresh optimizer and sampler. A full copy of run1's b1_9b.yaml
+# (md5 2b5584db) with these keys changed:
+#   actor_rollout_ref.actor.ppo_mini_batch_size  96 -> 384   x n 4 = 1,536 rows per optimizer step = the most rows an
+#                                                            update can hold (128 prefixes x 4 siblings x k + 1 = 3
+#                                                            decisions, agent_loop.py), so every update is ONE step
+#                                                            (run1: 777-803 trained rows in 3 steps of 384)
+#   actor_rollout_ref.actor.optim.lr             2.0e-5 -> 1.0e-5
+# adv_scale.json is seeded by 51_b1_9b_r2.sh with S = run1 update 1's own ranges and gain 1.0 (run1: the 27B's S,
+# gain 2.1). Estimator c unchanged (no re-centring after the clip: the clip moved the batch's signed mean by
+# -0.9% / +1.7% of mean |A| on run1's update 6 / update 1 rows, opposite signs; r2_prep/clip_balance.py).
+# Everything else, alpha 128 / r 64, betas [0.9, 0.95], no warm-up, grad clip 1.0, is run1's.
+#
+# run1 header:
+# B1 on Qwen3.5-9B, Orchard 4 x H100 (9B line, prepared 2026-12-05; not run). A full copy of configs/b1.yaml
+# (md5 b1448065, the Orchard impl with estimator c) with these keys changed, every other key identical:
+#   actor_rollout_ref.rollout.tensor_model_parallel_size  4 -> 1     four TP1 vLLM replicas, one per GPU
+#   actor_rollout_ref.rollout.temperature                 0.6 -> 1.0 the 9B measurement sampler (top-p .95 / top-k 20
+#                                                                    unchanged; presence 1.5 in agent_loops_9b.yaml)
+#   actor_rollout_ref.rollout.max_num_seqs                128 -> 64  per replica
+#   actor_rollout_ref.rollout.agent.agent_loop_config_path agent_loops.yaml -> agent_loops_9b.yaml
+#   ray_kwargs.ray_init.runtime_env.env_vars             + NPY_DISABLE_CPU_FEATURES, OPENBLAS_CORETYPE (bundle env_pinned.sh,
+#                                                                    sourced by b1_stage_9b.sh; DOPT_PYTHON is then python_pinned)
+#   algorithm.rollout_correction.bypass_mode              true -> false  (12-05 evening) trainer-recomputed old log-probs
+#   actor_rollout_ref.actor.optim.betas                   [0.9, 0.999] (veRL default) -> [0.9, 0.95]  (12-05 evening)
+# Unchanged on purpose: model.path (env QWEN38_27B, set by scripts/b1_stage_9b.sh to the merged SFT dir), LoRA r 64 /
+# alpha 128 / fresh adapter (lora_adapter_path null) / merge true, lr 2e-5 constant, SP 4 with 32,768 tokens per GPU,
+# ppo_mini_batch_size 96, n 4, 128 prefixes per update, dopt.adv_version c, gpu_memory_utilization 0.75.
+# Scope: method and data only.
+#
+# Original header (configs/b1.yaml):
+# B1 veRL overrides at commit 4f8f090af34bb5962e78dccb0f061a5dd52df13d (design_v2.md sections 6-7, 9).
+# Launched by scripts/b1_stage.sh on one Orchard node with 4 H100:
+#   python -m dopt_rl.trainer --config-path=$DOPT_B1_CONFIGS --config-name=b1            (GPG mode)
+#   python -m dopt_rl.trainer --config-path=$DOPT_B1_CONFIGS --config-name=b1 dopt.mode=pair \
+#       actor_rollout_ref.model.lora_alpha=128 actor_rollout_ref.actor.optim.lr=3e-5 ...lr_warmup_steps=7
+#       (P7 fallback, v3: pref1's alpha/lr; fresh LoRA again, reference = base with the adapter off)
+# v3 (2026-12-03): B1 starts from the BASE model with a fresh LoRA (no cold-start SFT; analysis/dopt_teacher_vs_base).
+# Environment (set by the stage script): DOPT_B1_RUN, DOPT_B1_POOL, DOPT_B1_CONFIGS, DOPT_B1_CKPT,
+# DOPT_B1_ROLLOUT_DIR, DOPT_B1_INIT_STATE, DOPT_B1_EXP, QWEN38_27B, DOPT_B1_PYTHONPATH,
+# DOPT_B1_CPUS, DOPT_AGENT_THREADS, DOPT_B1_RAY_TMP, and the solver bundle's env.sh variables.
+#
+# Keys marked NEW are not in the pinned yaml tree; they compose into it (a dataclass field, or a key
+# read by dopt_rl only).
+# TODO(confirm): Hydra accepts the NEW keys from this primary config at composition (struct mode is set
+#   only after the defaults list is merged; the skeleton relied on the same for enable_sleep_mode,
+#   save_lora_only and ray_init.runtime_env.env_vars). If it refuses one, pass it on the command line
+#   with a leading '+'.
+hydra:
+  searchpath:
+    - pkg://verl.trainer.config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+# ── dopt_rl's own keys (NEW, read by dopt_rl.trainer.DoptTrainerSync) ────────────────────────────
+dopt:
+  mode: gpg                           # gpg (sections 0-8) | pair (section 9, after the trigger chose it)
+  run_dir: ${oc.env:DOPT_B1_RUN}
+  trigger_step: 1                     # the trigger is computed from update 1 (section 9.1)
+  trigger_line_per_day: 0             # owner 12-03: GPG runs first whatever its rate (was 2000, spec section 10's line); the rate is still logged
+  adv_version: g                      # cap4v (adv.py g block; trainer.py _g_*); cap4: v; cap2 / cap3: h; cap1: c
+  gae_lambda: 1.0                     # cap5fv: 1.0 in every cell but the two below (R2 3.4)
+  gae_lambda_cells: {T3|improve: 0.5, T4|improve: 0.5}   # cap5fv (R2 3.4; adv.py lam_cells)
+  value_model_dir: ${oc.env:DOPT_B1_VF_MODELS}      # cap4v: the eight V_F v4 instances V_<F>_<phase>.pt (S_fit, alpha in their meta)
+  value_archive_dir: ${oc.env:DOPT_B1_VF_ARCHIVE}   # cap4v: per-problem design archive before update 1 (arch_T*.pkl)
+  value_replay_dir: ${oc.env:DOPT_B1_VF_REPLAY}     # cap4v: ext_v4 npz (T*.npz): complete non-rl episodes = refresh replay
+  value_extract_workers: 16           # cap4v: extractor processes per update (trainer node)
+  value_refresh_steps: 0              # cap5fv: V_F frozen (R2 3.4; trainer.py _g_refresh returns at 0)
+  value_refresh_threads: 16           # cap4v: torch threads of the background refresh (CPU)
+  prover: true                        # cap4v: live prover term (dopt_vm/prover_hook.py)
+  prover_report: ""                   # cap5fv: no greedy prover term (R2 3.4); the server runs for the finisher cells
+  prover_seeds: {T1: [4, 20], T2: [8, 20], T3: [8, 20], T4: [8, 20]}   # cap4v: continuations x calls per session end
+  prover_procs_gen: 16                # cap5fv A3: trainer-node processes = cores (16 during generation, nice 10)
+  prover_procs_tail: 16               # cap5fv A3: 16 more after generation (32 on the 32 guaranteed cores)
+  prover_cap_s: 420                   # cap5fv: R2 3.8 (7 min); PLAN S4 / A14: reset from the first update's own finisher timings
+  finisher_cells: ["T3|improve", "T4|improve", "T3|repair", "T4|repair"]   # cap5fv (R2 3.10.6): finisher units for these start cells
+  finisher_cfg: {T3: [100000, 600.0], T4: [1000, 600.0]}   # cap5fv A3: [max solver calls (ends a finish), hang limit s (not a budget)]
+  finisher_raw_weight: 0.20           # cap5fv: lambda_raw of the improve cells (R2 3.4; used by dopt_vm/handoff.py pay_group)
+  finisher_rep_beta: 0.20             # cap5fv: beta_rep of the repair bonus (R2 3.4; pay_group)
+  finisher_group_n: 4                 # cap5fv: siblings per start (= rollout.n): a group is planned once all of them are complete
+  prover_companions: 3                # cap4v: 48-core companion preempt CPU jobs kept queued or running (tail with 2 running: 99 / 140 s mean / max, 1 running: 273 / 313 s, none: 734 s; cap4v_prep/sim_prover_tail_m.py, measured runner cost)
+  prover_companion_script: ${oc.env:DOPT_B1_PROVER_COMPANION,""}
+  prover_python: ${oc.env:DOPT_PYTHON}
+  keep_branch_rows: true              # update 1's branch rows are kept before the zero-advantage filter
+  first_batch: ${oc.env:DOPT_B1_RUN}/fallback/update1_branch_rows.pt
+  pair_margin_scale: 70.0             # m = 70 * (rho_chosen - rho_rejected), section 9.4 (i)
+  pair_nll_weight: 1.0                # alpha, section 9.3
+  pairs_per_step: 64                  # pairs per optimizer step; a final partial step is allowed
+  pair_temperature: 1.0               # actor and reference scored at T = 1 (dataxp_pref1.yaml:44)
+
+algorithm:
+  adv_estimator: dopt_b1          # free string (trainer/config/algorithm.py); not "gae", so no critic (trainer/ppo/utils.py need_critic)
+  gamma: 1.0                      # cap4v: gamma 1 (estimator g: GAE lambda 1 over the session since the 12-10 amendment, .5 before); cap1-cap4 .95
+  norm_adv_by_std_in_grpo: false  # no per-group std scaling (spec_v1 section 7)
+  use_kl_in_reward: false
+  rollout_correction:
+    bypass_mode: true             # cap1 (12-08 20:35): old_log_probs = rollout log-probs, no recompute pass (run2: 301 s of 2,268 s
+                                  # per update). Loss and gradient unchanged: dopt_gpg is -log_prob * A, old_log_prob enters only
+                                  # its no-grad metrics (ppo_kl, clipfrac: now rollout vs trainer); no IS weights (rollout_is null);
+                                  # v1 trainer_base.py:1643-1649 only copies rollout_log_probs (no loss_mode override, unlike the
+                                  # legacy apply_bypass_mode); LoRA dropout 0. Lost: the actor/entropy metric of that pass.
+                                  # run2: false (12-05 evening; 27B: true): presence_penalty 1.5 makes the sampler's log-probs penalised
+                                  # ones, so old_log_probs are recomputed by the trainer (v1/trainer_base.py:1652-) and
+                                  # ppo_kl / clipfrac_mb* (dopt_rl/losses.py), which the lr rule reads, compare trainer with
+                                  # trainer. The dopt_gpg gradient does not use old_log_probs. The stock IS step (1766-1772) is
+                                  # in trainer_base._compute_advantage, which DoptTrainerSync replaces, so no IS weights either way.
+    rollout_is: null              # no IS weights: the gpg loss ignores old_log_probs (core_algos.py:1707-1740)
+  filter_groups:
+    enable: false                 # zero-advantage rows are dropped in DoptTrainerSync._balance_batch instead
+
+data:
+  train_files: ${oc.env:DOPT_B1_POOL}/pool.jsonl
+  val_files: ${oc.env:DOPT_B1_POOL}/pool.jsonl
+  train_batch_size: 64            # cap4v: starts per update, 16 per family round robin (cap4: 96; cap1-cap3: 128)
+  val_batch_size: 4               # the val loader is built but never iterated (test_freq -1, val_before_train false)
+  dataloader_num_workers: 0       # sampler state stays in the trainer process (v1/trainer_base.py:744-751)
+  shuffle: false                  # SequentialSampler; DoptPrefixDataset uses the index only for the family round robin
+  max_prompt_length: 121856       # + max_response_length = max_model_len 131072. No runtime effect: V1 rows are unpadded
+  max_response_length: 9216       # (agent_loop_tq.py:183-235) and every request passes max_tokens, which skips the
+                                  # rollout.prompt_length / response_length caps of vllm_async_server.py generate()
+  filter_overlong_prompts: false
+  custom_cls:
+    path: pkg://dopt_rl.pool      # utils/dataset/rl_dataset.py get_dataset_class -> import_utils.load_module (pkg://)
+    name: DoptPrefixDataset
+  dopt_virtual_len: 10000000      # NEW, read by DoptPrefixDataset
+  dopt_k_calls: 2                 # NEW, read by DoptPrefixDataset (learner prefixes need k calls of budget); = agent_loops.yaml k_calls
+  dopt_init_state: ${oc.env:DOPT_B1_INIT_STATE,""}   # NEW, pair mode: sampler state after GPG update 1
+  dopt_cell_counts: {"T4|improve#sheets": 8, "T4|improve#bare": 8, "T4|repair": 8, "T3|improve": 10, "T3|repair": 6, "T1|improve": 8, "T1|repair": 6, "T2|improve": 6, "T2|repair": 4}   # cap5fv R2 3.1: 64 starts
+  dopt_cell_fix_lrn: {"T4|improve#sheets": [4, 4], "T4|improve#bare": [4, 4], "T4|repair": [4, 4], "T3|improve": [5, 5], "T3|repair": [3, 3], "T1|improve": [4, 4], "T1|repair": [3, 3], "T2|improve": [3, 3], "T2|repair": [2, 2]}   # cap5fv R2 3.1: exact 50/50 per draw key
+  dopt_cell_min_remaining: {T3|improve: 3, T4|improve: 3}   # cap5fv A15: every session of the 3-call cells has its three calls
+  dopt_fix_per_stratum: 1    # cap4v: one reserved fixed start per eligible stratum (round robin, cut at the fixed slots)
+  dopt_fix_min_entries: 20   # cap1's: fixed strata under 20 (cap2: eligible) fixed entries get no reserve and no fixed UCB
+
+actor_rollout_ref:
+  hybrid_engine: true             # colocated actor + rollout (ppo_trainer.yaml:60)
+  model:
+    path: ${oc.env:QWEN38_27B}
+    lora_rank: 64                 # FSDP engine keys off the top-level lora_rank (workers/engine/fsdp/transformer_impl.py:162)
+    lora_alpha: 128               # 12-03 22:35 (owner: lr too low for ~36 steps/day): alpha/r = 2 as pref1; fresh LoRA, B = 0
+    target_modules: [in_proj_qkv, in_proj_z, in_proj_a, in_proj_b, out_proj, q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+    lora_adapter_path: null       # v3: fresh adapter (PEFT default init, B = 0): the update-0 policy is the base
+    external_lib: dopt_rl.losses  # registers dopt_gpg in every trainer worker (transformer_impl.py:214)
+    use_remove_padding: true
+    use_fused_kernels: true       # 12-03: log-probs without materialising [tokens x 248k vocab] logits (OOM in update 1: 12.6 GiB
+    fused_kernel_options:         #   for logits/temperature at 32k tokens/GPU); qwen3_5 has torch/triton backends (monkey_patch.py)
+      impl_backend: triton
+    enable_gradient_checkpointing: true
+    lora:
+      merge: true                 # merged bf16 sync, vLLM without LoRA (vllm_async_server.py:448-466); issue #6782 / PR #7014.
+                                  # The first sync streams the base (+ zero-effect fresh adapter) before the first rollout
+                                  # (trainer_sync.py:31-33; transformer_impl.py:1014-1019, 1067-1096)
+  actor:
+    strategy: fsdp2
+    ppo_mini_batch_size: 384      # cap5fv R2 3.4: x n=4 = 1,536 rows >= the 1,480-row ceiling (R2 3.1): one optimizer step per update
+                                  # 1,536 by upsample_batch_to_divisible_size, padding_utils.py:153; ~750 padding rows of 128 tokens,
+                                  # zero advantage). Memory per micro-batch is unchanged (use_dynamic_bsz, 32,768 tokens per GPU;
+                                  # forward_backward_batch drops each micro-batch's model output, transformer_impl.py:772-776).
+                                  # run1: 96 (384 rows, 3 steps per update)
+    ppo_epochs: 1
+    shuffle: true                 # 12-04: the 260 padding rows sat in the last mini-batch (124 real rows of 384); a seeded shuffle spreads them over the 3 steps
+    use_dynamic_bsz: true
+    ppo_max_token_len_per_gpu: 32768   # x SP 4 = 131072 >= longest row (workers/engine/utils.py:108-111); MAX_MODEL_LEN 131072 since 12-03 05:30
+    loss_agg_mode: token-mean     # cap4 (E38); cap1-cap3: seq-mean-token-mean (each decision weighs 1/global_batch_size)
+    policy_loss:
+      loss_mode: dopt_gpg         # = veRL gpg (-A * log pi) + policy-change metrics (dopt_rl/losses.py); pair mode uses it too
+    use_kl_loss: true             # cap5fv R2 3.6: KL to the start; reference = veRL adapter-off pass on model.path = merged cap1 step 20
+    kl_loss_coef: 0.01
+    kl_loss_type: low_var_kl
+    entropy_coeff: 0
+    calculate_entropy: false
+    grad_clip: 1.0
+    use_torch_compile: false
+    optim:
+      lr: 1.0e-5                  # run2 (coordinator 12-06 20:35): one step per update at 1e-5; alpha x lr = 2x Tinker's Qwen3.5-9B
+                                  # RL recipe (alpha 32, lr 2e-5, one step per 1,024 rollouts; analysis/dopt_b1/lr_lit.md:34, :105-107).
+                                  # run1 text follows: GPG. (alpha/r) x lr = 4e-5 per step: 8x the first setting (5e-6); between pref1's run mean (3e-5) and
+                                  # its peak (6e-5), because GPG has no reference anchor and holds lr constant. pref1's total LoRA movement
+                                  # is reached in ~160 steps (~4.5 days at 36 steps/day). Pair mode overrides lr 3e-5.
+      lr_warmup_steps: -1         # no warm-up. veRL steps the scheduler once per UPDATE and lr_lambda(0) = 0
+                                  # (torch_functional.py:782-785), so N warm-up steps = update 1 at lr 0 and N updates of ramp
+      lr_warmup_steps_ratio: 0.0
+      lr_scheduler_type: constant
+      betas: [0.9, 0.95]          # 9B (12-05 evening; 27B: veRL default [0.9, 0.999]): Tinker's Qwen3.5-9B RL recipe
+                                  # (analysis/dopt_b1/lr_lit.md L10: Adam b1 0.9, b2 0.95). FSDPOptimizerConfig.betas
+                                  # (workers/config/optimizer.py:52) -> build_optimizer (:333) -> torch AdamW
+      weight_decay: 0.0
+      clip_grad: 1.0              # the engine clips with optimizer_config.clip_grad (transformer_impl.py:810-815)
+    fsdp_config:
+      model_dtype: fp32           # fp32 LoRA master weights; bf16 would round away 1e-5 steps
+      ulysses_sequence_parallel_size: 4   # dp = 1, 16k tokens per GPU, the SFT layout (vet_infra.md 1c)
+      param_offload: true
+      optimizer_offload: true
+      use_torch_compile: false
+    checkpoint:
+      save_contents: [model, optimizer, extra]
+      save_lora_only: true        # NEW in yaml, CheckpointConfig field (trainer/config/config.py:37-49): adapter only,
+                                  # ~5.6 GB per save with the optimizer state instead of ~113 GB with the fp32 base
+                                  # (utils/checkpoint/fsdp_checkpoint_manager.py:408-434)
+  rollout:
+    name: vllm
+    mode: async
+    tensor_model_parallel_size: 1 # 9B: four TP1 replicas (rollout world 4 / TP 1); 27B: one TP4 engine (kshot3_infra_vet L223)
+    gpu_memory_utilization: 0.75  # 12-03: at 0.9 the kv_cache wake-up after update 1's training step ran out of memory
+                                  # (the trainer leaves a few GB on each GPU after its step); 0.75 leaves ~12 GB per GPU
+    free_cache_engine: true
+    enable_sleep_mode: true       # NEW in yaml, dataclass field (workers/config/rollout.py:308)
+    enforce_eager: false
+    max_model_len: 131072         # = dopt.context.MAX_MODEL_LEN (raised from 65536 on 12-03 for T3 128-member frames), which the harness worker fits against
+    max_num_seqs: 64              # 9B, per replica: 0.75 x 80 GB - ~19 GB bf16 weights - ~3 GB graphs ~ 38 GB KV ~ 1.2 M tokens
+                                  # (drc: 2,090,983 tokens in ~64 GiB) ~ 50 sequences at ~23k; 512 sessions / 4 replicas = 128 each
+                                  # (27B: 128 on one TP4 engine, ~115 fit its ~54 GB pool at ctx ~26.5k)
+    max_num_batched_tokens: 16384
+    enable_prefix_caching: true   # rollout.yaml:98 default; siblings share the branch prompt; hits logged per decision
+    load_format: safetensors      # docs/advance/ppo_lora.rst:37
+    temperature: 1.0              # = the 9B measurement sampler (dopt9b_measure.sh: T 1.0 / top-p .95 / top-k 20 / presence 1.5)
+    top_p: 0.95
+    top_k: 20
+    n: 4                          # cap4v 6-call amendment (12-10): siblings per start (installed cap4v and cap4: 8; cap1-cap3: 4)
+    calculate_log_probs: true     # fills rollout_log_probs (copied into old_log_probs only in bypass mode, off for the 9B)
+    log_prob_use_dynamic_bsz: true
+    log_prob_max_token_len_per_gpu: 32768   # = actor.ppo_max_token_len_per_gpu; x SP 4 = 131072. The actor's infer budget
+                                  # (engine_workers.py:659-661 infer_max_token_len_per_gpu), used by every compute_log_prob
+                                  # pass of pair mode; seqlen_balancing.rearrange_micro_batches asserts max_token_len >= longest row
+    checkpoint_engine:
+      update_weights_bucket_megabytes: 6144
+    engine_kwargs:
+      vllm:
+        compilation_config:       # kshot3 fix for the FlashInfer JIT failure at TP>1 (kshot3_infra_vet L192)
+          pass_config:
+            fuse_allreduce_rms: false
+            enable_sp: false
+            fuse_gemm_comms: false
+    agent:
+      num_workers: 16
+      agent_loop_config_path: ${oc.env:DOPT_B1_CONFIGS}/agent_loops_9b_cap5fv.yaml   # cap5fv: T3/T4 improve [3, 4], other cells [6, 7]; call weight in every cell; presence_penalty 1.5
+      default_agent_loop: dopt_b1
+
+reward:
+  num_workers: 1                  # reward is set inside the agent loop; the reward loop never runs (agent_loop.py _compute_score)
+
+trainer:
+  use_v1: true
+  v1:
+    trainer_mode: sync            # V1 branches on this string (trainer_base.py:154, 732, 1005, 1500); DoptTaskRunner
+                                  # runs DoptTrainerSync directly
+  n_gpus_per_node: 4
+  nnodes: 1
+  val_before_train: false
+  test_freq: -1
+  total_epochs: 1000
+  total_training_steps: 100000    # cap4: no fixed length (the progress rule ends the stage; b1_stage_9b.sh raises it if reached). cap3: 68, hard cap = cap2's 44 + 24 updates (coordinator 12-09 08:20). cap2: 44, hard cap = cap1's 20 + 24 updates (coordinator 12-08 21:35). cap1: hard cap 20 updates (coordinator 12-08 20:35); constant lr, no warm-up, so the cap
+                                  # does not change the schedule; the progress rule (W 24) cannot stop before 72. run2: 100000
+  save_freq: 1
+  max_actor_ckpt_to_keep: 2       # rotation (ppo_trainer.yaml:220; trainer_base.py _save_checkpoint)
+  resume_mode: auto
+  logger: [console]
+  project_name: dopt
+  experiment_name: ${oc.env:DOPT_B1_EXP,b1_gpg}
+  default_local_dir: ${oc.env:DOPT_B1_CKPT}
+
+ray_kwargs:
+  ray_init:
+    num_cpus: ${oc.decode:${oc.env:DOPT_B1_CPUS}}
+    _temp_dir: ${oc.env:DOPT_B1_RAY_TMP}   # NEW, ray.init kwarg: a per-job Ray session dir on the node
+    runtime_env:
+      env_vars:                   # NEW; merged with veRL's defaults (main_ppo.py run_ppo). dopt_rl.trainer.main resolves
+                                  # the config first: run_ppo passes ray_init to ray.init via to_container(resolve=False)
+                                  # (main_ppo.py:75-78), which would ship these interpolations as literal strings
+        PYTHONPATH: ${oc.env:DOPT_B1_PYTHONPATH}
+        DOPT_B1_RUN: ${oc.env:DOPT_B1_RUN}
+        DOPT_B1_ROLLOUT_DIR: ${oc.env:DOPT_B1_ROLLOUT_DIR}
+        DOPT_AGENT_THREADS: ${oc.env:DOPT_AGENT_THREADS}
+        HF_HUB_OFFLINE: "1"
+        TRANSFORMERS_OFFLINE: "1"
+        # solver bundle (source $DOPT_SOLVERS/env.sh): the families read these in the harness workers, which the
+        # agent-loop workers start under DOPT_PYTHON (dopt_rl/harness_worker.py)
+        DOPT_SOLVERS: ${oc.env:DOPT_SOLVERS}
+        DOPT_PYTHON: ${oc.env:DOPT_PYTHON}
+        DOPT_NGSPICE: ${oc.env:DOPT_NGSPICE}
+        DOPT_XFOIL: ${oc.env:DOPT_XFOIL}
+        DOPT_PDK: ${oc.env:DOPT_PDK}
+        DOPT_SLIC_BIN: ${oc.env:DOPT_SLIC_BIN}
+        SLIC_REPO: ${oc.env:SLIC_REPO}
+        DOPT_LOADBENCH_TB: ${oc.env:DOPT_LOADBENCH_TB}
+        DOPT_ANALOGGYM: ${oc.env:DOPT_ANALOGGYM}
+        NPY_DISABLE_CPU_FEATURES: ${oc.env:NPY_DISABLE_CPU_FEATURES,""}   # 9B: env_pinned.sh numerics in the harness workers
+        OPENBLAS_CORETYPE: ${oc.env:OPENBLAS_CORETYPE,""}
