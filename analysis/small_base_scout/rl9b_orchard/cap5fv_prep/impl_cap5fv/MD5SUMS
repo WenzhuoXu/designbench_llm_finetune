@@ -23,7 +23,7 @@ f33897d09ad4b57881c77edb2820c5e1  ./dopt_rl/pairs.py
 8d4260b9ea1bd3c3b32ede0f055b5160  ./dopt_rl/pool.py
 9d87a6caa51a904e934e7337de2279e1  ./dopt_rl/ref_adapter.py
 937b3b67eff56099e3455fafc9cf072d  ./dopt_rl/reward.py
-75a8443bf21da9a5fbc87b5dbbab444f  ./dopt_rl/trainer.py
+7e9cfd7064f072d827ca9bd1348eb5ae  ./dopt_rl/trainer.py
 dc33d640187312a6171cad0abea5d704  ./dopt_rl/value.py
 6e60a49939e4aa3b561c85cf3d8a6df9  ./dopt_vm/__init__.py
 9ec3baf4200ea2e9861b15d3232c048c  ./dopt_vm/archive.py

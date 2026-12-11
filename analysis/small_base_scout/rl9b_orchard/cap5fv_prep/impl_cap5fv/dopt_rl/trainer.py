@@ -1108,6 +1108,26 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
             return super()._step_once(metrics, timing_raw, sample_batch_size)
         return self._pair_step_once(metrics, timing_raw, sample_batch_size)
 
+    def _compute_ref_log_prob(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
+        """cap5fv (stage 66 start 12-11 06:22, rc 7): FSDP2 fixes each parameter group's original and reduce dtype at its
+        first forward, from the parameters that require grad at that moment (torch _fsdp_param_group._init_mp_dtypes, run
+        once by lazy_init). With bypass_mode the first forward of a worker process is the KL reference pass, which runs
+        inside PEFT disable_adapter (requires_grad False on every LoRA weight): every group then records no trainable
+        parameter, gradients are reduced in bf16 and assigning them to the fp32 LoRA weights fails in the first backward.
+        One adapter-on forward of this batch before the first reference pass of the process makes the first forward see the
+        LoRA weights trainable; it writes only `log_probs`, the field the stock reference pass overwrites next. Every
+        reference pass itself is the stock one (adapter-off = the start model)."""
+        if self.ref_in_actor and not getattr(self, "_fsdp_mp_warm", False):
+            t = time.time()
+            batch.extra_info.update({"calculate_entropy": False, "compute_loss": False, "no_lora_adapter": False,
+                                     "temperature": self.config.actor_rollout_ref.rollout.temperature})
+            out = self.actor_rollout_wg.compute_log_prob(batch)
+            assert len(out) == len(batch)
+            self._fsdp_mp_warm = True
+            metrics["timing_s/fsdp_first_forward"] = time.time() - t
+            logger.warning("cap5fv: adapter-on first forward before the first KL reference pass (%.1f s)", time.time() - t)
+        return super()._compute_ref_log_prob(batch, metrics)
+
     @contextlib.contextmanager
     def _acc(self, timing_raw: dict, name: str):
         t = time.time()
