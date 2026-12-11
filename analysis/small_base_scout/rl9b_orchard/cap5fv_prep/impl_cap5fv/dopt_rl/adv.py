@@ -444,8 +444,8 @@ def dopt_b1v_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
 #   ranges      p95 - p5 of A_ret over j = 0 contrast rows (min_rows 12) per cell; S starts empty (update 1 self-seeds), EMA .2
 #   6-call amendment (coordinator 12-10): lam 1 (every reply on its own reward-to-go); zero_cells = cells with alpha_F = 0: a
 #               lone sibling at index j (n_j = 1) in such a cell gets physical contrast 0 (A_ret 0, x 0), its validity term kept
-#   cap5fv (stage 66, coordinator 12-11 phase 1; attack A5, A6, A11), all optional (absent = cap4v exactly):
-#     lam_cells    per-cell lam (session's cell), else lam
+#   cap5fv (stage 66, coordinator 12-11; attack A5, A6, A11; lam 1 in every cell, r3 section 5 item 4), all optional (absent =
+#   cap4v exactly):
 #     phys_valid   per row; False (an unvalued finisher-cell session or group) -> left out of the sibling mean m, the re-centring
 #                  mx, the contrast flag and the ranges, A_ret 0, x 0; its validity term u - b^u is kept
 #     u_excl_cells cells (the finisher improve cells) where a row with u < 0 is treated the same way (A5)
@@ -454,12 +454,11 @@ def dopt_b1v_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
 def dopt_b1g_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int], delta: Sequence[float],
                         u: Sequence[float], cell: Sequence[str], S: Dict[str, float], lam: float = 0.5,
                         gain: float = 1.0, min_rows: int = SCALE_MIN_ROWS_BRANCH, stats: dict = None,
-                        zero_cells: Sequence[str] = (), lam_cells: Optional[Dict[str, float]] = None,
+                        zero_cells: Sequence[str] = (),
                         phys_valid: Optional[Sequence[bool]] = None, u_excl_cells: Sequence[str] = (),
                         uid_contrast: Optional[set] = None) -> Tuple[np.ndarray, Dict[str, float], Dict[str, int]]:
     zero_cells = frozenset(str(c) for c in zero_cells)
     u_excl = frozenset(str(c) for c in u_excl_cells)
-    lam_c = {str(k): float(v) for k, v in (lam_cells or {}).items()}
     n = len(uid)
     pv = np.ones(n, dtype=bool) if phys_valid is None else np.asarray(phys_valid, dtype=bool)
     for i in range(n):
@@ -481,10 +480,9 @@ def dopt_b1g_advantages(uid: Sequence[str], sess: Sequence[int], j: Sequence[int
     for key, d in rows.items():                    # GAE within the session (decisions in j order)
         js = sorted(d)
         acc = 0.0
-        lam_s = lam_c.get(str(cell[d[js[0]]]), lam) if js else lam
         for t in reversed(js):
             i = d[t]
-            acc = float(delta[i]) + lam_s * acc
+            acc = float(delta[i]) + lam * acc
             a_raw[i] = acc if float(u[i]) >= 0.0 else 0.0
     by_uid: Dict[str, List[int]] = defaultdict(list)
     for (uu, s) in rows:

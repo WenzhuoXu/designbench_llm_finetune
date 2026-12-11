@@ -176,6 +176,11 @@ def op_open(req: dict) -> dict:
                                 branch=True, actor=meta, method="b1")
     if mism:
         return {"mismatch": mism[:2]}
+    if req.get("t4_handoff_text") and str(ep.problem.get("family", ""))[:2] == "T4":
+        # cap5fv (coordinator 12-11 phase 2 item 7): the T4 hand-off sentence in the CALLS block (harness_cap5fv context.py);
+        # a new dict, so the cached prefix header is not changed; the session log's header records it
+        ep.context_cfg = dict(ep.context_cfg or {}, t4_handoff_text=True)
+        ep.header["context_cfg"] = ep.context_cfg
     S = _Session(ep, meta, info, req["k_calls"], req["k_dec_max"], req["answer_cap"], req.get("call_weight", False))
     SESS[req["key"]] = S
     try:

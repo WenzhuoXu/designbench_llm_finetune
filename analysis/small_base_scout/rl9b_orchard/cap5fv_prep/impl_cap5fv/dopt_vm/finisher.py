@@ -10,10 +10,11 @@ constraint is margin - 1e-4 >= 0, harness feasibility as the solver reports it; 
 a round (SLSQP then SLP from the best point) that improves the best feasible objective by less than 1e-4 relative ends the
 finish. The objective is scaled by the problem's private ordinary witness (|objective|), as in sf_finish4.
 
-Budget (A3): the CALL COUNT ends a finish (T3 100,000 calls, T4 1,000 calls; failed calls count); the time value is a hang
+Budget (A3; r3 section 5 item 2): the CALL COUNT ends a finish (T4 1,000 calls = 60 s at .06 s per call; failed calls count);
+the time value is a hang
 limit only (600 s wall from the start of the finish). A finish that reaches the hang limit is not a result: it is returned
 with complete = False and the caller treats the design as unvalued (never as "no feasible design"). A completed finish that
-finds no feasible design returns f_fin = None, complete = True (a valued result: U = -inf).
+finds no feasible design returns f_fin = None, complete = True (a valued result: U = U_FAIL = -0.5, dopt_vm/handoff.py).
 
 Units (dopt_vm/prover.py serve_dir; dopt_vm/prover_hook.py): one unit per distinct (problem, design key, call budget),
 key fin#<family>#<sha>, sha = design_sha(problem_id, design_key, max_calls); the unit's payload is
@@ -43,8 +44,9 @@ MAXIT_SLP = {"T1": 100, "T2": 150, "T3": 800, "T4": 150}
 BACKOFF = 1e-4                                                    # optimiser's constraint: margin - BACKOFF >= 0
 RHO = 100.0
 F_FAIL = 1e2
-# stage 66 budgets (A3): [max_calls, hang_s]; the config's dopt.finisher_cfg overrides
-BUDGET = {"T3": [100000, 600.0], "T4": [1000, 600.0]}
+# stage 66 budget (A3, r3): [max_calls, hang_s]; the config's dopt.finisher_cfg overrides. The T3 constraint code below is
+# sf_finish4's and is not used by stage 66 (no T3 finisher cell).
+BUDGET = {"T4": [1000, 600.0]}               # r3 section 5 item 1: T4 is the only finisher family of stage 66
 VERSION = "cap5fv-finisher-1 (LOCAL_FINISH = sf_finish4.py work; call-count budget, hang limit)"
 
 

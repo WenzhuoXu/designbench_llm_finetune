@@ -295,7 +295,7 @@ class DoptB1AgentLoop(AgentLoopBase):
 
     def __init__(self, *args, k_calls: int = 2, answer_cap: int = 1024, log_dir: Optional[str] = None,
                  name: Optional[str] = None, presence_penalty: float = 0.0, cell_windows: Optional[dict] = None,
-                 call_weight_cells: Optional[list] = None, **kwargs):
+                 call_weight_cells: Optional[list] = None, t4_handoff_text: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
         # cap2 (coordinator 12-08 21:35): per-cell window. cell_windows {"<family_id>|<phase>": [k_calls, k_dec_max]}
         # (T2|improve [5, 10]); cells not listed keep (k_calls, k_calls + 1) = cap1's window. call_weight_cells: cells
@@ -303,6 +303,9 @@ class DoptB1AgentLoop(AgentLoopBase):
         self.cell_win = {str(c): (int(v[0]), int(v[1])) for c, v in dict(cell_windows or {}).items()}
         self.cw_cells = frozenset(str(c) for c in list(call_weight_cells or []))
         self.pp = float(presence_penalty or 0.0)                # > 0: two-request decisions (_decide2)
+        # cap5fv (coordinator 12-11 phase 2 item 7): T4 sessions get the hand-off sentence in the CALLS block (context.py of
+        # harness_cap5fv, context_cfg "t4_handoff_text"); off by default, on in agent_loops_9b_cap5fv.yaml
+        self.t4_text = bool(t4_handoff_text)
         if not os.path.exists(FORMAT_V2_MARKER):
             raise RuntimeError(f"dopt checkout lacks {FORMAT_V2_MARKER} (prompt format v2)")
         tok = self.tokenizer
@@ -473,7 +476,8 @@ class DoptB1AgentLoop(AgentLoopBase):
             cell = f"{info['family_id']}|{info['phase']}"   # cap2: the pool entry's cell sets the window
             k_c, k_d = self.cell_win.get(cell, (self.k, self.k_dec_max))
             res = await hp.call(h, "open", key=key, info=info, meta=meta, k_calls=k_c,
-                                k_dec_max=k_d, answer_cap=self.cap, call_weight=cell in self.cw_cells)
+                                k_dec_max=k_d, answer_cap=self.cap, call_weight=cell in self.cw_cells,
+                                t4_handoff_text=self.t4_text)
             if res.get("mismatch"):
                 logger.warning("prefix %s restore mismatches %s: no rows", info.get("prefix_id"), res["mismatch"])
                 return []      # the sampler retires a prefix whose draw returns no rows (pool.observe)

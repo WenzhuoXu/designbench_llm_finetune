@@ -1,4 +1,4 @@
-# cap5fv (stage 66, coordinator 12-11 phase 1): agent_loops_9b_cap4v.yaml with cell_windows for T3|improve and T4|improve [3, 4] (R2 3.1, 3.10.6).
+# cap5fv (stage 66, coordinator 12-11): agent_loops_9b_cap4v.yaml with cell_windows T4|improve [3, 4] and the T4 hand-off text switch on.
 # cap4v 6-call amendment (coordinator 12-10; roundtable 20261209-233522-18c0, AMEND_cap4v_6call_20261210.md): k_calls 6, every
 # cell 6 charged calls / at most 7 decisions; the installed form had k_calls 2 (2 calls / 3 decisions).
 # cap4v = stage 64 (coordinator 12-09 build order; roundtable 20261209-152850-77db P3 (C)): cap4 NR's file with cell_windows {}
@@ -17,8 +17,9 @@
 - name: dopt_b1
   _target_: dopt_rl.agent_loop.DoptB1AgentLoop
   k_calls: 6            # cap4v 6-call amendment (12-10): counted calls per continuation; learner-end admission stays data.dopt_k_calls 2
-  cell_windows: {"T3|improve": [3, 4], "T4|improve": [3, 4]}   # cap5fv R2 3.1 / A4.1: the two finisher improve cells 3 charged calls / 4 decisions; every other cell [k_calls, k_calls + 1] = [6, 7]
+  cell_windows: {"T4|improve": [3, 4]}   # cap5fv r3 section 5 item 1: T4|improve 3 charged calls / 4 decisions; every other cell [k_calls, k_calls + 1] = [6, 7]
   call_weight_cells: ["T1|repair", "T1|improve", "T2|repair", "T2|improve", "T3|repair", "T3|improve", "T4|repair", "T4|improve"]   # cap4v: weight .3 + .7 (41 - c) / 40 in every cell (row r); estimator g forms w(c_abs) r_raw itself
   answer_cap: 1024      # dopt/llm.py LLMActor default, the same as measurement
   presence_penalty: 1.5 # 9B measurement sampler; 0 (absent) keeps the single-request path of the 27B run
+  t4_handoff_text: true # cap5fv (PLAN method 6): T4 sessions read the hand-off sentence (harness_cap5fv dopt/context.py); code default off
   log_dir: ${oc.env:DOPT_B1_ROLLOUT_DIR}   # lean episode logs, one per session (uid-keyed); learner prefixes are read back from here

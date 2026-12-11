@@ -16,6 +16,6 @@ set -u
 R9=/project/community/wxu2/dopt_b1_9b
 IMPL=${DOPT_B1_9B_IMPL:-$R9/impl_cap5fv}
 source /project/community/wxu2/dopt/solvers/env.sh
-export PYTHONPATH=$R9/harness:$IMPL PYTHONNOUSERSITE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export PYTHONPATH=${DOPT_B1_9B_HARNESS:-$R9/harness_cap5fv}:$IMPL PYTHONNOUSERSITE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 echo "[companion] $(date +%FT%T) $(hostname) job ${SLURM_JOB_ID:-} root $PROVER_ROOT impl $IMPL"
 exec "$DOPT_PYTHON" -m dopt_vm.prover --companion "$PROVER_ROOT" --workers ${SLURM_CPUS_PER_TASK:-48}

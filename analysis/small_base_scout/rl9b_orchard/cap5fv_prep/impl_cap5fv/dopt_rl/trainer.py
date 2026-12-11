@@ -367,21 +367,21 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
         os.makedirs(os.path.join(self.vf_root, "models"), exist_ok=True)
         vs0 = ValueSet(self.vf_models0)                    # S_fit and alpha per head are those of the deployed fit
         self.vf_S, self.vf_alpha = dict(vs0.S_fit), dict(vs0.alpha)
-        # cap5fv (stage 66, coordinator 12-11 phase 1): finisher cells, per-cell lambda; alpha_F 0 in the finisher improve cells
+        # cap5fv (stage 66, coordinator 12-11): finisher cells (T4 only, r3 section 5 item 1); alpha_F 0 in the finisher improve cells
         self.fin_cells = sorted(str(c) for c in (d.get("finisher_cells") or []))
         self.fin_improve = sorted(c for c in self.fin_cells if c.endswith("|improve"))
         self.fin_raw_w = float(d.get("finisher_raw_weight", 0.20))
         self.fin_rep_beta = float(d.get("finisher_rep_beta", 0.20))
-        self.vf_lam_cells = {str(k): float(v) for k, v in dict(d.get("gae_lambda_cells") or {}).items()}
         for c in self.fin_improve:
             self.vf_alpha[c] = 0.0
         self._g_uid_contrast: set = set()
         self._g_unvalued_uids: set = set()
+        self._g_fin_gain: Dict[tuple, float] = {}           # (uid, sess) -> sum w dU / S_fit of a valued improve session
         self._vf_refresh_p = None
         logger.warning("cap4v value model %s: S_fit %s alpha %s", self.vf_models0, self.vf_S, self.vf_alpha)
         if self.fin_cells:
-            logger.warning("cap5fv finisher cells %s (improve %s), raw weight %.2f, repair beta %.2f, lambda cells %s",
-                           self.fin_cells, self.fin_improve, self.fin_raw_w, self.fin_rep_beta, self.vf_lam_cells)
+            logger.warning("cap5fv finisher cells %s (improve %s), raw weight %.2f, repair beta %.2f, gae lambda %.2f",
+                           self.fin_cells, self.fin_improve, self.fin_raw_w, self.fin_rep_beta, self.vf_lam)
         if bool(d.get("prover", True)):
             self.prover = ProverHook.from_config(d, self.dopt_run, self.rollout_root, self.vf_S,
                                                  log=lambda m: logger.warning("%s", m))
@@ -481,7 +481,8 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
 
     def _g_fin_reward(self, by_s: Dict[tuple, List[int]], base: Dict[tuple, str], rows: List[dict], metrics: dict):
         """cap5fv: the reward term of the finisher cells' rows, per group, from dopt_vm/handoff.py pay_group (the one function the
-        trainer and the stage-67 scorer share; phase 2). Returns ({row index: reward term in S_fit units}, unvalued uids).
+        trainer and the stage-67 scorer share). Returns ({row index: reward term in S_fit units}, unvalued uids); the finished
+        gain sum w dU / S_fit of each session of a valued improve group goes to self._g_fin_gain (progress tag gpg_cap5fv).
         The term replaces stage 4's w r_raw / S_fit on those rows (V_F and prover terms are added as in stage 4). A session
         pay_group returns None for, or with no finisher data at all (finish failed: A11), is unvalued in an improve cell; a
         group with an unvalued session is unvalued whole (A6). A repair-cell session keeps stage 4's term when pay_group
@@ -495,7 +496,8 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
                 groups[k[0]].append(k)
         out: Dict[int, float] = {}
         unval: set = set()
-        n_fail = 0
+        n_fail = n_bonus = 0
+        self._g_fin_gain = {}
         for uu, ks in groups.items():
             r0 = rows[by_s[ks[0]][0]]
             cell = f"{r0['family_id']}|{r0['phase0']}"
@@ -517,17 +519,25 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
                     logger.exception("cap5fv pay_group failed for %s (%s)", uu, cell)
                     n_fail += 1
                     pay = None
+            gains: Dict[tuple, float] = {}
             for k in ks:
                 p = (pay or {}).get(base.get(k, f"{k[0]}__s{k[1]}"))
                 idx = sorted(by_s[k], key=lambda i: int(rows[i]["j"]))
-                if p is None or len(p) != len(idx):
+                rew = (p or {}).get("rew")
+                if rew is None or len(rew) != len(idx):
                     if cell in self.fin_improve:
                         unval.add(uu)
                     continue
                 for q, i in enumerate(idx):
-                    out[i] = float(p[q])
+                    out[i] = float(rew[q])
+                if p.get("gain") is not None:
+                    gains[k] = float(p["gain"])
+                if p.get("bonus"):
+                    n_bonus += 1
+            if uu not in unval:                             # progress (gpg_cap5fv) reads valued groups only (A6)
+                self._g_fin_gain.update(gains)
         metrics.update({"fin/pay_failed_groups": float(n_fail), "fin/unvalued_groups": float(len(unval)),
-                        "fin/finisher_groups": float(len(groups))})
+                        "fin/finisher_groups": float(len(groups)), "fin/repair_bonus_sessions": float(n_bonus)})
         return out, unval
 
     def _g_delta(self, rows: List[dict], metrics: dict):
@@ -597,9 +607,9 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
         cols = ([r["uid"] for r in rows], [r["sess"] for r in rows], [r["j"] for r in rows], delta,
                 [r["u"] for r in rows], cells)
         zero = sorted(c for c in set(cells) if float(self.vf_alpha.get(c, 0.0)) == 0.0)   # 6-call amendment: alpha_F = 0 cells
-        # cap5fv (A5, A11): lam per cell, phys_valid and the u < 0 exclusion in both calls (self-seed and result)
+        # cap5fv (A5, A11): phys_valid and the u < 0 exclusion in both calls (self-seed and result); lam 1 in every cell
         kw = dict(lam=self.vf_lam, gain=self._adv_scale.gain, min_rows=SCALE_MIN_ROWS_BRANCH, zero_cells=zero,
-                  lam_cells=self.vf_lam_cells or None, phys_valid=pv, u_excl_cells=self.fin_improve)
+                  phys_valid=pv, u_excl_cells=self.fin_improve)
         S = self._adv_scale.S
         if not S:                                          # update 1 (adv_scale.json absent): its own j = 0 ranges
             _a, S, _n = dopt_b1g_advantages(*cols, {}, **kw)
@@ -890,6 +900,32 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
                             "sessions": len(sess_st), "strata": len(per_st), "progress_old_def": rec["progress"]})
                 for cl, v in cell_means.items():
                     metrics[f"dopt/progress_cap4v/{cl}"] = v
+                if getattr(self, "fin_improve", None):
+                    # cap5fv (R2 3.7 on T4|improve only, r3 section 5 item 5; A6, A11): per fixed-pool session of a VALUED
+                    # finisher improve group its finished gain sum_t w(c_abs,t) dU_t / S_fit (handoff.pay_group); unvalued
+                    # groups are left out (never entered as 0); mean over the sessions of a call-bin stratum, then over strata,
+                    # then over the finisher improve cells. Replaces the gpg_cap4v tag (the stop rule reads gpg_cap5fv).
+                    gain = getattr(self, "_g_fin_gain", None) or {}
+                    fsel = set(self.fin_improve)
+                    st5: Dict[tuple, List[float]] = defaultdict(list)
+                    seen5 = set()
+                    for r in rows:
+                        k_ = (str(r["uid"]), int(r["sess"]))
+                        cl = f"{r['family_id']}|{r['phase0']}"
+                        if k_ in seen5 or cl not in fsel or k_ not in gain \
+                                or src.get(r.get("prefix_id")) not in ("initial", "base"):
+                            continue
+                        seen5.add(k_)
+                        st5[(cl, r["stratum"])].append(gain[k_])
+                    pc5: Dict[str, List[float]] = defaultdict(list)
+                    for (cl, st_), v in st5.items():
+                        pc5[cl].append(float(np.mean(v)))
+                    cm5 = {cl: float(np.mean(v)) for cl, v in pc5.items()}
+                    rec.update({"mode": "gpg_cap5fv", "progress": float(np.mean(list(cm5.values()))) if cm5 else None,
+                                "by_cell_cap5fv": cm5, "sessions_cap5fv": len(seen5), "strata_cap5fv": len(st5),
+                                "progress_cap4v_def": float(np.mean(list(fam_m.values()))) if fam_m else None})
+                    for cl, v in cm5.items():
+                        metrics[f"dopt/progress_cap5fv/{cl}"] = v
             metrics["dopt/progress_fixed"] = rec["progress"] if rec["progress"] is not None else float("nan")
             run = os.environ.get("DOPT_B1_RUN")
             if run:
