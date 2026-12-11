@@ -30,7 +30,8 @@ dc33d640187312a6171cad0abea5d704  ./dopt_rl/value.py
 2d097186b046adc8302d056f0a6e6688  ./dopt_vm/credit.py
 47b44a8c2b8e2ea6d4a3e970540d3b3c  ./dopt_vm/extract.py
 025d7b924e339c787f4d90e6e4d667dc  ./dopt_vm/finisher.py
-61df8a37f04a8c49846e5e98df927081  ./dopt_vm/handoff.py
+090f79878699504ecf01eda16611cfd6  ./dopt_vm/handoff.py
+f885273e9b90fc5c955e2f217788a820  ./dopt_vm/handoff_comp.py
 fda1098cd3ee4ff82955e8ad09bb1394  ./dopt_vm/model.py
 9d752a708fdfcb72b22b59c290eb38b2  ./dopt_vm/prover.py
 e1baf5a187982c1a6742529d38be50cc  ./dopt_vm/prover_hook.py
