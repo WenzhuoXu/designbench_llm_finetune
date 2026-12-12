@@ -20,6 +20,11 @@ coordinator's notes folder.
 - Attempt B found its first feasible design at call 44 to 548.
 - None of the paper's 12 Table 7 rows meets Eq. 5. Settling time is 3.6 to 39.4 µs in every row, against a limit of 1 µs.
 
+**Noise reading (all results in this file).** vn is read as the total output noise of the bench's unity-gain buffer.
+This reading is **set here**, because the upstream extraction code computes no noise at all; see "Noise limit: two
+readings". Read the other way, as input-referred noise, the same designs give a different picture: attempt A meets
+vn on PFC only, and attempt B on no circuit. Neither attempt searched under that reading.
+
 **The other ten vendored amplifiers, each at its Table 6 load.**
 
 Attempt A met all limits on nine of the ten. Each design was re-solved exactly from a fresh process and was still
@@ -179,6 +184,73 @@ as printed: NMCF with SMEA (Ts 0.8 µs) and NMCF with MTEA (Ts 0.9 µs). DFCFC1 
 limit. The other Table 8 rows miss Ts (1.4 to 3.6 µs) or vos (0.6 mV). Our runs use the tt corner only, so they are
 not comparable to Table 8's PVT setting.
 
+**DFCFC1: the reported design.** It is d4, log line 2, re-solved exactly as line 9.
+
+| Design | Exact re-solve | PM | Ts (rise / fall) | Reported |
+|---|---|---|---|---|
+| d4, line 2 | line 9 | 69.0° | 0.30 µs (0.26 / 0.30) | yes |
+| d1, line 3 | line 10 | 82.4° | 0.39 µs (0.39 / 0.34) | no; a second feasible design |
+
+- The selection rule takes the earliest feasible search line that also has a feasible exact re-solve with identical
+  parameters.
+- Line 1 (d3) was feasible, but it was not re-solved, so the rule passes over it.
+
+## Noise limit: two readings
+
+**What upstream says (AnalogGym commit 0a9d1390).**
+- **The ngspice flow** has no noise analysis anywhere. This is the flow the order names, and the one run here.
+  - No noise statement in `Amplifier/amp_spice_testbench/TB_Amplifier_ACDC.cir` or `TB_Amplifier_Tran.cir`.
+  - No noise extraction in `Amplifier/perf_extraction_amp.py`.
+  - There is no line to cite.
+- **The Spectre netlists** in `Amplifier/spectre_netlist/` each carry one noise analysis. For example, in
+  `Leung_DFCFC1_Pin_3` line 89 reads `noise ( VOUT 0 ) noise start=1 stop=10G iprobe=V2`; V2 (line 69) is the source
+  on VINP. The same statement is at line 250 in NMCF and NMCNR and at line 88 in DFCFC2.
+  - With `iprobe`, Spectre gives both the output noise at VOUT and the noise referred to V2.
+  - The file integrates neither and does not say which one Eq. 5's vn is.
+  - Its band is 1 Hz to 10 GHz; ours is the ngspice bench's AC range.
+
+**Both quantities come from the same ngspice run.** Both were logged on every call. The run is
+`noise v(vout6) Vindc dec 10 0.1 1G` (`agfeas_eval.py` lines 99-100, parsed at 263-268).
+
+| Quantity | ngspice output | Log field | Definition |
+|---|---|---|---|
+| Output | `onoise_total` | `vn_mVrms` | output noise of the buffer xop5, integrated over 0.1 Hz to 1 GHz |
+| Input-referred | `inoise_total` | `vn_in_mVrms` | output noise density divided by the squared gain from Vindc to the output, integrated over the same band |
+
+Below the buffer's unity-gain frequency that gain is about 1, so the two densities agree there. The large
+input-referred totals come from the band above it, where the gain falls below 1.
+
+**Per circuit.** Values are in mVrms; the limit is < 1 mVrms. Each row is the reported design: the exact re-solve
+where one exists. DACFC A is search line 26, because no DACFC design was feasible. The B values for AZC, AZ and DACFC
+are from B's best design, which is infeasible on gain.
+
+| Circuit | Load | A design (line) | A output | A input-referred | B output | B input-referred |
+|---|---|---|---|---|---|---|
+| NMCF | 100 pF | exact re-solve, `logs/A_exact_resolve.jsonl` | 0.14 met | 1.97 not met | 0.07 met | 3.65 not met |
+| NMCNR | 100 pF | 13 | 0.05 met | 1.29 not met | 0.19 met | 2.22 not met |
+| DFCFC1 | 100 pF | 9 | 0.22 met | 3.73 not met | 0.16 met | 22.05 not met |
+| DFCFC2 | 100 pF | 15 | 0.42 met | 4.91 not met | 0.69 met | 56.55 not met |
+| RAFFC | 500 pF | 9 | 0.14 met | 3.99 not met | 0.12 met | 1.60 not met |
+| SMC | 120 pF | 13 | 0.43 met | 5.71 not met | 0.45 met | 11.81 not met |
+| AFFC | 120 pF | 30 | 0.13 met | 1.27 not met | 0.22 met | 1.53 not met |
+| ACBC | 500 pF | 17 | 0.14 met | 3.98 not met | 0.29 met | 660.30 not met |
+| IAC | 150 pF | 5 | 0.18 met | 6.67 not met | 0.25 met | 13.00 not met |
+| AZC | 18 nF | 58 | 0.37 met | 7.02 not met | 0.39 met | 10.69 not met |
+| PFC | 130 pF | 9 | 0.06 met | 0.71 met | 0.16 met | 5.35 not met |
+| CFCC | 500 pF | 34 | 0.19 met | 5.77 not met | 0.35 met | 2.22 not met |
+| DACFC | 800 pF | 26 (search) | 0.65 met | 35.31 not met | 0.85 met | 23.13 not met |
+| AZ | 15 nF | 22 | 0.10 met | 4.60 not met | 0.16 met | 3.96 not met |
+
+**All 11 limits together:**
+
+| Reading | Attempt A | Attempt B |
+|---|---|---|
+| Output | 13/14 | 11/14 |
+| Input-referred | 1/14 (PFC) | 0/14 |
+
+The input-referred column reads out the designs each attempt found while targeting output noise. **Not measured:**
+whether designs exist that meet all limits under the input-referred reading.
+
 ## What was measured
 
 **Benches**
@@ -207,6 +279,7 @@ not comparable to Table 8's PVT setting.
 - **Integrated noise.** The paper calls vn "integrated noise" and gives no band and no node. We use the total output
   noise of the bench's unity-gain buffer xop5 over the bench's own AC range, 0.1 Hz to 1 GHz (ACDC line 91).
   The noise input source carries `ac 1`, because ngspice refuses a noise source without an AC value.
+  This reading is set here. The input-referred total is logged beside it; see "Noise limit: two readings".
 - **Active area.** We use the formula in `perf_extraction_amp.py` lines 196-220:
   sqrt(Σ L·W·M over the variable groups + 5·ΣR[kΩ] + 1085·ΣC[pF]).
   The paper prints the unit as mm² in Tables 6-8 and as µm² in Table 4. The limit of 500 is applied to the number
