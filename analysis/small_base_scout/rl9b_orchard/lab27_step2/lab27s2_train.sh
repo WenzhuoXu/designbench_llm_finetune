@@ -1,10 +1,13 @@
 #!/bin/bash
-# lab27 step 2, training (coordinator 12-11 23:10; recipe lab27_step2_recipe_20261211.md sections 1-3). Run by chain stage
+# lab27 step 2, training (coordinator 12-11 23:10, amended 12-12; recipe lab27_step2_recipe_20261211.md sections 1-3). Run by
+# chain stage
 # 72_lab27s2_train_9b.sh on the chain job's 4 H100s after stage 71 (lab27 round 2) has ended. Every step is skipped when its
 # output exists, so a rerun (chain USR1 -> rc 75 -> successor) resumes:
 #   1. round-2 score: lab27_score.py (MD5SUMS_score) on run2 + run2_drc (drc's C files pulled from Drive first; waits up to
 #      60 min for every round-2 unit's C file) -> $T/score_r2
-#   2. rows: build_rows_s2.py on score_184828 + score_r2 and rows_r3 (sha1 5d176e3ce9b1) -> $T/rows/rows_s2.jsonl
+#   2. rows: build_rows_s2.py (amended: T4 states where both 27B continuations beat every cs3 sibling, PARENT-path replies,
+#      E1-E5 + accept.py conditions + context-hash rule; mix-in = rows_r3 except T4 improve) on score_184828 + score_r2
+#      and rows_r3 (sha1 5d176e3ce9b1) -> $T/rows/rows_s2.jsonl
 #   3. train: sft_rows (2db800e) under torchrun on 4 GPUs from cs3's adapter run3/final (sha1 072eadbc), round 3's values:
 #      1 epoch, 16 rows per step, lr 1e-4, 10 warm-up steps, cosine to 0, LoRA r 64 / alpha 32 -> $T/run/final; resumes
 #      from the newest checkpoint (every 10 steps)
@@ -72,17 +75,18 @@ if [ ! -s $ROWS/SHA1SUMS ]; then
   fi
   [ "$(sha1sum < $T/src/rows_r3.jsonl | cut -c1-12)" = 5d176e3ce9b1 ] || { log "ABORT: rows_r3.jsonl sha1 mismatch"; exit 4; }
   rm -rf $ROWS.tmp
-  ( source $B/env.sh; $DOPT_PY $S2/build_rows_s2.py --score $L/score_184828,$SC2 --rows-r3 $T/src/rows_r3.jsonl \
+  ( source $B/env.sh; [ -f $B/env_pinned.sh ] && source $B/env_pinned.sh; export DOPT_CODE=$R9/harness PYTHONPATH=$R9/harness:$L
+    $DOPT_PY $S2/build_rows_s2.py --score $L/score_184828,$SC2 --rows-r3 $T/src/rows_r3.jsonl \
       --out $ROWS.tmp --tokenizer $M9 ) > $T/build_rows.log 2>&1 \
     || { log "ABORT: row build failed ($(tail -2 $T/build_rows.log | tr '\n' ' ' | cut -c1-300))"; exit 4; }
-  (cd $ROWS.tmp && sha1sum rows_s2.jsonl rows_s2_g27.jsonl rows_s2_mix.jsonl > SHA1SUMS)
+  (cd $ROWS.tmp && sha1sum rows_s2.jsonl rows_s2_g27.jsonl rows_s2_mix.jsonl drops.jsonl > SHA1SUMS)
   NG=$(wc -l < $ROWS.tmp/rows_s2_g27.jsonl); NM=$(wc -l < $ROWS.tmp/rows_s2_mix.jsonl)
-  # rows_s2.jsonl = the 27B rows (first NG lines) + the mix-in, so the two split copies and the rows_r3 copy (on Drive,
+  # rows_s2.jsonl = the screened T4 rows (first NG lines) + the mix-in, so the two split copies and the rows_r3 copy (on Drive,
   # sha1 5d176e3ce9b1) are dropped to keep the shared space for the checkpoints; their sha1 stay in SHA1SUMS.
-  echo "27B rows = lines 1-$NG of rows_s2.jsonl; mix-in = the remaining $NM lines" >> $ROWS.tmp/SHA1SUMS.note
+  echo "screened T4 rows = lines 1-$NG of rows_s2.jsonl; mix-in = the remaining $NM lines" >> $ROWS.tmp/SHA1SUMS.note
   rm -f $ROWS.tmp/rows_s2_g27.jsonl $ROWS.tmp/rows_s2_mix.jsonl $T/src/rows_r3.jsonl
   mv $ROWS.tmp $ROWS
-  log "rows: $NG 27B + $NM mix-in = $(wc -l < $ROWS/rows_s2.jsonl) (sha1 $(cut -c1-12 $ROWS/SHA1SUMS | head -1))"
+  log "rows: $NG screened T4 + $NM mix-in = $(wc -l < $ROWS/rows_s2.jsonl) (sha1 $(cut -c1-12 $ROWS/SHA1SUMS | head -1))"
 fi
 
 # ---- 3. train
@@ -112,7 +116,7 @@ fi
 # ---- 4. Drive copy
 if [ ! -e $T/TRAIN_DONE ]; then
   mkdir -p $T/keep
-  cp $ROWS/report.md $ROWS/report.json $ROWS/heads.md $ROWS/SHA1SUMS $ROWS/SHA1SUMS.note $T/keep/ 2>/dev/null
+  cp $ROWS/report.md $ROWS/report.json $ROWS/heads.md $ROWS/drops.jsonl $ROWS/SHA1SUMS $ROWS/SHA1SUMS.note $T/keep/ 2>/dev/null
   cp $SC2/summary.md $SC2/summary.json $T/keep/ 2>/dev/null
   cp $T/trainer.log $RUN/metrics.jsonl $RUN/config.resolved.json $T/keep/ 2>/dev/null
   cp -r $RUN/final $T/keep/final

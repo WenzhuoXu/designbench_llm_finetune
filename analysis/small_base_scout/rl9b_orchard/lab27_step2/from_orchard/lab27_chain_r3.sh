@@ -1,5 +1,6 @@
 #!/bin/bash
 # lab27 ROUND 3 (fallback, coordinator 12-11 23:10 item 3): lab27_chain_r2.sh with run3, states_lab27_r3.jsonl (lab27_draw_r2.py, disjoint from rounds 1-2), tag r3chain, MD5SUMS_r3. Orchard only (no drc, no sync); order front to back. The round-2 comments below read run3 for run2.
+# 12-12: states_lab27_r3.jsonl is the T4-only draw (lab27_draw_r3.py with families T4, 370 states; coordinator: the step-2 rows come from T4 states only). The T3+T4 draw is kept as states_lab27_r3_t3t4.jsonl.
 # lab27 round 2 collection (coordinator order 12-11 17:10) on the dopt_sft chain job's four H100s, started by
 # dopt_sft/stages/71_lab27r2_9b.sh after stage 70 (round 1) has ended. lab27_chain.sh (md5 631bfdab) with only these
 # changes: run dir $L/run2, states $L/states_lab27_r2.jsonl (lab27_draw_r2.py: round 1's rule, disjoint from round 1),

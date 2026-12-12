@@ -1,11 +1,13 @@
 #!/bin/bash
-# lab27 step 2, held-out measurement (coordinator 12-11 23:10; recipe section 4). Run by chain stage 73_evallab27s2_9b.sh on
+# lab27 step 2, held-out measurement (coordinator 12-11 23:10, amended 12-12: held-out T4 only; recipe section 4). Run by
+# chain stage 73_evallab27s2_9b.sh on
 # the chain job's 4 H100s after stage 72. eval_orch_cap4v.sh (cs3's three-seed harness on Orchard, stage 65) without the
 # veRL conversion; the merge of base + the step-2 adapter (step2/work/run/final) is done here, into the node's local /tmp
 # (merge_sft_adapter.py, 248 modules, CPU, about 18 GB written; redone by a rerun on another job):
-#   4 TP1 vLLM 0.29.0 servers (one per GPU, max-num-seqs 64), measure_orch_lab27s2.sh with FAMS "T4 T3", seeds 0-2 of the
-#   20 held-out T3/T4 problems in flight at once (CONC 30 per family), per-decision checkpoints (a rerun resumes);
-#   then the Drive copy of the episodes and tables_s2.sh (readout D vs cs3's three seeds on the rebuilt references).
+#   4 TP1 vLLM 0.29.0 servers (one per GPU, max-num-seqs 64), measure_orch_lab27s2.sh with FAMS "T4", seeds 0-2 of the
+#   held-out T4 problems in flight at once (CONC 30), per-decision checkpoints (a rerun resumes);
+#   then the Drive copy of the episodes and tables_s2.sh (readout D on T4 vs cs3's three seeds; rebuilt T4 references
+#   when that file exists).
 # TERM (the stage on chain USR1 or STOP): client and servers stopped, rc 75.
 set -uo pipefail
 WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; S2=$R9/lab27/step2
@@ -59,7 +61,7 @@ if [ ! -e $MS/EVAL_DONE ]; then
     done
   done
   log "vLLM ready ($(( $(date +%s) - T0 )) s; $(grep -hE 'GPU KV cache size' $MS/logs/vllm_g0.log | tail -1 | cut -c1-160))"
-  N=s2 M=$MS MERGED=$MERGED URLS=$URLS CONC=$CONC SEED_PHASES="3" ARMS=sft FAMS="T4 T3" NO_BACKUP=1 \
+  N=s2 M=$MS MERGED=$MERGED URLS=$URLS CONC=$CONC SEED_PHASES="3" ARMS=sft FAMS="T4" NO_BACKUP=1 \
     setsid bash $MEAS >> $MS/logs/measure.log 2>&1 &
   MP=$!
   while kill -0 $MP 2>/dev/null; do

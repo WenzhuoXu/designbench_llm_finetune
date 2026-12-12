@@ -1,8 +1,8 @@
 #!/bin/bash
 # Chain stage (dopt_sft/chain_v3.sh): lab27 step 2, held-out measurement (coordinator order 12-11 23:10; recipe
 # lab27_step2_recipe_20261211.md section 4) on this chain job's 4 H100s right after 72_lab27s2_train_9b. Runs
-# dopt_b1_9b/lab27/step2/eval_lab27s2.sh: the step-2 model (base + step2/work/run/final, merged on node /tmp) on the 20 held-out T3/T4 problems, seeds
-# 0-2, cs3's three-seed harness and settings; then the readout-D table against cs3's three seeds on the rebuilt references.
+# dopt_b1_9b/lab27/step2/eval_lab27s2.sh: the step-2 model (base + step2/work/run/final, merged on node /tmp) on the held-out T4 problems (12-12: T4 only), seeds
+# 0-2, cs3's three-seed harness and settings; then the T4 readout-D table against cs3's three seeds.
 # Stop: touch lab27/step2/STOP (measurement stopped, per-decision checkpoints kept, exit 0).
 # Exit codes: 0 measured (+ table), or STOP; 2 files changed (MD5SUMS_s2); 3 step 2 not trained / GPUs not free; 75 chain
 # USR1 (resumable: the rerun resumes the measurement from its checkpoints); other = eval_lab27s2.sh's rc.
