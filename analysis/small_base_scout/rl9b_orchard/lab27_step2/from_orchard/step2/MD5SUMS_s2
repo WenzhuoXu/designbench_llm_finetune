@@ -60,12 +60,12 @@ d41d8cd98f00b204e9800998ecf8427e  repo_2db800e/llm_finetune/training/sft/__init_
 d5bf978b327e8174c15d0e57f7160c29  repo_2db800e/llm_finetune/training/sft/targets.py
 997419cdc64e147a7b9efe0380bf54b5  repo_2db800e/llm_finetune/training/sft/trainer.py
 bf648e413d099e3f597ef2a1ca351a16  repo_2db800e/llm_finetune/training/sft/warmstart_callback.py
-fe088b9ec4309cf7fd14dd1989e50aa7  72_lab27s2_train_9b.sh
+a92cf05732ddf900b684861718780275  72_lab27s2_train_9b.sh
 67f1b3e540803b842ceceb26b165159c  73_evallab27s2_9b.sh
-9e0033b12f373561a0fb678f1b58b145  build_rows_s2.py
+b651b5879af97438ed63ed1c7e4599bc  build_rows_s2.py
 94d9d2086bd9a23e5d1f8cf010171e13  cfg_s2.yaml
 a5bd7201037d0693caac94884d5694bd  eval_lab27s2.sh
-939dbd83269f65795f8e3519cb3662b3  lab27s2_train.sh
+25a21ebf6f233b2adfe5d96195eeed1c  lab27s2_train.sh
 23fd6bbed4e224464968d0730f7f2d42  measure_orch_lab27s2.sh
 fe092441f3249b97342273c7d9927d9f  refs/T3_heldout_ref20261211b.jsonl
 55c3c07383e74790e828a344dbd45bda  tables_s2.sh
