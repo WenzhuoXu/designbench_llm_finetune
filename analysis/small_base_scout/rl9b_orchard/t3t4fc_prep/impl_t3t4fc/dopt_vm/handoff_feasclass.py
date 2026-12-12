@@ -7,18 +7,19 @@ records of one log, zero solver calls; needs nothing but the log (no harness imp
 
 Rule
   * Tree = the supplied nodes plus every node a solve / archive / divergence decision carries.
-  * Eligible node = a node the MODEL PRODUCED by a charged solve or archive decision whose result is raw-feasible
-    (result.failure None, result.feasible True, result.objective not None). Supplied nodes (design0, prior evaluations) are
-    never eligible: only raw-feasible designs the model produced ever become the hand-off. The finisher never receives an
-    infeasible design and never repairs one.
+  * Eligible node = a raw-feasible node (result.failure None, result.feasible True, result.objective not None) that is
+    either supplied (design0, prior evaluations: held from call 0 exactly as the harness holds it, the shipped result rule
+    "best feasible design in the tree"; coordinator ruling 12-12, v1.1) or produced by a charged solve or archive decision of
+    the model. Only raw-feasible designs ever become the hand-off: the finisher never receives an infeasible design and
+    never repairs one.
   * Class key c(d) = class_key(design), supplied per family. T3: `key_t3` (installed set + material of each installed
     member, exact). T4: an argument (decided by the T4 finisher readout; `key_t4_discrete` / `key_t4_discrete_layout` below
     are the two readings of the draft's B.1, offered for the class-entry index, not adopted here).
-  * Active class c* and hand-off node h. Before the session start they are not tracked as nodes; at the session start
-    (decision `start`, = header.branch.at_decision for a branched session log, 0 for an episode) c* = class of the last
-    eligible node evaluated before the start (None when there is none), and h = the raw-best eligible node of class c* in
-    the tree at that moment (amendment 4, "at a session start it is the model's best design in that class"); h = None when
-    c* is None. In an episode replayed from decision 0, c* = h = None at call 0.
+  * Active class c* and hand-off node h. At call 0, c* = class of the raw-best eligible supplied node (None when no supplied
+    node is raw-feasible). Before the session start c* follows every eligible evaluation (the class of the last one); at
+    the session start (decision `start`, = header.branch.at_decision for a branched session log, 0 for an episode) h = the
+    raw-best eligible node of class c* in the tree at that moment (amendment 4, "at a session start it is the best design
+    in that class"); h = None when c* is None (no raw-feasible design held: a repair start).
   * Decision t >= start that evaluates an eligible node n:
         c(n) != c*  ->  the class becomes active: c* = c(n), h = raw-best eligible node of class c(n) in the tree now
                         (rank_key = (objective sign-adjusted), then node id). On a first entry this is n itself; on a return it
@@ -54,7 +55,7 @@ import hashlib
 import json
 from typing import Callable, Dict, List, Optional, Sequence
 
-__version__ = "1.0 (2026-12-12)"
+__version__ = "1.1 (2026-12-12)"
 
 INF = float("inf")
 
@@ -140,7 +141,8 @@ def replay(records: Sequence[dict], class_key: Callable[[dict], str], start: Opt
 
     for r in records:
         if r.get("type") == "supplied":
-            add(r["node"], None, False)
+            add(r["node"], None, _eligible_result(r["node"].get("result")))
+    sup = [i for i, n in nodes.items() if n["eligible"]]
     decs = [r for r in records if r.get("type") == "decision"]
     if at > len(decs):
         raise ValueError("start %d beyond the %d decisions of the log" % (at, len(decs)))
@@ -154,7 +156,7 @@ def replay(records: Sequence[dict], class_key: Callable[[dict], str], start: Opt
                 return m, nodes[m]["decision"]
             m = int(p)
 
-    c_star: Optional[str] = None
+    c_star: Optional[str] = nodes[min(sup, key=rk)]["cls"] if sup else None   # call 0: the harness incumbent's class
     h: Optional[int] = None
     H: List[Optional[int]] = []
     C: List[Optional[str]] = []

@@ -6,7 +6,7 @@ finisher_unit.FINISHERS / config finisher_modules).
 The hand-off design of every state is dopt_vm/handoff_feasclass.py `replay` (the function the held-out scorer runs too).
 
 Improve cell (session of k charged calls from a fixed or learner start; all siblings share the start state)
-  * start representative h_s = replay's h0 (the raw-best model-produced feasible design of the active class at the session
+  * start representative h_s = replay's h0 (the raw-best raw-feasible design, supplied or model-produced, of the active class at the session
     start), class c_s; end class c_e = the active class after the session's last decision.
   * One representative per class per group (amendment 3): every sibling that ends in class c shares one design, the
     raw-best (objective, then harness design key) among the end hand-off designs of the siblings that end in c; a sibling
@@ -19,8 +19,9 @@ Improve cell (session of k charged calls from a fixed or learner start; all sibl
     coordinates of the lineage of the end class (replay's paid_t of the session's last class activation: the discrete edit
     itself, also when it went infeasible and a later reply repaired it; the activating reply when the class came by a parent
     switch); every other reply of the session gets 0. Raw sizing pay in improve cells is zero.
-  * A session whose start holds no model-produced feasible design (h_s None) and that ends with one is unvalued (None):
-    the relative utility has no reference. A session that ends with none either has dU 0.
+  * A session whose start holds no raw-feasible design (h_s None: only a repair-cell start, since supplied raw-feasible
+    nodes are held from call 0, handoff_feasclass v1.1) and that ends with one is unvalued (None): the relative utility has
+    no reference. A session that ends with none either has dU 0.
   * No U_FAIL (no finish of an infeasible design exists: the hand-off is raw-feasible by construction), no private witness,
     no finisher cap. A design without a complete finish leaves the sessions that need it unvalued (None).
 Repair cell: stage 4's raw term w(c_abs) r_raw / S_fit on every row, unchanged; no finish, no bonus (the draft's repair bonus

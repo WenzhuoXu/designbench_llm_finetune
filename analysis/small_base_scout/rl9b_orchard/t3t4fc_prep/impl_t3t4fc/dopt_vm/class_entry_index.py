@@ -19,10 +19,10 @@ continuation from that state up to and including the decision that uses the sixt
 Per window and class key (T3: handoff_feasclass.key_t3; T4: both readings of the draft's B.1, key_t4_discrete (sheets +
 rotations) and key_t4_discrete_layout (+ exact layout), neither adopted): the class activations inside the window
 (handoff_feasclass replay with the session start at the window start), each with
-  new     first entry into a class with no earlier model-produced feasible design (else a return),
+  new     first entry into a class with no earlier raw-feasible design in the tree (supplied or model-produced) (else a return),
   route   edit (feasible discrete edit) | repair (infeasible discrete edit in the window, then a feasible repair) |
           switch (parent switch: the class came from choosing a parent in a class already held or set before the window),
-  from_none  the window started with no model-produced feasible design (h0 None), so this activation is the first hand-off.
+  from_none  the window started with no raw-feasible design held (h0 None), so this activation is the first hand-off.
 Disjoint tiling (the S_fit slice rule of amendment 7, written out): per pool / hzn log, the first window starts at the first
 improve state with >= 6 calls remaining (pool: a pool prefix, inside the verified span); each next window starts at the state
 right after the previous window's last decision, when that state is again improve with >= 6 calls remaining; windows so
@@ -202,6 +202,7 @@ def items(r9: str, stages, families) -> List[dict]:
 def summarize(wins: List[dict]) -> dict:
     """Per (family, key, src, policy): windows, complete / verified, share with an entry, routes, rates."""
     agg = defaultdict(lambda: defaultdict(float))
+    probs = defaultdict(lambda: defaultdict(set))       # distinct problems per group: usable, with a new class, per route
     for w in wins:
         for kn, e in w["keys"].items():
             g = agg[(w["family"], kn, w["src"], w["policy"])]
@@ -211,6 +212,8 @@ def summarize(wins: List[dict]) -> dict:
                 g["windows_incomplete_or_unverified"] += 1
                 continue
             g["windows_usable"] += 1
+            P = probs[(w["family"], kn, w["src"], w["policy"])]
+            P["usable"].add(w["problem_id"])
             g["pool_entry"] += int(bool(w.get("pool_entry")))
             g["stopped_before_6"] += int(w["stopped"] and not w["complete"])
             g["c0_missing"] += int(e["c0_missing"])
@@ -222,6 +225,8 @@ def summarize(wins: List[dict]) -> dict:
             g["end_class_changed"] += int(e["end_changed"])
             if new:
                 g["first_new_route_" + new[0]["route"]] += 1
+                P["with_new_class"].add(w["problem_id"])
+                P["route_" + new[0]["route"]].add(w["problem_id"])
             for a in acts:
                 tag = "first_handoff" if a["from_none"] else ("new" if a["new"] else "return")
                 g[f"act_{tag}_{a['route']}"] += 1
@@ -235,6 +240,7 @@ def summarize(wins: List[dict]) -> dict:
     out = []
     for (fam, kn, src, pol), g in sorted(agg.items()):
         d = {"family": fam, "key": kn, "src": src, "policy": pol, **{k: int(v) for k, v in g.items()}}
+        d.update({"problems_" + k: len(v) for k, v in probs[(fam, kn, src, pol)].items()})
         u = max(1, d.get("windows_usable", 0))
         d["share_with_new_class"] = d.get("with_new_class", 0) / u
         d["share_with_activation"] = d.get("with_activation", 0) / u
@@ -249,18 +255,21 @@ def _md(summ: dict, meta: dict) -> str:
     L = ["# Class-entry index, T3 / T4 train logs (%s)" % meta["created"], "",
          "Windows: improve state with >= 6 calls left, next 6 charged calls of the logged continuation. usable = six charged "
          "calls inside the log (pool: inside the verified span). new = first entry into a feasible class (from an existing "
-         "hand-off); first_handoff = the window started with no model-produced feasible design. Routes of the first new "
+         "hand-off); first_handoff = the window started with no raw-feasible design held. Routes of the first new "
          "entry: edit / repair (infeasible discrete edit, then feasible repair) / switch (parent switch). Rates per charged "
          "call over the disjoint tiling.", "",
          "| family | key | src | policy | usable windows | pool prefixes | with new class | share | first route edit / repair / "
-         "switch | with any activation | start without hand-off | disjoint windows | new per call | activations per call |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "switch | problems: usable / with new class / edit / repair / switch | with any activation | start without hand-off | "
+         "disjoint windows | new per call | activations per call |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for d in summ["rows"]:
         r = lambda x: "-" if x is None else "%.4f" % x  # noqa: E731
-        L.append("| %s | %s | %s | %s | %d | %d | %d | %.3f | %d / %d / %d | %d | %d | %d | %s | %s |" % (
+        L.append("| %s | %s | %s | %s | %d | %d | %d | %.3f | %d / %d / %d | %d / %d / %d / %d / %d | %d | %d | %d | %s | %s |" % (
             d["family"], d["key"], d["src"], d["policy"], d.get("windows_usable", 0), d.get("pool_entry", 0),
             d.get("with_new_class", 0), d["share_with_new_class"], d.get("first_new_route_edit", 0),
-            d.get("first_new_route_repair", 0), d.get("first_new_route_switch", 0), d.get("with_activation", 0),
+            d.get("first_new_route_repair", 0), d.get("first_new_route_switch", 0), d.get("problems_usable", 0),
+            d.get("problems_with_new_class", 0), d.get("problems_route_edit", 0), d.get("problems_route_repair", 0),
+            d.get("problems_route_switch", 0), d.get("with_activation", 0),
             d.get("c0_missing", 0), d.get("disjoint_windows", 0), r(d["rate_new_per_call_disjoint"]),
             r(d["rate_activation_per_call_disjoint"])))
     L += ["", "Files: %s; errors %d; skipped %s." % (meta["n_files"], meta["n_err"], json.dumps(meta["skips"]))]

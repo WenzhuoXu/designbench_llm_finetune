@@ -15,7 +15,7 @@ f33897d09ad4b57881c77edb2820c5e1 *./dopt_rl/pairs.py
 dc33d640187312a6171cad0abea5d704 *./dopt_rl/value.py
 6e60a49939e4aa3b561c85cf3d8a6df9 *./dopt_vm/__init__.py
 9ec3baf4200ea2e9861b15d3232c048c *./dopt_vm/archive.py
-2d2119f4bd8f28f3621c8cc1b6bf9334 *./dopt_vm/class_entry_index.py
+1cb36b49b2f12a8521278f51932ef136 *./dopt_vm/class_entry_index.py
 2d097186b046adc8302d056f0a6e6688 *./dopt_vm/credit.py
 47b44a8c2b8e2ea6d4a3e970540d3b3c *./dopt_vm/extract.py
 2168cf189ee66cfdc2a66881386fa5e7 *./dopt_vm/fin_t3_src/fin_t3.py
@@ -25,8 +25,8 @@ d8f0e9355e0ae89ee34f06c4f15864a0 *./dopt_vm/fin_t3_unit.py
 1e760bc2d71d2de23839479883891182 *./dopt_vm/finisher_unit.py
 090f79878699504ecf01eda16611cfd6 *./dopt_vm/handoff.py
 f885273e9b90fc5c955e2f217788a820 *./dopt_vm/handoff_comp.py
-6ae47a798f9e5c903360582691ae76dc *./dopt_vm/handoff_fc.py
-d12358b12fb76322c43efa370578d39b *./dopt_vm/handoff_feasclass.py
+5ce772adf20a2417d80690376dcaae97 *./dopt_vm/handoff_fc.py
+21c8452ee8930d948fc2a058a22c9057 *./dopt_vm/handoff_feasclass.py
 fda1098cd3ee4ff82955e8ad09bb1394 *./dopt_vm/model.py
 39afc28a5fb18a506cebbd07bdbc1201 *./dopt_vm/prover.py
 2b54afd8f9c9683c7751294fde8f0a78 *./dopt_vm/prover_hook.py
