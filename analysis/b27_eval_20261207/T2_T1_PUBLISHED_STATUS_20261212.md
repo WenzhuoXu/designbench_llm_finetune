@@ -13,9 +13,17 @@ All three pages are beside this one.
 
 **Compute at close.**
 - The T2 relaunch jobs 786399 and 786438 were cancelled at 15:10 EST under the ruling.
-- Job 785456 (P3 runs from NACA 0012, indices 1–4) runs to its time limit, 17:27 EST at the latest. Its finished runs
-  land in `srch/`.
-- Nothing of T1 is running.
+- **Job 785456** held the P3 runs from NACA 0012, indices 1–4.
+  - It was preempted at 15:27:33, after 8:00 of its 10 h limit.
+  - Slurm requeued it. Its requeued start at 16:09 ran nothing: the job wrapper allows no restarts, so the job ended
+    FAILED at 16:09:38.
+  - First run on disk: 58 of its 64 runs finished. Six DE runs are unfinished, with their call logs:
+    - M0.1 1e6, index 1: 16,400 calls.
+    - 1e6, indices 2, 3, 4: 15,600, 13,800 and 12,800 calls.
+    - 4e5, index 2: 10,600 calls.
+    - 4e6, index 3: 7,200 calls.
+  - Launcher log: `logs/s_p3_naca.log`, with a copy at `logs/s_p3_naca_run1_0727-1527.log`.
+- Nothing of T1 or T2 is running.
 - Cancelled before starting: the T1 solver revision (order of 07:20) and the TAP-2.5D task (order of 11:50).
 
 ## T1: AnalogGym amplifiers
@@ -164,7 +172,7 @@ Column groups:
   - Two runs are unfinished.
   - The 58 finished end designs were not solved at 284 panels, so they are not ranked under "both".
 - **P3 search.**
-  - 56 runs are unfinished. Some are in job 785456 until 17:27.
+  - 56 runs are unfinished, their logs on disk.
   - Indices 5–14 were not started.
 - **Step 5** (end-design readings) was not done on the final bests or on P1.
 - **Step 6** (local-finish analysis) was done only in a 6-run pass at 08:49. What else is on record about the finishes:
