@@ -7,3 +7,8 @@
   unchanged), 76_lab27s3_train_9b.sh (171f455f), 77_evallab27s3_9b.sh (06906d49). MD5SUMS_s3 in lab27/step3.
 - Stage 76 scores round 3 again on all collected units (waits up to 60 min for drc's C files), builds the rows, trains from
   the step-2 adapter; stage 77 measures held-out T4 at seeds 0-2 and writes work/meas/t4pair_lab27s3_vs_cs3.md.
+- 12-12 12:30:14 (coordinator 12:30, before stage 76 started): init switched to cs3's adapter (adapters/run3/final, sha1
+  072eadbc1d5d, as step 2; one pass over all rows); the measurement's actor string names cs3 as the start; tables_s3.sh
+  writes t4pair_lab27s3_lab27s2_vs_cs3.md with t4pair3.py (step 3 and step 2's stored episodes against cs3, no new
+  generation) and readout_seed3 with the three arms. Reinstalled 76 (57c3be0a) and 77 (af6242b6); MD5SUMS_s3 regenerated.
+  t4pair3.py on step 2's stored episodes (job 185492) reproduces t4pair_lab27s2_vs_cs3.json (cells and per-problem d equal).

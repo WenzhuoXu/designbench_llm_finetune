@@ -4,7 +4,7 @@
 # (step3/work/run/final) is done here, into the node's local /tmp (merge_sft_adapter.py, 248 modules):
 #   4 TP1 vLLM 0.29.0 servers (one per GPU, max-num-seqs 64), measure_orch_lab27s3.sh (measure_orch_cap4v.sh with the arm
 #   renamed lab27s3_qwen35_9b) with FAMS "T4", seeds 0-2 of the 10 held-out T4 problems, per-decision checkpoints (a
-#   rerun resumes); then the Drive copy of the episodes and tables_s3.sh (three-seed paired table against cs3, pair3_T4
+#   rerun resumes); then the Drive copy of the episodes and tables_s3.sh (three-seed paired table of step 3 and step 2 against cs3, pair3_T4
 #   format, on the current held-out T4 file heldout_rev2.jsonl).
 # HOME of the merge, the servers and the measurement client is /project/community/wxu2/cache/home_r3b (seeded copies of
 # ~/.triton, ~/.nv/ComputeCache, ~/.cache/flashinfer) with every cache there; gbk.sh keeps the real HOME.

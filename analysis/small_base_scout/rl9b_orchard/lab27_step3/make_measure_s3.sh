@@ -10,7 +10,7 @@ O=$S3/measure_orch_lab27s3.sh
 sed -e '1a # lab27 step 3 (12-12): measure_orch_cap4v.sh with the arm renamed to lab27s3_qwen35_9b (make_measure_s3.sh); FAMS from the caller.' \
     -e 's/N=\${N:?N (cap4v checkpoint step) unset}; M=\${M:-\$E\/meas_rl9b_cap\$N}/N=${N:-s3}; M=${M:?M (output dir) unset}/' \
     -e 's/b1cap4v_qwen35_9b_g\$N/lab27s3_qwen35_9b/g' \
-    -e 's#^arm_actor() .*#arm_actor() { echo "Qwen/Qwen3.5-9B@c2022362+lab27s3-adapter@$ASHA(merged on base; start lab27s2-adapter@7cb11b14d9b4)"; }#' \
+    -e 's#^arm_actor() .*#arm_actor() { echo "Qwen/Qwen3.5-9B@c2022362+lab27s3-adapter@$ASHA(merged on base; start cs3 run3-adapter@072eadbc1d5d)"; }#' \
     -e 's#^arm_ckpt() .*#arm_ckpt() { echo "lab27 step 3 adapter (lab27/step3/work/run/final; LoRA r/alpha $RANK, merged bf16 on base Qwen3.5-9B; $MERGED)"; }#' \
     -e 's/9B B1 RL (cap4v step \$N) measurement/lab27 step 3 measurement/' \
     -e 's/="9B B1 RL cap4v (step \$N)"/="lab27 step 3 (screened 27B rows, rounds 1-3)"/' \

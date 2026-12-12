@@ -2,7 +2,7 @@
 # Chain stage (dopt_sft/chain_v3.sh): lab27 step 3, training (coordinator order 12-12 midday: step 3 as the continuation
 # of step 2 on the same recipe). One supervised round: the screened T4 rows of lab27 rounds 1, 2 and 3 (both 27B
 # continuations above every cs3 sibling; PARENT-path replies; E1-E5, accept.py, hash rules; build_rows_s2.py unchanged) plus
-# ALL of cs3's round-3 rows (rows_r3, 13,578), from the step-2 adapter (sha1 7cb11b14d9b4) with step 2's settings scaled to
+# ALL of cs3's round-3 rows (rows_r3, 13,578), from cs3's adapter (adapters/run3/final, sha1 072eadbc1d5d, as step 2) with step 2's settings scaled to
 # the row count, on this chain job's 4 H100s after the round-3 collection (stages 74, 75). Runs
 # dopt_b1_9b/lab27/step3/lab27s3_train.sh (round-3 score -> rows -> train -> Drive copy; every step skips when its output
 # exists; the training resumes from its newest COMPLETE checkpoint, written every 10 steps).

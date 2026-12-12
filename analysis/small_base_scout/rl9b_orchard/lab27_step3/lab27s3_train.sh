@@ -7,7 +7,8 @@
 #   2. rows: build_rows_s2.py unchanged (same builder; --score r1,r2,r3) on score_184828 + step2/work/score_r2 + score_r3,
 #      plus ALL of rows_r3 (sha1 5d176e3ce9b1) -> $T/rows/rows_s3.jsonl (= the builder's rows_s2.jsonl: screened T4 rows of
 #      rounds 1-3, then the mix-in).
-#   3. train: sft_rows (2db800e) under torchrun on 4 GPUs from the step-2 adapter (step2/work/run/final, sha1 7cb11b14d9b4),
+#   3. train: sft_rows (2db800e) under torchrun on 4 GPUs from cs3's adapter (adapters/run3/final, sha1 072eadbc1d5d, as step 2;
+#      coordinator 12-12 12:30: one pass over all rows from cs3, not a second pass from the step-2 adapter),
 #      step 2's values: 1 epoch, 16 rows per step, lr 1e-4, 10 warm-up steps (warmup_ratio 9.5 / steps), cosine to 0,
 #      LoRA r 64 / alpha 32 -> $T/run/final; resumes from the newest checkpoint (every 10 steps).
 #   4. Drive copy to orchard/home/lab27s3/keep; $T/TRAIN_DONE.
@@ -18,7 +19,7 @@ set -uo pipefail
 W=/project/community/wxu2; R9=$W/dopt_b1_9b; L=$R9/lab27; S2=$L/step2; S3=$L/step3; B=$W/dopt/solvers; M9=$R9/merged_run3
 T=${S3_WORK:-$S3/work}; ROWS=$T/rows; RUN=$T/run; SC3=$T/score_r3
 SC1=$L/score_184828; SC2=$S2/work/score_r2
-INIT=$S2/work/run/final; INIT_SHA1=7cb11b14d9b4fab737dcad63d1d765bf983915c9
+INIT=$R9/adapters/run3/final; INIT_SHA1=072eadbc1d5d2c8d522f425108648031b1445b63
 KPY=$W/envs/kshot/bin/python
 LOG=$S3/LOG.txt
 mkdir -p $T $S3/logs $T/cache/home $T/cache/triton $T/cache/inductor $T/cache/tilelang
@@ -106,7 +107,7 @@ if [ ! -e $RUN/DONE ]; then
     echo "WR=$(awk -v s=$STEPS 'BEGIN { printf "%.10f", 9.5 / s }')" > $T/train_params.env
   fi
   WR=$(sed -n 's/^WR=//p' $T/train_params.env)
-  [ "$(sha1sum < $INIT/adapter_model.safetensors | cut -d' ' -f1)" = $INIT_SHA1 ] || { log "ABORT: $INIT is not the step-2 adapter"; exit 4; }
+  [ "$(sha1sum < $INIT/adapter_model.safetensors | cut -d' ' -f1)" = $INIT_SHA1 ] || { log "ABORT: $INIT is not cs3's adapter"; exit 4; }
   log "train: $N rows, $STEPS steps of 16, warmup_ratio $WR (= 10 warm-up steps), init $INIT; newest checkpoint: $(ls -d $RUN/ckpt/step_* 2>/dev/null | grep -v '\.tmp$' | sort -t_ -k2 -n | tail -1 | xargs -r basename)"
   # CUDA_HOME: fla 0.5.2 runs the GDN backward through tilelang on Hopper; the node's CUDA 13.0 toolkit (step 2, 12-12 04:01)
   cd $T

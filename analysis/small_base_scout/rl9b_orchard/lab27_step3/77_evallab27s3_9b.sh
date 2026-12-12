@@ -2,7 +2,7 @@
 # Chain stage (dopt_sft/chain_v3.sh): lab27 step 3, held-out measurement (coordinator order 12-12 midday) on this chain
 # job's 4 H100s right after 76_lab27s3_train_9b. Runs dopt_b1_9b/lab27/step3/eval_lab27s3.sh: the step-3 model (base +
 # step3/work/run/final, merged on node /tmp) on the 10 held-out T4 problems, seeds 0-2, cs3's three-seed harness and
-# settings; then tables_s3.sh: the three-seed paired table against cs3 (pair3_T4 format: d, (a), (b), per seed and per
+# settings; then tables_s3.sh: the three-seed paired table of step 3 and step 2 (stored episodes) against cs3 (pair3_T4 format: d, (a), (b), per seed and per
 # problem; all ten and without T4_board_0044) and the readout_seed3 restatement.
 # Stop: touch lab27/step3/STOP (measurement stopped, per-decision checkpoints kept, exit 0).
 # Exit codes: 0 measured (+ tables), or STOP; 2 files changed (MD5SUMS_s2 / MD5SUMS_s3); 3 step 3 not trained / GPUs not
