@@ -1,0 +1,44 @@
+1a2
+> # lab27 ROUND 3 (fallback, coordinator 12-11 23:10 item 3): 71_lab27r2_9b.sh with run2 -> run3, lab27_chain_r2.sh -> lab27_chain_r3.sh, 71 -> 74. Stop without loss: touch lab27/run3/STOP (the stage exits 0 and the chain moves on).
+4,7c5,8
+< # dopt_b1_9b/lab27/lab27_chain_r2.sh: states_lab27_r2.jsonl (800 states, round 1's draw rule, disjoint from round 1) in the
+< # run dir lab27/run2, same collection as round 1 (27B 2 samples, cs3 4 samples, 6 calls). Units are claimed per file,
+< # run2/done is checked before each claim (drc's round-2 done markers arrive there), each decision is checkpointed.
+< # Stop without loss: touch lab27/run2/STOP. Within 30 s this stage stops the collection (TERM, as on chain USR1; every
+---
+> # dopt_b1_9b/lab27/lab27_chain_r3.sh: states_lab27_r2.jsonl (800 states, round 1's draw rule, disjoint from round 1) in the
+> # run dir lab27/run3, same collection as round 1 (27B 2 samples, cs3 4 samples, 6 calls). Units are claimed per file,
+> # run3/done is checked before each claim (drc's round-2 done markers arrive there), each decision is checkpointed.
+> # Stop without loss: touch lab27/run3/STOP. Within 30 s this stage stops the collection (TERM, as on chain USR1; every
+10,11c11,12
+< # Exit codes: 0 no unit left that is not held by another live job, or run2/STOP; 2 lab27_chain_r2.sh missing; 3 GPUs not
+< # free after 10 min; 75 chain USR1 (resumable: the successor chain job reruns this stage); other = lab27_chain_r2.sh's rc.
+---
+> # Exit codes: 0 no unit left that is not held by another live job, or run3/STOP; 2 lab27_chain_r3.sh missing; 3 GPUs not
+> # free after 10 min; 75 chain USR1 (resumable: the successor chain job reruns this stage); other = lab27_chain_r3.sh's rc.
+14,16c15,17
+< log() { echo "=== $(date '+%F %T') [71_lab27r2_9b] $*"; }
+< [ -e $L/run2/STOP ] && { log "lab27 run2/STOP present: nothing to do"; exit 0; }
+< [ -s $L/lab27_chain_r2.sh ] || { log "ABORT: $L/lab27_chain_r2.sh missing"; exit 2; }
+---
+> log() { echo "=== $(date '+%F %T') [74_lab27r3_9b] $*"; }
+> [ -e $L/run3/STOP ] && { log "lab27 run3/STOP present: nothing to do"; exit 0; }
+> [ -s $L/lab27_chain_r3.sh ] || { log "ABORT: $L/lab27_chain_r3.sh missing"; exit 2; }
+22,24c23,25
+< START=/tmp/71_lab27r2_start_${SLURM_JOB_ID:-$$}; touch $START
+< log "start: lab27_chain_r2.sh on GPUs ${CUDA_VISIBLE_DEVICES:-?}"
+< setsid bash $L/lab27_chain_r2.sh &
+---
+> START=/tmp/74_lab27r3_start_${SLURM_JOB_ID:-$$}; touch $START
+> log "start: lab27_chain_r3.sh on GPUs ${CUDA_VISIBLE_DEVICES:-?}"
+> setsid bash $L/lab27_chain_r3.sh &
+37,38c38,39
+<   if [ -e $L/run2/STOP ]; then
+<     log "run2/STOP: stopping the collection (per-decision checkpoints kept; resumable)"
+---
+>   if [ -e $L/run3/STOP ]; then
+>     log "run3/STOP: stopping the collection (per-decision checkpoints kept; resumable)"
+45c46
+< log "lab27_chain_r2.sh rc=$rc"
+---
+> log "lab27_chain_r3.sh rc=$rc"

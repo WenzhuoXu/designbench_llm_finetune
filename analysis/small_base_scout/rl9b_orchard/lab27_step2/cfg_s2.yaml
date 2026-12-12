@@ -1,0 +1,43 @@
+# lab27 step 2 (coordinator 12-11 23:10): sft9b/cfg_sft9b.yaml (the config of cs3's round 3, drc) with three changes:
+#   model.path -> the Orchard snapshot of the same revision (c2022362);
+#   save_every 10 (was 50): a full checkpoint every 10 optimizer steps, so a chain-job boundary (USR1 -> rc 75 -> the
+#   successor resumes from the newest checkpoint) repeats at most 10 steps. Checkpoint cadence is not part of the run's
+#   fingerprint and changes no update.
+#   keep_adapter_every 0 (was 50): no intermediate adapter copies (0.66 GB each; trainer.py save_ckpt keeps only step 0,
+#   the newest checkpoint and the final adapter). Storage only; changes no update.
+# Round-3 command-line values are passed by lab27s2_train.sh: sft.epochs=1.0 sft.lr=1.0e-4 sft.warmup_ratio=<10 warm-up
+# steps> policy.init_adapter=<run3/final> grpo.kl_reference=base grpo.offload_min_tokens=70000.
+# Trainer: llm_finetune.rl_dataxp.sft_rows at 2db800e (round 3's; sft_rows.py md5 01ae1c10, trainer.py f5b1cffb).
+seed: 0
+
+model:
+  path: /project/community/wxu2/hf/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  torch_dtype: bfloat16
+  attn_implementation: sdpa
+  gradient_checkpointing: true
+
+policy:
+  init_adapter: null
+  require_init_adapter: false
+  lora:
+    r: 64
+    lora_alpha: 32
+    lora_dropout: 0.0
+    target_modules: "model\\.language_model\\.layers\\.\\d+\\.(linear_attn\\.(in_proj_qkv|in_proj_z|in_proj_a|in_proj_b|out_proj)|self_attn\\.(q_proj|k_proj|v_proj|o_proj)|mlp\\.(gate_proj|up_proj|down_proj))"
+
+sft:
+  epochs: 2.0
+  rows_per_step: 16
+  lr: 1.0e-4
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  lora_dropout: 0.0
+  temperature: 1.0
+  seed: 42
+  save_every: 10
+  keep_last: 1
+  keep_adapter_every: 0
+  dev_every: 0
+  lazy_rows: true
+  check_rows: true

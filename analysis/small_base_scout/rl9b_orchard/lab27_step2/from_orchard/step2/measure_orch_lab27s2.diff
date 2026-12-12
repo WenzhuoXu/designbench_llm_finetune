@@ -1,0 +1,26 @@
+1a2
+> # lab27 step 2 (12-11): measure_orch_cap4v.sh with the arm renamed to lab27s2_qwen35_9b (make_measure_s2.sh); FAMS from the caller.
+32c33
+< W=/project/community/wxu2/dopt_b1_9b/rl9beval_orch/drc; E=$W/rl9beval; N=${N:?N (cap4v checkpoint step) unset}; M=${M:-$E/meas_rl9b_cap$N}; M1=$W/meas; M2=$W/meas_r2; M3=$W/meas_r3   # M1: round 1 (data, refs, base + r1 arms); M2: r2 arm
+---
+> W=/project/community/wxu2/dopt_b1_9b/rl9beval_orch/drc; E=$W/rl9beval; N=${N:-s2}; M=${M:?M (output dir) unset}; M1=$W/meas; M2=$W/meas_r2; M3=$W/meas_r3   # M1: round 1 (data, refs, base + r1 arms); M2: r2 arm
+74c75
+< log "9B B1 RL (cap4v step $N) measurement: endpoint(s) $(echo $URLS | sed 's#https\?://\([^/]*\).*#\1#g') serve $BASE_NAME + $SFT_NAME; merged $MERGED (RL adapter sha1 $ASHA, r/alpha $RANK); arms $ARMS; families $FAMS; CONC $CONC"
+---
+> log "lab27 step 2 measurement: endpoint(s) $(echo $URLS | sed 's#https\?://\([^/]*\).*#\1#g') serve $BASE_NAME + $SFT_NAME; merged $MERGED (RL adapter sha1 $ASHA, r/alpha $RANK); arms $ARMS; families $FAMS; CONC $CONC"
+78,80c79,81
+< arm_method() { echo b1cap4v_qwen35_9b_g$N; }
+< arm_actor() { echo "Qwen/Qwen3.5-9B@c2022362+run3-adapter@072eadbc1d5d+b1_9b_cap4v_gpg_step$N@$ASHA(merged)"; }
+< arm_ckpt() { echo "dopt_b1_9b/cap4v/ckpt_gpg/global_step_$N (LoRA r/alpha $RANK, converted, merged bf16 on merged_run3; $MERGED)"; }
+---
+> arm_method() { echo lab27s2_qwen35_9b; }
+> arm_actor() { echo "Qwen/Qwen3.5-9B@c2022362+lab27s2-adapter@$ASHA(merged on base; start cs3 run3-adapter@072eadbc1d5d)"; }
+> arm_ckpt() { echo "lab27 step 2 adapter (lab27/step2/work/run/final; LoRA r/alpha $RANK, merged bf16 on base Qwen3.5-9B; $MERGED)"; }
+127c128
+<   $HPY -m dopt.rescore score "${EP[@]}" "${PR[@]}" --pair b1cap4v_qwen35_9b_g$N:cs3_qwen35_9b --pair b1cap4v_qwen35_9b_g$N:base_qwen35_9b --pair base_qwen38:b1cap4v_qwen35_9b_g$N --pair cs3_qwen35_9b:base_qwen35_9b --pair base_qwen38:cs3_qwen35_9b --out $M/rescore_$S > $M/logs/rescore_$S.log 2>&1 \
+---
+>   $HPY -m dopt.rescore score "${EP[@]}" "${PR[@]}" --pair lab27s2_qwen35_9b:cs3_qwen35_9b --pair lab27s2_qwen35_9b:base_qwen35_9b --pair base_qwen38:lab27s2_qwen35_9b --pair cs3_qwen35_9b:base_qwen35_9b --pair base_qwen38:cs3_qwen35_9b --out $M/rescore_$S > $M/logs/rescore_$S.log 2>&1 \
+140c141
+<     --arm b1cap4v_qwen35_9b_g$N="9B B1 RL cap4v (step $N)" --arm cs3_qwen35_9b="SFT 9B round 3 (cs3)" --arm cs2_qwen35_9b="SFT 9B round 2 (cs2)" --arm cs1_qwen35_9b="SFT 9B round 1 (cs1)" --arm base_qwen35_9b="base Qwen3.5-9B" --arm base_qwen38="base Qwen3.8-27B" \
+---
+>     --arm lab27s2_qwen35_9b="lab27 step 2 (screened 27B rows)" --arm cs3_qwen35_9b="SFT 9B round 3 (cs3)" --arm cs2_qwen35_9b="SFT 9B round 2 (cs2)" --arm cs1_qwen35_9b="SFT 9B round 1 (cs1)" --arm base_qwen35_9b="base Qwen3.5-9B" --arm base_qwen38="base Qwen3.8-27B" \

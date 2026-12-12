@@ -1,0 +1,26 @@
+1a2
+> # lab27 ROUND 3 (fallback, coordinator 12-11 23:10 item 3): lab27_chain_r2.sh with run3, states_lab27_r3.jsonl (lab27_draw_r2.py, disjoint from rounds 1-2), tag r3chain, MD5SUMS_r3. Orchard only (no drc, no sync); order front to back. The round-2 comments below read run3 for run2.
+5c6
+< # log tag r2chain<job>, input check MD5SUMS_r2. Same lab27_collect.py (2ed5d7ca), pool, harness 55159df, models,
+---
+> # log tag r2chain<job>, input check MD5SUMS_r3. Same lab27_collect.py (2ed5d7ca), pool, harness 55159df, models,
+20c21
+< OUT=$L/run2
+---
+> OUT=$L/run3
+25c26
+< STATES=$L/states_lab27_r2.jsonl
+---
+> STATES=$L/states_lab27_r3.jsonl
+28,29c29,30
+< TAG=r2chain${SLURM_JOB_ID:-$$}
+< log() { echo "=== $(date '+%F %T') [lab27r2 chain ${SLURM_JOB_ID:-}] $*"; }
+---
+> TAG=r3chain${SLURM_JOB_ID:-$$}
+> log() { echo "=== $(date '+%F %T') [lab27r3 chain ${SLURM_JOB_ID:-}] $*"; }
+34,35c35,36
+< (cd $L && md5sum -c --quiet MD5SUMS_r2) >> $L/logs/inputs_$TAG.log 2>&1 \
+<   || { log "ABORT: $L/MD5SUMS_r2 check failed"; exit 2; }
+---
+> (cd $L && md5sum -c --quiet MD5SUMS_r3) >> $L/logs/inputs_$TAG.log 2>&1 \
+>   || { log "ABORT: $L/MD5SUMS_r3 check failed"; exit 2; }
