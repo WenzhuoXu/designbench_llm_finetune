@@ -25,8 +25,8 @@ lab27_score.py, and the continuations' episode logs named in continuations.jsonl
      sort_keys=True), dopt/context.py context_record) differs from the context hash stored in the log for that decision.
      For each such row the rebuild is repeated at k = 0..3 (Episode.from_log + build_messages) to state why.
   The regexes and special-token list are the harness's own (dopt.accept _SCRIPT, _SELF, DEFAULT_SPECIAL).
-Mix-in: every rows_r3.jsonl line (bytes unchanged) except phase "improve" of T4: round 3's row set with the T4 improve
-cell replaced by the screened rows.
+Mix-in (coordinator 12-12, final): every rows_r3.jsonl line (13,578, bytes unchanged), T4 improve included; the screened
+rows are added to round 3's row set (round 2's precedent: every earlier row retrained together with the new rows).
 
   PYTHONPATH=<harness 55159df> $DOPT_PY build_rows_s2.py --score DIR[,DIR2] --rows-r3 rows_r3.jsonl --out OUTDIR \
       --tokenizer 9B_DIR
@@ -275,7 +275,7 @@ def main():
                                   "reasoning_head": asst["reasoning_content"][:500], "content": asst["content"][:600]})
     out_g.close()
     drops.close()
-    # mix-in: every rows_r3 row except T4 improve (bytes unchanged)
+    # mix-in: every rows_r3 row (bytes unchanged)
     mix_cnt = collections.Counter()
     m_pl, m_cl = collections.defaultdict(list), collections.defaultdict(list)
     with open(a.rows_r3, "rb") as f, open(os.path.join(a.out, "rows_s2_mix.jsonl"), "wb") as fo:
@@ -286,7 +286,7 @@ def main():
             fam = r.get("family_id") or r.get("domain")
             ph = r.get("phase")
             mix_cnt[("supply", fam, ph)] += 1
-            if not (fam == "T4" and ph == "improve"):
+            if True:                                         # all of round 3's rows
                 fo.write(line if line.endswith(b"\n") else line + b"\n")
                 mix_cnt[("kept", fam, ph)] += 1
                 m_pl["%s %s" % (fam, ph)].append(len(r["prompt_ids"]))
@@ -313,9 +313,10 @@ def main():
            "mix_lengths": {k: lstats(m_pl[k], m_cl[k]) for k in sorted(m_pl)},
            "round": {"rows": n_g + n_m, "screened_rows": n_g, "mix_rows": n_m, "tokens": tok_g + tok_m,
                      "supervised_tokens": sup_g + sup_m,
-                     "T4_improve_share_rows": (n_g / (n_g + n_m)) if n_g + n_m else None,
-                     "T4_improve_share_tokens": (tok_g / (tok_g + tok_m)) if tok_g + tok_m else None,
-                     "T4_improve_share_supervised": (sup_g / (sup_g + sup_m)) if sup_g + sup_m else None,
+                     "screened_share_rows": (n_g / (n_g + n_m)) if n_g + n_m else None,
+                     "T4_improve_cell_share_rows": ((n_g + len(m_pl.get("T4 improve", []))) / (n_g + n_m)) if n_g + n_m else None,
+                     "screened_share_tokens": (tok_g / (tok_g + tok_m)) if tok_g + tok_m else None,
+                     "screened_share_supervised": (sup_g / (sup_g + sup_m)) if sup_g + sup_m else None,
                      "steps_of_16": (n_g + n_m + 15) // 16}}
     json.dump(rep, open(os.path.join(a.out, "report.json"), "w"), indent=1)
     # markdown
@@ -355,8 +356,9 @@ def main():
         L.append("| %s (rows_r3) | %d | %.1f M | %.2f M |" % (k, s["rows"], s["tokens"] / 1e6, s["supervised_tokens"] / 1e6))
     R = rep["round"]
     L += ["| all | %d | %.1f M | %.2f M |" % (R["rows"], R["tokens"] / 1e6, R["supervised_tokens"] / 1e6), "",
-          "T4 improve share of the round: %.3f of rows, %.3f of tokens, %.3f of supervised tokens; %d steps of 16." % (
-              R["T4_improve_share_rows"] or 0, R["T4_improve_share_tokens"] or 0, R["T4_improve_share_supervised"] or 0,
+          "Screened rows: %.3f of rows, %.3f of tokens, %.3f of supervised tokens; T4 improve cell (screened + rows_r3): %.3f of rows; %d steps of 16." % (
+              R["screened_share_rows"] or 0, R["screened_share_tokens"] or 0, R["screened_share_supervised"] or 0,
+              R["T4_improve_cell_share_rows"] or 0,
               R["steps_of_16"]),
           "", "rows_r3 supply (family|phase): " + ", ".join("%s|%s %d" % (k[1], k[2], v) for k, v in sorted(
               mix_cnt.items()) if k[0] == "supply")]

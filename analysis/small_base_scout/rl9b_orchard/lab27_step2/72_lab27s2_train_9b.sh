@@ -1,11 +1,12 @@
 #!/bin/bash
-# Chain stage (dopt_sft/chain_v3.sh): lab27 step 2, training (coordinator order 12-11 23:10; recipe
-# lab27_step2_recipe_20261211.md). One supervised round on the simulator-screened 27B rows of lab27 rounds 1-2 plus cs3's own
-# round-3 rows for T1/T2 and T3/T4 before feasibility, from cs3's adapter, round 3's settings, on this chain job's 4 H100s
-# after stage 71 (lab27 round 2). Runs dopt_b1_9b/lab27/step2/lab27s2_train.sh (round-2 score -> rows -> train -> merge ->
-# Drive copy; every step skips when its output exists; the training resumes from its newest checkpoint).
+# Chain stage (dopt_sft/chain_v3.sh): lab27 step 2, training (coordinator order 12-11 23:10, amended and GO 12-12; recipe
+# lab27_step2_recipe_20261211.md). One supervised round: ALL of cs3's round-3 rows (rows_r3, 13,578) plus the screened T4
+# rows of lab27 rounds 1-2 (both 27B continuations above every cs3 sibling; PARENT-path replies; E1-E5, accept.py, hash
+# rules), from cs3's adapter with round 3's settings, on this chain job's 4 H100s after stage 71. Runs
+# dopt_b1_9b/lab27/step2/lab27s2_train.sh (round-2 score -> rows -> train -> Drive copy; every step skips when its output
+# exists; the training resumes from its newest COMPLETE checkpoint, written every 10 steps).
 # Stop: touch lab27/step2/STOP; within 30 s the running step is stopped (TERM; checkpoints kept) and the stage exits 0.
-# Exit codes: 0 trained and merged, or STOP; 2 files changed (MD5SUMS_s2); 3 GPUs not free after 10 min; 75 chain USR1
+# Exit codes: 0 trained (adapter on Drive), or STOP; 2 files changed (MD5SUMS_s2); 3 GPUs not free after 10 min; 75 chain USR1
 # (resumable: the successor chain job reruns this stage); other = lab27s2_train.sh's rc.
 set -uo pipefail
 W=/project/community/wxu2; S2=$W/dopt_b1_9b/lab27/step2; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}

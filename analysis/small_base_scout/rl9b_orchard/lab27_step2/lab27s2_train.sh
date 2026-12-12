@@ -6,7 +6,7 @@
 #   1. round-2 score: lab27_score.py (MD5SUMS_score) on run2 + run2_drc (drc's C files pulled from Drive first; waits up to
 #      60 min for every round-2 unit's C file) -> $T/score_r2
 #   2. rows: build_rows_s2.py (amended: T4 states where both 27B continuations beat every cs3 sibling, PARENT-path replies,
-#      E1-E5 + accept.py conditions + context-hash rule; mix-in = rows_r3 except T4 improve) on score_184828 + score_r2
+#      E1-E5 + accept.py conditions + context-hash rule; plus ALL of rows_r3, 13,578 rows) on score_184828 + score_r2
 #      and rows_r3 (sha1 5d176e3ce9b1) -> $T/rows/rows_s2.jsonl
 #   3. train: sft_rows (2db800e) under torchrun on 4 GPUs from cs3's adapter run3/final (sha1 072eadbc), round 3's values:
 #      1 epoch, 16 rows per step, lr 1e-4, 10 warm-up steps, cosine to 0, LoRA r 64 / alpha 32 -> $T/run/final; resumes
