@@ -21,34 +21,55 @@ coordinator's notes folder.
 - None of the paper's 12 Table 7 rows meets Eq. 5. Settling time is 3.6 to 39.4 µs in every row, against a limit of 1 µs.
 
 **The other ten vendored amplifiers, each at its Table 6 load.**
-- Attempt A met all limits on seven of them. Each was re-solved exactly from a fresh process and was still feasible:
-  - RAFFC (500 pF)
-  - SMC (120 pF)
-  - AFFC (120 pF)
-  - ACBC (500 pF)
-  - IAC (150 pF)
-  - PFC (130 pF)
-  - CFCC (500 pF)
-- Attempt A did not meet three of them:
-  - DACFC (800 pF): best 8/11
-  - AZ (15 nF): best 9/11
-  - AZC (18 nF): best 10/11
-- All three fail settling. Their output never settles inside the bench window. At a 2 ns step the cause shows as a
-  real sustained oscillation or a large-signal limit cycle.
-- DACFC and AZ also have PM above 90°. DACFC also misses |vos| by 0.057 mV.
-- These three are **not shown infeasible**. Attempt A stopped at the call counts below. The gaps and mechanisms
-  found are under "Circuits not met".
 
-**Attempt B status: interim. Trace job 784527 is still running.** This file will be updated when it ends.
-- Finished: B met all 11 limits on nine circuits. The exact re-solve of each best design was feasible.
-  - the Table 7 four
-  - RAFFC
-  - SMC
-  - AFFC
-  - ACBC
-  - IAC
-- Running: AZC.
-- Queued: PFC, CFCC, DACFC, AZ.
+Attempt A met all limits on nine of the ten. Each design was re-solved exactly from a fresh process and was still
+feasible.
+
+| Circuit | Load |
+|---|---|
+| RAFFC | 500 pF |
+| SMC | 120 pF |
+| AFFC | 120 pF |
+| ACBC | 500 pF |
+| IAC | 150 pF |
+| PFC | 130 pF |
+| CFCC | 500 pF |
+| AZ | 15 nF |
+| AZC | 18 nF |
+
+How AZ and AZC were reached:
+- Sizing from the upstream default stalled. Their output never settled: AZ went into a large-signal limit cycle, and
+  AZC carried a real 74 ns oscillation.
+- Attempt B's best designs settled, but fell short on gain: AZ 96.7 dB, AZC 88.3 dB.
+- Attempt A then started from B's best designs and closed the gain by circuit reasoning. The steps are under
+  "Circuits closed from attempt B's designs". Those calls are logged as attempt-A calls, with B's design file as
+  their base.
+
+Attempt B met all limits on seven of the ten: RAFFC, SMC, AFFC, ACBC, IAC, PFC and CFCC. Each exact re-solve was
+feasible.
+
+**Not met by either attempt: Song_DACFC (800 pF).**
+
+| Attempt | Best design | Limits met | Gap |
+|---|---|---|---|
+| A, from the upstream default | f1 | 8/11 | PM 112.7°, oscillation, \|vos\| 0.557 mV; gain 104.9 dB |
+| A, from B's design | k1 | 10/11 | gain 65.4 dB |
+| B | best | 9/11 | gain 66.3 dB; bench Ts 1.09 µs, which is 0.42 µs at a 2 ns step |
+
+DACFC is **not shown infeasible**. The mechanisms found are under "Circuit not met".
+
+**Attempt B overall: 11 of 14 circuits met.** These are the Table 7 four and seven of the others. Job 784527 ran
+6.4 h with 24 worker processes.
+
+| Circuit | Limits met | Gap | Calls |
+|---|---|---|---|
+| AZC | 10/11 | gain 88.3 dB | 9,690 |
+| AZ | 10/11 | gain 96.7 dB | 9,720 |
+| DACFC | 9/11 | gain 66.3 dB; bench Ts 1.09 µs | 9,900 |
+
+The three runs above used the whole budget: 10,000 calls rounded down to whole generations.
+
+**Attempt A overall: 13 of 14 circuits met**, with 6 to 59 calls per circuit.
 
 | Circuit | CL | A: limits met (search) | A: exact re-solve | A: solver calls | B: limits met (search) | B: exact re-solve | B: calls (first feasible) |
 |---|---|---|---|---|---|---|---|
@@ -61,11 +82,11 @@ coordinator's notes folder.
 | HoiLee_AFFC | 120 pF | 11/11 (line 26) | 11/11, feasible True (line 30) | 31 | 11/11 | 11/11, feasible True | 5940 (5657) |
 | Peng_ACBC | 500 pF | 11/11 (line 13) | 11/11, feasible True (line 17) | 18 | 11/11 | 11/11, feasible True | 2475 (2410) |
 | Peng_IAC | 150 pF | 11/11 (line 3) | 11/11, feasible True (line 5) | 6 | 11/11 | 11/11, feasible True | 930 (198) |
-| Qu2017_AZC | 1.8e+04 pF | 10/11 (line 18) | not run (search design infeasible) | 23 | running | - | - |
-| Ramos_PFC | 130 pF | 11/11 (line 5) | 11/11, feasible True (line 9) | 10 | not started | - | - |
-| Sau_CFCC | 500 pF | 11/11 (line 32) | 11/11, feasible True (line 34) | 35 | not started | - | - |
-| Song_DACFC | 800 pF | 8/11 (line 12) | not run (search design infeasible) | 23 | not started | - | - |
-| Yan_AZ | 1.5e+04 pF | 9/11 (line 2) | not run (search design infeasible) | 6 | not started | - | - |
+| Qu2017_AZC | 1.8e+04 pF | 11/11 (line 55) | 11/11, feasible True (line 58) | 59 | 10/11 | 10/11, feasible False | 9690 (None) |
+| Ramos_PFC | 130 pF | 11/11 (line 5) | 11/11, feasible True (line 9) | 10 | 11/11 | 11/11, feasible True | 720 (14) |
+| Sau_CFCC | 500 pF | 11/11 (line 32) | 11/11, feasible True (line 34) | 35 | 11/11 | 11/11, feasible True | 2610 (2517) |
+| Song_DACFC | 800 pF | 10/11 (line 26) | not run (search design infeasible) | 49 | 9/11 | 9/11, feasible False | 9900 (None) |
+| Yan_AZ | 1.5e+04 pF | 11/11 (line 14) | 11/11, feasible True (line 22) | 24 | 10/11 | 10/11, feasible False | 9720 (None) |
 
 Columns: "limits met" counts Eq. 5's 11 checks:
 - PM ≥ 45° and PM ≤ 90°
@@ -226,9 +247,97 @@ The verdicts in this report count on the bench as shipped. Every feasible design
 on the same bench at a 2 ns maximum step (`osc_check.py`). All of them settle there, with rise and fall Ts below 1 µs;
 the largest is 0.843 µs (the B design for RAFFC, on the rise). The per-circuit sections give these values.
 
-## Circuits not met (attempt A): gaps and mechanisms
+## Circuits closed from attempt B's designs (AZ, AZC)
 
-**Song_DACFC, 800 pF.** Best design by the rule: f1 (log line 12), 8/11 limits met.
+Below, a variable is named by its design-variable name, `CAPACITOR_k` and so on. These names differ from the netlist
+element names. For example, the Miller capacitor that the AZ netlist calls C0 is `CAPACITOR_1`.
+
+**Yan_AZ, 15 nF. Met: r4, log line 14, re-solved exactly as line 22.**
+
+Path:
+1. Sizing from the upstream default stalled at 9/11 (designs z1 to z4). See the earlier record below.
+2. B's best design meets everything except gain, at 96.7 dB. Its output stage sits at short L: gmf2 L 0.287, gm3 L 0.505.
+3. Starting from B's design:
+   - **b3:** gmf2 L 0.5 and gm3 L 1, each at the same W/L, raise the output resistance. Gain becomes 101.4 dB.
+     GBW drops from 2.95 to 1.13 MHz, and bench Ts becomes 1.018 µs (0.93 µs at a 2 ns step).
+   - **r4:** b3 plus input-pair M 2 → 3 and Miller `CAPACITOR_1` 12.2 → 10 pF, to win back GBW.
+
+Result at the exact re-solve:
+
+| Metric | Value |
+|---|---|
+| Gain | 103.05 dB |
+| PM | 47.2° |
+| GBW | 1.28 MHz |
+| Ts | 0.91 µs (0.84 / 0.83 µs at a 2 ns step) |
+| PSRR | −80.1 / −73.6 dB |
+| CMRR | −70.0 dB |
+| vos | 0.29 mV |
+| Power | 0.35 mW |
+
+r2 (line 17) and r5 (line 18, PM 52.7°) are also feasible. Line 18 was re-solved exactly and stayed feasible.
+
+**Qu2017_AZC, 18 nF. Met: w5, log line 55, re-solved exactly as line 58.**
+
+Path:
+1. Sizing from the upstream default stalled at 10/11 (x10, x13): a real 74 ns oscillation.
+2. B's best design meets everything except gain, at 88.3 dB. Its op table shows that the PMOS mirror load xm5
+   (gds 7.4 µS) sets the first-stage gain at net050.
+3. Starting from B's design, the PMOS mirror group was moved to L 0.8 at twice the W/L (W 10, M 5).
+   - The longer L lowers the gds of xm5.
+   - The doubled W/L offsets the rise of about 0.09 V in |Vth| at that length, which had otherwise pushed the
+     diode-side cascode xm14 into triode. That had collapsed PSRR to −36 dB (y2).
+   - With R0 15k and R1 40k this gave z7: gain 103.9 dB and 10/11. The miss was vos at −1.01 mV.
+4. The offset came from the two regulated cascodes being unbalanced. xm14 sat at vds 0.078 V with gds 236 µS, against
+   xm15 at gds 110 µS.
+   - Shrinking gm2 moved vos the wrong way, from −1.28 to −1.72 mV (v1 to v8).
+   - Raising R0 from 15k to 25k lowers the gate of xm14 and balances the pair (w5).
+
+Result at the exact re-solve:
+
+| Metric | Value |
+|---|---|
+| Gain | 103.9 dB |
+| PM | 61.5° |
+| GBW | 9.9 MHz |
+| Ts | 0.72 µs (0.71 / 0.65 µs at a 2 ns step) |
+| PSRR | −68.9 / −70.1 dB |
+| vos | 0.24 mV |
+
+**Earlier record: attempt A on AZ and AZC from the upstream default.** These mechanisms are why those runs stalled.
+
+AZ:
+- Best was z3 (line 2), 9/11: PM 112.7°, and a large-signal limit cycle of 0.06 to 0.69 V with a period of about 100 µs.
+- The upstream default (line 0) meets 9/11, with PM −32.5° and Ts 140.6 µs.
+- Mechanism: conditional stability of the class-AB inner loop. Three poles sit below 5 kHz (output Rout·CL at 15 nF,
+  net057, net050), while the inner-loop gain is far above 1.
+- The fold current equals the sink (Ib) minus half the tail (Ib): about 0.25 µA at the default, and 3.1 µA in z1.
+
+AZC:
+- x10 and x13 reach 10/11, with gain 124 dB, but carry a real 5–9 mV oscillation at a period of about 74 ns.
+- The oscillation runs in a local loop through the active zero: net057, R2/C1, xm22, net094, AZC1, AZC2.
+- Changing C0, gmf2, R2, C1, R3 or gm2 did not remove it.
+
+## Circuit not met: Song_DACFC, 800 pF
+
+| Design | Limits met | Values |
+|---|---|---|
+| A from B's design: k1 (line 26), best by the rule | 10/11 | gain 65.4 dB; PM 81.4°, Ts 0.98 µs, vos 0.43 mV |
+| B's best | 9/11 | gain 66.3 dB, bench Ts 1.09 µs (0.42 µs at a 2 ns step) |
+| A from the upstream default: f1 (line 12) | 8/11 | gain 104.9 dB; PM 112.7°, oscillation (665 mV peak-to-peak at a 2 ns step), \|vos\| 0.557 mV |
+
+So the designs that settle reach about 66 dB of gain, while the designs with gain above 100 dB oscillate or carry offset.
+
+Attempts to raise the gain from B's design:
+- Longer output and mirror L (k4, k5, k7): 88.6 to 90.9 dB, but Ts rises to 1.9 µs and PSRR falls below −60 dB.
+- gma at L 0.5 (k6): 97.5 dB, but vos becomes 10.6 mV.
+- Higher Ib from k4 (m1 to m8): vos of 7 to 20 mV, and the output stops settling.
+- gma1 brought from triode back into saturation (n1 to n8): gain stays at 64 to 78 dB. n2 reaches 66.0 dB with
+  vos 0.55 mV; the others carry vos of 4 to 11 mV.
+
+The earlier record, from the upstream default, is below.
+
+**Earlier record: attempt A on DACFC from the upstream default.** Best design by the rule: f1 (log line 12), 8/11 limits met.
 
 | Limit | Value | Required |
 |---|---|---|
@@ -248,41 +357,23 @@ Mechanisms read from the op tables:
 - **(b) Class-AB output inner loop.** It runs through two mirror poles near 30 MHz.
 - **(c) Feed-forward pair.** When it is made strong, it dominates and the loop loses phase.
 
-Calls: 23 search calls. There was no exact re-solve, because no design was feasible.
+Calls on DACFC:
+- 23 from the upstream default.
+- 26 from B's design (rounds k, m, n), including op-table re-runs.
+- There was no exact re-solve, because no design was feasible.
 
-**Yan_AZ, 15 nF.** Best design by the rule: z3 (line 2), 9/11 limits met.
+Attempt B on DACFC ran 9,900 calls. Its best design is the B row of the table above.
 
-| Limit | Value | Required |
-|---|---|---|
-| PM | 112.7° | ≤ 90° |
-| Ts | not produced; large-signal limit cycle, 0.06 to 0.69 V with a period of about 100 µs, output stuck at 0 V after the fall (521 mV peak-to-peak at a 2 ns step) | < 1 µs |
-
-- The upstream default (line 0) also meets 9/11, with PM −32.5° and Ts 140.6 µs.
-- **Mechanism: conditional stability of the class-AB inner loop.** Three poles sit below 5 kHz: the output Rout·CL
-  at 15 nF, net057 and net050. The inner-loop gain is far above 1.
-- **Structural limit on the fold current.** It equals the sink (Ib) minus half the tail (Ib), about 0.25 µA at the
-  default. z1 raised it to 3.1 µA, against an output current of 0.97 mA.
-
-Calls: 6 logged.
-
-**Qu2017_AZC, 18 nF.** Best design by the rule: x13 (line 18), 10/11; everything except Ts is met.
-- x10 (line 12) is also 10/11: PSRR −80.1/−78.5 dB, vos 0.156 mV, gain 124 dB, PM 83.4°, CMRR −93.5 dB.
-- **Gap: Ts.** At a 2 ns step the output carries a real sustained oscillation: 5.2 mV at a 74 ns period for x10, and
-  9.2 mV peak-to-peak at the end of the window for x13. On the bench, the fall never settles inside the window.
-- **Mechanism:** a local loop through the active zero: net057, R2/C1, xm22, net094, AZC1, AZC2.
-  - Changing C0, gmf2, R2, C1, R3 or gm2 (x13 to x20) did not remove the oscillation.
-  - Slowing R2, C1 or R3 made it larger.
-
-Calls: 23 logged.
-
-**Attempt B on DACFC, AZ and AZC: pending.** Job 784527 is still running; AZC started at 16:26 EST and DACFC and AZ are queued.
+At a 2 ns step that design settles in 0.39 µs on the rise and 0.42 µs on the fall. Its bench Ts miss (1.09 µs) is
+therefore the coarse-step effect described above. Its real gap is gain: 66.3 dB, which is 33.7 dB short of 100 dB.
 
 ## Not measured
 
 - **Corners.** Only tt at nominal conditions. No PVT (the setting of Table 8; Eq. 8 corners at 1.08/1.32 V) and no
   Monte Carlo. The bench supply is 1.8 V, while Table 5 and Eq. 8 list 1.08 to 1.32 V.
 - **The paper's protocol.** Its 1,000 simulations per run, averaged over 10 runs, were not reproduced. B is one
-  differential-evolution run (seed 0) per circuit. A is one designer pass.
+  differential-evolution run (seed 0) per circuit. A is one designer pass; on AZ, AZC and DACFC its last rounds start
+  from B's best designs.
 - **Noise band and node.** The paper gives neither. Ours are stated above.
 - **Circuits not run:**
   - Qu_LEC: its spice netlist is 0 bytes upstream.
@@ -553,120 +644,130 @@ A design note: i2: i1 with C0 30p
 
 ### Qu2017_AZC (1.8e+04 pF)
 
-| Limit | A search (line 18) |
-|---|---|
-| PM>=45 | met (88.1) |
-| PM<=90 | met (88.1) |
-| Gain>100dB | met (124) |
-| Ts<1us | n/a (-) |
-| PSRR+<-60dB | met (-78.49) |
-| PSRR-<-60dB | met (-80.14) |
-| CMRR<-60dB | met (-93.47) |
-| vn<1mVrms | met (0.05711) |
-| |vos|<0.5mV | met (0.1562) |
-| TC<100ppm/C | met (11.35) |
-| Area<500 | met (325) |
+| Limit | A search (line 55) | A exact re-solve (line 58) | B search (call 8088) | B exact re-solve |
+|---|---|---|---|---|
+| PM>=45 | met (61.47) | met (61.47) | met (67.15) | met (67.15) |
+| PM<=90 | met (61.47) | met (61.47) | met (67.15) | met (67.15) |
+| Gain>100dB | met (103.9) | met (103.9) | NOT met (88.26) | NOT met (88.26) |
+| Ts<1us | met (0.7226) | met (0.7226) | met (0.7032) | met (0.7032) |
+| PSRR+<-60dB | met (-68.94) | met (-68.94) | met (-63.73) | met (-63.73) |
+| PSRR-<-60dB | met (-70.13) | met (-70.13) | met (-71.19) | met (-71.19) |
+| CMRR<-60dB | met (-85.67) | met (-85.67) | met (-67.67) | met (-67.67) |
+| vn<1mVrms | met (0.3741) | met (0.3741) | met (0.3896) | met (0.3896) |
+| |vos|<0.5mV | met (0.2418) | met (0.2418) | met (0.1885) | met (0.1885) |
+| TC<100ppm/C | met (28.7) | met (28.69) | met (47.23) | met (47.21) |
+| Area<500 | met (143.9) | met (143.9) | met (143.4) | met (143.4) |
 
-Other metrics: A search (line 18): gain_dB 124, pm_deg 88.1, gbw_Hz 1.61e+06, ts_rise_us 200, ts_fall_us -, ts_us -, sr_V_per_us 0.525, psrr_pos_dB -78.49, psrr_neg_dB -80.14, cmrr_dB -93.47, vn_mVrms 0.05711, vos_mV 0.1562, tc_ppm 11.35, area 325, power_mW 5.442
+Other metrics: A search (line 55): gain_dB 103.9, pm_deg 61.47, gbw_Hz 9.91e+06, ts_rise_us 0.7226, ts_fall_us 0.6569, ts_us 0.7226, sr_V_per_us 0.9244, psrr_pos_dB -68.94, psrr_neg_dB -70.13, cmrr_dB -85.67, vn_mVrms 0.3741, vos_mV -0.2418, tc_ppm 28.7, area 143.9, power_mW 4.049; A exact re-solve (line 58): gain_dB 103.9, pm_deg 61.47, gbw_Hz 9.91e+06, ts_rise_us 0.7226, ts_fall_us 0.6569, ts_us 0.7226, sr_V_per_us 0.9244, psrr_pos_dB -68.94, psrr_neg_dB -70.13, cmrr_dB -85.67, vn_mVrms 0.3741, vos_mV -0.2418, tc_ppm 28.69, area 143.9, power_mW 4.049; B search (call 8088): gain_dB 88.26, pm_deg 67.15, gbw_Hz 8.54e+06, ts_rise_us 0.7032, ts_fall_us 0.4177, ts_us 0.7032, sr_V_per_us 0.8497, psrr_pos_dB -63.73, psrr_neg_dB -71.19, cmrr_dB -67.67, vn_mVrms 0.3896, vos_mV -0.1885, tc_ppm 47.23, area 143.4, power_mW 4.067; B exact re-solve: gain_dB 88.26, pm_deg 67.15, gbw_Hz 8.54e+06, ts_rise_us 0.7032, ts_fall_us 0.4177, ts_us 0.7032, sr_V_per_us 0.8497, psrr_pos_dB -63.73, psrr_neg_dB -71.19, cmrr_dB -67.67, vn_mVrms 0.3896, vos_mV -0.1885, tc_ppm 47.21, area 143.4, power_mW 4.067
 
-2 ns-step transient (same bench, circuit, load and stimulus): A rise 200 us, fall 200 us, end-window ptp 9.174 mV; B not run.
+2 ns-step transient (same bench, circuit, load and stimulus): A rise 0.712 us, fall 0.654 us, end-window ptp 1e-06 mV; B rise 0.629 us, fall 0.451 us, end-window ptp 0 mV.
 
-A sizing (line 18): `C0=65p C1=16.2p C2=12.4p Ib=40u 0_14_L_BIASCM_PMOS=1 0_14_M_BIASCM_PMOS=16 0_14_W_BIASCM_PMOS=10 11_1_L_gm2_PMOS=1 11_1_M_gm2_PMOS=64 11_1_W_gm2_PMOS=10 12_1_L_AZC1_NMOS=1 12_1_M_AZC1_NMOS=16 12_1_W_AZC1_NMOS=10 13_1_L_gmf2_PMOS=0.5 13_1_M_gmf2_PMOS=100 13_1_W_gmf2_PMOS=10 14_4_L_LOAD1_NMOS=1 14_4_M_LOAD1_NMOS=100 14_4_W_LOAD1_NMOS=10 18_1_L_gm3_NMOS=1 18_1_M_gm3_NMOS=100 18_1_W_gm3_NMOS=10 19_16_L_BIASCM_NMOS=1 19_16_M_BIASCM_NMOS=16 19_16_W_BIASCM_NMOS=10 24_8_L_AZC3_NMOS=1 24_8_M_AZC3_NMOS=16 24_8_W_AZC3_NMOS=10 6_3_L_AZC2_PMOS=1 6_3_M_AZC2_PMOS=16 6_3_W_AZC2_PMOS=10 9_2_L_gm1_PMOS=0.5 9_2_M_gm1_PMOS=20 9_2_W_gm1_PMOS=10 R0=0.875k R1=0.875k R2=8.75k R3=1k`
+A sizing (line 55): `C0=3.657p C1=2.405p C2=12.18p Ib=15.84u 0_14_L_BIASCM_PMOS=0.8 0_14_M_BIASCM_PMOS=5 0_14_W_BIASCM_PMOS=10 11_1_L_gm2_PMOS=0.7537 11_1_M_gm2_PMOS=21 11_1_W_gm2_PMOS=9.509 12_1_L_AZC1_NMOS=0.1819 12_1_M_AZC1_NMOS=5 12_1_W_AZC1_NMOS=4.108 13_1_L_gmf2_PMOS=0.2444 13_1_M_gmf2_PMOS=97 13_1_W_gmf2_PMOS=2.227 14_4_L_LOAD1_NMOS=0.1606 14_4_M_LOAD1_NMOS=25 14_4_W_LOAD1_NMOS=2.153 18_1_L_gm3_NMOS=0.596 18_1_M_gm3_NMOS=27 18_1_W_gm3_NMOS=5.981 19_16_L_BIASCM_NMOS=0.599 19_16_M_BIASCM_NMOS=1 19_16_W_BIASCM_NMOS=1.875 24_8_L_AZC3_NMOS=0.3926 24_8_M_AZC3_NMOS=14 24_8_W_AZC3_NMOS=1.002 6_3_L_AZC2_PMOS=0.8333 6_3_M_AZC2_PMOS=49 6_3_W_AZC2_PMOS=0.8684 9_2_L_gm1_PMOS=0.7077 9_2_M_gm1_PMOS=49 9_2_W_gm1_PMOS=1.15 R0=25k R1=40k R2=29.6k R3=0.3397k`
 
-A design note: x13: x10 (10/11: PSRR -80, vos 0.16, gain 124, PM 83) carries a 5 mV, 74 ns sustained oscillation at a 2 ns step, so the bench fall never settles; C0 65p (lower inner-loop crossover relative to the parasitic poles)
+B sizing: `C0=3.657p C1=2.405p C2=12.18p Ib=15.84u 0_14_L_BIASCM_PMOS=0.3251 0_14_M_BIASCM_PMOS=4 0_14_W_BIASCM_PMOS=2.496 11_1_L_gm2_PMOS=0.7537 11_1_M_gm2_PMOS=21 11_1_W_gm2_PMOS=9.509 12_1_L_AZC1_NMOS=0.1819 12_1_M_AZC1_NMOS=5 12_1_W_AZC1_NMOS=4.108 13_1_L_gmf2_PMOS=0.2444 13_1_M_gmf2_PMOS=97 13_1_W_gmf2_PMOS=2.227 14_4_L_LOAD1_NMOS=0.1606 14_4_M_LOAD1_NMOS=25 14_4_W_LOAD1_NMOS=2.153 18_1_L_gm3_NMOS=0.596 18_1_M_gm3_NMOS=27 18_1_W_gm3_NMOS=5.981 19_16_L_BIASCM_NMOS=0.599 19_16_M_BIASCM_NMOS=1 19_16_W_BIASCM_NMOS=1.875 24_8_L_AZC3_NMOS=0.3926 24_8_M_AZC3_NMOS=14 24_8_W_AZC3_NMOS=1.002 6_3_L_AZC2_PMOS=0.8333 6_3_M_AZC2_PMOS=49 6_3_W_AZC2_PMOS=0.8684 9_2_L_gm1_PMOS=0.7077 9_2_M_gm1_PMOS=49 9_2_W_gm1_PMOS=1.15 R0=11.92k R1=35.01k R2=29.6k R3=0.3397k`
+
+A design note: w5: z7 with R0 25k
 
 ### Ramos_PFC (130 pF)
 
-| Limit | A search (line 5) | A exact re-solve (line 9) |
-|---|---|---|
-| PM>=45 | met (73.12) | met (73.12) |
-| PM<=90 | met (73.12) | met (73.12) |
-| Gain>100dB | met (128) | met (128) |
-| Ts<1us | met (0.8248) | met (0.8248) |
-| PSRR+<-60dB | met (-83.91) | met (-83.91) |
-| PSRR-<-60dB | met (-85.19) | met (-85.19) |
-| CMRR<-60dB | met (-101.6) | met (-101.6) |
-| vn<1mVrms | met (0.06121) | met (0.06121) |
-| |vos|<0.5mV | met (0.1079) | met (0.1079) |
-| TC<100ppm/C | met (1.026) | met (1.025) |
-| Area<500 | met (311.3) | met (311.3) |
+| Limit | A search (line 5) | A exact re-solve (line 9) | B search (call 14) | B exact re-solve |
+|---|---|---|---|---|
+| PM>=45 | met (73.12) | met (73.12) | met (45.38) | met (45.38) |
+| PM<=90 | met (73.12) | met (73.12) | met (45.38) | met (45.38) |
+| Gain>100dB | met (128) | met (128) | met (106.5) | met (106.5) |
+| Ts<1us | met (0.8248) | met (0.8248) | met (0.6317) | met (0.6317) |
+| PSRR+<-60dB | met (-83.91) | met (-83.91) | met (-90.08) | met (-90.08) |
+| PSRR-<-60dB | met (-85.19) | met (-85.19) | met (-85.37) | met (-85.37) |
+| CMRR<-60dB | met (-101.6) | met (-101.6) | met (-91.29) | met (-91.29) |
+| vn<1mVrms | met (0.06121) | met (0.06121) | met (0.1579) | met (0.1579) |
+| |vos|<0.5mV | met (0.1079) | met (0.1079) | met (0.02848) | met (0.02848) |
+| TC<100ppm/C | met (1.026) | met (1.025) | met (0.8266) | met (0.8265) |
+| Area<500 | met (311.3) | met (311.3) | met (233.2) | met (233.2) |
 
-Other metrics: A search (line 5): gain_dB 128, pm_deg 73.12, gbw_Hz 2.37e+06, ts_rise_us 0.6521, ts_fall_us 0.8248, ts_us 0.8248, sr_V_per_us 0.7892, psrr_pos_dB -83.91, psrr_neg_dB -85.19, cmrr_dB -101.6, vn_mVrms 0.06121, vos_mV -0.1079, tc_ppm 1.026, area 311.3, power_mW 1.111; A exact re-solve (line 9): gain_dB 128, pm_deg 73.12, gbw_Hz 2.37e+06, ts_rise_us 0.6521, ts_fall_us 0.8248, ts_us 0.8248, sr_V_per_us 0.7892, psrr_pos_dB -83.91, psrr_neg_dB -85.19, cmrr_dB -101.6, vn_mVrms 0.06121, vos_mV -0.1079, tc_ppm 1.025, area 311.3, power_mW 1.111
+Other metrics: A search (line 5): gain_dB 128, pm_deg 73.12, gbw_Hz 2.37e+06, ts_rise_us 0.6521, ts_fall_us 0.8248, ts_us 0.8248, sr_V_per_us 0.7892, psrr_pos_dB -83.91, psrr_neg_dB -85.19, cmrr_dB -101.6, vn_mVrms 0.06121, vos_mV -0.1079, tc_ppm 1.026, area 311.3, power_mW 1.111; A exact re-solve (line 9): gain_dB 128, pm_deg 73.12, gbw_Hz 2.37e+06, ts_rise_us 0.6521, ts_fall_us 0.8248, ts_us 0.8248, sr_V_per_us 0.7892, psrr_pos_dB -83.91, psrr_neg_dB -85.19, cmrr_dB -101.6, vn_mVrms 0.06121, vos_mV -0.1079, tc_ppm 1.025, area 311.3, power_mW 1.111; B search (call 14): gain_dB 106.5, pm_deg 45.38, gbw_Hz 3.14e+06, ts_rise_us 0.5082, ts_fall_us 0.6317, ts_us 0.6317, sr_V_per_us 1.32, psrr_pos_dB -90.08, psrr_neg_dB -85.37, cmrr_dB -91.29, vn_mVrms 0.1579, vos_mV -0.02848, tc_ppm 0.8266, area 233.2, power_mW 0.5158; B exact re-solve: gain_dB 106.5, pm_deg 45.38, gbw_Hz 3.14e+06, ts_rise_us 0.5082, ts_fall_us 0.6317, ts_us 0.6317, sr_V_per_us 1.32, psrr_pos_dB -90.08, psrr_neg_dB -85.37, cmrr_dB -91.29, vn_mVrms 0.1579, vos_mV -0.02848, tc_ppm 0.8265, area 233.2, power_mW 0.5158
 
-2 ns-step transient (same bench, circuit, load and stimulus): A rise 0.543 us, fall 0.585 us, end-window ptp 6e-06 mV; B not run.
+2 ns-step transient (same bench, circuit, load and stimulus): A rise 0.543 us, fall 0.585 us, end-window ptp 6e-06 mV; B rise 0.309 us, fall 0.331 us, end-window ptp 2e-06 mV.
 
 A sizing (line 5): `C0=63p C1=25p Ib=40u 0_8_L_BIASCM_PMOS=1 0_8_M_BIASCM_PMOS=71 0_8_W_BIASCM_PMOS=1 10_1_L_gm2_PMOS=1 10_1_M_gm2_PMOS=81 10_1_W_gm2_PMOS=1 11_1_L_gmf1_PMOS=1 11_1_M_gmf1_PMOS=100 11_1_W_gmf1_PMOS=10 17_7_L_BIASCM_NMOS=1 17_7_M_BIASCM_NMOS=20 17_7_W_BIASCM_NMOS=1 21_2_L_LOAD2_NMOS=1 21_2_M_LOAD2_NMOS=1 21_2_W_LOAD2_NMOS=1 23_1_L_gm3_NMOS=0.5 23_1_M_gm3_NMOS=30 23_1_W_gm3_NMOS=10 8_2_L_gm1_PMOS=1 8_2_M_gm1_PMOS=100 8_2_W_gm1_PMOS=1`
+
+B sizing: `C0=6.653p C1=43.29p Ib=6.369u 0_8_L_BIASCM_PMOS=0.8271 0_8_M_BIASCM_PMOS=3 0_8_W_BIASCM_PMOS=9.171 10_1_L_gm2_PMOS=0.2967 10_1_M_gm2_PMOS=2 10_1_W_gm2_PMOS=1.258 11_1_L_gmf1_PMOS=0.2825 11_1_M_gmf1_PMOS=86 11_1_W_gmf1_PMOS=0.7116 17_7_L_BIASCM_NMOS=0.407 17_7_M_BIASCM_NMOS=3 17_7_W_BIASCM_NMOS=0.4951 21_2_L_LOAD2_NMOS=0.3218 21_2_M_LOAD2_NMOS=50 21_2_W_LOAD2_NMOS=7.862 23_1_L_gm3_NMOS=0.1741 23_1_M_gm3_NMOS=53 23_1_W_gm3_NMOS=0.4498 8_2_L_gm1_PMOS=0.33 8_2_M_gm1_PMOS=6 8_2_W_gm1_PMOS=2.718`
 
 A design note: p8: p5 with Ib 40 uA
 
 ### Sau_CFCC (500 pF)
 
-| Limit | A search (line 32) | A exact re-solve (line 34) |
-|---|---|---|
-| PM>=45 | met (53.68) | met (53.68) |
-| PM<=90 | met (53.68) | met (53.68) |
-| Gain>100dB | met (112) | met (112) |
-| Ts<1us | met (0.7628) | met (0.7628) |
-| PSRR+<-60dB | met (-89.46) | met (-89.46) |
-| PSRR-<-60dB | met (-95.32) | met (-95.32) |
-| CMRR<-60dB | met (-94.42) | met (-94.42) |
-| vn<1mVrms | met (0.1883) | met (0.1883) |
-| |vos|<0.5mV | met (0.03639) | met (0.03639) |
-| TC<100ppm/C | met (0.2168) | met (0.2167) |
-| Area<500 | met (96.3) | met (96.3) |
+| Limit | A search (line 32) | A exact re-solve (line 34) | B search (call 2517) | B exact re-solve |
+|---|---|---|---|---|
+| PM>=45 | met (53.68) | met (53.68) | met (76.36) | met (76.36) |
+| PM<=90 | met (53.68) | met (53.68) | met (76.36) | met (76.36) |
+| Gain>100dB | met (112) | met (112) | met (103.9) | met (103.9) |
+| Ts<1us | met (0.7628) | met (0.7628) | met (0.7693) | met (0.7693) |
+| PSRR+<-60dB | met (-89.46) | met (-89.46) | met (-72.73) | met (-72.73) |
+| PSRR-<-60dB | met (-95.32) | met (-95.32) | met (-75.38) | met (-75.38) |
+| CMRR<-60dB | met (-94.42) | met (-94.42) | met (-83.47) | met (-83.47) |
+| vn<1mVrms | met (0.1883) | met (0.1883) | met (0.3473) | met (0.3473) |
+| |vos|<0.5mV | met (0.03639) | met (0.03639) | met (0.3276) | met (0.3276) |
+| TC<100ppm/C | met (0.2168) | met (0.2167) | met (5.363) | met (5.359) |
+| Area<500 | met (96.3) | met (96.3) | met (121.3) | met (121.3) |
 
-Other metrics: A search (line 32): gain_dB 112, pm_deg 53.68, gbw_Hz 6.39e+06, ts_rise_us 0.7628, ts_fall_us 0.6706, ts_us 0.7628, sr_V_per_us 4.829, psrr_pos_dB -89.46, psrr_neg_dB -95.32, cmrr_dB -94.42, vn_mVrms 0.1883, vos_mV 0.03639, tc_ppm 0.2168, area 96.3, power_mW 3.01; A exact re-solve (line 34): gain_dB 112, pm_deg 53.68, gbw_Hz 6.39e+06, ts_rise_us 0.7628, ts_fall_us 0.6706, ts_us 0.7628, sr_V_per_us 4.829, psrr_pos_dB -89.46, psrr_neg_dB -95.32, cmrr_dB -94.42, vn_mVrms 0.1883, vos_mV 0.03639, tc_ppm 0.2167, area 96.3, power_mW 3.01
+Other metrics: A search (line 32): gain_dB 112, pm_deg 53.68, gbw_Hz 6.39e+06, ts_rise_us 0.7628, ts_fall_us 0.6706, ts_us 0.7628, sr_V_per_us 4.829, psrr_pos_dB -89.46, psrr_neg_dB -95.32, cmrr_dB -94.42, vn_mVrms 0.1883, vos_mV 0.03639, tc_ppm 0.2168, area 96.3, power_mW 3.01; A exact re-solve (line 34): gain_dB 112, pm_deg 53.68, gbw_Hz 6.39e+06, ts_rise_us 0.7628, ts_fall_us 0.6706, ts_us 0.7628, sr_V_per_us 4.829, psrr_pos_dB -89.46, psrr_neg_dB -95.32, cmrr_dB -94.42, vn_mVrms 0.1883, vos_mV 0.03639, tc_ppm 0.2167, area 96.3, power_mW 3.01; B search (call 2517): gain_dB 103.9, pm_deg 76.36, gbw_Hz 2.91e+06, ts_rise_us 0.7693, ts_fall_us 0.2816, ts_us 0.7693, sr_V_per_us 0.2898, psrr_pos_dB -72.73, psrr_neg_dB -75.38, cmrr_dB -83.47, vn_mVrms 0.3473, vos_mV 0.3276, tc_ppm 5.363, area 121.3, power_mW 0.36; B exact re-solve: gain_dB 103.9, pm_deg 76.36, gbw_Hz 2.91e+06, ts_rise_us 0.7693, ts_fall_us 0.2816, ts_us 0.7693, sr_V_per_us 0.2898, psrr_pos_dB -72.73, psrr_neg_dB -75.38, cmrr_dB -83.47, vn_mVrms 0.3473, vos_mV 0.3276, tc_ppm 5.359, area 121.3, power_mW 0.36
 
-2 ns-step transient (same bench, circuit, load and stimulus): A rise 0.187 us, fall 0.241 us, end-window ptp 0 mV; B not run.
+2 ns-step transient (same bench, circuit, load and stimulus): A rise 0.187 us, fall 0.241 us, end-window ptp 0 mV; B rise 0.649 us, fall 0.254 us, end-window ptp 0 mV.
 
 A sizing (line 32): `C0=6.5p Ib=20u 0_8_L_BIASCM_PMOS=1 0_8_M_BIASCM_PMOS=4 0_8_W_BIASCM_PMOS=10 10_1_L_gm2_PMOS=0.5 10_1_M_gm2_PMOS=1 10_1_W_gm2_PMOS=0.42 11_1_L_gmf2_PMOS=0.5 11_1_M_gmf2_PMOS=80 11_1_W_gmf2_PMOS=10 15_2_L_gmc_NMOS=1 15_2_M_gmc_NMOS=64 15_2_W_gmc_NMOS=10 17_7_L_BIASCM_NMOS=1 17_7_M_BIASCM_NMOS=8 17_7_W_BIASCM_NMOS=10 21_2_L_LOAD2_NMOS=1 21_2_M_LOAD2_NMOS=4 21_2_W_LOAD2_NMOS=10 23_1_L_gm3_NMOS=1 23_1_M_gm3_NMOS=100 23_1_W_gm3_NMOS=10 7_1_L_gmf1_PMOS=0.5 7_1_M_gmf1_PMOS=3 7_1_W_gmf1_PMOS=0.42 8_2_L_gm1_PMOS=1 8_2_M_gm1_PMOS=2 8_2_W_gm1_PMOS=10`
+
+B sizing: `C0=13.47p Ib=21.76u 0_8_L_BIASCM_PMOS=0.7731 0_8_M_BIASCM_PMOS=5 0_8_W_BIASCM_PMOS=9.881 10_1_L_gm2_PMOS=0.5143 10_1_M_gm2_PMOS=17 10_1_W_gm2_PMOS=1.468 11_1_L_gmf2_PMOS=0.997 11_1_M_gmf2_PMOS=6 11_1_W_gmf2_PMOS=1.591 15_2_L_gmc_NMOS=0.4209 15_2_M_gmc_NMOS=1 15_2_W_gmc_NMOS=3.73 17_7_L_BIASCM_NMOS=0.5235 17_7_M_BIASCM_NMOS=2 17_7_W_BIASCM_NMOS=3.299 21_2_L_LOAD2_NMOS=0.5397 21_2_M_LOAD2_NMOS=4 21_2_W_LOAD2_NMOS=0.6011 23_1_L_gm3_NMOS=0.8754 23_1_M_gm3_NMOS=18 23_1_W_gm3_NMOS=0.9486 7_1_L_gmf1_PMOS=0.2282 7_1_M_gmf1_PMOS=9 7_1_W_gmf1_PMOS=0.5875 8_2_L_gm1_PMOS=0.2316 8_2_M_gm1_PMOS=2 8_2_W_gm1_PMOS=5.247`
 
 A design note: c30: C0 6.5p
 
 ### Song_DACFC (800 pF)
 
-| Limit | A search (line 12) |
-|---|---|
-| PM>=45 | met (112.7) |
-| PM<=90 | NOT met (112.7) |
-| Gain>100dB | met (104.9) |
-| Ts<1us | n/a (-) |
-| PSRR+<-60dB | met (-73.72) |
-| PSRR-<-60dB | met (-73.82) |
-| CMRR<-60dB | met (-109.3) |
-| vn<1mVrms | met (0.2095) |
-| |vos|<0.5mV | NOT met (0.5569) |
-| TC<100ppm/C | met (2.318) |
-| Area<500 | met (135.8) |
+| Limit | A search (line 26) | B search (call 9490) | B exact re-solve |
+|---|---|---|---|
+| PM>=45 | met (81.43) | met (81.59) | met (81.59) |
+| PM<=90 | met (81.43) | met (81.59) | met (81.59) |
+| Gain>100dB | NOT met (65.39) | NOT met (66.34) | NOT met (66.34) |
+| Ts<1us | met (0.9768) | NOT met (1.088) | NOT met (1.088) |
+| PSRR+<-60dB | met (-60.72) | met (-63.29) | met (-63.29) |
+| PSRR-<-60dB | met (-61.55) | met (-64.09) | met (-64.09) |
+| CMRR<-60dB | met (-66.88) | met (-67.51) | met (-67.51) |
+| vn<1mVrms | met (0.6454) | met (0.8451) | met (0.8451) |
+| |vos|<0.5mV | met (0.4313) | met (0.4365) | met (0.4365) |
+| TC<100ppm/C | met (10.64) | met (8.97) | met (8.959) |
+| Area<500 | met (145.6) | met (145.5) | met (145.5) |
 
-Other metrics: A search (line 12): gain_dB 104.9, pm_deg 112.7, gbw_Hz 6.23e+05, ts_rise_us -, ts_fall_us -, ts_us -, sr_V_per_us 0.1772, psrr_pos_dB -73.72, psrr_neg_dB -73.82, cmrr_dB -109.3, vn_mVrms 0.2095, vos_mV -0.5569, tc_ppm 2.318, area 135.8, power_mW 0.7108
+Other metrics: A search (line 26): gain_dB 65.39, pm_deg 81.43, gbw_Hz 1.17e+06, ts_rise_us 0.9768, ts_fall_us 0.8852, ts_us 0.9768, sr_V_per_us 0.5823, psrr_pos_dB -60.72, psrr_neg_dB -61.55, cmrr_dB -66.88, vn_mVrms 0.6454, vos_mV 0.4313, tc_ppm 10.64, area 145.6, power_mW 4.145; B search (call 9490): gain_dB 66.34, pm_deg 81.59, gbw_Hz 1.17e+06, ts_rise_us 0.9796, ts_fall_us 1.088, ts_us 1.088, sr_V_per_us 0.6123, psrr_pos_dB -63.29, psrr_neg_dB -64.09, cmrr_dB -67.51, vn_mVrms 0.8451, vos_mV 0.4365, tc_ppm 8.97, area 145.5, power_mW 4.157; B exact re-solve: gain_dB 66.34, pm_deg 81.59, gbw_Hz 1.17e+06, ts_rise_us 0.9796, ts_fall_us 1.088, ts_us 1.088, sr_V_per_us 0.6123, psrr_pos_dB -63.29, psrr_neg_dB -64.09, cmrr_dB -67.51, vn_mVrms 0.8451, vos_mV 0.4365, tc_ppm 8.959, area 145.5, power_mW 4.157
 
-2 ns-step transient (same bench, circuit, load and stimulus): A rise - us, fall - us, end-window ptp 664.9 mV; B not run.
+2 ns-step transient (same bench, circuit, load and stimulus): A rise 0.389 us, fall 0.421 us, end-window ptp 0 mV; B rise 0.387 us, fall 0.419 us, end-window ptp 0 mV.
 
-A sizing (line 12): `C0=15p C1=1p Ib=20u 0_8_L_BIASCM_PMOS=1 0_8_M_BIASCM_PMOS=4 0_8_W_BIASCM_PMOS=10 10_1_L_gm2_PMOS=1 10_1_M_gm2_PMOS=4 10_1_W_gm2_PMOS=10 11_1_L_gmf2_PMOS=1 11_1_M_gmf2_PMOS=50 11_1_W_gmf2_PMOS=10 17_7_L_BIASCM_NMOS=1 17_7_M_BIASCM_NMOS=4 17_7_W_BIASCM_NMOS=10 21_2_L_LOAD2_NMOS=1 21_2_M_LOAD2_NMOS=4 21_2_W_LOAD2_NMOS=1 23_1_L_gm3_NMOS=0.5 23_1_M_gm3_NMOS=25 23_1_W_gm3_NMOS=10 58_2_L_gmf1_PMOS=1 58_2_M_gmf1_PMOS=4 58_2_W_gmf1_PMOS=10 5_2_L_gma1_PMOS=1 5_2_M_gma1_PMOS=16 5_2_W_gma1_PMOS=10 7_1_L_gma2_PMOS=1 7_1_M_gma2_PMOS=4 7_1_W_gma2_PMOS=10 8_2_L_gm1_PMOS=0.5 8_2_M_gm1_PMOS=20 8_2_W_gm1_PMOS=10`
+A sizing (line 26): `C0=3.731p C1=15.62p Ib=14.82u 0_8_L_BIASCM_PMOS=0.6209 0_8_M_BIASCM_PMOS=4 0_8_W_BIASCM_PMOS=9.133 10_1_L_gm2_PMOS=0.3943 10_1_M_gm2_PMOS=68 10_1_W_gm2_PMOS=3.578 11_1_L_gmf2_PMOS=0.1743 11_1_M_gmf2_PMOS=21 11_1_W_gmf2_PMOS=7.179 17_7_L_BIASCM_NMOS=1 17_7_M_BIASCM_NMOS=10 17_7_W_BIASCM_NMOS=1.03 21_2_L_LOAD2_NMOS=0.4378 21_2_M_LOAD2_NMOS=29 21_2_W_LOAD2_NMOS=1.855 23_1_L_gm3_NMOS=0.2172 23_1_M_gm3_NMOS=3 23_1_W_gm3_NMOS=5.495 58_2_L_gmf1_PMOS=0.3751 58_2_M_gmf1_PMOS=2 58_2_W_gmf1_PMOS=2.919 5_2_L_gma1_PMOS=0.2164 5_2_M_gma1_PMOS=13 5_2_W_gma1_PMOS=0.818 7_1_L_gma2_PMOS=0.1913 7_1_M_gma2_PMOS=38 7_1_W_gma2_PMOS=0.5118 8_2_L_gm1_PMOS=0.488 8_2_M_gm1_PMOS=1 8_2_W_gm1_PMOS=6.697`
 
-A design note: f1: e1 op: offset is the C0 current-buffer branch (xm62 33.21 uA vs xm71 32.90 uA injected at VOUTN, input pair 4.67 vs 5.12 uA); the branch devices sit in triode, so it balances only when VOUTN = net70; VOUTN = VDD - Vsg(gma1, W/L 40 at 30 uA) = 0.567 V vs net70 = VDD - Vsg(xm68, BIASCM*4 = W/L 160 at 33 uA) = 0.718 V; gma1 W10 M16 L1 (W/L 160) on d1
+B sizing: `C0=3.731p C1=15.62p Ib=14.82u 0_8_L_BIASCM_PMOS=0.6209 0_8_M_BIASCM_PMOS=4 0_8_W_BIASCM_PMOS=9.133 10_1_L_gm2_PMOS=0.3943 10_1_M_gm2_PMOS=68 10_1_W_gm2_PMOS=3.578 11_1_L_gmf2_PMOS=0.1743 11_1_M_gmf2_PMOS=21 11_1_W_gmf2_PMOS=7.179 17_7_L_BIASCM_NMOS=0.5091 17_7_M_BIASCM_NMOS=10 17_7_W_BIASCM_NMOS=0.5254 21_2_L_LOAD2_NMOS=0.4378 21_2_M_LOAD2_NMOS=29 21_2_W_LOAD2_NMOS=1.855 23_1_L_gm3_NMOS=0.2172 23_1_M_gm3_NMOS=3 23_1_W_gm3_NMOS=5.495 58_2_L_gmf1_PMOS=0.3751 58_2_M_gmf1_PMOS=2 58_2_W_gmf1_PMOS=2.919 5_2_L_gma1_PMOS=0.2164 5_2_M_gma1_PMOS=13 5_2_W_gma1_PMOS=0.818 7_1_L_gma2_PMOS=0.1913 7_1_M_gma2_PMOS=38 7_1_W_gma2_PMOS=0.5118 8_2_L_gm1_PMOS=0.488 8_2_M_gm1_PMOS=1 8_2_W_gm1_PMOS=6.697`
+
+A design note: k1: B best + NMOS sink/cascode group L 0.509->1 at same W/L
 
 ### Yan_AZ (1.5e+04 pF)
 
-| Limit | A search (line 2) |
-|---|---|
-| PM>=45 | met (112.7) |
-| PM<=90 | NOT met (112.7) |
-| Gain>100dB | met (136.1) |
-| Ts<1us | n/a (-) |
-| PSRR+<-60dB | met (-89.58) |
-| PSRR-<-60dB | met (-96.33) |
-| CMRR<-60dB | met (-94.87) |
-| vn<1mVrms | met (0.06392) |
-| |vos|<0.5mV | met (0.0007) |
-| TC<100ppm/C | met (0.2168) |
-| Area<500 | met (334.6) |
+| Limit | A search (line 14) | A exact re-solve (line 22) | B search (call 7574) | B exact re-solve |
+|---|---|---|---|---|
+| PM>=45 | met (47.22) | met (47.22) | met (60.13) | met (60.13) |
+| PM<=90 | met (47.22) | met (47.22) | met (60.13) | met (60.13) |
+| Gain>100dB | met (103) | met (103) | NOT met (96.72) | NOT met (96.72) |
+| Ts<1us | met (0.9098) | met (0.9098) | met (0.6111) | met (0.6111) |
+| PSRR+<-60dB | met (-80.12) | met (-80.12) | met (-75.81) | met (-75.81) |
+| PSRR-<-60dB | met (-73.6) | met (-73.6) | met (-70.72) | met (-70.72) |
+| CMRR<-60dB | met (-70.05) | met (-70.05) | met (-66.6) | met (-66.6) |
+| vn<1mVrms | met (0.09622) | met (0.09622) | met (0.1553) | met (0.1553) |
+| |vos|<0.5mV | met (0.2933) | met (0.2933) | met (0.242) | met (0.242) |
+| TC<100ppm/C | met (8.405) | met (8.4) | met (9.578) | met (9.573) |
+| Area<500 | met (123.2) | met (123.2) | met (131.6) | met (131.6) |
 
-Other metrics: A search (line 2): gain_dB 136.1, pm_deg 112.7, gbw_Hz 1.26e+06, ts_rise_us -, ts_fall_us -, ts_us -, sr_V_per_us 0.03563, psrr_pos_dB -89.58, psrr_neg_dB -96.33, cmrr_dB -94.87, vn_mVrms 0.06392, vos_mV 0.0007, tc_ppm 0.2168, area 334.6, power_mW 4.839
+Other metrics: A search (line 14): gain_dB 103, pm_deg 47.22, gbw_Hz 1.28e+06, ts_rise_us 0.8814, ts_fall_us 0.9098, ts_us 0.9098, sr_V_per_us 0.9976, psrr_pos_dB -80.12, psrr_neg_dB -73.6, cmrr_dB -70.05, vn_mVrms 0.09622, vos_mV -0.2933, tc_ppm 8.405, area 123.2, power_mW 0.3506; A exact re-solve (line 22): gain_dB 103, pm_deg 47.22, gbw_Hz 1.28e+06, ts_rise_us 0.8814, ts_fall_us 0.9098, ts_us 0.9098, sr_V_per_us 0.9976, psrr_pos_dB -80.12, psrr_neg_dB -73.6, cmrr_dB -70.05, vn_mVrms 0.09622, vos_mV -0.2933, tc_ppm 8.4, area 123.2, power_mW 0.3506; B search (call 7574): gain_dB 96.72, pm_deg 60.13, gbw_Hz 2.95e+06, ts_rise_us 0.6111, ts_fall_us 0.5071, ts_us 0.6111, sr_V_per_us 0.8893, psrr_pos_dB -75.81, psrr_neg_dB -70.72, cmrr_dB -66.6, vn_mVrms 0.1553, vos_mV -0.242, tc_ppm 9.578, area 131.6, power_mW 0.3762; B exact re-solve: gain_dB 96.72, pm_deg 60.13, gbw_Hz 2.95e+06, ts_rise_us 0.6111, ts_fall_us 0.5071, ts_us 0.6111, sr_V_per_us 0.8893, psrr_pos_dB -75.81, psrr_neg_dB -70.72, cmrr_dB -66.6, vn_mVrms 0.1553, vos_mV -0.242, tc_ppm 9.573, area 131.6, power_mW 0.3762
 
-2 ns-step transient (same bench, circuit, load and stimulus): A rise - us, fall - us, end-window ptp 521.3 mV; B not run.
+2 ns-step transient (same bench, circuit, load and stimulus): A rise 0.839 us, fall 0.833 us, end-window ptp 0 mV; B rise 0.574 us, fall 0.662 us, end-window ptp 0 mV.
 
-A sizing (line 2): `C0=1.4p C1=100p Ib=40u 0_14_L_BIASCM_PMOS=1 0_14_M_BIASCM_PMOS=4 0_14_W_BIASCM_PMOS=0.8 11_1_L_gm2_PMOS=1 11_1_M_gm2_PMOS=4 11_1_W_gm2_PMOS=0.8 13_1_L_gmf2_PMOS=0.5 13_1_M_gmf2_PMOS=100 13_1_W_gmf2_PMOS=10 14_4_L_gm8_NMOS=1 14_4_M_gm8_NMOS=4 14_4_W_gm8_NMOS=10 16_4_L_gm5_NMOS=1 16_4_M_gm5_NMOS=20 16_4_W_gm5_NMOS=10 18_1_L_gm3_NMOS=1 18_1_M_gm3_NMOS=100 18_1_W_gm3_NMOS=10 19_16_L_BIASCM_NMOS=1 19_16_M_BIASCM_NMOS=4 19_16_W_BIASCM_NMOS=10 22_1_L_gmb1_NMOS=1 22_1_M_gmb1_NMOS=4 22_1_W_gmb1_NMOS=2 23_1_L_gmb2_NMOS=1 23_1_M_gmb2_NMOS=4 23_1_W_gmb2_NMOS=2 9_2_L_gm1_PMOS=0.5 9_2_M_gm1_PMOS=20 9_2_W_gm1_PMOS=10 R0=1k R1=3k R2=3k`
+A sizing (line 14): `C0=1.135p C1=10p Ib=37.57u 0_14_L_BIASCM_PMOS=0.2311 0_14_M_BIASCM_PMOS=12 0_14_W_BIASCM_PMOS=7.42 11_1_L_gm2_PMOS=0.2103 11_1_M_gm2_PMOS=14 11_1_W_gm2_PMOS=4.108 13_1_L_gmf2_PMOS=0.5 13_1_M_gmf2_PMOS=97 13_1_W_gmf2_PMOS=6.08 14_4_L_gm8_NMOS=0.509 14_4_M_gm8_NMOS=4 14_4_W_gm8_NMOS=7.262 16_4_L_gm5_NMOS=0.1571 16_4_M_gm5_NMOS=10 16_4_W_gm5_NMOS=1.541 18_1_L_gm3_NMOS=1 18_1_M_gm3_NMOS=17 18_1_W_gm3_NMOS=4.83 19_16_L_BIASCM_NMOS=0.7514 19_16_M_BIASCM_NMOS=24 19_16_W_BIASCM_NMOS=0.8588 22_1_L_gmb1_NMOS=0.2033 22_1_M_gmb1_NMOS=66 22_1_W_gmb1_NMOS=2.49 23_1_L_gmb2_NMOS=0.4783 23_1_M_gmb2_NMOS=87 23_1_W_gmb2_NMOS=2.155 9_2_L_gm1_PMOS=0.447 9_2_M_gm1_PMOS=3 9_2_W_gm1_PMOS=5.921 R0=153.1k R1=128.6k R2=223.1k`
 
-A design note: z3: z1 with BIASCM_PMOS and gm2 W0.8 (more tail compression)
+B sizing: `C0=1.135p C1=12.21p Ib=37.57u 0_14_L_BIASCM_PMOS=0.2311 0_14_M_BIASCM_PMOS=12 0_14_W_BIASCM_PMOS=7.42 11_1_L_gm2_PMOS=0.2103 11_1_M_gm2_PMOS=14 11_1_W_gm2_PMOS=4.108 13_1_L_gmf2_PMOS=0.2871 13_1_M_gmf2_PMOS=97 13_1_W_gmf2_PMOS=3.493 14_4_L_gm8_NMOS=0.509 14_4_M_gm8_NMOS=4 14_4_W_gm8_NMOS=7.262 16_4_L_gm5_NMOS=0.1571 16_4_M_gm5_NMOS=10 16_4_W_gm5_NMOS=1.541 18_1_L_gm3_NMOS=0.5054 18_1_M_gm3_NMOS=17 18_1_W_gm3_NMOS=2.439 19_16_L_BIASCM_NMOS=0.7514 19_16_M_BIASCM_NMOS=24 19_16_W_BIASCM_NMOS=0.8588 22_1_L_gmb1_NMOS=0.2033 22_1_M_gmb1_NMOS=66 22_1_W_gmb1_NMOS=2.49 23_1_L_gmb2_NMOS=0.4783 23_1_M_gmb2_NMOS=87 23_1_W_gmb2_NMOS=2.155 9_2_L_gm1_PMOS=0.447 9_2_M_gm1_PMOS=2 9_2_W_gm1_PMOS=5.921 R0=153.1k R1=128.6k R2=223.1k`
+
+A design note: r4: b3 with gm1 M 3 and C0 10p
