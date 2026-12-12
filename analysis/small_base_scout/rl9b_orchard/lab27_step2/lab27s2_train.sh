@@ -99,8 +99,12 @@ if [ ! -e $RUN/DONE ]; then
   WR=$(sed -n 's/^WR=//p' $T/train_params.env)
   [ "$(sha1sum < $INIT/adapter_model.safetensors | cut -d' ' -f1)" = $INIT_SHA1 ] || { log "ABORT: $INIT is not cs3's adapter"; exit 4; }
   log "train: $N rows, $STEPS steps of 16, warmup_ratio $WR (= 10 warm-up steps), init $INIT; newest checkpoint: $(ls -d $RUN/ckpt/step_* 2>/dev/null | sort -t_ -k2 -n | tail -1 | xargs -r basename)"
-  mkdir -p $T/cache/triton $T/cache/inductor
+  mkdir -p $T/cache/triton $T/cache/inductor $T/cache/tilelang
+  # CUDA_HOME: fla 0.5.2 runs the GDN backward through tilelang on Hopper (its Triton path is marked broken on sm90 with
+  # Triton >= 3.4, fla #640); tilelang JIT-compiles with nvcc, and the env's pip nvcc 13.4 fails against its CUDA 13.0
+  # runtime headers (CCCL check). The node's CUDA 13.0 toolkit gives nvcc and headers of one version (12-12 04:01 failure).
   cd $T
+  CUDA_HOME=/usr/local/cuda-13.0 TILELANG_CACHE_DIR=$T/cache/tilelang \
   TRITON_CACHE_DIR=$T/cache/triton TORCHINDUCTOR_CACHE_DIR=$T/cache/inductor OMP_NUM_THREADS=8 \
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONPATH=$S2/repo_2db800e \
     $KPY -m torch.distributed.run --standalone --nproc_per_node 4 -m llm_finetune.rl_dataxp.sft_rows \
