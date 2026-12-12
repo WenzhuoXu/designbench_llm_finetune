@@ -1,6 +1,11 @@
 # Chain USR1 boundary repair (coordinator 12-12, after the 06:41 boundary of job 184958)
 
-Status: built; NOT installed. The Orchard install is waiting for the owner's decision in the session that built it.
+Status: installed with the owner's approval on 12-12.
+- 09:46: helper, stages 73 and 74 (+ step2 copies and MD5SUMS_s2 line), chain_v3.sh.
+- 09:59: stage 72 (+ copy and line), after it ended rc=0 at 09:56.
+- 09:59:59: successor 185438 replaced by 185460 (afterany:185083). Slurm's stored script of 185460 has md5 9311c9a9, the
+  repaired chain_v3.sh.
+- Stage 73 started at 09:56:19 from the new file.
 
 ## What failed at 06:41 (job 184958)
 
