@@ -1,0 +1,25 @@
+# cap5fv (stage 66, coordinator 12-11): agent_loops_9b_cap4v.yaml with cell_windows T4|improve [3, 4] and the T4 hand-off text switch on.
+# cap4v 6-call amendment (coordinator 12-10; roundtable 20261209-233522-18c0, AMEND_cap4v_6call_20261210.md): k_calls 6, every
+# cell 6 charged calls / at most 7 decisions; the installed form had k_calls 2 (2 calls / 3 decisions).
+# cap4v = stage 64 (coordinator 12-09 build order; roundtable 20261209-152850-77db P3 (C)): cap4 NR's file with cell_windows {}
+# (every cell 2 calls / 3 decisions) and the call weight in every cell. k_calls 2 unchanged.
+# cap4 branch NOT RECOVERED (coordinator 12-09; analysis/b27_eval_20261207/PLAN_cap4_20261209.md (2) Windows): T1 / T3 / T4 improve
+# 2 charged calls / at most 3 decisions, T2 improve 3 / 5, repair cells [k_calls, k_calls + 1] = 2 / 3 (ends at the first feasible
+# design); no absolute call weight in any cell (call_weight_cells []). Everything else is cap3's file (agent_loops_9b.yaml).
+# cap3 (coordinator 12-09 08:20): cell_windows and call_weight_cells add T3|anchor and T4|improve (5 charged calls, at most
+# 10 decisions, weight .3 + .7 (41 - c) / 40 with c the absolute post-call index; anchor starts begin at c = 1).
+# cap2 (coordinator 12-08 21:35): cap1's file plus cell_windows and call_weight_cells (dopt_rl/agent_loop.py cap2 note).
+# 9B line (Qwen3.5-9B): configs/agent_loops.yaml plus presence_penalty 1.5, the 9B measurement sampler's value
+# (dopt9b_measure.sh, model card). With presence_penalty > 0 dopt_rl/agent_loop.py (two-request overlay) runs each
+# decision as dopt/llm.py LLMActor.reply does: a think request, then an answer request, the penalty on each.
+# Loaded by every AgentLoopWorker (verl/experimental/agent_loop/agent_loop.py:563-569) from
+# actor_rollout_ref.rollout.agent.agent_loop_config_path; hydra.utils.instantiate passes the keys as __init__ kwargs.
+- name: dopt_b1
+  _target_: dopt_rl.agent_loop.DoptB1AgentLoop
+  k_calls: 6            # cap4v 6-call amendment (12-10): counted calls per continuation; learner-end admission stays data.dopt_k_calls 2
+  cell_windows: {"T4|improve": [3, 4]}   # cap5fv r3 section 5 item 1: T4|improve 3 charged calls / 4 decisions; every other cell [k_calls, k_calls + 1] = [6, 7]
+  call_weight_cells: ["T1|repair", "T1|improve", "T2|repair", "T2|improve", "T3|repair", "T3|improve", "T4|repair", "T4|improve"]   # cap4v: weight .3 + .7 (41 - c) / 40 in every cell (row r); estimator g forms w(c_abs) r_raw itself
+  answer_cap: 1024      # dopt/llm.py LLMActor default, the same as measurement
+  presence_penalty: 1.5 # 9B measurement sampler; 0 (absent) keeps the single-request path of the 27B run
+  t4_handoff_text: true # cap5fv (PLAN method 6): T4 sessions read the hand-off sentence (harness_cap5fv dopt/context.py); code default off
+  log_dir: ${oc.env:DOPT_B1_ROLLOUT_DIR}   # lean episode logs, one per session (uid-keyed); learner prefixes are read back from here
