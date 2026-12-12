@@ -14,9 +14,11 @@ set -uo pipefail
 W=/project/community/wxu2; L=$W/dopt_b1_9b/lab27; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
 log() { echo "=== $(date '+%F %T') [74_lab27r3_9b] $*"; }
 # chain USR1 boundary (dopt_sft/code/usr1_boundary.sh, coordinator 12-12): a stage started after this job's USR1 exits 75 at once
-# (the chain ends); this stage's own rc=138 marker of the boundary becomes an rc=75 marker (resumable)
+# (the chain ends); this stage's own rc=138 marker of the boundary becomes an rc=75 marker (resumable); stop_ep ends every
+# process of the work before the stage exits
 UB=$CHAIN_DIR/code/usr1_boundary.sh
-if [ -f $UB ]; then . $UB; else ub_guard() { :; }; ub_fix_marker() { :; }; fi
+[ -f $UB ] || { log "ABORT: $UB missing"; exit 2; }
+. $UB
 ub_guard 74_lab27r3_9b
 [ -e $L/run3/STOP ] && { log "lab27 run3/STOP present: nothing to do"; exit 0; }
 [ -s $L/lab27_chain_r3.sh ] || { log "ABORT: $L/lab27_chain_r3.sh missing"; exit 2; }
@@ -29,10 +31,9 @@ START=/tmp/74_lab27r3_start_${SLURM_JOB_ID:-$$}; touch $START
 log "start: lab27_chain_r3.sh on GPUs ${CUDA_VISIBLE_DEVICES:-?}"
 setsid bash $L/lab27_chain_r3.sh &
 EP=$!
-stop_ep() {
-  kill -TERM $EP 2>/dev/null
-  for i in $(seq 1 40); do kill -0 $EP 2>/dev/null || break; sleep 10; done
-  kill -KILL -- -$EP 2>/dev/null
+stop_ep() {   # usr1_boundary.sh: TERM to the work, then to every process below it (torchrun's training processes run in sessions
+               # of their own), KILL leftovers; returns when none is left and no process of ours holds a GPU of this job
+  ub_stop_tree 74_lab27r3_9b $EP
   rm -f $START
 }
 while kill -0 $EP 2>/dev/null; do
