@@ -9,6 +9,11 @@
 set -uo pipefail
 W=/project/community/wxu2; S2=$W/dopt_b1_9b/lab27/step2; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}; T=$S2/work
 log() { echo "=== $(date '+%F %T') [73_evallab27s2_9b] $*"; }
+# chain USR1 boundary (dopt_sft/code/usr1_boundary.sh, coordinator 12-12): a stage started after this job's USR1 exits 75 at once
+# (the chain ends); this stage's own rc=138 marker of the boundary becomes an rc=75 marker (resumable)
+UB=$CHAIN_DIR/code/usr1_boundary.sh
+if [ -f $UB ]; then . $UB; else ub_guard() { :; }; ub_fix_marker() { :; }; fi
+ub_guard 73_evallab27s2_9b
 [ -e $S2/STOP ] && { log "lab27/step2/STOP present: nothing to do"; exit 0; }
 (cd $S2 && md5sum -c --quiet MD5SUMS_s2) || { log "ABORT: $S2/MD5SUMS_s2 check failed"; exit 2; }
 [ -e $T/TRAIN_DONE ] || { log "ABORT: $T/TRAIN_DONE missing; stage 72 has not finished"; exit 3; }
@@ -30,7 +35,7 @@ stop_ep() {
 while kill -0 $EP 2>/dev/null; do
   if [ -e $CHAIN_DIR/USR1 ] && [ $CHAIN_DIR/USR1 -nt $START ]; then
     log "chain USR1: stopping the measurement (resumable)"
-    stop_ep; exit 75
+    ub_fix_marker 73_evallab27s2_9b; stop_ep; ub_fix_marker 73_evallab27s2_9b; exit 75
   fi
   if [ -e $S2/STOP ]; then
     log "lab27/step2/STOP: stopping the measurement (checkpoints kept)"
