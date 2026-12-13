@@ -29,3 +29,24 @@
 - Phase C (lab27_chain_r5.sh): lab27_chain_r4.sh with run5, the r5 states and pool, harness_r5, and the step-4
   merge. 26 diff lines.
 - Units: g27 2 per state, the step-4 model ("cs3" role) 3 per state. At 740 states that is 1,480 + 2,220.
+
+## Stage 81 failure at 05:50 and repair (coordinator 12-13 06:08)
+
+Stage 81 ended at 05:50:23 with rc=2. Phases A and B kept their outputs: 150 + 150 episodes and a pool of 8,049 entries.
+
+Defect 1, phase C (lab27_chain_r5.sh, lines 72-74):
+- The per-host solver check ran on $W/dopt/data/families/v4/{T3,T4}/train.jsonl.
+- In harness_r5, T4 is ThermalEnvR2, which rejects the v4 records ("declares solver revision None").
+- The check now runs on the round-5 problem files, r5/data/T4_v42_train_prelim.jsonl and T2pub_v1_train.jsonl.
+
+Defect 2, phase B (the round-4 draw):
+- Each pick round's order was built from the T3 and T4 rows only (`seq` from t3 and t4), so every T2pub pick was discarded: 0 states from 3,398 eligible entries.
+- lab27_draw_r5.py appends the rows of any other family, shuffled with the same generator.
+- With only T3/T4 present, no random number changes. The T4 draw rerun is byte-identical to 05:48's.
+- The T2pub draw gives 370 states over 50 problems, picks 32-39. Calls-left bins: 5:45, 10:45, 15:46, 20:48, 25:91, 30:47, 35:48.
+
+Install (fix_0613/fix_r5.sh):
+- r5_states.sh calls lab27_draw_r5.py, and MD5SUMS_r5 is rewritten.
+- The T4-only states file is moved to r5work/states_lab27_r5.t4only_0548.jsonl, so phase B redraws to 740 states and rewrites MD5SUMS_r5c.
+- The originals are kept as *.orig_0548.
+- 06:12: stages/81_lab27r5_9b.failed was moved to r5/81_lab27r5_9b.failed_0550. Chain 185083 was idle-polling and restarts the stage.
