@@ -7,6 +7,7 @@
 # samples, 3 cs3 samples), harness t1pub/repo, solver stack and vLLM env of j3543. GPU 4 is taken under
 # $W/gpu4.lock (the owner's ~10 GB training process stays on it). GPUS=q (cs3 only, 12-13 09:5x): GPUs 0-3 (RTX 4000 Ada
 # 20 GB, each holding ~5 GB of the owner's training), TP 4, utilisation .58 (~12 GB a card), under $W/gpu0123.lock.
+# MAXST=N: the clients take the first N states of the order only (lab27_collect.py --max-states).
 # TERM: clients stop, checkpointed units resume (rc 75).
 set -uo pipefail
 ROLE=${ROLE:-cs3}; GPUS=${GPUS:-4}
@@ -65,7 +66,7 @@ log "server ready ($(( $(date +%s) - T0 )) s; GPU(s) $DEVS in use (largest) $(gp
 for J in $(seq 0 $((NSH - 1))); do
   setsid $HPY $C/lab27_collect.py --states $C/states_t1pub.jsonl --pool $C/pool --out $OUT --role $ROLE \
     --base-url "http://127.0.0.1:$P/v1" --tokenizer $TOKD $EXTRA --actor-id "$ACTOR_ID" --checkpoint "$CKPT" \
-    --conc $((CONC / NSH)) --solve-slots 6 >> $C/logs/client_${ROLE}_$(date +%m%d_%H%M)_$J.log 2>&1 &
+    --conc $((CONC / NSH)) --solve-slots 6 ${MAXST:+--max-states $MAXST} >> $C/logs/client_${ROLE}_$(date +%m%d_%H%M)_$J.log 2>&1 &
   CPS+=($!)
 done
 while :; do
