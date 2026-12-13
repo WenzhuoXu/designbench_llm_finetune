@@ -1,4 +1,6 @@
 #!/bin/bash
+# 12-13 10:1x: T4 = the final v4.2 held-out file (data/T4_v42_heldout_final.jsonl, stdeval labels final, 10 problems incl.
+# T4_board_0108); after the step-5 measurement, cs3 on T4_board_0108 x seeds 0-2 (measure_cs3_0108.sh) for the paired table.
 # lab27 step 5, held-out measurement (coordinator 12-13: T4 v4.2 and T2pub held-out, harness_r5, paired with cs3). eval_lab27s4.sh (step 4) with the step-5 paths, FAMS "T4 T2pub", the held-out files PF_T4 / PF_T2pub, the measurement copy measure_orch_lab27s5.sh (harness_r5) and readouts_s5.sh in place of tables_s4.sh: run
 # by chain stage 80_evallab27s4_9b.sh on the chain job's 4 H100s after stage 79. The merge of base + the step-4 adapter
 # (step4/work/run/final) is done here, into the node's local /tmp (merge_sft_adapter.py, 248 modules):
@@ -66,7 +68,7 @@ if [ ! -e $MS/EVAL_DONE ]; then
     done
   done
   log "vLLM ready ($(( $(date +%s) - T0 )) s; $(grep -hE 'GPU KV cache size' $MS/logs/vllm_g0.log | tail -1 | cut -c1-160))"
-  N=s5 M=$MS MERGED=$MERGED URLS=$URLS CONC=$CONC SEED_PHASES="3" ARMS=sft FAMS="T4 T2pub" PF_T4=$S5/data/T4_v42_heldout_prelim.jsonl PF_T2pub=$S5/data/T2pub_v1_heldout.jsonl NO_BACKUP=1 \
+  N=s5 M=$MS MERGED=$MERGED URLS=$URLS CONC=$CONC SEED_PHASES="3" ARMS=sft FAMS="T4 T2pub" PF_T4=$S5/data/T4_v42_heldout_final.jsonl PF_T2pub=$S5/data/T2pub_v1_heldout.jsonl NO_BACKUP=1 \
     setsid env $PYHOME bash $MEAS >> $MS/logs/measure.log 2>&1 &
   MP=$!
   while kill -0 $MP 2>/dev/null; do
@@ -79,6 +81,51 @@ if [ ! -e $MS/EVAL_DONE ]; then
   [ $RC -eq 0 ] || exit $RC
   touch $MS/EVAL_DONE
   ~/bin/gbk.sh $MS orchard/home/lab27s5/meas keep >> $S5/logs/backup.log 2>&1 && log "meas backed up (orchard/home/lab27s5/meas)"
+fi
+# cs3 on T4_board_0108 x seeds 0-2 (coordinator 12-13 10:1x): the final T4 v4.2 held-out file (stdeval labels 'final') holds
+# T4_board_0108, which cs3's stored episodes (drc j3522) do not cover, and not T4_board_0060. One vLLM server on the first
+# GPU with j3522's serving (base Qwen3.5-9B + the cs3 LoRA adapters/run3/final as sft9b_r3, max-num-seqs 48, utilisation
+# .75), then measure_cs3_0108.sh (harness_r5, j3522's client settings). Per-decision checkpoints: a rerun resumes.
+C8=$MS/cs3_0108; ADP3=$R9/adapters/run3/final
+if [ ! -e $C8/DONE ]; then
+  mkdir -p $C8/logs
+  [ "$(sha1sum < $ADP3/adapter_model.safetensors | cut -c1-12)" = 072eadbc1d5d ] || { log "ABORT: $ADP3 is not cs3's adapter (sha1 072eadbc1d5d)"; exit 4; }
+  G0=$(echo ${CUDA_VISIBLE_DEVICES:-0} | cut -d, -f1)
+  for i in $(seq 1 30); do
+    [ "$(nvidia-smi -i $G0 --query-gpu=memory.used --format=csv,noheader,nounits | tr -d ' ')" -lt 5000 ] && break; sleep 10
+  done
+  PORT=$($PY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$G0;
+    exec setsid env $PYHOME $PY -m vllm.entrypoints.openai.api_server --model $BASE \
+      --served-model-name base --host 127.0.0.1 --port $PORT --dtype bfloat16 --max-model-len 131072 \
+      --gpu-memory-utilization 0.75 --max-num-seqs 48 --enable-prefix-caching \
+      --limit-mm-per-prompt '{"image":0,"video":0}' \
+      --enable-lora --max-lora-rank 64 --max-loras 1 --lora-modules "sft9b_r3=$ADP3" ) > $C8/logs/vllm_cs3.log 2>&1 &
+  CSP=$!; CMP=""
+  stop_cs3() { [ -n "$CMP" ] && kill -TERM -- -$CMP 2>/dev/null; kill -TERM -- -$CSP 2>/dev/null; sleep 15
+               [ -n "$CMP" ] && kill -KILL -- -$CMP 2>/dev/null; kill -KILL -- -$CSP 2>/dev/null; }
+  trap 'stop_cs3; rm -rf $ORCH_TMP' EXIT
+  T0=$(date +%s)
+  until curl -sf "http://127.0.0.1:$PORT/v1/models" 2>/dev/null | grep -q '"sft9b_r3"'; do
+    [ $TERMD -eq 0 ] || { log "TERM while the cs3 server started: stopped (resumable)"; exit 75; }
+    kill -0 $CSP 2>/dev/null || { log "ABORT: the cs3 vLLM server exited ($(grep -ihE 'error' $C8/logs/vllm_cs3.log | tail -2 | cut -c1-300))"; exit 25; }
+    [ $(( $(date +%s) - T0 )) -lt 1800 ] || { log "ABORT: cs3 vLLM not ready in 30 min"; exit 25; }
+    sleep 10
+  done
+  log "cs3 vLLM ready on GPU $G0 ($(( $(date +%s) - T0 )) s): base + sft9b_r3 = $ADP3 (sha1 072eadbc1d5d)"
+  URLS=http://127.0.0.1:$PORT/v1 M=$C8 PF=$S5/data/T4_v42_heldout_final_0108.jsonl ADAPTER=$ADP3 \
+    setsid env $PYHOME bash $S5/measure_cs3_0108.sh >> $C8/logs/measure.log 2>&1 &
+  CMP=$!
+  while kill -0 $CMP 2>/dev/null; do
+    [ $TERMD -eq 0 ] || { log "TERM during cs3 on T4_board_0108: client and server stopped (resumable)"; exit 75; }
+    sleep 10
+  done
+  wait $CMP; RC=$?; CMP=""
+  stop_cs3; trap 'rm -rf $ORCH_TMP' EXIT
+  log "cs3 on T4_board_0108 END rc=$RC ($(tail -1 $C8/LOG.txt 2>/dev/null | cut -c1-160))"
+  [ $RC -eq 0 ] || exit $RC
+  touch $C8/DONE
+  ~/bin/gbk.sh $C8 orchard/home/lab27s5/cs3_0108 keep >> $S5/logs/backup.log 2>&1 && log "cs3_0108 backed up (orchard/home/lab27s5/cs3_0108)"
 fi
 bash $S5/readouts_s5.sh > $MS/logs/readouts_s5.log 2>&1
 log "readouts_s5.sh rc=$? ($(grep -E "TABLE" $MS/logs/readouts_s5.log | tail -4 | tr "\n" " " | cut -c1-300))"
