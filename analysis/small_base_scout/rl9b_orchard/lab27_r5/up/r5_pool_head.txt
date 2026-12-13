@@ -1,0 +1,14 @@
+"""lab27 round 5, phase B: the prefix pool of the step-4 model's seed-1/2 episodes on the v4.2 T4 and T2pub train problems.
+The build part of dopt_b1_9b/impl/dopt_rl/pool.py (md5 da6a4803, the builder of pool_v1_9b and of round 4's pool) copied
+verbatim (from "from __future__" to the end of build(), without its two torch imports, which only the trainer's prefix
+dataset class needs), as round 4's r4_pool.py, with one change in the replay check: an episode whose only episode-level
+replay finding is "finished episode without a score" is kept. The score needs the `better` witness, which the v4.2 T4 and
+T2pub files do not carry yet (the harness copy stores such logs unscored); the score is not part of any replayed state,
+and pool.py already ignores score findings ("score ..."). Every call is still re-solved (verify, resolve=True).
+main(): round 4 took s_P from pool_r3h_9b (equal to the build's own on every entry); here the problems are new, so each
+entry keeps the s_P build() computes: dopt_rl/reward.py objective_scale = |objective of design #0| (reading0), else of the
+first supplied prior evaluation, else the family unit (median |objective| of the feasible designs #0 of the train split
+of that family). No witness is read.
+  PYTHONPATH=<harness_r5>:<impl> $DOPT_PY r5_pool.py --problems T4_v42_train.jsonl T2pub_v1_train.jsonl --runs ROOT \
+      --tokenizer 9B_DIR --out OUT --workers W
+"""

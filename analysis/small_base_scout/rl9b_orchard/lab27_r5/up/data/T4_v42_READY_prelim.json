@@ -1,0 +1,699 @@
+{
+ "family": "T4",
+ "set": "v4.2",
+ "solver_revision": "t4_thermal rev2 2026-12-12: exact footprint load and pad film; junction = field maximum over the footprint",
+ "written": "2026-12-12T22:52:10-0500",
+ "files": {
+  "train": "/trace/scratch/biosimmlab/wxu2/dopt/data/families/v4.2/T4/train_prelim.jsonl",
+  "heldout": "/trace/scratch/biosimmlab/wxu2/dopt/data/families/v4.2/T4/heldout_prelim.jsonl"
+ },
+ "counts": {
+  "train": 50,
+  "heldout": 10
+ },
+ "start_counts": {
+  "train": {
+   "repair": 38,
+   "headroom": 12
+  },
+  "heldout": {
+   "repair": 5,
+   "headroom": 5
+  }
+ },
+ "groups": {
+  "train": [
+   "T4/zone0/n4",
+   "T4/zone0/n6",
+   "T4/zone1/n4",
+   "T4/zone1/n5",
+   "T4/zone1/n6",
+   "T4/zone2/n4",
+   "T4/zone2/n5",
+   "T4/zone2/n6",
+   "T4/zone2/n7",
+   "T4/zone3/n4",
+   "T4/zone3/n5",
+   "T4/zone3/n6"
+  ],
+  "heldout": [
+   "T4/zone0/n5",
+   "T4/zone0/n7",
+   "T4/zone1/n7",
+   "T4/zone3/n7"
+  ]
+ },
+ "membership": {
+  "left": {
+   "T4_board_0014": {
+    "split": "heldout",
+    "why": "2 stored no-hardware designs feasible on rev2 (T4_SOLVER_REV_20261212.md section 10)",
+    "start": "repair",
+    "group": "T4/zone0/n5"
+   },
+   "T4_board_0008": {
+    "split": "train",
+    "why": "11 stored no-hardware designs feasible on rev2 (T4_SOLVER_REV_20261212.md section 10)",
+    "start": "repair",
+    "group": "T4/zone0/n4"
+   }
+  },
+  "replaced": {
+   "T4_board_0014": {
+    "by": "T4_board_0060",
+    "candidates_in_order": [
+     "T4_board_0060",
+     "T4_board_0108",
+     "T4_board_0092"
+    ]
+   },
+   "T4_board_0008": {
+    "by": "T4_board_0012",
+    "candidates_in_order": [
+     "T4_board_0012",
+     "T4_board_0040",
+     "T4_board_0054",
+     "T4_board_0096",
+     "T4_board_0074",
+     "T4_board_0052",
+     "T4_board_0028"
+    ]
+   }
+  },
+  "skipped_candidates": {}
+ },
+ "labels": "ordinary only (prelim)",
+ "problems": [
+  {
+   "problem_id": "T4_board_0050",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 8.817593400000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0046",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n4",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 6.9274944,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0006",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 6.1395899999999966,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0104",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 77.602925,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0036",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 36.16799999999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0064",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 4.999315999999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0016",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n4",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 10.185406000000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0066",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone0/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 6.186710800000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0030",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 8.7145812,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0082",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 6.440101200000003,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0076",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 96.43924999999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0000",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n4",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 89.96399999999997,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0022",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 7.417197600000001,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0100",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 5.749266599999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0094",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 80.3862,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0062",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n4",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 4.692449900000001,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0020",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone0/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 4.957430499999998,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0026",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 81.08205,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0080",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 5.565897599999998,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0110",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone0/n4",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 51.863000000000014,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0038",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 4.6660988,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0048",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 52.388700000000014,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0088",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 48.735225000000014,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0004",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 89.03999999999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0086",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n4",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 4.439203999999998,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0106",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 55.88999999999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0032",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 8.426832,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0078",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone0/n4",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 37.81085000000003,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0034",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 4.652415600000001,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0042",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 9.403994599999997,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0070",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 5.802417599999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0098",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 6.008408000000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0102",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone2/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 8.995676800000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0072",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 76.8512,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0056",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 3.4012566000000004,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0112",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 69.73037500000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0090",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone3/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 3.2649599999999994,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0017",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone1/n4",
+   "design0_feasible": true,
+   "design0_cost": 65.39474999999999,
+   "ordinary": 63.635249999999985,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0101",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone3/n5",
+   "design0_feasible": true,
+   "design0_cost": 54.67699999999997,
+   "ordinary": 50.18567500000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0109",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone1/n4",
+   "design0_feasible": true,
+   "design0_cost": 8.199214799999998,
+   "ordinary": 6.461491200000003,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0039",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone3/n4",
+   "design0_feasible": true,
+   "design0_cost": 60.99599999999999,
+   "ordinary": 54.77680000000003,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0037",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone3/n5",
+   "design0_feasible": true,
+   "design0_cost": 7.185389999999999,
+   "ordinary": 4.812349799999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0065",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone1/n4",
+   "design0_feasible": true,
+   "design0_cost": 7.743392999999998,
+   "ordinary": 7.186787999999997,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0035",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone0/n6",
+   "design0_feasible": true,
+   "design0_cost": 5.830950999999997,
+   "ordinary": 5.252212000000001,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0111",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone2/n5",
+   "design0_feasible": true,
+   "design0_cost": 4.380398999999998,
+   "ordinary": 4.021730999999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0059",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone2/n4",
+   "design0_feasible": true,
+   "design0_cost": 107.07660000000003,
+   "ordinary": 102.38400000000004,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0075",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone0/n6",
+   "design0_feasible": true,
+   "design0_cost": 10.310697600000001,
+   "ordinary": 9.1746816,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0005",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone0/n4",
+   "design0_feasible": true,
+   "design0_cost": 5.601870000000003,
+   "ordinary": 3.5516699999999988,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0071",
+   "split": "train",
+   "start": "headroom",
+   "group": "T4/zone2/n7",
+   "design0_feasible": true,
+   "design0_cost": 63.111999999999995,
+   "ordinary": 59.28020000000002,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0012",
+   "split": "train",
+   "start": "repair",
+   "group": "T4/zone1/n6",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 9.6922,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0044",
+   "split": "heldout",
+   "start": "repair",
+   "group": "T4/zone3/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 43.4263,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0018",
+   "split": "heldout",
+   "start": "repair",
+   "group": "T4/zone3/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 10.5071016,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0024",
+   "split": "heldout",
+   "start": "repair",
+   "group": "T4/zone0/n5",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 5.3886084,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0084",
+   "split": "heldout",
+   "start": "repair",
+   "group": "T4/zone0/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 38.30399999999999,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0091",
+   "split": "heldout",
+   "start": "headroom",
+   "group": "T4/zone0/n5",
+   "design0_feasible": true,
+   "design0_cost": 6.291058800000004,
+   "ordinary": 5.8865664,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0025",
+   "split": "heldout",
+   "start": "headroom",
+   "group": "T4/zone0/n7",
+   "design0_feasible": true,
+   "design0_cost": 15.413808200000002,
+   "ordinary": 13.403077100000003,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0051",
+   "split": "heldout",
+   "start": "headroom",
+   "group": "T4/zone0/n7",
+   "design0_feasible": true,
+   "design0_cost": 55.614000000000026,
+   "ordinary": 50.778,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0057",
+   "split": "heldout",
+   "start": "headroom",
+   "group": "T4/zone1/n7",
+   "design0_feasible": true,
+   "design0_cost": 10.120318200000003,
+   "ordinary": 9.1968939,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0031",
+   "split": "heldout",
+   "start": "headroom",
+   "group": "T4/zone1/n7",
+   "design0_feasible": true,
+   "design0_cost": 10.437441000000002,
+   "ordinary": 7.653760799999998,
+   "better": null
+  },
+  {
+   "problem_id": "T4_board_0060",
+   "split": "heldout",
+   "start": "repair",
+   "group": "T4/zone1/n7",
+   "design0_feasible": false,
+   "design0_cost": 0.0,
+   "ordinary": 10.844592,
+   "better": null
+  }
+ ],
+ "objective_heldout": {
+  "name": "added_cost",
+  "units": "USD",
+  "direction": "min",
+  "q_scale": "log"
+ },
+ "objective_train": {
+  "name": "added_cost",
+  "units": "USD",
+  "direction": "min"
+ }
+}

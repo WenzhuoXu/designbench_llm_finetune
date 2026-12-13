@@ -1,0 +1,28 @@
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--problems", nargs="+", required=True)
+    ap.add_argument("--runs", nargs="*", default=[])
+    ap.add_argument("--tokenizer", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--k-calls", type=int, default=2)
+    ap.add_argument("--max-model-len", type=int, default=None)
+    ap.add_argument("--answer-cap", type=int, default=1024)
+    ap.add_argument("--think-budget", type=int, default=8000)
+    ap.add_argument("--k-recent", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=32)
+    a = ap.parse_args()
+    from dopt.context import MAX_MODEL_LEN
+    mml = a.max_model_len or MAX_MODEL_LEN
+    rep = build(a.problems, a.runs, a.tokenizer, a.out, a.k_calls, mml, a.answer_cap, a.think_budget, a.k_recent,
+                a.workers)
+    rep.update({"s_P_from": "build(): objective_scale on the given problem files (|design-0 objective|, else family unit)",
+                "max_model_len": mml})
+    with open(os.path.join(a.out, "pool_report.json"), "w", encoding="utf-8") as f:
+        json.dump(rep, f, indent=1)
+    print(json.dumps({k: rep[k] for k in ("n_prefixes", "n_files", "episodes", "by_source")}, indent=1))
+
+
+if __name__ == "__main__":
+    main()
