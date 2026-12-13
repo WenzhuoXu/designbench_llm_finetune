@@ -66,7 +66,7 @@ for f in sorted(glob.glob(os.path.join(ep_dir, "**", "*.jsonl"), recursive=True)
                                       "forced_close": D[0]["reply"].get("forced_close"), "outcome": D[0]["outcome"]["kind"],
                                       "action_text": D[0]["parsed"].get("action_text"), "error": D[0]["parsed"].get("error")}
 f3 = lambda x, k=3: "-" if x is None else ("%.*f" % (k, x))
-L = ["# cs3 on T4 v4.2 held-out, solver rev2 (10 problems x seeds 0-2, B 40), stored episodes", "",
+L = [os.environ.get("TITLE", "# cs3 on T4 v4.2 held-out, solver rev2 (10 problems x seeds 0-2, B 40), stored episodes"), "",
      "| problem | start | seed | valid / decisions | other kinds | first feasible call | feasible / B | best cost | design0 cost | ordinary cost | best / design0 | best / ordinary | think median | forced close |",
      "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
 for r in sorted(rows, key=lambda r: (r["problem_id"], r["seed"])):
