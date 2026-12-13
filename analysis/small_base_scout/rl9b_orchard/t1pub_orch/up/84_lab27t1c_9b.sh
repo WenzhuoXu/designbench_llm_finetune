@@ -5,7 +5,8 @@
 # T1pub inputs): Qwen3.8-27B ("g27", 2 units per state) and the step-4 model ("cs3" role, 3 units per state, merged by
 # r5/r5_merge.sh) on lab27/t1c/states_orch.jsonl, the states of the T1pub draw that drc does not take (list split: drc the
 # front of the draw order, Orchard the rest from the back). Rerun while units remain and a run reduced them, as stage 81.
-# Waits up to 6 h for lab27/t1c/READY (states, pool and MD5SUMS_t1c installed).
+# Waits up to 6 h for lab27/t1c/READY (states, pool and MD5SUMS_t1c installed). Starts the Drive sync of run/C and run/done on
+# this node (up/sync_orchard_t1c_node.sh; it ends with a last pass after the stage exits).
 # Stop: touch lab27/t1c/run/STOP (clients stop claiming; per-decision checkpoints kept; exit 0).
 # Exit codes: 0 no unit left, or STOP; 2 inputs changed / design0 check failed; 3 GPUs not free; 4 not installed in 6 h or a
 # run reduced no unit; 75 chain USR1 (resumable: the rerun resumes the units from their checkpoints).
@@ -18,6 +19,10 @@ UB=$CHAIN_DIR/code/usr1_boundary.sh
 ub_guard 84_lab27t1c_9b
 [ -e $X/run/STOP ] && { log "lab27/t1c/run/STOP present: nothing to do"; exit 0; }
 START=/tmp/84_lab27t1c_start_${SLURM_JOB_ID:-$$}; touch $START
+# Drive sync of this site's results on this node for the stage's lifetime (coordinator 12-13 11:3x; replaces the login-node loop)
+mkdir -p $X/logs
+setsid bash $X/up/sync_orchard_t1c_node.sh $$ >> $X/logs/sync_node_${SLURM_JOB_ID:-$$}.log 2>&1 < /dev/null &
+log "Drive sync started on $(hostname -s) (pid $!, log lab27/t1c/logs/sync_node_${SLURM_JOB_ID:-$$}.log)"
 T0=$(date +%s)
 until [ -e $X/READY ]; do
   if [ -e $CHAIN_DIR/USR1 ] && [ $CHAIN_DIR/USR1 -nt $START ]; then log "chain USR1 while waiting for READY (resumable)"; ub_fix_marker 84_lab27t1c_9b; rm -f $START; ub_fix_marker 84_lab27t1c_9b; exit 75; fi
