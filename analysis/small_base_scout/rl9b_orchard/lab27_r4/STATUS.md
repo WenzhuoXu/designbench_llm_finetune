@@ -15,3 +15,13 @@
   - collection run dir: lab27/run4;
   - states: lab27/states_lab27_r4.jsonl;
   - step 4: lab27/step4.
+- Phase A ended 20:01:25: 150 episodes, dopt verify 150/150 ok. Its end line says "seed-1/2 episode files 0": that count
+  looks in the parent dir, not the method subdir. The real count is 100, as phase B logs. The line is left unchanged:
+  r4_gen.sh is under MD5SUMS_r4a, which a rerun of the stage checks.
+- Phase B ended 20:02:58.
+  - Pool: 4,021 entries (50 initial + 3,971 base) from 100 clean episodes, sha1 cd93c1bb00b8.
+  - s_P equals pool_r3h_9b's on every entry (0 changed).
+  - States: 370 (cut from 400) over 50 problems, pick rounds 24-31.
+- Phase C started 20:03:37.
+  - The 27B on GPUs 0-1 and the step-3 model on GPUs 2-3; clients up at 20:08 / 20:09.
+  - 740 + 1,110 units; the first units finished.
