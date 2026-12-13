@@ -228,7 +228,8 @@ read LG LC < <(left)
 log "start on $HOST: units without a done marker g27 $LG, cs3 $LC; GPUs ${G[*]}; $NCPU CPUs, $SLOTS solve slots per client"
 [ "$LG" -eq 0 ] && [ "$LC" -eq 0 ] && { log "nothing left: end"; [ -n "${R3B_LEFT_FILE:-}" ] && echo "0 0 0" > $R3B_LEFT_FILE; exit 0; }
 if [ ! -f $D0.ok ]; then
-  setsid bash -c "$HPY -m dopt.solver_check $X/data/train.jsonl --per source --n 9 --out $D0.json > $D0.log 2>&1 && $HPY $X/up/t1c_d0_ok.py $D0.json 9 > $D0.out 2>&1 && touch $D0.ok" &
+  # solver_check exits 1 whenever a row is not exact (NaN-vs-NaN counts as not exact); t1c_d0_ok.py judges its JSON either way (a stale JSON is removed first)
+  setsid bash -c "rm -f $D0.json $D0.out; $HPY -m dopt.solver_check $X/data/train.jsonl --per source --n 9 --out $D0.json > $D0.log 2>&1; $HPY $X/up/t1c_d0_ok.py $D0.json 9 > $D0.out 2>&1 && touch $D0.ok" &
   D0P=$!; GRP+=($D0P)
 fi
 d0_wait() {   # the design0 check must pass before any client starts
