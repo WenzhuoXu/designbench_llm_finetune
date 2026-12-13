@@ -16,6 +16,7 @@ OUT=$C/run; mkdir -p $OUT
 log() { echo "=== $(date '+%F %T') [t1c drc $ROLE gpu $GPUS] $*" | tee -a $C/LOG.txt; }
 [ -e $OUT/STOP ] && { log "STOP file present"; exit 0; }
 (cd $C && md5sum -c --quiet MD5SUMS_t1c) >> $C/logs/inputs.log 2>&1 || { log "ABORT: MD5SUMS_t1c"; exit 2; }
+[ "$(md5sum < $C/lab27_collect_t1c.py | cut -c1-8)" = d126e8b4 ] || { log "ABORT: lab27_collect_t1c.py md5 (expected d126e8b4)"; exit 2; }   # 12-13 11:2x: lab27_collect.py + shown_view for the 27B
 ASHA=$(sha1sum < $ADP/adapter_model.safetensors | cut -c1-12)
 [ "$ASHA" = 28206962e467 ] || { log "ABORT: lab27s4/final sha1 $ASHA, not 28206962e467"; exit 2; }
 case $ROLE in
@@ -64,7 +65,7 @@ until curl -sf "http://127.0.0.1:$P/v1/models" 2>/dev/null | grep -q '"base"'; d
 done
 log "server ready ($(( $(date +%s) - T0 )) s; GPU(s) $DEVS in use (largest) $(gpu_used) MiB; $(grep -E 'GPU KV cache size|Maximum concurrency' $VLOG | tail -2 | sed 's/.*\] //' | tr '\n' ' ')"
 for J in $(seq 0 $((NSH - 1))); do
-  setsid $HPY $C/lab27_collect.py --states $C/states_t1pub.jsonl --pool $C/pool --out $OUT --role $ROLE \
+  setsid $HPY $C/lab27_collect_t1c.py --states $C/states_t1pub.jsonl --pool $C/pool --out $OUT --role $ROLE \
     --base-url "http://127.0.0.1:$P/v1" --tokenizer $TOKD $EXTRA --actor-id "$ACTOR_ID" --checkpoint "$CKPT" \
     --conc $((CONC / NSH)) --solve-slots 6 ${MAXST:+--max-states $MAXST} >> $C/logs/client_${ROLE}_$(date +%m%d_%H%M)_$J.log 2>&1 &
   CPS+=($!)
