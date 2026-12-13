@@ -33,8 +33,11 @@ TRAINED = {
     "T2_airfoil": ("dopt.families.t2_airfoil.env", "AirfoilEnv"),
     "T3_frame": ("dopt.families.t3_frame.env", "FrameEnv"),
     "T4_thermal": ("dopt.families.t4_thermal.env", "ThermalEnv"),
+    # published airfoil statement (Adler-Gray-Martins / CMPLXFOIL bounds); replaces v4 T2 (coordinator 12-12)
+    "T2pub_airfoil": ("dopt.families.t2pub_airfoil.env", "PubAirfoilEnv"),
 }
-ALIASES = {"T1": "T1_analog", "T2": "T2_airfoil", "T3": "T3_frame", "T4": "T4_thermal"}
+ALIASES = {"T1": "T1_analog", "T2": "T2_airfoil", "T3": "T3_frame", "T4": "T4_thermal",
+           "T2pub": "T2pub_airfoil"}
 
 
 def _lazy(mod: str, cls: str) -> Callable[[], DesignEnv]:
