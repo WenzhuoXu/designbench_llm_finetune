@@ -1,0 +1,2980 @@
+[
+ {
+  "problem_id": "T2pub_03",
+  "split": "heldout",
+  "Re": 483000.0,
+  "design0": 0.00962,
+  "design0_feasible": true,
+  "ordinary": 0.00726,
+  "better": 0.00582,
+  "better_from": "cma_00",
+  "better_logged": 0.00582,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 7,
+  "finished_by_algo": {
+   "cma": 4,
+   "de": 3
+  },
+  "within_1pct": 4,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00582
+   ],
+   [
+    "cma_03",
+    0.00582
+   ],
+   [
+    "cma_01",
+    0.00583
+   ],
+   [
+    "cma_02",
+    0.00583
+   ],
+   [
+    "de_02",
+    0.0059
+   ],
+   [
+    "de_00",
+    0.00592
+   ],
+   [
+    "de_01",
+    0.00636
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_04",
+    0.00583,
+    10000
+   ],
+   [
+    "de_04",
+    0.00597,
+    16800
+   ],
+   [
+    "de_03",
+    0.00624,
+    13800
+   ]
+  ],
+  "calls": 163480,
+  "cpu_per_call_mean": 1.0361351113286028,
+  "cpu_per_call_median": 0.313,
+  "cpu_per_call_p90": 0.756,
+  "cpu_per_40_episode": 41.445404453144114
+ },
+ {
+  "problem_id": "T2pub_09",
+  "split": "heldout",
+  "Re": 666000.0,
+  "design0": 0.00891,
+  "design0_feasible": true,
+  "ordinary": 0.00662,
+  "better": 0.00509,
+  "better_from": "cma_00",
+  "better_logged": 0.00509,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 9,
+  "finished_by_algo": {
+   "cma": 4,
+   "de": 5
+  },
+  "within_1pct": 4,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00509
+   ],
+   [
+    "cma_01",
+    0.00509
+   ],
+   [
+    "cma_02",
+    0.00509
+   ],
+   [
+    "cma_03",
+    0.00509
+   ],
+   [
+    "de_03",
+    0.00515
+   ],
+   [
+    "de_00",
+    0.00517
+   ],
+   [
+    "de_04",
+    0.00517
+   ],
+   [
+    "de_02",
+    0.00534
+   ],
+   [
+    "de_01",
+    0.00547
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_04",
+    0.00509,
+    14600
+   ]
+  ],
+  "calls": 172240,
+  "cpu_per_call_mean": 1.0417251625638644,
+  "cpu_per_call_median": 0.331,
+  "cpu_per_call_p90": 1.205,
+  "cpu_per_40_episode": 41.66900650255457
+ },
+ {
+  "problem_id": "T2pub_15",
+  "split": "heldout",
+  "Re": 919000.0,
+  "design0": null,
+  "design0_feasible": false,
+  "ordinary": 0.00608,
+  "better": 0.00447,
+  "better_from": "cma_00",
+  "better_logged": 0.00447,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 5,
+  "finished_by_algo": {
+   "cma": 4,
+   "de": 1
+  },
+  "within_1pct": 4,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00447
+   ],
+   [
+    "cma_01",
+    0.00447
+   ],
+   [
+    "cma_02",
+    0.00447
+   ],
+   [
+    "cma_03",
+    0.00447
+   ],
+   [
+    "de_02",
+    0.00455
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_04",
+    0.00447,
+    12200
+   ],
+   [
+    "de_00",
+    0.00456,
+    15800
+   ],
+   [
+    "de_01",
+    0.00462,
+    6800
+   ],
+   [
+    "de_03",
+    0.00466,
+    13800
+   ],
+   [
+    "de_04",
+    0.00475,
+    15600
+   ]
+  ],
+  "calls": 152000,
+  "cpu_per_call_mean": 1.2648117565789474,
+  "cpu_per_call_median": 0.322,
+  "cpu_per_call_p90": 1.7,
+  "cpu_per_40_episode": 50.59247026315789
+ },
+ {
+  "problem_id": "T2pub_21",
+  "split": "heldout",
+  "Re": 1270000.0,
+  "design0": 0.00766,
+  "design0_feasible": true,
+  "ordinary": 0.00572,
+  "better": 0.00399,
+  "better_from": "cma_00",
+  "better_logged": 0.00399,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 7,
+  "finished_by_algo": {
+   "cma": 3,
+   "de": 4
+  },
+  "within_1pct": 3,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00399
+   ],
+   [
+    "cma_01",
+    0.00399
+   ],
+   [
+    "cma_02",
+    0.00399
+   ],
+   [
+    "de_02",
+    0.00403
+   ],
+   [
+    "de_04",
+    0.00403
+   ],
+   [
+    "de_00",
+    0.00406
+   ],
+   [
+    "de_01",
+    0.00411
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_03",
+    0.00399,
+    16200
+   ],
+   [
+    "cma_04",
+    0.00399,
+    9800
+   ],
+   [
+    "de_03",
+    0.00437,
+    8000
+   ]
+  ],
+  "calls": 156760,
+  "cpu_per_call_mean": 1.1248393595304924,
+  "cpu_per_call_median": 0.32,
+  "cpu_per_call_p90": 1.343,
+  "cpu_per_40_episode": 44.993574381219695
+ },
+ {
+  "problem_id": "T2pub_27",
+  "split": "heldout",
+  "Re": 1750000.0,
+  "design0": 0.00716,
+  "design0_feasible": true,
+  "ordinary": 0.00551,
+  "better": 0.00363,
+  "better_from": "cma_00",
+  "better_logged": 0.00363,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 7,
+  "finished_by_algo": {
+   "cma": 3,
+   "de": 4
+  },
+  "within_1pct": 3,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00363
+   ],
+   [
+    "cma_01",
+    0.00363
+   ],
+   [
+    "cma_02",
+    0.00363
+   ],
+   [
+    "de_01",
+    0.00374
+   ],
+   [
+    "de_00",
+    0.00383
+   ],
+   [
+    "de_03",
+    0.00396
+   ],
+   [
+    "de_04",
+    0.00435
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_03",
+    0.00363,
+    12000
+   ],
+   [
+    "cma_04",
+    0.00363,
+    8400
+   ],
+   [
+    "de_02",
+    0.0037,
+    16400
+   ]
+  ],
+  "calls": 159460,
+  "cpu_per_call_mean": 1.2260060955725574,
+  "cpu_per_call_median": 0.29,
+  "cpu_per_call_p90": 1.489,
+  "cpu_per_40_episode": 49.0402438229023
+ },
+ {
+  "problem_id": "T2pub_33",
+  "split": "heldout",
+  "Re": 2410000.0,
+  "design0": 0.00678,
+  "design0_feasible": true,
+  "ordinary": 0.00537,
+  "better": 0.00333,
+  "better_from": "cma_00",
+  "better_logged": 0.00333,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 5,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 4
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_02",
+    0.00333
+   ],
+   [
+    "de_02",
+    0.00338
+   ],
+   [
+    "de_03",
+    0.00354
+   ],
+   [
+    "de_04",
+    0.00357
+   ],
+   [
+    "de_00",
+    0.00363
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00333,
+    17000
+   ],
+   [
+    "cma_01",
+    0.00333,
+    15400
+   ],
+   [
+    "cma_03",
+    0.00333,
+    14000
+   ],
+   [
+    "cma_04",
+    0.00334,
+    6800
+   ],
+   [
+    "de_01",
+    0.00351,
+    5000
+   ]
+  ],
+  "calls": 146160,
+  "cpu_per_call_mean": 1.3976282703886151,
+  "cpu_per_call_median": 0.262,
+  "cpu_per_call_p90": 1.767,
+  "cpu_per_40_episode": 55.90513081554461
+ },
+ {
+  "problem_id": "T2pub_39",
+  "split": "heldout",
+  "Re": 3330000.0,
+  "design0": 0.00651,
+  "design0_feasible": true,
+  "ordinary": 0.00514,
+  "better": 0.00316,
+  "better_from": "cma_00",
+  "better_logged": 0.00316,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 5,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 3
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00316
+   ],
+   [
+    "cma_02",
+    0.00316
+   ],
+   [
+    "de_02",
+    0.0032
+   ],
+   [
+    "de_00",
+    0.00333
+   ],
+   [
+    "de_01",
+    0.00334
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00316,
+    17200
+   ],
+   [
+    "cma_03",
+    0.00316,
+    12800
+   ],
+   [
+    "cma_04",
+    0.00323,
+    12200
+   ],
+   [
+    "de_03",
+    0.00328,
+    7600
+   ],
+   [
+    "de_04",
+    0.00338,
+    11400
+   ]
+  ],
+  "calls": 149180,
+  "cpu_per_call_mean": 1.1754255731331278,
+  "cpu_per_call_median": 0.285,
+  "cpu_per_call_p90": 1.58,
+  "cpu_per_40_episode": 47.01702292532511
+ },
+ {
+  "problem_id": "T2pub_45",
+  "split": "heldout",
+  "Re": 4590000.0,
+  "design0": 0.0063,
+  "design0_feasible": true,
+  "ordinary": 0.00515,
+  "better": 0.00301,
+  "better_from": "cma_00",
+  "better_logged": 0.00301,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 6,
+  "finished_by_algo": {
+   "cma": 3,
+   "de": 3
+  },
+  "within_1pct": 3,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00301
+   ],
+   [
+    "cma_01",
+    0.00301
+   ],
+   [
+    "cma_02",
+    0.00301
+   ],
+   [
+    "de_01",
+    0.00319
+   ],
+   [
+    "de_00",
+    0.00346
+   ],
+   [
+    "de_03",
+    0.00366
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_03",
+    0.00301,
+    15400
+   ],
+   [
+    "cma_04",
+    0.00302,
+    9000
+   ],
+   [
+    "de_02",
+    0.00314,
+    5600
+   ],
+   [
+    "de_04",
+    0.00353,
+    10400
+   ]
+  ],
+  "calls": 145620,
+  "cpu_per_call_mean": 1.0789618802362313,
+  "cpu_per_call_median": 0.241,
+  "cpu_per_call_p90": 1.328,
+  "cpu_per_40_episode": 43.15847520944925
+ },
+ {
+  "problem_id": "T2pub_51",
+  "split": "heldout",
+  "Re": 6340000.0,
+  "design0": 0.00614,
+  "design0_feasible": true,
+  "ordinary": 0.00529,
+  "better": 0.00292,
+  "better_from": "cma_00",
+  "better_logged": 0.00292,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 6,
+  "finished_by_algo": {
+   "cma": 3,
+   "de": 3
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00292
+   ],
+   [
+    "cma_02",
+    0.00292
+   ],
+   [
+    "de_02",
+    0.00304
+   ],
+   [
+    "de_03",
+    0.00319
+   ],
+   [
+    "cma_01",
+    0.00333
+   ],
+   [
+    "de_00",
+    0.00336
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_04",
+    0.00292,
+    10200
+   ],
+   [
+    "cma_03",
+    0.00298,
+    10600
+   ],
+   [
+    "de_04",
+    0.00301,
+    15200
+   ],
+   [
+    "de_01",
+    0.00309,
+    17200
+   ]
+  ],
+  "calls": 158620,
+  "cpu_per_call_mean": 0.9331094439541041,
+  "cpu_per_call_median": 0.225,
+  "cpu_per_call_p90": 0.737,
+  "cpu_per_40_episode": 37.32437775816416
+ },
+ {
+  "problem_id": "T2pub_57",
+  "split": "heldout",
+  "Re": 8740000.0,
+  "design0": 0.00602,
+  "design0_feasible": true,
+  "ordinary": 0.00527,
+  "better": 0.00293,
+  "better_from": "cma_00",
+  "better_logged": 0.00293,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 10,
+  "finished": 9,
+  "finished_by_algo": {
+   "cma": 4,
+   "de": 5
+  },
+  "within_1pct": 4,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00293
+   ],
+   [
+    "cma_01",
+    0.00293
+   ],
+   [
+    "cma_02",
+    0.00293
+   ],
+   [
+    "cma_03",
+    0.00293
+   ],
+   [
+    "de_04",
+    0.00304
+   ],
+   [
+    "de_01",
+    0.00307
+   ],
+   [
+    "de_02",
+    0.00329
+   ],
+   [
+    "de_00",
+    0.00332
+   ],
+   [
+    "de_03",
+    0.00356
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_04",
+    0.0033,
+    9600
+   ]
+  ],
+  "calls": 167280,
+  "cpu_per_call_mean": 0.6173770145863223,
+  "cpu_per_call_median": 0.217,
+  "cpu_per_call_p90": 0.359,
+  "cpu_per_40_episode": 24.695080583452892
+ },
+ {
+  "problem_id": "T2pub_00",
+  "split": "train",
+  "Re": 411000.0,
+  "design0": 0.01,
+  "design0_feasible": true,
+  "ordinary": 0.00761,
+  "better": 0.00625,
+  "better_from": "cma_00",
+  "better_logged": 0.00625,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00625
+   ],
+   [
+    "de_00",
+    0.00627
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00626,
+    7600
+   ],
+   [
+    "de_01",
+    0.00671,
+    6400
+   ]
+  ],
+  "calls": 49200,
+  "cpu_per_call_mean": 0.9113939227642276,
+  "cpu_per_call_median": 0.324,
+  "cpu_per_call_p90": 1.208,
+  "cpu_per_40_episode": 36.45575691056911
+ },
+ {
+  "problem_id": "T2pub_01",
+  "split": "train",
+  "Re": 434000.0,
+  "design0": 0.00987,
+  "design0_feasible": true,
+  "ordinary": 0.00748,
+  "better": 0.0061,
+  "better_from": "cma_00",
+  "better_logged": 0.0061,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.0061
+   ],
+   [
+    "de_00",
+    0.00617
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.0061,
+    9800
+   ],
+   [
+    "de_01",
+    0.00614,
+    6800
+   ]
+  ],
+  "calls": 51840,
+  "cpu_per_call_mean": 0.8561265432098766,
+  "cpu_per_call_median": 0.297,
+  "cpu_per_call_p90": 0.647,
+  "cpu_per_40_episode": 34.245061728395065
+ },
+ {
+  "problem_id": "T2pub_02",
+  "split": "train",
+  "Re": 457000.0,
+  "design0": 0.00975,
+  "design0_feasible": true,
+  "ordinary": 0.00737,
+  "better": 0.00596,
+  "better_from": "cma_00",
+  "better_logged": 0.00596,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00596
+   ],
+   [
+    "de_00",
+    0.00604
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00597,
+    7200
+   ],
+   [
+    "de_01",
+    0.00609,
+    8600
+   ]
+  ],
+  "calls": 50960,
+  "cpu_per_call_mean": 1.0039112833594976,
+  "cpu_per_call_median": 0.316,
+  "cpu_per_call_p90": 0.653,
+  "cpu_per_40_episode": 40.15645133437991
+ },
+ {
+  "problem_id": "T2pub_04",
+  "split": "train",
+  "Re": 509000.0,
+  "design0": 0.00951,
+  "design0_feasible": true,
+  "ordinary": 0.00717,
+  "better": 0.0057,
+  "better_from": "cma_00",
+  "better_logged": 0.0057,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.0057
+   ],
+   [
+    "de_00",
+    0.00576
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.0057,
+    6200
+   ],
+   [
+    "de_01",
+    0.00581,
+    11000
+   ]
+  ],
+  "calls": 52280,
+  "cpu_per_call_mean": 0.9888267023718439,
+  "cpu_per_call_median": 0.354,
+  "cpu_per_call_p90": 0.566,
+  "cpu_per_40_episode": 39.55306809487376
+ },
+ {
+  "problem_id": "T2pub_05",
+  "split": "train",
+  "Re": 537000.0,
+  "design0": null,
+  "design0_feasible": false,
+  "ordinary": 0.00708,
+  "better": 0.00557,
+  "better_from": "cma_00",
+  "better_logged": 0.00557,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00557
+   ],
+   [
+    "de_00",
+    0.00563
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00557,
+    6000
+   ],
+   [
+    "de_01",
+    0.00568,
+    4000
+   ]
+  ],
+  "calls": 45040,
+  "cpu_per_call_mean": 1.0567901420959147,
+  "cpu_per_call_median": 0.331,
+  "cpu_per_call_p90": 0.791,
+  "cpu_per_40_episode": 42.27160568383659
+ },
+ {
+  "problem_id": "T2pub_06",
+  "split": "train",
+  "Re": 567000.0,
+  "design0": 0.00926,
+  "design0_feasible": true,
+  "ordinary": 0.00696,
+  "better": 0.00545,
+  "better_from": "cma_00",
+  "better_logged": 0.00545,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00545
+   ],
+   [
+    "de_00",
+    0.00557
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00545,
+    5200
+   ],
+   [
+    "de_01",
+    0.00563,
+    1600
+   ]
+  ],
+  "calls": 41860,
+  "cpu_per_call_mean": 1.2754805064500716,
+  "cpu_per_call_median": 0.321,
+  "cpu_per_call_p90": 5.08,
+  "cpu_per_40_episode": 51.01922025800286
+ },
+ {
+  "problem_id": "T2pub_07",
+  "split": "train",
+  "Re": 598000.0,
+  "design0": 0.00914,
+  "design0_feasible": true,
+  "ordinary": 0.00684,
+  "better": 0.00533,
+  "better_from": "cma_00",
+  "better_logged": 0.00533,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00533
+   ],
+   [
+    "de_00",
+    0.00547
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00533,
+    4800
+   ],
+   [
+    "de_01",
+    0.00543,
+    10400
+   ]
+  ],
+  "calls": 50340,
+  "cpu_per_call_mean": 0.7271453913388956,
+  "cpu_per_call_median": 0.288,
+  "cpu_per_call_p90": 0.468,
+  "cpu_per_40_episode": 29.085815653555823
+ },
+ {
+  "problem_id": "T2pub_08",
+  "split": "train",
+  "Re": 631000.0,
+  "design0": 0.00902,
+  "design0_feasible": true,
+  "ordinary": 0.00673,
+  "better": 0.00521,
+  "better_from": "cma_00",
+  "better_logged": 0.00521,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00521
+   ],
+   [
+    "de_00",
+    0.00525
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00521,
+    4200
+   ],
+   [
+    "de_01",
+    0.00542,
+    2200
+   ]
+  ],
+  "calls": 41540,
+  "cpu_per_call_mean": 1.018427130476649,
+  "cpu_per_call_median": 0.272,
+  "cpu_per_call_p90": 0.752,
+  "cpu_per_40_episode": 40.73708521906596
+ },
+ {
+  "problem_id": "T2pub_10",
+  "split": "train",
+  "Re": 703000.0,
+  "design0": 0.0088,
+  "design0_feasible": true,
+  "ordinary": 0.00652,
+  "better": 0.00498,
+  "better_from": "cma_00",
+  "better_logged": 0.00498,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 1
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00498
+   ],
+   [
+    "cma_01",
+    0.00498
+   ],
+   [
+    "de_01",
+    0.00539
+   ]
+  ],
+  "partial_bests": [
+   [
+    "de_00",
+    0.00534,
+    6200
+   ]
+  ],
+  "calls": 58840,
+  "cpu_per_call_mean": 1.4663475016995242,
+  "cpu_per_call_median": 0.301,
+  "cpu_per_call_p90": 6.216,
+  "cpu_per_40_episode": 58.65390006798097
+ },
+ {
+  "problem_id": "T2pub_11",
+  "split": "train",
+  "Re": 741000.0,
+  "design0": 0.00869,
+  "design0_feasible": true,
+  "ordinary": 0.00642,
+  "better": 0.00487,
+  "better_from": "cma_00",
+  "better_logged": 0.00487,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 1
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00487
+   ],
+   [
+    "cma_01",
+    0.00487
+   ],
+   [
+    "de_00",
+    0.00511
+   ]
+  ],
+  "partial_bests": [
+   [
+    "de_01",
+    0.00498,
+    17200
+   ]
+  ],
+  "calls": 69700,
+  "cpu_per_call_mean": 1.2140774892395982,
+  "cpu_per_call_median": 0.369,
+  "cpu_per_call_p90": 1.625,
+  "cpu_per_40_episode": 48.563099569583926
+ },
+ {
+  "problem_id": "T2pub_12",
+  "split": "train",
+  "Re": 782000.0,
+  "design0": 0.00858,
+  "design0_feasible": true,
+  "ordinary": 0.00633,
+  "better": 0.00476,
+  "better_from": "cma_00",
+  "better_logged": 0.00476,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 1
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00476
+   ],
+   [
+    "cma_01",
+    0.00476
+   ],
+   [
+    "de_01",
+    0.005
+   ]
+  ],
+  "partial_bests": [
+   [
+    "de_00",
+    0.00504,
+    14800
+   ]
+  ],
+  "calls": 67420,
+  "cpu_per_call_mean": 1.0785113022841886,
+  "cpu_per_call_median": 0.288,
+  "cpu_per_call_p90": 0.899,
+  "cpu_per_40_episode": 43.14045209136754
+ },
+ {
+  "problem_id": "T2pub_13",
+  "split": "train",
+  "Re": 825000.0,
+  "design0": 0.00847,
+  "design0_feasible": true,
+  "ordinary": 0.00624,
+  "better": 0.00466,
+  "better_from": "cma_00",
+  "better_logged": 0.00466,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00466
+   ],
+   [
+    "de_00",
+    0.00472
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00466,
+    14400
+   ],
+   [
+    "de_01",
+    0.00471,
+    10800
+   ]
+  ],
+  "calls": 60380,
+  "cpu_per_call_mean": 1.134151258694932,
+  "cpu_per_call_median": 0.358,
+  "cpu_per_call_p90": 1.036,
+  "cpu_per_40_episode": 45.366050347797284
+ },
+ {
+  "problem_id": "T2pub_14",
+  "split": "train",
+  "Re": 871000.0,
+  "design0": null,
+  "design0_feasible": false,
+  "ordinary": 0.00617,
+  "better": 0.00456,
+  "better_from": "cma_00",
+  "better_logged": 0.00456,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 1
+  },
+  "within_1pct": 3,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00456
+   ],
+   [
+    "cma_01",
+    0.00456
+   ],
+   [
+    "de_01",
+    0.0046
+   ]
+  ],
+  "partial_bests": [
+   [
+    "de_00",
+    0.00538,
+    5000
+   ]
+  ],
+  "calls": 57500,
+  "cpu_per_call_mean": 1.2694838086956521,
+  "cpu_per_call_median": 0.389,
+  "cpu_per_call_p90": 1.328,
+  "cpu_per_40_episode": 50.779352347826084
+ },
+ {
+  "problem_id": "T2pub_16",
+  "split": "train",
+  "Re": 969000.0,
+  "design0": 0.00816,
+  "design0_feasible": true,
+  "ordinary": 0.00629,
+  "better": 0.00437,
+  "better_from": "cma_00",
+  "better_logged": 0.00437,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00437
+   ],
+   [
+    "de_00",
+    0.00461
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00438,
+    13200
+   ],
+   [
+    "de_01",
+    0.00533,
+    4200
+   ]
+  ],
+  "calls": 52580,
+  "cpu_per_call_mean": 1.267145264359072,
+  "cpu_per_call_median": 0.297,
+  "cpu_per_call_p90": 1.467,
+  "cpu_per_40_episode": 50.685810574362876
+ },
+ {
+  "problem_id": "T2pub_17",
+  "split": "train",
+  "Re": 1020000.0,
+  "design0": 0.00806,
+  "design0_feasible": true,
+  "ordinary": 0.00595,
+  "better": 0.00429,
+  "better_from": "cma_00",
+  "better_logged": 0.00429,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00429
+   ],
+   [
+    "de_00",
+    0.00438
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00429,
+    12800
+   ],
+   [
+    "de_01",
+    0.00462,
+    2400
+   ]
+  ],
+  "calls": 50360,
+  "cpu_per_call_mean": 1.275622895154885,
+  "cpu_per_call_median": 0.361,
+  "cpu_per_call_p90": 1.305,
+  "cpu_per_40_episode": 51.024915806195395
+ },
+ {
+  "problem_id": "T2pub_18",
+  "split": "train",
+  "Re": 1080000.0,
+  "design0": 0.00796,
+  "design0_feasible": true,
+  "ordinary": 0.00589,
+  "better": 0.0042,
+  "better_from": "cma_00",
+  "better_logged": 0.0042,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.0042
+   ],
+   [
+    "de_01",
+    0.00436
+   ],
+   [
+    "de_00",
+    0.00441
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.0042,
+    12600
+   ]
+  ],
+  "calls": 65280,
+  "cpu_per_call_mean": 0.9941175857843138,
+  "cpu_per_call_median": 0.31,
+  "cpu_per_call_p90": 1.189,
+  "cpu_per_40_episode": 39.76470343137255
+ },
+ {
+  "problem_id": "T2pub_19",
+  "split": "train",
+  "Re": 1140000.0,
+  "design0": 0.00786,
+  "design0_feasible": true,
+  "ordinary": 0.00583,
+  "better": 0.00413,
+  "better_from": "cma_00",
+  "better_logged": 0.00413,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00413
+   ],
+   [
+    "de_00",
+    0.00416
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00413,
+    11400
+   ],
+   [
+    "de_01",
+    0.00451,
+    2600
+   ]
+  ],
+  "calls": 49160,
+  "cpu_per_call_mean": 1.1104042514239219,
+  "cpu_per_call_median": 0.287,
+  "cpu_per_call_p90": 1.189,
+  "cpu_per_40_episode": 44.41617005695687
+ },
+ {
+  "problem_id": "T2pub_20",
+  "split": "train",
+  "Re": 1200000.0,
+  "design0": 0.00776,
+  "design0_feasible": true,
+  "ordinary": 0.00578,
+  "better": 0.00406,
+  "better_from": "cma_00",
+  "better_logged": 0.00406,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00406
+   ],
+   [
+    "de_01",
+    0.00421
+   ],
+   [
+    "de_00",
+    0.00423
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00406,
+    10000
+   ]
+  ],
+  "calls": 62540,
+  "cpu_per_call_mean": 0.8785652382475215,
+  "cpu_per_call_median": 0.274,
+  "cpu_per_call_p90": 1.004,
+  "cpu_per_40_episode": 35.14260952990086
+ },
+ {
+  "problem_id": "T2pub_22",
+  "split": "train",
+  "Re": 1340000.0,
+  "design0": null,
+  "design0_feasible": false,
+  "ordinary": 0.00568,
+  "better": 0.00392,
+  "better_from": "cma_00",
+  "better_logged": 0.00392,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 1,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 0
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00392
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00392,
+    9600
+   ],
+   [
+    "de_00",
+    0.00404,
+    8000
+   ],
+   [
+    "de_01",
+    0.00428,
+    3000
+   ]
+  ],
+  "calls": 38520,
+  "cpu_per_call_mean": 2.0888844496365526,
+  "cpu_per_call_median": 0.411,
+  "cpu_per_call_p90": 11.225,
+  "cpu_per_40_episode": 83.5553779854621
+ },
+ {
+  "problem_id": "T2pub_23",
+  "split": "train",
+  "Re": 1410000.0,
+  "design0": 0.00748,
+  "design0_feasible": true,
+  "ordinary": 0.00564,
+  "better": 0.00386,
+  "better_from": "cma_00",
+  "better_logged": 0.00386,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00386
+   ],
+   [
+    "de_01",
+    0.00404
+   ],
+   [
+    "de_00",
+    0.0047
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00386,
+    8600
+   ]
+  ],
+  "calls": 61100,
+  "cpu_per_call_mean": 0.9073051718494272,
+  "cpu_per_call_median": 0.262,
+  "cpu_per_call_p90": 1.082,
+  "cpu_per_40_episode": 36.292206873977086
+ },
+ {
+  "problem_id": "T2pub_24",
+  "split": "train",
+  "Re": 1490000.0,
+  "design0": 0.0074,
+  "design0_feasible": true,
+  "ordinary": 0.0056,
+  "better": 0.0038,
+  "better_from": "cma_00",
+  "better_logged": 0.0038,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.0038
+   ],
+   [
+    "de_00",
+    0.00387
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.0038,
+    7800
+   ],
+   [
+    "de_01",
+    0.00408,
+    2400
+   ]
+  ],
+  "calls": 45300,
+  "cpu_per_call_mean": 1.4488062030905078,
+  "cpu_per_call_median": 0.335,
+  "cpu_per_call_p90": 1.751,
+  "cpu_per_40_episode": 57.95224812362031
+ },
+ {
+  "problem_id": "T2pub_25",
+  "split": "train",
+  "Re": 1570000.0,
+  "design0": 0.00732,
+  "design0_feasible": true,
+  "ordinary": 0.00557,
+  "better": 0.00374,
+  "better_from": "cma_00",
+  "better_logged": 0.00374,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 1,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 0
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00374
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00374,
+    7400
+   ],
+   [
+    "de_00",
+    0.00379,
+    13600
+   ],
+   [
+    "de_01",
+    0.00401,
+    17000
+   ]
+  ],
+  "calls": 55880,
+  "cpu_per_call_mean": 1.424741696492484,
+  "cpu_per_call_median": 0.256,
+  "cpu_per_call_p90": 1.756,
+  "cpu_per_40_episode": 56.98966785969936
+ },
+ {
+  "problem_id": "T2pub_26",
+  "split": "train",
+  "Re": 1660000.0,
+  "design0": 0.00723,
+  "design0_feasible": true,
+  "ordinary": 0.00553,
+  "better": 0.00368,
+  "better_from": "cma_00",
+  "better_logged": 0.00368,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00368
+   ],
+   [
+    "de_00",
+    0.00372
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00368,
+    7000
+   ],
+   [
+    "de_01",
+    0.00414,
+    4600
+   ]
+  ],
+  "calls": 46800,
+  "cpu_per_call_mean": 1.221206623931624,
+  "cpu_per_call_median": 0.273,
+  "cpu_per_call_p90": 1.508,
+  "cpu_per_40_episode": 48.84826495726496
+ },
+ {
+  "problem_id": "T2pub_28",
+  "split": "train",
+  "Re": 1850000.0,
+  "design0": 0.00709,
+  "design0_feasible": true,
+  "ordinary": 0.00546,
+  "better": 0.00357,
+  "better_from": "cma_00",
+  "better_logged": 0.00357,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00357
+   ],
+   [
+    "de_01",
+    0.00359
+   ],
+   [
+    "de_00",
+    0.00389
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00357,
+    7200
+   ]
+  ],
+  "calls": 59720,
+  "cpu_per_call_mean": 1.0993947421299397,
+  "cpu_per_call_median": 0.261,
+  "cpu_per_call_p90": 1.449,
+  "cpu_per_40_episode": 43.97578968519759
+ },
+ {
+  "problem_id": "T2pub_29",
+  "split": "train",
+  "Re": 1950000.0,
+  "design0": 0.00702,
+  "design0_feasible": true,
+  "ordinary": 0.00542,
+  "better": 0.00352,
+  "better_from": "cma_00",
+  "better_logged": 0.00352,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 1,
+  "finished_by_algo": {
+   "cma": 0,
+   "de": 1
+  },
+  "within_1pct": 0,
+  "finished_bests": [
+   [
+    "de_00",
+    0.0036
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00352,
+    17200
+   ],
+   [
+    "cma_01",
+    0.00352,
+    7400
+   ],
+   [
+    "de_01",
+    0.00362,
+    3200
+   ]
+  ],
+  "calls": 45580,
+  "cpu_per_call_mean": 1.3672578323826239,
+  "cpu_per_call_median": 0.261,
+  "cpu_per_call_p90": 1.716,
+  "cpu_per_40_episode": 54.690313295304954
+ },
+ {
+  "problem_id": "T2pub_30",
+  "split": "train",
+  "Re": 2050000.0,
+  "design0": 0.00696,
+  "design0_feasible": true,
+  "ordinary": 0.00538,
+  "better": 0.00348,
+  "better_from": "cma_00",
+  "better_logged": 0.00348,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00348
+   ],
+   [
+    "de_00",
+    0.00361
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00349,
+    5800
+   ],
+   [
+    "de_01",
+    0.00378,
+    4000
+   ]
+  ],
+  "calls": 44840,
+  "cpu_per_call_mean": 1.177874821587868,
+  "cpu_per_call_median": 0.287,
+  "cpu_per_call_p90": 1.496,
+  "cpu_per_40_episode": 47.11499286351472
+ },
+ {
+  "problem_id": "T2pub_31",
+  "split": "train",
+  "Re": 2170000.0,
+  "design0": 0.0069,
+  "design0_feasible": true,
+  "ordinary": 0.00534,
+  "better": 0.00342,
+  "better_from": "cma_00",
+  "better_logged": 0.00342,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 0,
+  "finished_by_algo": {
+   "cma": 0,
+   "de": 0
+  },
+  "within_1pct": 0,
+  "finished_bests": [],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00342,
+    13000
+   ],
+   [
+    "cma_01",
+    0.00343,
+    5400
+   ],
+   [
+    "de_01",
+    0.00347,
+    3200
+   ],
+   [
+    "de_00",
+    0.00352,
+    14600
+   ]
+  ],
+  "calls": 36600,
+  "cpu_per_call_mean": 2.058790737704918,
+  "cpu_per_call_median": 0.67,
+  "cpu_per_call_p90": 11.065,
+  "cpu_per_40_episode": 82.35162950819672
+ },
+ {
+  "problem_id": "T2pub_32",
+  "split": "train",
+  "Re": 2290000.0,
+  "design0": 0.00683,
+  "design0_feasible": true,
+  "ordinary": 0.0053,
+  "better": 0.00338,
+  "better_from": "cma_00",
+  "better_logged": 0.00338,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 1,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 0
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00338
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00339,
+    3200
+   ],
+   [
+    "de_01",
+    0.00349,
+    4800
+   ],
+   [
+    "de_00",
+    0.00401,
+    11800
+   ]
+  ],
+  "calls": 37580,
+  "cpu_per_call_mean": 1.8755625864821714,
+  "cpu_per_call_median": 0.516,
+  "cpu_per_call_p90": 6.839,
+  "cpu_per_40_episode": 75.02250345928685
+ },
+ {
+  "problem_id": "T2pub_34",
+  "split": "train",
+  "Re": 2550000.0,
+  "design0": 0.00673,
+  "design0_feasible": true,
+  "ordinary": 0.00524,
+  "better": 0.00329,
+  "better_from": "cma_00",
+  "better_logged": 0.00329,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 1,
+  "finished_by_algo": {
+   "cma": 0,
+   "de": 1
+  },
+  "within_1pct": 0,
+  "finished_bests": [
+   [
+    "de_00",
+    0.00345
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00329,
+    16800
+   ],
+   [
+    "cma_01",
+    0.0033,
+    4200
+   ],
+   [
+    "de_01",
+    0.00342,
+    4400
+   ]
+  ],
+  "calls": 43060,
+  "cpu_per_call_mean": 1.236887691593126,
+  "cpu_per_call_median": 0.244,
+  "cpu_per_call_p90": 1.617,
+  "cpu_per_40_episode": 49.47550766372504
+ },
+ {
+  "problem_id": "T2pub_35",
+  "split": "train",
+  "Re": 2690000.0,
+  "design0": 0.00668,
+  "design0_feasible": true,
+  "ordinary": 0.00528,
+  "better": 0.00325,
+  "better_from": "cma_00",
+  "better_logged": 0.00325,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 1,
+  "finished_by_algo": {
+   "cma": 0,
+   "de": 1
+  },
+  "within_1pct": 0,
+  "finished_bests": [
+   [
+    "de_00",
+    0.00341
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00325,
+    15800
+   ],
+   [
+    "cma_01",
+    0.00326,
+    3000
+   ],
+   [
+    "de_01",
+    0.00335,
+    7200
+   ]
+  ],
+  "calls": 43980,
+  "cpu_per_call_mean": 1.2571840154615734,
+  "cpu_per_call_median": 0.283,
+  "cpu_per_call_p90": 1.642,
+  "cpu_per_40_episode": 50.28736061846294
+ },
+ {
+  "problem_id": "T2pub_36",
+  "split": "train",
+  "Re": 2830000.0,
+  "design0": 0.00663,
+  "design0_feasible": true,
+  "ordinary": 0.0052,
+  "better": 0.00323,
+  "better_from": "cma_00",
+  "better_logged": 0.00323,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 0,
+  "finished_by_algo": {
+   "cma": 0,
+   "de": 0
+  },
+  "within_1pct": 0,
+  "finished_bests": [],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00323,
+    12800
+   ],
+   [
+    "cma_01",
+    0.00326,
+    2400
+   ],
+   [
+    "de_00",
+    0.00344,
+    5200
+   ],
+   [
+    "de_01",
+    0.00347,
+    9000
+   ]
+  ],
+  "calls": 29800,
+  "cpu_per_call_mean": 2.1865536912751677,
+  "cpu_per_call_median": 0.283,
+  "cpu_per_call_p90": 11.286,
+  "cpu_per_40_episode": 87.46214765100672
+ },
+ {
+  "problem_id": "T2pub_37",
+  "split": "train",
+  "Re": 2990000.0,
+  "design0": 0.00659,
+  "design0_feasible": true,
+  "ordinary": 0.00518,
+  "better": 0.0032,
+  "better_from": "cma_00",
+  "better_logged": 0.0032,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.0032
+   ],
+   [
+    "de_00",
+    0.00362
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00323,
+    2400
+   ],
+   [
+    "de_01",
+    0.00332,
+    8800
+   ]
+  ],
+  "calls": 46340,
+  "cpu_per_call_mean": 0.9341003452740613,
+  "cpu_per_call_median": 0.302,
+  "cpu_per_call_p90": 0.987,
+  "cpu_per_40_episode": 37.36401381096245
+ },
+ {
+  "problem_id": "T2pub_38",
+  "split": "train",
+  "Re": 3160000.0,
+  "design0": 0.00655,
+  "design0_feasible": true,
+  "ordinary": 0.00517,
+  "better": 0.00318,
+  "better_from": "cma_00",
+  "better_logged": 0.00318,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00318
+   ],
+   [
+    "de_00",
+    0.00345
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00328,
+    3400
+   ],
+   [
+    "de_01",
+    0.00328,
+    2200
+   ]
+  ],
+  "calls": 40680,
+  "cpu_per_call_mean": 1.5961533923303834,
+  "cpu_per_call_median": 0.4255,
+  "cpu_per_call_p90": 1.763,
+  "cpu_per_40_episode": 63.84613569321534
+ },
+ {
+  "problem_id": "T2pub_40",
+  "split": "train",
+  "Re": 3510000.0,
+  "design0": 0.00647,
+  "design0_feasible": true,
+  "ordinary": 0.00513,
+  "better": 0.00318,
+  "better_from": "cma_00",
+  "better_logged": 0.00318,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00318
+   ],
+   [
+    "de_00",
+    0.00337
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00319,
+    2600
+   ],
+   [
+    "de_01",
+    0.00331,
+    2400
+   ]
+  ],
+  "calls": 40160,
+  "cpu_per_call_mean": 0.9910188496015936,
+  "cpu_per_call_median": 0.223,
+  "cpu_per_call_p90": 1.193,
+  "cpu_per_40_episode": 39.64075398406374
+ },
+ {
+  "problem_id": "T2pub_41",
+  "split": "train",
+  "Re": 3710000.0,
+  "design0": 0.00643,
+  "design0_feasible": true,
+  "ordinary": 0.00511,
+  "better": 0.00316,
+  "better_from": "cma_00",
+  "better_logged": 0.00316,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00316
+   ],
+   [
+    "de_00",
+    0.00337
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00326,
+    1400
+   ],
+   [
+    "de_01",
+    0.00332,
+    3800
+   ]
+  ],
+  "calls": 40480,
+  "cpu_per_call_mean": 0.8215676630434783,
+  "cpu_per_call_median": 0.206,
+  "cpu_per_call_p90": 0.915,
+  "cpu_per_40_episode": 32.86270652173913
+ },
+ {
+  "problem_id": "T2pub_42",
+  "split": "train",
+  "Re": 3910000.0,
+  "design0": 0.0064,
+  "design0_feasible": true,
+  "ordinary": 0.0051,
+  "better": 0.00312,
+  "better_from": "cma_00",
+  "better_logged": 0.00312,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 2,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 1
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00312
+   ],
+   [
+    "de_00",
+    0.00359
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00314,
+    1600
+   ],
+   [
+    "de_01",
+    0.00362,
+    1800
+   ]
+  ],
+  "calls": 38560,
+  "cpu_per_call_mean": 0.7772637966804979,
+  "cpu_per_call_median": 0.221,
+  "cpu_per_call_p90": 0.6,
+  "cpu_per_40_episode": 31.09055186721992
+ },
+ {
+  "problem_id": "T2pub_43",
+  "split": "train",
+  "Re": 4130000.0,
+  "design0": null,
+  "design0_feasible": false,
+  "ordinary": 0.0051,
+  "better": 0.00308,
+  "better_from": "cma_00",
+  "better_logged": 0.00308,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00308
+   ],
+   [
+    "cma_01",
+    0.00308
+   ],
+   [
+    "de_01",
+    0.00357
+   ],
+   [
+    "de_00",
+    0.00364
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.7200000285714285,
+  "cpu_per_call_median": 0.216,
+  "cpu_per_call_p90": 0.529,
+  "cpu_per_40_episode": 28.80000114285714
+ },
+ {
+  "problem_id": "T2pub_44",
+  "split": "train",
+  "Re": 4350000.0,
+  "design0": 0.00633,
+  "design0_feasible": true,
+  "ordinary": 0.00512,
+  "better": 0.00305,
+  "better_from": "cma_00",
+  "better_logged": 0.00305,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00305
+   ],
+   [
+    "cma_01",
+    0.00305
+   ],
+   [
+    "de_01",
+    0.00312
+   ],
+   [
+    "de_00",
+    0.00355
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.814157,
+  "cpu_per_call_median": 0.219,
+  "cpu_per_call_p90": 1.065,
+  "cpu_per_40_episode": 32.56628
+ },
+ {
+  "problem_id": "T2pub_46",
+  "split": "train",
+  "Re": 4850000.0,
+  "design0": 0.00628,
+  "design0_feasible": true,
+  "ordinary": 0.0052,
+  "better": 0.00298,
+  "better_from": "cma_00",
+  "better_logged": 0.00298,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00298
+   ],
+   [
+    "cma_01",
+    0.00299
+   ],
+   [
+    "de_01",
+    0.00319
+   ],
+   [
+    "de_00",
+    0.00321
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.8566741857142857,
+  "cpu_per_call_median": 0.213,
+  "cpu_per_call_p90": 0.884,
+  "cpu_per_40_episode": 34.26696742857143
+ },
+ {
+  "problem_id": "T2pub_47",
+  "split": "train",
+  "Re": 5110000.0,
+  "design0": 0.00625,
+  "design0_feasible": true,
+  "ordinary": 0.00531,
+  "better": 0.00296,
+  "better_from": "cma_00",
+  "better_logged": 0.00296,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00296
+   ],
+   [
+    "de_00",
+    0.0031
+   ],
+   [
+    "de_01",
+    0.00333
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_01",
+    0.00296,
+    15400
+   ]
+  ],
+  "calls": 67960,
+  "cpu_per_call_mean": 0.8994264125956445,
+  "cpu_per_call_median": 0.191,
+  "cpu_per_call_p90": 1.167,
+  "cpu_per_40_episode": 35.97705650382578
+ },
+ {
+  "problem_id": "T2pub_48",
+  "split": "train",
+  "Re": 5400000.0,
+  "design0": null,
+  "design0_feasible": false,
+  "ordinary": 0.0053,
+  "better": 0.00294,
+  "better_from": "cma_00",
+  "better_logged": 0.00294,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_01",
+    0.00294
+   ],
+   [
+    "de_01",
+    0.00312
+   ],
+   [
+    "de_00",
+    0.00332
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00294,
+    17000
+   ]
+  ],
+  "calls": 69560,
+  "cpu_per_call_mean": 0.9955793847038528,
+  "cpu_per_call_median": 0.207,
+  "cpu_per_call_p90": 1.424,
+  "cpu_per_40_episode": 39.82317538815411
+ },
+ {
+  "problem_id": "T2pub_49",
+  "split": "train",
+  "Re": 5690000.0,
+  "design0": 0.00619,
+  "design0_feasible": true,
+  "ordinary": 0.0053,
+  "better": 0.00293,
+  "better_from": "cma_01",
+  "better_logged": 0.00293,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 3,
+  "finished_by_algo": {
+   "cma": 1,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_01",
+    0.00293
+   ],
+   [
+    "de_00",
+    0.00319
+   ],
+   [
+    "de_01",
+    0.00375
+   ]
+  ],
+  "partial_bests": [
+   [
+    "cma_00",
+    0.00334,
+    9200
+   ]
+  ],
+  "calls": 61740,
+  "cpu_per_call_mean": 1.1691825720764497,
+  "cpu_per_call_median": 0.202,
+  "cpu_per_call_p90": 5.554,
+  "cpu_per_40_episode": 46.76730288305799
+ },
+ {
+  "problem_id": "T2pub_50",
+  "split": "train",
+  "Re": 6010000.0,
+  "design0": 0.00617,
+  "design0_feasible": true,
+  "ordinary": 0.00529,
+  "better": 0.00292,
+  "better_from": "cma_01",
+  "better_logged": 0.00292,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_01",
+    0.00292
+   ],
+   [
+    "de_00",
+    0.00328
+   ],
+   [
+    "de_01",
+    0.00329
+   ],
+   [
+    "cma_00",
+    0.00333
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.8991628857142857,
+  "cpu_per_call_median": 0.262,
+  "cpu_per_call_p90": 1.092,
+  "cpu_per_40_episode": 35.96651542857143
+ },
+ {
+  "problem_id": "T2pub_52",
+  "split": "train",
+  "Re": 6690000.0,
+  "design0": 0.00612,
+  "design0_feasible": true,
+  "ordinary": 0.00529,
+  "better": 0.00293,
+  "better_from": "cma_01",
+  "better_logged": 0.00293,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 1,
+  "finished_bests": [
+   [
+    "cma_01",
+    0.00293
+   ],
+   [
+    "cma_00",
+    0.00317
+   ],
+   [
+    "de_01",
+    0.00332
+   ],
+   [
+    "de_00",
+    0.00337
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.7648305428571429,
+  "cpu_per_call_median": 0.232,
+  "cpu_per_call_p90": 0.746,
+  "cpu_per_40_episode": 30.59322171428572
+ },
+ {
+  "problem_id": "T2pub_53",
+  "split": "train",
+  "Re": 7060000.0,
+  "design0": 0.0061,
+  "design0_feasible": true,
+  "ordinary": 0.00529,
+  "better": 0.00294,
+  "better_from": "cma_01",
+  "better_logged": 0.00294,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_01",
+    0.00294
+   ],
+   [
+    "cma_00",
+    0.00295
+   ],
+   [
+    "de_01",
+    0.00311
+   ],
+   [
+    "de_00",
+    0.00335
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.7124883142857142,
+  "cpu_per_call_median": 0.195,
+  "cpu_per_call_p90": 0.584,
+  "cpu_per_40_episode": 28.49953257142857
+ },
+ {
+  "problem_id": "T2pub_54",
+  "split": "train",
+  "Re": 7440000.0,
+  "design0": 0.00608,
+  "design0_feasible": true,
+  "ordinary": 0.0053,
+  "better": 0.00295,
+  "better_from": "cma_00",
+  "better_logged": 0.00295,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00295
+   ],
+   [
+    "cma_01",
+    0.00295
+   ],
+   [
+    "de_00",
+    0.00303
+   ],
+   [
+    "de_01",
+    0.00337
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.5823256285714286,
+  "cpu_per_call_median": 0.18,
+  "cpu_per_call_p90": 0.246,
+  "cpu_per_40_episode": 23.293025142857143
+ },
+ {
+  "problem_id": "T2pub_55",
+  "split": "train",
+  "Re": 7860000.0,
+  "design0": 0.00605,
+  "design0_feasible": true,
+  "ordinary": 0.0053,
+  "better": 0.00295,
+  "better_from": "cma_00",
+  "better_logged": 0.00295,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 3,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00295
+   ],
+   [
+    "cma_01",
+    0.00295
+   ],
+   [
+    "de_00",
+    0.00297
+   ],
+   [
+    "de_01",
+    0.00332
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.8640728285714285,
+  "cpu_per_call_median": 0.229,
+  "cpu_per_call_p90": 0.838,
+  "cpu_per_40_episode": 34.56291314285714
+ },
+ {
+  "problem_id": "T2pub_56",
+  "split": "train",
+  "Re": 8290000.0,
+  "design0": 0.00603,
+  "design0_feasible": true,
+  "ordinary": 0.00532,
+  "better": 0.00294,
+  "better_from": "cma_00",
+  "better_logged": 0.00294,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00294
+   ],
+   [
+    "cma_01",
+    0.00294
+   ],
+   [
+    "de_01",
+    0.00298
+   ],
+   [
+    "de_00",
+    0.00332
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.5316839714285714,
+  "cpu_per_call_median": 0.188,
+  "cpu_per_call_p90": 0.251,
+  "cpu_per_40_episode": 21.267358857142856
+ },
+ {
+  "problem_id": "T2pub_58",
+  "split": "train",
+  "Re": 9230000.0,
+  "design0": 0.006,
+  "design0_feasible": true,
+  "ordinary": 0.00524,
+  "better": 0.00292,
+  "better_from": "cma_00",
+  "better_logged": 0.00292,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00292
+   ],
+   [
+    "cma_01",
+    0.00292
+   ],
+   [
+    "de_01",
+    0.00303
+   ],
+   [
+    "de_00",
+    0.0031
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.6862169714285714,
+  "cpu_per_call_median": 0.188,
+  "cpu_per_call_p90": 0.449,
+  "cpu_per_40_episode": 27.448678857142855
+ },
+ {
+  "problem_id": "T2pub_59",
+  "split": "train",
+  "Re": 9740000.0,
+  "design0": 0.00597,
+  "design0_feasible": true,
+  "ordinary": 0.00525,
+  "better": 0.00291,
+  "better_from": "cma_00",
+  "better_logged": 0.00291,
+  "skipped_infeasible_on_resolve": [],
+  "runs": 4,
+  "finished": 4,
+  "finished_by_algo": {
+   "cma": 2,
+   "de": 2
+  },
+  "within_1pct": 2,
+  "finished_bests": [
+   [
+    "cma_00",
+    0.00291
+   ],
+   [
+    "cma_01",
+    0.00291
+   ],
+   [
+    "de_00",
+    0.00295
+   ],
+   [
+    "de_01",
+    0.00332
+   ]
+  ],
+  "partial_bests": [],
+  "calls": 70000,
+  "cpu_per_call_mean": 0.5507275571428571,
+  "cpu_per_call_median": 0.188,
+  "cpu_per_call_p90": 0.271,
+  "cpu_per_40_episode": 22.029102285714288
+ }
+]
