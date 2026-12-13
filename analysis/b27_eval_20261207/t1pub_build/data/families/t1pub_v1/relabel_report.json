@@ -1,0 +1,186 @@
+{
+ "cs3": {
+  "Peng_IAC_Pin_3": {
+   "objective": 12129.507668429324,
+   "feasible": true,
+   "ptp_mV": 9.999999994736442e-06,
+   "pm_deg": 45.42662989602471,
+   "shape": {
+    "g_fc_over_10_dB": 16.866,
+    "g_fc_over_3_dB": 6.73,
+    "f_first_below_20dB_MHz": 0.50119,
+    "f_first_below_6dB_MHz": 2.51189,
+    "g_1p5fc_dB": -2.756,
+    "g_2fc_dB": -10.06,
+    "rise": null,
+    "grid_pts_per_decade": 10.0
+   },
+   "plateau": null,
+   "max_fd_pm_step": 7.3055031820648395,
+   "n_probes": 22,
+   "pm_step": null,
+   "ripple_ok": true,
+   "passes": true
+  },
+  "Sau_CFCC_Pin_3": {
+   "objective": 16303.931549005512,
+   "feasible": true,
+   "ptp_mV": 0.0,
+   "pm_deg": 69.47889645617468,
+   "shape": {
+    "g_fc_over_10_dB": 18.092,
+    "g_fc_over_3_dB": 7.832,
+    "f_first_below_20dB_MHz": 0.31623,
+    "f_first_below_6dB_MHz": 1.58489,
+    "g_1p5fc_dB": -1.613,
+    "g_2fc_dB": -3.369,
+    "rise": null,
+    "grid_pts_per_decade": 10.0
+   },
+   "plateau": "1.5 f_c -1.61 dB",
+   "max_fd_pm_step": 3.43708684127823,
+   "n_probes": 20,
+   "pm_step": null,
+   "ripple_ok": true,
+   "passes": false
+  }
+ },
+ "ordinary": {
+  "Fan_SMC_Pin_3": {
+   "split": "heldout",
+   "A_line": 12,
+   "A_objective_logged": null,
+   "resolved": 416.11997245553414,
+   "feasible": true,
+   "better": 22532.2739473989,
+   "v4_rule": 489.49797796591866,
+   "note": null
+  },
+  "Peng_ACBC_Pin_3": {
+   "split": "heldout",
+   "A_line": 13,
+   "A_objective_logged": null,
+   "resolved": 357.2225015608913,
+   "feasible": true,
+   "better": 20334.32065915179,
+   "v4_rule": null,
+   "note": null
+  },
+  "Peng_IAC_Pin_3": {
+   "split": "heldout",
+   "A_line": 3,
+   "A_objective_logged": null,
+   "resolved": 596.5024106139551,
+   "feasible": true,
+   "better": 12129.507668429324,
+   "v4_rule": 6986.291301057419,
+   "note": null
+  },
+  "Sau_CFCC_Pin_3": {
+   "split": "heldout",
+   "A_line": 32,
+   "A_objective_logged": null,
+   "resolved": 2170.079819783494,
+   "feasible": true,
+   "better": 13384.72163932113,
+   "v4_rule": null,
+   "note": null
+  },
+  "Alfio_RAFFC_Pin_3": {
+   "split": "train",
+   "A_line": 5,
+   "A_objective_logged": null,
+   "resolved": 870.1229608692814,
+   "feasible": true,
+   "better": 6694.364168094954,
+   "v4_rule": null,
+   "note": null
+  },
+  "HoiLee_AFFC_Pin_3": {
+   "split": "train",
+   "A_line": 26,
+   "A_objective_logged": null,
+   "resolved": 1497.021929018723,
+   "feasible": true,
+   "better": 3451.5727141144844,
+   "v4_rule": null,
+   "note": null
+  },
+  "Leung_DFCFC1_Pin_3": {
+   "split": "train",
+   "A_line": 1,
+   "A_objective_logged": null,
+   "resolved": 238.64749040508175,
+   "feasible": true,
+   "better": 1283.2409277449444,
+   "v4_rule": null,
+   "note": null
+  },
+  "Leung_DFCFC2_Pin_3": {
+   "split": "train",
+   "A_line": 13,
+   "A_objective_logged": null,
+   "resolved": 487.92174230080695,
+   "feasible": true,
+   "better": 3626.6876250321175,
+   "v4_rule": null,
+   "note": null
+  },
+  "Leung_NMCF_Pin_3": {
+   "split": "train",
+   "A_line": 3,
+   "A_objective_logged": null,
+   "resolved": 205.81556687373052,
+   "feasible": true,
+   "better": 1645.6205680805756,
+   "v4_rule": null,
+   "note": null
+  },
+  "Leung_NMCNR_Pin_3": {
+   "split": "train",
+   "A_line": 12,
+   "A_objective_logged": null,
+   "resolved": 128.1840190689733,
+   "feasible": true,
+   "better": 1390.25656030299,
+   "v4_rule": null,
+   "note": null
+  },
+  "Qu2017_AZC_Pin_3": {
+   "split": "train",
+   "A_line": 55,
+   "A_objective_logged": null,
+   "resolved": 48407.85389060223,
+   "feasible": true,
+   "better": 117292.96255943672,
+   "v4_rule": null,
+   "note": null
+  },
+  "Ramos_PFC_Pin_3": {
+   "split": "train",
+   "A_line": 5,
+   "A_objective_logged": null,
+   "resolved": 374.1910296266327,
+   "feasible": true,
+   "better": 1395.9478415088965,
+   "v4_rule": null,
+   "note": null
+  },
+  "Yan_AZ_Pin_3": {
+   "split": "train",
+   "A_line": 14,
+   "A_objective_logged": null,
+   "resolved": 91900.39069546528,
+   "feasible": true,
+   "better": 306743.94446726434,
+   "v4_rule": null,
+   "note": null
+  }
+ },
+ "better_changed": {
+  "Peng_IAC_Pin_3": {
+   "old": 7708.013015939102,
+   "new": 12129.507668429324
+  }
+ }
+}

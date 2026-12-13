@@ -16,10 +16,14 @@
     shows those for information.
 - **better.** It exists on all 13.
   - On 7 circuits it is the stored finished or episode best as the EQ5 page reports it.
-  - On 5 circuits the stored values above it rest on a §4.5 reading and are not used: ACBC, AFFC, NMCNR, AZC, PFC
-    (section 4).
-  - On Peng_IAC it is the cs3 9B episode's design (seed 1, 12,130). That design passes the same rule.
+  - On 6 circuits stored values above it rest on a §4.5 reading and are not used: ACBC, IAC, AFFC, NMCNR, AZC and
+    PFC (section 4).
+  - On 3 of those 6 the label comes from a 9B episode design that passes the same rule:
+    - Peng_IAC: cs3, seed 1, 12,130;
+    - HoiLee_AFFC: step-4 train episode, seed 1, 6,702;
+    - Leung_NMCNR: step-4 train episode, seed 2, 2,333.
   - The cs3 Sau_CFCC design (seed 2, 16,304) rests on the hover reading, so CFCC stays at 13,385.
+  - The eight step-4 NMCNR designs from 3,296 down to 2,734 rest on the plateau reading.
 - **Cost per call.** 23.3–40.0 CPU-s (mean per circuit, stored calls on the solver of record). A 40-call episode costs
   933–1,600 CPU-s, i.e. 0.26–0.44 CPU-h.
 
@@ -73,6 +77,12 @@ sha256("T1pub|" + group) order, until at least 4 circuits are held out.
 |---|---|
 | held-out | Sau_CFCC, Peng_ACBC, Peng_IAC, Fan_SMC |
 | train | Alfio_RAFFC, HoiLee_AFFC, Leung_DFCFC1, Leung_DFCFC2, Leung_NMCF, Leung_NMCNR, Qu2017_AZC, Ramos_PFC, Yan_AZ |
+
+**Overlap with earlier training.** Per the coordinator (12-13), three of the four held-out circuits were among cs3's
+old T1 training problems: Fan_SMC, Peng_IAC and Sau_CFCC.
+
+- Those problems used the old objective, ranges and device grouping (v4 `t1_analog`).
+- The same netlists sit in `dopt/families/t1_analog/topologies/amp/netlist/`.
 
 ## 3. design0
 
@@ -163,8 +173,8 @@ walk never reached it.
 |---|---|---|---|
 | ACBC | 8 | FD batches with PM steps of 56.8–59.9° | finish call 787 at 20,334 (its own 23 FD probes: largest PM change 2.19°) |
 | IAC | 11 | hover, 1.5 f_c above −1.76 dB | finish call 19 at 7,708 (1.5 f_c at −1.78 dB), now replaced by the cs3 design below |
-| AFFC | 232 | plateau | episode line 124 at 3,452 |
-| NMCNR | 147 | plateau | episode line 41 at 1,390 |
+| AFFC | 232 | plateau | episode line 124 at 3,452, now replaced by the step-4 design below |
+| NMCNR | 147 | plateau | episode line 41 at 1,390, now replaced by the step-4 design below |
 | AZC | 38 | hover | episode line 62 at 117,293 |
 | PFC | 61 | plateau | finish call 451 at 1,396 |
 
@@ -185,6 +195,23 @@ DFCFC2, NMCF and AZ.
 |---|---|---|---|---|---|---|---|---|---|
 | Peng_IAC | seed 1, node 36 | 12,130 | yes | 16.9 / 6.73 / −2.76 | 45.4 | 7.3° (22 probes) | 1e-5 | passes | 12,130 (was 7,708) |
 | Sau_CFCC | seed 2, node 40 | 16,304 | yes | 18.1 / 7.83 / −1.61 | 69.5 | 3.4° (20 probes) | 0 | hover: 1.5 f_c above the −1.76 dB midpoint | stays 13,385 |
+
+### Step-4 train designs above better (coordinator 12-13)
+
+**Source.** The step-4 9B model's train episodes (drc `dopt_9b/t1pub/meas_s4train`, 27 episodes, 9 circuits × 3
+seeds) hold 26 distinct feasible designs above better:
+
+- HoiLee_AFFC: 10 in seed 0 and 6 in seed 1;
+- Leung_NMCNR: 10 in seed 2;
+- no other circuit has one.
+
+**Reading.** Each was re-solved and read by the same rule. Per circuit, from the highest down, the first that passes
+is better. Every re-solve reproduced the episode's objective.
+
+| Circuit | Designs above better | Reading | First passing design | Gain at f_c/10 / f_c/3 / 1.5 f_c (dB) | PM (°) | Largest PM change over its FD probes | better |
+|---|---|---|---|---|---|---|---|
+| HoiLee_AFFC | 16 (3,804–6,702) | all 16 pass | seed 1, node 31, 6,702 | 15.7 / 6.19 / −6.56 | 51.2 | 2.7° (23 probes) | 6,702 (was 3,452) |
+| Leung_NMCNR | 10 (2,127–3,296) | 9 plateau (f_c/10 at 7.96–9.49 dB); node 13 passes | seed 2, node 13, 2,333 | 12.6 / 6.45 / −5.20 | 64.1 | 32° (16 probes) | 2,333 (was 1,390) |
 
 ## 5. Per-circuit table
 
@@ -209,11 +236,11 @@ ordinary is attempt A's first 11/11 design (its A line in brackets). "v4 rule" i
 | Circuit | CL (pF) | design0 FOML+FOMS | design0 limits met | design0 violates | ordinary | v4 rule (info) | better | better from | CPU-s per call (mean / median) | 40-call episode (CPU-s) |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Alfio_RAFFC | 500 | no objective | 2/11 | PM_min, PM_max, gain, Ts, PSRR+, PSRR−, CMRR, vos, TC | 870.1 (A 5) | none feasible | 6,694 | finish call 1546 | 28.4 / 28.7 | 1,137 |
-| HoiLee_AFFC | 120 | 591 | 6/11 | PM_min, gain, Ts, PSRR+, CMRR | 1,497 (A 26) | none feasible | 3,452 | episode line 124 | 30.4 / 29.7 | 1,215 |
+| HoiLee_AFFC | 120 | 591 | 6/11 | PM_min, gain, Ts, PSRR+, CMRR | 1,497 (A 26) | none feasible | 6,702 | step-4 seed 1, node 31 | 30.4 / 29.7 | 1,215 |
 | Leung_DFCFC1 | 100 | 1,044 | 5/11 | PM_min, Ts, PSRR+, PSRR−, CMRR, vos | 238.6 (A 1) | none feasible | 1,283 | finish call 16 | 26.7 / 28.8 | 1,066 |
 | Leung_DFCFC2 | 100 | 446 | 10/11 | Ts | 487.9 (A 13) | none feasible | 3,627 | finish call 12 | 28.2 / 28.2 | 1,127 |
 | Leung_NMCF | 100 | 614 | 4/11 | PM_min, gain, Ts, PSRR+, PSRR−, CMRR, vos | 205.8 (A 3) | none feasible | 1,646 | finish call 11 | 25.3 / 25.1 | 1,012 |
-| Leung_NMCNR | 100 | 1,389 | 9/11 | PM_min, Ts | 128.2 (A 12) | none feasible | 1,390 | episode line 41 | 27.6 / 27.6 | 1,104 |
+| Leung_NMCNR | 100 | 1,389 | 9/11 | PM_min, Ts | 128.2 (A 12) | none feasible | 2,333 | step-4 seed 2, node 13 | 27.6 / 27.6 | 1,104 |
 | Qu2017_AZC | 18,000 | 84,022 | 6/11 | gain, Ts, PSRR+, PSRR−, vos | 48,408 (A 55) | none feasible | 117,293 | episode line 62 | 32.4 / 30.2 | 1,295 |
 | Ramos_PFC | 130 | 617 | 9/11 | PM_min, Ts | 374.2 (A 5) | none feasible | 1,396 | finish call 451 | 25.4 / 25.9 | 1,017 |
 | Yan_AZ | 15,000 | 193,854 | 9/11 | PM_min, Ts | 91,900 (A 14) | none feasible | 306,744 | finish call 1167 | 23.3 / 23.6 | 933 |
@@ -281,10 +308,16 @@ them, ngspice included):
   - `witnesses_private.{ordinary,better}` and `ordinary_rule`;
   - `ordinary_v4_rule`, for information.
 
-  Peng_IAC also carries `better_previous` (7,708).
-- **Earlier copies.** The files before the ordinary change are `{heldout,train}.v4ord.jsonl`.
-- **Relabel report.** `relabel_report.json` holds the cs3 readings and the per-circuit ordinary.
-- **Relabel code.** `t1pub_build/t1_relabel.py`, with the two cs3 designs in `cs3_best_two.json` (trace builder folder).
+  Three records also carry `better_previous`: Peng_IAC (7,708), HoiLee_AFFC (3,452) and Leung_NMCNR (1,390).
+- **Earlier copies.**
+  - before the ordinary change: `{heldout,train}.v4ord.jsonl`;
+  - train before the step-4 designs: `train.pre_s4.jsonl`.
+- **Relabel reports.**
+  - `relabel_report.json`: the cs3 readings and the per-circuit ordinary;
+  - `s4relabel_report.json`: the 26 step-4 readings.
+- **Relabel code.** In `t1pub_build/`:
+  - `t1_relabel.py`, with the two cs3 designs in `cs3_best_two.json`;
+  - `t1_s4relabel.py`, with the 26 step-4 designs in `s4train_above.json`.
 - **Per-circuit walk.** Every walked candidate with its reading (AC shape, PM step), and the ordinary pools:
   `{heldout,train}_build.json` in the same folder.
 
