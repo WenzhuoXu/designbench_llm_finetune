@@ -81,3 +81,26 @@ listed in code_adapters_20261213.tar. No queued or running stage reads these cop
 | rollout_cache of the same runs (last-step resume caches of finished runs) | 10,391 |
 | fallback rows of the same runs | ~3,600 |
 | cap4v/vf, cap5fv/vf | 2,769 + 478 |
+
+## Part 2 (coordinator 12-13 04:5x)
+
+- Stage 80's meas: lab27/step4/work/meas, 59 files. It is on Drive at orchard/home/lab27s4/meas, md5 ok. The stage had
+  already copied it.
+- Raw records of the ended RL stages: one tarball per run, at wipe_20261213/records_<run>.tar with a file list for each.
+  Every tarball passed gbk's md5 check (05:22). Cluster copies are kept. The per-file copy (bk2) managed ~3.6 files/s
+  against ~88k files, so it was stopped after the meas.
+
+| run | tarball bytes | files | contents |
+|---|---|---|---|
+| run1 | 1,892,249,600 | 3,073 | rollouts_gpg, fallback |
+| run2 | 9,861,795,840 | 21,245 | rollouts_gpg, fallback |
+| run2k | 4,728,883,200 | 9,729 | rollouts_gpg, fallback |
+| cap1 | 3,294,085,120 | 10,241 | rollouts_gpg, fallback |
+| cap2 | 4,552,724,480 | 12,289 | rollouts_gpg, fallback |
+| cap3 | 4,664,698,880 | 12,307 | rollouts_gpg, fallback |
+| cap4v | 6,282,096,640 | 5,290 | rollouts_gpg, fallback, vf |
+| cap5fv | 1,148,876,800 | 1,558 | rollouts_gpg, fallback, vf |
+| cap5fv2 | 74,792,960 | 5 | vf |
+
+- rollout_cache (10,391 MB): the deletion was refused by this session's permission check (auto mode, "destructive").
+  It is still on the cluster; deleting it needs the owner's approval in this session.
