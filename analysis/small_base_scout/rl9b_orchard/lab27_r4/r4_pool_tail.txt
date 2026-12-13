@@ -1,0 +1,52 @@
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--problems", nargs="+", required=True)
+    ap.add_argument("--runs", nargs="*", default=[])
+    ap.add_argument("--tokenizer", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--ref-pool", required=True, help="pool_r3h_9b: s_P per problem")
+    ap.add_argument("--k-calls", type=int, default=2)
+    ap.add_argument("--max-model-len", type=int, default=None)
+    ap.add_argument("--answer-cap", type=int, default=1024)
+    ap.add_argument("--think-budget", type=int, default=8000)
+    ap.add_argument("--k-recent", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=32)
+    a = ap.parse_args()
+    from dopt.context import MAX_MODEL_LEN
+    mml = a.max_model_len or MAX_MODEL_LEN
+    ref = {}
+    for line in open(os.path.join(a.ref_pool, "pool.jsonl"), encoding="utf-8"):
+        if line.strip():
+            e = json.loads(line)
+            ref.setdefault(e["problem_id"], e["s_P"])
+    rep = build(a.problems, a.runs, a.tokenizer, a.out, a.k_calls, mml, a.answer_cap, a.think_budget, a.k_recent,
+                a.workers)
+    p = os.path.join(a.out, "pool.jsonl")
+    E = [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+    miss = sorted({e["problem_id"] for e in E if e["problem_id"] not in ref})
+    if miss:
+        raise SystemExit(f"ABORT: {len(miss)} problems have no s_P in {a.ref_pool}: {miss[:5]}")
+    n_ch, worst = 0, 0.0
+    for e in E:
+        r = ref[e["problem_id"]]
+        if r != e["s_P"]:
+            n_ch += 1
+            worst = max(worst, abs(r - e["s_P"]) / max(abs(r), 1e-12))
+            e["s_P"] = r
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        for e in E:
+            f.write(json.dumps(e) + "\n")
+    rep.update({"s_P_from": os.path.abspath(a.ref_pool), "s_P_changed_entries": n_ch, "s_P_max_rel_change": worst,
+                "max_model_len": mml})
+    with open(os.path.join(a.out, "pool_report.json"), "w", encoding="utf-8") as f:
+        json.dump(rep, f, indent=1)
+    os.replace(tmp, p)
+    print(json.dumps({k: rep[k] for k in ("n_prefixes", "n_files", "episodes", "by_source", "s_P_changed_entries",
+                                          "s_P_max_rel_change")}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

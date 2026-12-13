@@ -1,0 +1,10 @@
+"""lab27 round 4, phase B: the prefix pool of the step-3 model's seed-1/2 episodes on the v4 T4 train problems.
+The build part of dopt_b1_9b/impl/dopt_rl/pool.py (md5 da6a4803, the builder of pool_v1_9b, whose T4 entries pool_r3h_9b
+carries) copied verbatim: the lines from "from __future__" to the end of build() without its two torch imports, which only the prefix dataset class
+of the trainer needs; that class is not copied. So the solver bundle's python (transformers 5.25.1, the version
+measurement renders with) runs it without torch.
+One addition, in main(): each entry's s_P is set to the s_P that pool_r3h_9b holds for the same problem (the scale that
+rounds 1-3 were scored with); pool_report.json records how many entries changed and the largest relative change.
+  PYTHONPATH=<harness 55159df>:<impl> $DOPT_PY r4_pool.py --problems T4/train.jsonl --runs ROOT --tokenizer 9B_DIR \
+      --out OUT --ref-pool pool_r3h_9b --workers W
+"""
