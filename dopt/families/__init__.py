@@ -35,9 +35,11 @@ TRAINED = {
     "T4_thermal": ("dopt.families.t4_thermal.env", "ThermalEnv"),
     # published airfoil statement (Adler-Gray-Martins / CMPLXFOIL bounds); replaces v4 T2 (coordinator 12-12)
     "T2pub_airfoil": ("dopt.families.t2pub_airfoil.env", "PubAirfoilEnv"),
+    # AnalogGym amplifiers as published (Eq. 3 / Eq. 5 / Eq. 7, Table 6 loads); replaces v4 T1 (coordinator 12-13)
+    "T1pub_analog": ("dopt.families.t1pub_analog.env", "PubAnalogEnv"),
 }
 ALIASES = {"T1": "T1_analog", "T2": "T2_airfoil", "T3": "T3_frame", "T4": "T4_thermal",
-           "T2pub": "T2pub_airfoil"}
+           "T2pub": "T2pub_airfoil", "T1pub": "T1pub_analog"}
 
 
 def _lazy(mod: str, cls: str) -> Callable[[], DesignEnv]:
