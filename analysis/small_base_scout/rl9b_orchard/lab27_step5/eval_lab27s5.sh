@@ -1,7 +1,9 @@
 #!/bin/bash
 # 12-13 10:1x: T4 = the final v4.2 held-out file (data/T4_v42_heldout_final.jsonl, stdeval labels final, 10 problems incl.
 # T4_board_0108); after the step-5 measurement, cs3 on T4_board_0108 x seeds 0-2 (measure_cs3_0108.sh) for the paired table.
-# lab27 step 5, held-out measurement (coordinator 12-13: T4 v4.2 and T2pub held-out, harness_r5, paired with cs3). eval_lab27s4.sh (step 4) with the step-5 paths, FAMS "T4 T2pub", the held-out files PF_T4 / PF_T2pub, the measurement copy measure_orch_lab27s5.sh (harness_r5) and readouts_s5.sh in place of tables_s4.sh: run
+# lab27 step 5, held-out measurement (coordinator 12-13: T4 v4.2 and T2pub held-out, harness_r5, paired with cs3).
+# T2pub (coordinator 12-13 12:1x): PF_T2pub = data/T2pub_v1_heldout_lab.jsonl, the labelled held-out file (trace 12:02,
+# sha256 46b3048a21b17da9: the earlier file plus witnesses_private.better on all ten, problems and order unchanged). eval_lab27s4.sh (step 4) with the step-5 paths, FAMS "T4 T2pub", the held-out files PF_T4 / PF_T2pub, the measurement copy measure_orch_lab27s5.sh (harness_r5) and readouts_s5.sh in place of tables_s4.sh: run
 # by chain stage 80_evallab27s4_9b.sh on the chain job's 4 H100s after stage 79. The merge of base + the step-4 adapter
 # (step4/work/run/final) is done here, into the node's local /tmp (merge_sft_adapter.py, 248 modules):
 #   4 TP1 vLLM 0.29.0 servers (one per GPU, max-num-seqs 64), measure_orch_lab27s5.sh (measure_orch_lab27r5gen.sh with the arm
@@ -68,7 +70,7 @@ if [ ! -e $MS/EVAL_DONE ]; then
     done
   done
   log "vLLM ready ($(( $(date +%s) - T0 )) s; $(grep -hE 'GPU KV cache size' $MS/logs/vllm_g0.log | tail -1 | cut -c1-160))"
-  N=s5 M=$MS MERGED=$MERGED URLS=$URLS CONC=$CONC SEED_PHASES="3" ARMS=sft FAMS="T4 T2pub" PF_T4=$S5/data/T4_v42_heldout_final.jsonl PF_T2pub=$S5/data/T2pub_v1_heldout.jsonl NO_BACKUP=1 \
+  N=s5 M=$MS MERGED=$MERGED URLS=$URLS CONC=$CONC SEED_PHASES="3" ARMS=sft FAMS="T4 T2pub" PF_T4=$S5/data/T4_v42_heldout_final.jsonl PF_T2pub=$S5/data/T2pub_v1_heldout_lab.jsonl NO_BACKUP=1 \
     setsid env $PYHOME bash $MEAS >> $MS/logs/measure.log 2>&1 &
   MP=$!
   while kill -0 $MP 2>/dev/null; do
