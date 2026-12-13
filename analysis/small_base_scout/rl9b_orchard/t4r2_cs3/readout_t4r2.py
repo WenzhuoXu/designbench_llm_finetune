@@ -29,7 +29,7 @@ for l in open(prob_path):
     r0 = (r.get("reading0") or {}).get("result") or {}
     P[r["problem_id"]] = {"d0": r0.get("objective") if r0.get("feasible") else None, "d0_feasible": bool(r0.get("feasible")),
                           "ordinary": ov, "ordinary_entry": {k: v for k, v in o.items() if k not in ("design",)},
-                          "B": int(r.get("budget_B") or 40), "Re": (r.get("spec") or {}).get("Re")}
+                          "B": int(r.get("budget_B") or 40), "Re": ("headroom" if r0.get("feasible") else "repair")}
 rows, replies = [], {}
 for f in sorted(glob.glob(os.path.join(ep_dir, "**", "*.jsonl"), recursive=True)):
     R = [json.loads(l) for l in open(f)]
@@ -67,11 +67,11 @@ for f in sorted(glob.glob(os.path.join(ep_dir, "**", "*.jsonl"), recursive=True)
                                       "action_text": D[0]["parsed"].get("action_text"), "error": D[0]["parsed"].get("error")}
 f3 = lambda x, k=3: "-" if x is None else ("%.*f" % (k, x))
 L = ["# cs3 on T4 v4.2 held-out, solver rev2 (10 problems x seeds 0-2, B 40), stored episodes", "",
-     "| problem | Re | seed | valid / decisions | other kinds | first feasible call | feasible / B | best cost | design0 cost | ordinary cost | best / design0 | best / ordinary | think median | forced close |",
+     "| problem | start | seed | valid / decisions | other kinds | first feasible call | feasible / B | best cost | design0 cost | ordinary cost | best / design0 | best / ordinary | think median | forced close |",
      "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
 for r in sorted(rows, key=lambda r: (r["problem_id"], r["seed"])):
     other = ", ".join(f"{k} {v}" for k, v in sorted(r["kinds"].items()) if k not in VALID) or "-"
-    L.append(f"| {r['problem_id']} | {r['Re']:.3g} | {r['seed']} | {r['valid']}/{r['decisions']} ({f3(r['valid_share'], 2)}) | {other} | "
+    L.append(f"| {r['problem_id']} | {r['Re']} | {r['seed']} | {r['valid']}/{r['decisions']} ({f3(r['valid_share'], 2)}) | {other} | "
              f"{r['first_feasible_call'] if r['first_feasible_call'] is not None else 'none'} | {r['feasible_calls']}/{r['B']} | "
              f"{f3(r['best'], 5)} | {f3(r['design0'], 5) if r['design0_feasible'] else 'infeasible'} | {f3(r['ordinary'], 5)} | "
              f"{f3(r['best_over_design0'])} | {f3(r['best_over_ordinary'])} | {f3(r['think_median'], 0)} | {f3(r['forced_close_share'], 2)} |")
