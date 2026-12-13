@@ -6,17 +6,20 @@
   - module `dopt/families/t1pub_analog`, registry `T1pub_analog`, alias `T1pub`;
   - files on trace: `/trace/scratch/biosimmlab/wxu2/dopt/data/families/t1pub_v1/{heldout,train}.jsonl`.
 - **Split.** 4 held-out (Sau_CFCC, Peng_ACBC, Peng_IAC, Fan_SMC) and 9 train, by the rule in section 2.
-- **design0.** The repository's released sizing on all 13 circuits, clamped to the Eq. 7 box. It is infeasible on all
-  13.
+- **design0.** The repository's released sizing on all 13 circuits, clamped to the Eq. 7 box.
+  - It is infeasible on all 13.
+  - On the held-out four it meets 3 (CFCC), 5 (ACBC), 9 (IAC) and 5 (SMC) of the 11 limits.
+- **ordinary.** One rule on all 13 (coordinator, 12-13): the Eq. 5 objective of the first design that meets all 11
+  limits in the stored feasibility attempt A, re-solved on the solver of record.
+  - It re-solves feasible on all 13 and lies below better on all 13.
+  - The v4 sampling rule is not used. It had given a value on Fan_SMC (489.5) and Peng_IAC (6,986) only; section 4
+    shows those for information.
 - **better.** It exists on all 13.
   - On 7 circuits it is the stored finished or episode best as the EQ5 page reports it.
-  - On 6 circuits the stored values above it rest on a §4.5 reading and are not used: ACBC, IAC, AFFC, NMCNR, AZC, PFC
+  - On 5 circuits the stored values above it rest on a §4.5 reading and are not used: ACBC, AFFC, NMCNR, AZC, PFC
     (section 4).
-- **ordinary.** The v4 T1 rule that v4.1 keeps gives a feasible sizing on 2 of 13 circuits only: Fan_SMC (489.5) and
-  Peng_IAC (6,986).
-  - On the other 11, none of the 81 sizings meets all 11 limits. Ts < 1 µs fails in 77–81 of the 81 on every one.
-  - Those 11 records carry no `ordinary` witness, so `dopt/score.py` (which reads `witnesses_private["ordinary"]`)
-    cannot score them as written.
+  - On Peng_IAC it is the cs3 9B episode's design (seed 1, 12,130). That design passes the same rule.
+  - The cs3 Sau_CFCC design (seed 2, 16,304) rests on the hover reading, so CFCC stays at 13,385.
 - **Cost per call.** 23.3–40.0 CPU-s (mean per circuit, stored calls on the solver of record). A 40-call episode costs
   933–1,600 CPU-s, i.e. 0.26–0.44 CPU-h.
 
@@ -96,18 +99,22 @@ sha256("T1pub|" + group) order, until at least 4 circuits are held out.
 
 ### ordinary
 
-**Rule.** v4.1 keeps v4's ordinary witness (`dopt/families/REPORT.md`, "Problem set v4.1"). The v4 T1 rule is
-`t1_analog/env.py` `_make`:
+**Rule (coordinator, 12-13, one rule for all 13).** The Eq. 5 objective of the first design that meets all 11 limits
+in the stored feasibility attempt A.
 
-1. **Round 1.** The released sizing, plus 40 sizings log-uniform within ×/÷3 of it (L within ×/÷√3), clipped to the
-   box. Values are kept to 4 significant figures, and integers are rounded.
-2. **Round 2.** Only if no round-1 sizing is feasible: 40 more within ×/÷2, with every capacitor multiplied by 2–10.
-3. **Choice.** The best feasible sizing under Eq. 5, ranked by FOML + FOMS.
+- **Source.** `agfeas_20261211/logs/A_<amp>.jsonl`: the first line in file order with n_met = 11.
+- **Value.** The design is re-solved on the solver of record.
+- **Check.** It re-solves feasible on all 13 and lies below better on all 13, so no circuit stops. The values equal the
+  EQ5 page's step-2 re-solves of the same lines.
 
-**Seed.** The sampling seed is sha256("T1pub|ordinary|" + circuit).
+**For information only: the v4 sampling rule.** It is not used in this family.
 
-**Change from v4.** v4 set the specification inside the chosen sizing's performance. With the published limits fixed,
-that step does not apply, and the rule can return no feasible sizing.
+- v4.1 keeps v4's ordinary (`dopt/families/REPORT.md`), and the v4 T1 rule is `t1_analog/env.py` `_make`:
+  - the released sizing, plus 40 sizings log-uniform within ×/÷3 of it;
+  - if none is feasible, 40 more within ×/÷2, with capacitors ×2–10;
+  - the best feasible one.
+- Under the published limits it gave a feasible sizing on Fan_SMC (489.5) and Peng_IAC (6,986) only.
+- On the other 11, Ts < 1 µs failed in 77–81 of the 81 sizings.
 
 ### better
 
@@ -155,7 +162,7 @@ walk never reached it.
 | Circuit | Stored designs above the label | Reading | Label |
 |---|---|---|---|
 | ACBC | 8 | FD batches with PM steps of 56.8–59.9° | finish call 787 at 20,334 (its own 23 FD probes: largest PM change 2.19°) |
-| IAC | 11 | hover, 1.5 f_c above −1.76 dB | finish call 19 at 7,708 (1.5 f_c at −1.78 dB) |
+| IAC | 11 | hover, 1.5 f_c above −1.76 dB | finish call 19 at 7,708 (1.5 f_c at −1.78 dB), now replaced by the cs3 design below |
 | AFFC | 232 | plateau | episode line 124 at 3,452 |
 | NMCNR | 147 | plateau | episode line 41 at 1,390 |
 | AZC | 38 | hover | episode line 62 at 117,293 |
@@ -163,6 +170,22 @@ walk never reached it.
 
 **Where it did not apply.** On the other seven the label is the EQ5 page's finished best: CFCC, SMC, RAFFC, DFCFC1,
 DFCFC2, NMCF and AZ.
+
+### cs3 designs above better (held-out, coordinator 12-13)
+
+**Source.** The cs3 9B episodes on the held-out set (drc `dopt_9b/t1pub/meas_cs3`) hold two designs above better.
+
+**Reading.** Both were re-solved on the solver of record and read by the same rule as the stored designs:
+
+- the AC shape;
+- their own 20–22 finisher FD probes;
+- output peak-to-peak below 1e-3 mV.
+
+| Circuit | cs3 design | FOML+FOMS | Feasible | Gain at f_c/10 / f_c/3 / 1.5 f_c (dB) | PM (°) | Largest PM change over its FD probes | Ripple (mV) | Reading | better |
+|---|---|---|---|---|---|---|---|---|---|
+| Peng_IAC | seed 1, node 36 | 12,130 | yes | 16.9 / 6.73 / −2.76 | 45.4 | 7.3° (22 probes) | 1e-5 | passes | 12,130 (was 7,708) |
+| Sau_CFCC | seed 2, node 40 | 16,304 | yes | 18.1 / 7.83 / −1.61 | 69.5 | 3.4° (20 probes) | 0 | hover: 1.5 f_c above the −1.76 dB midpoint | stays 13,385 |
+
 ## 5. Per-circuit table
 
 design0 is read at the record build: FOML + FOMS, limits met out of 11, and the limits it violates.
@@ -172,33 +195,34 @@ record. The 40-call episode cost is 40 × mean.
 
 ### Held-out
 
-| Circuit | CL (pF) | design0 FOML+FOMS | design0 limits met | design0 violates | ordinary | better | better from | CPU-s per call (mean / median) | 40-call episode (CPU-s) |
-|---|---|---|---|---|---|---|---|---|---|
-| Sau_CFCC | 500 | 11,748 | 3/11 | PM_min, gain, Ts, PSRR+, PSRR−, CMRR, vn, vos | none feasible | 13,385 | finish call 110 | 25.6 / 25.8 | 1,025 |
-| Peng_ACBC | 500 | 982 | 5/11 | gain, Ts, PSRR+, PSRR−, CMRR, vos | none feasible | 20,334 | finish call 787 | 29.7 / 29.4 | 1,187 |
-| Peng_IAC | 150 | 10,008 | 9/11 | PM_min, vos | 6,986 | 7,708 | finish call 19 | 40.0 / 41.1 | 1,600 |
-| Fan_SMC | 120 | 451 | 5/11 | gain, Ts, PSRR+, PSRR−, CMRR, vos | 489.5 | 22,532 | finish call 1651 | 25.4 / 25.1 | 1,017 |
+ordinary is attempt A's first 11/11 design (its A line in brackets). "v4 rule" is shown for information only.
+
+| Circuit | CL (pF) | design0 FOML+FOMS | design0 limits met | design0 violates | ordinary | v4 rule (info) | better | better from | CPU-s per call (mean / median) | 40-call episode (CPU-s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sau_CFCC | 500 | 11,748 | 3/11 | PM_min, gain, Ts, PSRR+, PSRR−, CMRR, vn, vos | 2,170 (A 32) | none feasible | 13,385 | finish call 110 | 25.6 / 25.8 | 1,025 |
+| Peng_ACBC | 500 | 982 | 5/11 | gain, Ts, PSRR+, PSRR−, CMRR, vos | 357.2 (A 13) | none feasible | 20,334 | finish call 787 | 29.7 / 29.4 | 1,187 |
+| Peng_IAC | 150 | 10,008 | 9/11 | PM_min, vos | 596.5 (A 3) | 6,986 | 12,130 | cs3 seed 1, node 36 | 40.0 / 41.1 | 1,600 |
+| Fan_SMC | 120 | 451 | 5/11 | gain, Ts, PSRR+, PSRR−, CMRR, vos | 416.1 (A 12) | 489.5 | 22,532 | finish call 1651 | 25.4 / 25.1 | 1,017 |
 
 ### Train
 
-| Circuit | CL (pF) | design0 FOML+FOMS | design0 limits met | design0 violates | ordinary | better | better from | CPU-s per call (mean / median) | 40-call episode (CPU-s) |
-|---|---|---|---|---|---|---|---|---|---|
-| Alfio_RAFFC | 500 | no objective | 2/11 | PM_min, PM_max, gain, Ts, PSRR+, PSRR−, CMRR, vos, TC | none feasible | 6,694 | finish call 1546 | 28.4 / 28.7 | 1,137 |
-| HoiLee_AFFC | 120 | 591 | 6/11 | PM_min, gain, Ts, PSRR+, CMRR | none feasible | 3,452 | episode line 124 | 30.4 / 29.7 | 1,215 |
-| Leung_DFCFC1 | 100 | 1,044 | 5/11 | PM_min, Ts, PSRR+, PSRR−, CMRR, vos | none feasible | 1,283 | finish call 16 | 26.7 / 28.8 | 1,066 |
-| Leung_DFCFC2 | 100 | 446 | 10/11 | Ts | none feasible | 3,627 | finish call 12 | 28.2 / 28.2 | 1,127 |
-| Leung_NMCF | 100 | 614 | 4/11 | PM_min, gain, Ts, PSRR+, PSRR−, CMRR, vos | none feasible | 1,646 | finish call 11 | 25.3 / 25.1 | 1,012 |
-| Leung_NMCNR | 100 | 1,389 | 9/11 | PM_min, Ts | none feasible | 1,390 | episode line 41 | 27.6 / 27.6 | 1,104 |
-| Qu2017_AZC | 18,000 | 84,022 | 6/11 | gain, Ts, PSRR+, PSRR−, vos | none feasible | 117,293 | episode line 62 | 32.4 / 30.2 | 1,295 |
-| Ramos_PFC | 130 | 617 | 9/11 | PM_min, Ts | none feasible | 1,396 | finish call 451 | 25.4 / 25.9 | 1,017 |
-| Yan_AZ | 15,000 | 193,854 | 9/11 | PM_min, Ts | none feasible | 306,744 | finish call 1167 | 23.3 / 23.6 | 933 |
+| Circuit | CL (pF) | design0 FOML+FOMS | design0 limits met | design0 violates | ordinary | v4 rule (info) | better | better from | CPU-s per call (mean / median) | 40-call episode (CPU-s) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Alfio_RAFFC | 500 | no objective | 2/11 | PM_min, PM_max, gain, Ts, PSRR+, PSRR−, CMRR, vos, TC | 870.1 (A 5) | none feasible | 6,694 | finish call 1546 | 28.4 / 28.7 | 1,137 |
+| HoiLee_AFFC | 120 | 591 | 6/11 | PM_min, gain, Ts, PSRR+, CMRR | 1,497 (A 26) | none feasible | 3,452 | episode line 124 | 30.4 / 29.7 | 1,215 |
+| Leung_DFCFC1 | 100 | 1,044 | 5/11 | PM_min, Ts, PSRR+, PSRR−, CMRR, vos | 238.6 (A 1) | none feasible | 1,283 | finish call 16 | 26.7 / 28.8 | 1,066 |
+| Leung_DFCFC2 | 100 | 446 | 10/11 | Ts | 487.9 (A 13) | none feasible | 3,627 | finish call 12 | 28.2 / 28.2 | 1,127 |
+| Leung_NMCF | 100 | 614 | 4/11 | PM_min, gain, Ts, PSRR+, PSRR−, CMRR, vos | 205.8 (A 3) | none feasible | 1,646 | finish call 11 | 25.3 / 25.1 | 1,012 |
+| Leung_NMCNR | 100 | 1,389 | 9/11 | PM_min, Ts | 128.2 (A 12) | none feasible | 1,390 | episode line 41 | 27.6 / 27.6 | 1,104 |
+| Qu2017_AZC | 18,000 | 84,022 | 6/11 | gain, Ts, PSRR+, PSRR−, vos | 48,408 (A 55) | none feasible | 117,293 | episode line 62 | 32.4 / 30.2 | 1,295 |
+| Ramos_PFC | 130 | 617 | 9/11 | PM_min, Ts | 374.2 (A 5) | none feasible | 1,396 | finish call 451 | 25.4 / 25.9 | 1,017 |
+| Yan_AZ | 15,000 | 193,854 | 9/11 | PM_min, Ts | 91,900 (A 14) | none feasible | 306,744 | finish call 1167 | 23.3 / 23.6 | 933 |
 
-**ordinary, per circuit.**
+**v4 rule, for information.**
 
 - **Fan_SMC.** Round 1 gave none; round 2 gave 1 of 40 feasible (489.5).
 - **Peng_IAC.** Round 1 gave 1 of 41 feasible (6,986).
-- **The other 11.** Neither round gives a feasible sizing (81 each). Ts fails in 77–81 of 81 on every circuit. The
-  best sizing meets:
+- **The other 11.** Neither round gave a feasible sizing (81 each). The best sizing met:
 
   | Circuit | Most limits met | Limits most often missed (count of 81) |
   |---|---|---|
@@ -252,8 +276,15 @@ them, ngspice included):
 ### Records
 
 - **Problems.** `/trace/scratch/biosimmlab/wxu2/dopt/data/families/t1pub_v1/heldout.jsonl` (4) and `train.jsonl` (9).
-- **Fields.** Each record carries `reading0`, `design0_rule`, `design0_clamped` and `witnesses_private.better`.
-  `witnesses_private.ordinary` is there on Fan_SMC and Peng_IAC only.
+- **Fields.** Every record carries:
+  - `reading0`, `design0_rule` and `design0_clamped`;
+  - `witnesses_private.{ordinary,better}` and `ordinary_rule`;
+  - `ordinary_v4_rule`, for information.
+
+  Peng_IAC also carries `better_previous` (7,708).
+- **Earlier copies.** The files before the ordinary change are `{heldout,train}.v4ord.jsonl`.
+- **Relabel report.** `relabel_report.json` holds the cs3 readings and the per-circuit ordinary.
+- **Relabel code.** `t1pub_build/t1_relabel.py`, with the two cs3 designs in `cs3_best_two.json` (trace builder folder).
 - **Per-circuit walk.** Every walked candidate with its reading (AC shape, PM step), and the ordinary pools:
   `{heldout,train}_build.json` in the same folder.
 
