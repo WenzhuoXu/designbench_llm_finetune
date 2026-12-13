@@ -2,8 +2,8 @@
 # lab27 step 6, training (coordinator 12-13 17:0x: "Step 6 = the step-5 recipe unchanged (init cs3 adapters/run3/final, same
 # trainer settings, one pass) on the step-5 row set as built (8,024 rows) plus every T1pub row from both-rule states (drc +
 # Orchard), built by the round-5 row builder with the reward units already decided"). lab27s5_train.sh with these changes:
-#   0. collection: every unit of the 375 drawn T1pub states (states_t1pub_v3.jsonl: drc's first 62 of the draw order, Orchard's
-#      313) has its done marker and C file in lab27/t1c/run (Orchard) or lab27/t1c/run_drc (drc, pulled from
+#   0. collection: every unit of the 375 drawn T1pub states (states_t1pub_v3.jsonl: drc's first 82 of the draw order, Orchard's
+#      293) has its done marker and C file in lab27/t1c/run (Orchard) or lab27/t1c/run_drc (drc, pulled from
 #      gdrive:dopt_backup/lab27/drc_t1c on this node after stage 84's node sync has ended); checked every 10 min with a pull,
 #      at most 120 min, else exit 4 (resumable; nothing scored).
 #   1. score: lab27_score.py (MD5SUMS_score) on the 375 states with s_P = 2|better - ordinary| from the 09:42 train file
@@ -12,7 +12,9 @@
 #   2. rows: build_rows_t1c.py (build_rows_s5.py's screening with family T1pub; P on a repair continuation that ends with no
 #      feasible design follows the parent path to the held design of lab27_reward's repair cell; then the row checks R1-R5 of
 #      binding rule 3, R5 against the step-5 rows) -> $T/rows/t1c; rows_s6.jsonl = step-5 rows_s5.jsonl (8,024 rows, sha1
-#      checked against step5/work/rows/SHA1SUMS), then the T1pub rows (the trainer shuffles).
+#      checked against step5/work/rows/SHA1SUMS), then the T1pub rows file four times (coordinator 12-13 17:5x: "the T1pub
+#      rows file enters the training file four times", after the builder's duplicate and one-target-per-state drops; the
+#      trainer shuffles; the step count, and with it the cosine length, follows the line count).
 #   3. train: as step 5 (cs3's adapter adapters/run3/final sha1 072eadbc1d5d, one pass over all rows; 16 rows per step,
 #      lr 1e-4, 10 warm-up steps, cosine to 0, LoRA r 64 / alpha 32; cfg_s6.yaml = cfg_s5.yaml; a full checkpoint every 10
 #      steps, resumed from the newest complete one) -> $T/run/final.
@@ -113,25 +115,27 @@ if [ ! -s $ROWS/SHA1SUMS ]; then
     cd $H && env $PYHOME $DOPT_PY $S6/build_rows_t1c.py --score $SC --states $SC/states_score.jsonl --out $ROWS.tmp/t1c \
       --tokenizer $M9 --other-rows $R5ROWS --p-rule held ) > $T/build_rows.log 2>&1 \
     || { log "ABORT: T1pub row build failed ($(tail -2 $T/build_rows.log | tr '\n' ' ' | cut -c1-300))"; exit 4; }
-  cat $R5ROWS $ROWS.tmp/t1c/rows_t1c.jsonl > $ROWS.tmp/rows_s6.jsonl
+  NREP=4
+  { cat $R5ROWS; for i in $(seq 1 $NREP); do cat $ROWS.tmp/t1c/rows_t1c.jsonl; done; } > $ROWS.tmp/rows_s6.jsonl
   N5=$(wc -l < $R5ROWS); NT=$(wc -l < $ROWS.tmp/t1c/rows_t1c.jsonl)
+  [ $(wc -l < $ROWS.tmp/rows_s6.jsonl) -eq $((N5 + NREP * NT)) ] || { log "ABORT: rows_s6.jsonl line count"; exit 4; }
   (cd $ROWS.tmp && sha1sum rows_s6.jsonl t1c/rows_t1c.jsonl > SHA1SUMS && awk '$2 == "rows_s5.jsonl"' $S5/work/rows/SHA1SUMS >> SHA1SUMS)
-  echo "rows_s6.jsonl = step-5 rows_s5.jsonl lines 1-$N5 (as built), then the T1pub rows lines $((N5 + 1))-$((N5 + NT))" > $ROWS.tmp/SHA1SUMS.note
+  echo "rows_s6.jsonl = step-5 rows_s5.jsonl lines 1-$N5 (as built), then t1c/rows_t1c.jsonl ($NT rows) $NREP times, lines $((N5 + 1))-$((N5 + NREP * NT))" > $ROWS.tmp/SHA1SUMS.note
   TOK=$($KPY -I -c "
 import json, collections, sys
-t = collections.Counter(); n = collections.Counter()
-for g, p in (('step5', sys.argv[1]), ('T1pub', sys.argv[2])):
+t = collections.Counter(); n = collections.Counter(); rep = int(sys.argv[3])
+for g, p, m in (('step5', sys.argv[1], 1), ('T1pub', sys.argv[2], rep)):
     for l in open(p):
-        r = json.loads(l); k = g + ' ' + (r.get('family_id') or '?') + ('' if g == 'step5' else ' ' + r.get('t1c_phase', '?'))
-        n[k] += 1; t[k] += len(r['prompt_ids']) + len(r['completion_ids'])
+        r = json.loads(l); k = g + ' ' + (r.get('t1c_problem') or r.get('family_id') or '?') + ('' if g == 'step5' else ' ' + r.get('t1c_phase', '?'))
+        n[k] += m; t[k] += m * (len(r['prompt_ids']) + len(r['completion_ids']))
 NT = sum(v for k, v in n.items() if k.startswith('T1pub')); TT = sum(v for k, v in t.items() if k.startswith('T1pub'))
 print('; '.join('%s %d rows %.2fM tok' % (k, n[k], t[k] / 1e6) for k in sorted(n)),
-      '| all %d rows %.2fM tok | T1pub share %.4f of rows, %.4f of tokens' % (sum(n.values()), sum(t.values()) / 1e6,
-      NT / sum(n.values()), TT / sum(t.values())))" $R5ROWS $ROWS.tmp/t1c/rows_t1c.jsonl)
+      '| T1pub rows counted %d times | all %d rows %.2fM tok | T1pub share %.4f of rows, %.4f of tokens' % (rep, sum(n.values()),
+      sum(t.values()) / 1e6, NT / sum(n.values()), TT / sum(t.values())))" $R5ROWS $ROWS.tmp/t1c/rows_t1c.jsonl $NREP)
   echo "$TOK" > $ROWS.tmp/tokens.txt
   mv $ROWS.tmp $ROWS
   N=$(wc -l < $ROWS/rows_s6.jsonl)
-  log "rows: step 5 $N5 + T1pub $NT = $N, $(( (N + 15) / 16 )) steps of 16; $TOK"
+  log "rows: step 5 $N5 + T1pub $NT x $NREP = $N, $(( (N + 15) / 16 )) steps of 16; $TOK"
 fi
 
 # ---- 3. train
