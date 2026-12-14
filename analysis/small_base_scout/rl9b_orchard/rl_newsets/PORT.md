@@ -1,148 +1,103 @@
-# rs1 — RL stage 1 ("reach feasibility") on the new problem sets: port of cap1's machinery
+# rs1 — RL stage 1 ("reach feasibility") on the new problem sets
 
-State 12-13: code, chain stage and install script written; **nothing is installed or started on Orchard**
-(only reads: `squeue`, `ls`, `md5sum`, `grep`, downloads). The stage needs the coordinator's specification
-before install (section 5).
+Built to the coordinator's specification of 12-13 (items 1-7) and installed on Orchard behind chain stage 86.
+State at 20:56 on 12-13: stages `87_rs1_9b.sh` (the RL run) and `88_evalrs1_9b.sh` (the one held-out measurement) are in
+`dopt_sft/stages/`; stage 87 waits for one file, `rs1_prep/START.env`, before it touches a GPU.
 
-Names: chain stage `87_rs1_9b.sh` (84-86 are lab27's), code `dopt_b1_9b/impl_rs1`, harness
-`dopt_b1_9b/harness_rs1`, pool `dopt_b1_9b/pool_rs1`, run directory `dopt_b1_9b/rs1`, settings
-`dopt_b1_9b/rs1_prep/SPEC.env`.
+## What runs
 
-## 1. What the port is
-
-Base = cap1's implementation as it ran (`dopt_b1_9b/impl_cap1`, fetched from Orchard, md5s equal to
-`cap1_prep/CAP1_PREP.md`): veRL 4f8f090a, 128 start states × 4 own siblings per update, 2-call window, repair
-windows end at the first feasible design, estimator c, `dopt_gpg`, KL 0, fresh LoRA r64/α128, lr 1e-5, one
-optimizer step per update, four TP1 vLLM replicas with sleep mode (every GPU generates, then every GPU
-trains), `enforce_eager: false`, `save_freq: 1`, `resume_mode: auto`, rollout cache, Drive backup of every
-checkpoint.
-
-The only family dependence in the RL code was the family tuple in `pool.py` and the cell names of the scale
-seed. Trainer, agent loop, estimator, loss and reward are family-agnostic and unchanged.
-
-| file (`impl_rs1/`) | vs cap1 |
+| item | as built |
 |---|---|
-| `dopt_rl/adv.py`, `agent_loop.py`, `losses.py`, `pairs.py`, `ref_adapter.py`, `reward.py`, `trainer.py`, `__init__.py`, `configs/agent_loops_9b.yaml`, `scripts/ckpt_backup_loop.sh`, `scripts/progress_rule.py` | identical (install compares each with `impl_cap1`) |
-| `dopt_rl/pool.py` | family ids from the config key `dopt_families` (absent → cap1's T1..T4 draw, unchanged) |
-| `dopt_rl/harness_worker.py` | a repair-origin entry may carry `s_P: null` (its reward never divides by s_P); an improve-origin entry without s_P is an error |
-| `scripts/b1_stage_9b.sh` | registry check for the stage's families under the solver-bundle python; `DOPT_AGFEAS` / `AGF_TMP` for the T1pub stack; no 27B seed fallback — a first start without `adv_scale.json` stops; config name by env |
-| `configs/b1_9b.yaml` | `dopt_families`; T1pub env vars; four `SPEC-PENDING` lines (counts, phases, fixed/learner slots, length) holding cap1's numbers as placeholders |
-| `configs/adv_scale_seed_rs1.json` | new, placeholder with a `pending` key |
-| `scripts/make_pool_rs1.py` | new: assembles the start-state pool from existing pools (section 3) |
-| `scripts/host_solver_check.sh` | new: the collection chains' own per-host design-#0 re-solve lines |
-| `scripts/phase_times.py` | new: update-1 phase times beside cap1's |
+| machinery | cap1's of record (veRL 4f8f090a): 128 starts x 4 own siblings, 2-call window, repair windows end at first feasibility, estimator c, loss dopt_gpg, LoRA r64 / alpha 128, lr 1e-5, one optimizer step per update, KL 0, sleep-mode vLLM on all four GPUs, `enforce_eager` false |
+| length | the standing flat-progress rule (`progress_rule.py`, md5 eaa57592, window 6): first decision after 18 updates; checkpoint every update; `rs1/STOP_REQUEST` honoured; resumable across a chain boundary (exit 75) |
+| start states | repair (infeasible-incumbent) only; T1pub 103, T3 14, T4 v4.2 11 of 128; fixed/learner halves 52/51, 7/7, 6/5; UCB; 20-entry minimum for fixed draws |
+| pool | `pool_rs1` (sha1 20892ee9…): 1,199 repair prefixes — T1pub 512 on 9 circuits (c0-c3 171/138/111/92), T4 v4.2 355 on 38 problems (303/33/10/9), T3 332 on 146 problems (323/9) |
+| reward | `reward.py` unchanged (repair cell) |
+| scale seed | `adv_scale_seed_rs1.json`: T3\|repair .982, T4\|repair 1.466; T1pub\|repair takes its own range of its first update |
+| harness | one copy, `harness_rs1` (= `lab27/t1c/harness_t1c`: T1pub_analog, T4 -> ThermalEnvR2, T3) |
+| start model | one variable: `rs1_prep/START.env` (cs3 or the step-6 adapter), written by `rs1_prep/write_start.sh cs3\|step6` |
+| measurement | stage 88: T1pub (4), T4 v4.2 (10), T3 (10) held-out, seeds 0-2, paired with the start model's episodes, S_B with the (a) before / (b) after-both-feasible split |
 
-Harness: `harness_rs1` is a copy of `lab27/t1c/harness_t1c` (dopt 55159df + `t4_thermal_r2` +
-`t2pub_airfoil` + `t1pub_analog`, env.py 994a1c73; registry `T4_thermal -> ThermalEnvR2`, `T2pub`, `T1pub`).
-Shipped prompts are that harness's own; the RL path renders through it, so nothing was re-implemented.
-T1pub solver stack: `lab27/t1c/stack`, read only.
+## Start-state counts
 
-Stage `87_rs1_9b.sh`: refuses a config or seed file still carrying `SPEC-PENDING`; checks code, harness,
-stack, pool and start-weight checksums; seeds `adv_scale.json` on the first start; exits 75 on the chain's
-USR1 after stopping the trainer tree (`usr1_boundary.sh`), so the successor job (185745) resumes from the
-last checkpoint; writes `rs1/phase_times_u1.txt` after update 1.
+A family's share of the 128 = its share of repair-phase decision states at equal episodes per train problem, read as the
+repair fraction of an episode's decisions:
 
-## 2. The coded held violation V on an unmeasurable or NaN T1pub reading
+| family | repair decisions / decisions | fraction | share | starts |
+|---|---|---|---|---|
+| T1pub | 759 / 1,080 (27 train episodes of the step-4 model) | .703 | .801 | 103 |
+| T3 | 186 / 1,908 (50 episodes in `pool_r3h_9b`) | .097 | .111 | 14 |
+| T4 v4.2 | 317 / 4,128 (100 episodes in round 5's rev2 pool) | .077 | .088 | 11 |
 
-`dopt_rl/reward.py` (md5 4a42cede, unchanged since cap1):
+Other readings of the same rule give 67 / 29 / 32 (repair entries as they stand in the pool: 759 / 332 / 355) and
+24 / 89 / 15 (three episodes on every train problem). The counts are three lines in
+`impl_rs1/configs/b1_9b.yaml` (`dopt_fam_counts`, `dopt_fam_fix_lrn`); they can be changed and reinstalled with
+`install_rs1.sh` while `dopt_b1_9b/rs1` does not exist.
 
-```
-44  M_CAP = 1.0e3
-49  def design_violation(result, n_constraints):
-52      cons = list(getattr(result, "constraints", None) or [])
-53      if not cons:
-54          return 0.0 if result.feasible else n_constraints * math.log1p(M_CAP)
-56      for c in cons:
-57          x = -float(c.margin)
-58          x = M_CAP if not math.isfinite(x) else min(max(0.0, x), M_CAP)
-59          v += math.log1p(x)
-69  def held_state(ep):
-71      inc = ep.incumbent()
-72      if inc is not None: return HeldState(True, float(inc.result.objective))
-75      return HeldState(False, min(design_violation(n.result, n_c) for n in ep.nodes))
-```
+## Code changed against impl_cap1
 
-- **Unmeasurable reading (prompt shows `margin -1000000.0000`)**: x = 1e6 is capped at 1e3 →
-  log1p(1000) = **6.9088 per constraint**.
-- **NaN margin**: line 58's `not math.isfinite` → the same cap → **6.9088**. A NaN margin cannot arrive from
-  T1pub: `t1pub_analog/env.py` `_solve` (lines 217-221) turns a NaN metric into None, and
-  `dopt/families/common.py` `constraint()` (lines 29-31) and `dopt/env.py` `ConstraintValue.make` (lines
-  165-166) both write margin −1e6 for a missing or non-finite value.
-- **Result with no constraints, infeasible** (failed solve): 11 × 6.9088 = **76.0** (line 54).
-- T1pub has 11 limits; PM is two of them (PM_min, PM_max on one metric), so an unmeasurable PM costs
-  2 × 6.9088 = 13.82. All 11 unmeasurable: V = 76.0.
-- Held V = the minimum of V over all designs the episode holds, supplied ones included (line 75).
+- `dopt_rl/pool.py`: family ids come from the config key `dopt_families` (T1pub accepted).
+- `dopt_rl/harness_worker.py`: `s_P` may be null on a repair entry (RAFFC has no objective scale).
+- `dopt_rl/trainer.py` (`_group_stats`): a cell absent from the scale file is divided by its own range of the update
+  from its first update on (cap1 applied S before a new cell's range was stored).
+- `scripts/b1_stage_9b.sh`: the stop-rule loop of the stages since cap4 (window 6, DONE only on a rule stop or
+  STOP_REQUEST, the step ceiling raised at each phase start), the T1pub solver stack in the environment.
+- `scripts/progress_rule.py`: the later stages' copy (`--mode`).
+- `scripts/make_pool_rs1.py`: `--phase FAM=repair`, `--asis FAM`, the decision-state counts in `pool_report.json`.
+- `configs/b1_9b.yaml`, `configs/adv_scale_seed_rs1.json`.
 
-What this pays (`call_reward`, lines 106-120, C_P = C_F = .5): `.5 × (V_before − V_after)` while infeasible,
-`.5 × V_before + .5` on first feasibility. One constraint going from unmeasurable to measurable-but-violated
-by margin m pays `.5 × (6.9088 − log1p(|m|))`, up to 3.45; the same constraint going from margin −1 to met
-pays .35. A T1pub design that meets all limits but has no objective is infeasible with V = 0 (pays nothing
-further until an objective exists). Train design #0 of `Alfio_RAFFC` has no objective and violates 9 of 11.
+Everything else is byte-identical to impl_cap1 (`install_rs1.sh` compares the files).
 
-## 3. Start-state pools (train problems only, no new episodes)
+## Held violation on unmeasurable T1pub readings
 
-`make_pool_rs1.py` keeps an entry only when its problem is a split-`train` record of the family's train file
-and its episode-log header names the same problem; s_P is recomputed with `reward.objective_scale` /
-`family_units` (never a witness); episode logs are hard-linked.
+`reward.py` lines 44-75, unchanged: per limit log1p(min(max(0, −margin), 1000)); a −1e6 sentinel or NaN margin counts
+6.9088; a failed solve with no limits reported counts 11 x 6.9088 = 76.0.
 
-| family | source pool (Orchard) | train file | entries by stratum (calls c0..c3) |
-|---|---|---|---|
-| T1pub | `lab27/t1c/pool2` (706 prefixes, 9 circuits) | `lab27/t1c/data/train.jsonl` md5 09e6aa46 ✓ | repair 171/138/111/92 = 512; improve 5/43/72/74 = 194 |
-| T4 v4.2 | `lab27/r5work/pool` (8,049 with T2pub) | `lab27/r5/data/T4_v42_train_prelim.jsonl` md5 1e240211 (50 problems; 0008 replaced by 0012 in this file) | repair 303/33/10/9 = 355; improve 3,823 |
-| T2pub | `lab27/r5work/pool` | `lab27/r5/data/T2pub_v1_train.jsonl` md5 8357afcf (50) | repair **7** (all c0); improve 3,864 |
-| T3 (v4, as cap1) | `pool_r3h_9b` (sha1 f3c8d4d2) | `dopt/data/families/v4/T3/train.jsonl` | as cap1 |
+## Where the build differs from the specification as written
 
-Facts that bear on the specification:
-- **T2pub has 7 infeasible-incumbent prefixes**, under the 20-entry minimum for a fixed stratum
-  (`dopt_fix_min_entries`). It cannot supply repair starts as cap1's recipe draws them.
-- **T4 v4.2 repair**: 355 entries; strata c2 (10) and c3 (9) are under 20 → no fixed reserve there.
-- **T1pub s_P**: lab27's pool2 stored |better − ordinary| of the private witnesses. The port replaces it with
-  `objective_scale` (|objective of design #0|); `Alfio_RAFFC` has no objective → s_P null, usable for repair
-  starts only. Every T1pub train design #0 is infeasible, so T1pub has no family unit.
-- The T2pub pool was built on the pre-label train file (8357afcf); the labelled final file (55508fbc in the
-  record) was not compared here.
-- Pool sources sit under `/project/community` (100 % used, 88 G free at the read, periodically wiped).
+1. The rule's first decision is after 18 updates (three windows of 6), not 16.
+2. The T1pub pool holds seeds 1-2 of the 27 train episodes (the 706-prefix pool); seed 0's nine episodes are on drc only.
+3. Strata under the 20-entry minimum have no fixed starts: T4|repair c2 (10) and c3 (9), T3|repair c1 (9).
+4. T3 entries are the pool of record's as they are (its add-on initial states come from `train_r3add.jsonl`, not the v4
+   train file).
+5. Stage 87 waits for `START.env`; the GPUs are idle from stage 86's end until the file is written.
+6. With a step-6 start, stored start-model held-out episodes exist for T1pub only (stage 86); stage 88 then measures the
+   start model on T4 v4.2 and T3 as well.
 
-## 4. Time for one update
+## Stage 88 (item 7)
 
-cap1 measured (20 updates, 128 × 4, 985 rows in update 1, 12,182 prompt + 3,353 response tokens per row):
+`rs1_prep/eval_rs1.sh`: the last checkpoint's adapter converted and merged on the run's start model in the node's `/tmp`,
+four TP1 vLLM servers, `measure_orch_rs1.sh` (lab27 step 6's measurement copy with `harness_rs1` and the arm names from
+the caller; cs3's settings), then `readouts_rs1.sh` into `dopt_b1_9b/rs1_eval/tables`:
+`pair3_rs1_vs_start_{T1pub,T4,T3}.md` carry S_B, d, (a), (b) with se over problems and over seeds; the stage's target is
+(a). Held-out files and cs3's 72 stored episodes are copied to `rs1_prep/heldout` and `rs1_prep/start_ref/cs3`.
+Stop: `rs1_eval/STOP`. A chain boundary ends it with 75 and the rerun resumes from the per-decision checkpoints.
 
-| phase | update 1 | mean |
-|---|---|---|
-| generation | 523 s | 455 s |
-| update_actor | 1,066 s | 908 s |
-| update_weights | 21 s | 19 s |
-| save_checkpoint | 15 s | 15 s |
-| step | 1,679 s | 1,421 s (23.7 min) |
+cs3's stored S_B on the three files (from the readout run on the stored episodes): T1pub .371, T4 v4.2 .597
+(.604 without T4_board_0044), T3 .706.
 
-Rates: generation 6,315 tok/s (1,579 per GPU), training 11,587 tok/s (2,897 per GPU). `phase_times.py`
-prints the new stage's update 1 against these.
+## Checked on the login node (no GPU)
 
-Expected for rs1 (not measured): **24-35 min per update**. The new sets change generation only, through
-T1pub solves (28.5 CPU-s median, longest 250 s; prompts median 12,452 tokens, close to cap1's): N T1pub
-starts × 4 siblings × 2 calls. 34 starts → 272 solves ≈ 7,750 CPU-s, 2-3 min of wall over the 48 harness
-workers; 128 starts → 1,024 solves, 7-10 min. Training time follows the row count as in cap1.
-From the stage's start at 02:00 to the job boundary at 06:52 that is 8-12 updates; the stage then resumes in 185745.
+- `open_check.sh`: one update's draw = T1pub 26/26/26/25 over c0-c3, T3 14, T4 6 + 5; a T1pub, a T3 and a T4 prefix
+  each restore in `harness_rs1` with no mismatch.
+- `readouts_rs1.sh` on cs3's stored episodes against themselves: all three families go through, differences 0.
+- Not run: any rollout, the trainer change, the stop-rule loop, the merge and conversion steps, the vLLM servers.
 
-## 5. Open — set by the specification
+## Expected time
 
-1. **Families and starts per update** (sum 128): `dopt_fam_counts`, `dopt_fam_phase`, `dopt_fam_fix_lrn`.
-   T2pub as repair starts is not drawable (7 entries); whether T3 is in; whether feasible-incumbent starts
-   of T4 / T2pub / T1pub enter (they need a reward unit: cap1 paid linear gain / s_P).
-2. **Reward on T1pub**: as coded (section 2) or another rule for the unmeasurable sentinel.
-3. **Start model**: cs3 = `merged_run3` is on Orchard, checksummed, ready. Another start is an adapter path +
-   sha1 in `SPEC.env`; the stage merges it on the node (~5 min per new node).
-4. **Scale seed for the new cells** (`adv_scale_seed_rs1.json`): no RL update has run on T1pub, T2pub or
-   v4.2 T4, and cap1's trainer needs a seed file. A cell absent from the seed gets divisor 1 and the clip
-   ±S_ref in update 1 and its own range from update 2.
-5. **Length** (`total_training_steps`): cap1 had a hard cap of 20.
+Update 1: 32-35 min (training about 18 min for about 1,000 rows; generation 13-15 min with 824 T1pub solves on 48
+solver processes; sync and save about 1 min). Not measured. Stage 87 writes `rs1/phase_times_u1.txt` after update 1,
+beside cap1's 523 s generation / 1,066 s training.
 
-## 6. Install (after the specification, not before)
+## Files
 
-1. Fill the `SPEC-PENDING` lines of `impl_rs1/configs/b1_9b.yaml`, the seed file (drop `pending`), and
-   `SPEC.env` from `SPEC.env.template`; regenerate `impl_rs1/MD5SUMS` on LF content
-   (`cd impl_rs1 && find dopt_rl configs scripts -type f | sort | xargs md5sum > MD5SUMS`); commit.
-2. Upload `rl_newsets/` to `dopt_b1_9b/rs1_prep/up`; `bash install_rs1.sh` on the login node (copies, md5s
-   and one pass over the pool lines; strips CR first). It creates new names only and installs the chain stage
-   last, by temp name + mv. Nothing a running stage reads is written.
-3. The chain picks up stage 87 after 86. After update 1: `rs1/phase_times_u1.txt`.
+- `87_rs1_9b.sh`, `install_rs1.sh`, `SPEC.env(.template)`, `open_check.sh`, `impl_rs1/` — the RL stage.
+- `eval_rs1/`: `88_evalrs1_9b.sh`, `eval_rs1.sh`, `readouts_rs1.sh`, `make_measure_rs1.sh`, `install_eval_rs1.sh`,
+  `write_start.sh`, `START.env.cs3`, `START.env.step6`.
+- Orchard: `dopt_b1_9b/{impl_rs1,harness_rs1,pool_rs1,rs1_prep}`, `dopt_sft/stages/{87_rs1_9b.sh,88_evalrs1_9b.sh}`;
+  run directory `dopt_b1_9b/rs1` and `dopt_b1_9b/rs1_eval` are created by the stages.
+- Leftovers of the first pool build: `dopt_b1_9b/impl_rs1.replaced_1213_204630`, `pool_rs1.replaced_1213_204630`.
+
+## To start
+
+On the coordinator's decision: `bash /project/community/wxu2/dopt_b1_9b/rs1_prep/write_start.sh cs3` (or `step6`).
