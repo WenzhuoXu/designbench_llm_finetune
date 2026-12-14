@@ -322,3 +322,48 @@ improve first rows), S now .696 after three updates; T4|repair S 1.466 to 2.05; 
 of sessions), post .120 (.375), sheets .105 (.380), repair .658 (.5); new classes reached 114 / 110 per update.
 KL term 8e-5 / 2e-4 at coefficient .05; gradient norm .015 / .028. Progress line (fixed-pool first replies' return):
 .074, .054, .084.
+
+## 10. The continuation of t4d1c from step 18 (stages 96 / 97, installed 12-14 10:30:46)
+
+Coordinator's order 12-14 10:25. Stage 91 stopped at the first decision its progress window allows (18 updates = 4,608
+sessions; window means .0566 -> .0746 -> .0811, z .97 and .36). cap1, for which the window of 6 updates was set, ran
+512 sessions per update, so its window is 3,072 sessions = 12 updates of this stage.
+
+**New files** (built on Orchard from the installed stage 91 / 92 / `eval_t4d1c.sh` by exact replacements,
+`t4d1_prep/up_c2/gen_c2.py`; installed by temp name + mv, `up_c2/install_c2.sh`; copies in `t4d1/cont_run/`):
+
+| file | md5 |
+|---|---|
+| `dopt_sft/stages/96_t4d1c2_9b.sh` | 2d1eafd8fa0c82392a10eb93fec3b392 |
+| `dopt_sft/stages/97_evalt4d1c2_9b.sh` | 51b1a237d0dbf8b65943f32a309139f6 |
+| `t4d1_prep/eval_t4d1c2.sh` | 73b3585a77a8d91d2a21aa9918bc6edb |
+| `t4d1_prep/MD5SUMS_stage_c2` | 12b311826a3f98dcb21e23f2d399fd0b |
+
+Stages 87-95, `eval_t4d1.sh`, `eval_t4d1c.sh`, `MD5SUMS_stage`, `MD5SUMS_stage_c`, `START.env`, `START_cs3.env`,
+`SPEC.env`, `score_t4d1.sh` and `start_rule_t4d1.py` are unchanged by md5; `MD5SUMS_stage_c` still passes. The chain
+was in stage 93 (lab27) at the install; 96 runs after 95.
+
+**Stage 96** = stage 91 with three differences:
+- same run directory `dopt_b1_9b/t4d1c`: veRL resumes from `ckpt_gpg/global_step_18` (LoRA, Adam state, `data.pt`
+  with the sampler), with the run's `adv_scale.json`, `fin_cache`, `QUOTAS.json`, `START_USED.*` and `progress.jsonl`
+  as stage 91 left them. The 18 records of `progress.jsonl` are the rule's first 18.
+- `DOPT_B1_PR_WINDOW=12`.
+- `DONE`: `b1_stage_9b.sh` exits at once on `t4d1c/DONE`. At the continuation's first start, after the stage's own
+  checks and the GPU wait, the stage renames it `DONE_step18` and writes `t4d1c/CONT_FROM` (18); from then on `DONE`
+  means the continuation has stopped. The first start exits 3 if the last checkpoint is not step 18.
+
+Code, harness, kit, pool (sha1 58c8e09b5813), quotas, k 2, KL .05, the start file check and the STOP_REQUEST path are
+stage 91's. Checkpoints go to the same Drive folder (`orchard/project/dopt_b1_9b/t4d1c`).
+
+**Stage 97** = stage 92 with `eval_t4d1c2.sh`, eval directory `dopt_b1_9b/t4d1c2_eval`, file list `MD5SUMS_stage_c2`.
+It measures the checkpoint N the continuation stopped at (arm `t4d1c_qwen35_9b_g<N>`, scorer arm `t4d1cg<N>`) on
+held-out T4 v4.2 10 x 3 and writes two paired tables, each with the best-class finished, final-incumbent finish and
+raw readings and the (a)/(b) split, and each with its target line (`start_rule_t4d1.py`: mean, se over problems, se
+over seeds): against cs3's stored episodes, and against t4d1c step 18's stored episodes of stage 92
+(`t4d1c_eval/meas/runs/sft/episodes_T4/t4d1c_qwen35_9b_g18`, scorer arm `t4d1cg18`). If the continuation saves no
+update beyond step 18 it exits 0 without a measurement.
+
+**Not as the order words it:** the installed progress rule (`impl_t4d1/scripts/progress_rule.py`, unchanged) is a
+rolling rule. With window 12 its first decision is at update 36; after that it is read on every 10-minute tick on the
+last 36 updates, so a stop can come at update 37, 38, ... and not only at 48. Stage 91 ran the same way (its window-6
+rule would have been read at 19, 20, ... had it continued at 18).
