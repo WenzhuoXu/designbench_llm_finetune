@@ -48,17 +48,18 @@ path under the veRL env on synthetic rows.
 | scale seed | `T4|repair` 1.4662; `T4|improve` its own j = 0 range of the first update with 12 contrast rows | A5; estimator g self-seeding | `impl_rs1/configs/adv_scale_seed_rs1.json`; `adv_scale_seed_t4d1.json` |
 | value-model scale | none (1.0) | A10 | trainer: no S_fit term in the t4d1 path |
 | stop rule | window 6, first decision after 18 updates | standing rule | `progress_rule.py`; record tag `gpg_mix1_t4d1` |
-| pool | 48 boards, 2,947 prefixes: `bare` 1,686 (36 boards), `sheets` 522 (510 + 12 initial; 12 boards), `post` 395 (41 boards), `repair` 344 (308 + 36 initial; 36 boards) | A7, A8 (0048: 82 states out, 0070: 79) | Orchard `dopt_b1_9b/t4d1_prep/pool_report_t4d1.json` from `lab27/r5work/pool` (train file md5 1e240211) |
+| pool | 48 boards, 3,177 prefixes: `bare` 1,686 (36 boards), `sheets` 522 (510 + 12 initial; 12 boards), `post` 625 (48 boards), `repair` 344 (308 + 36 initial; 36 boards) | A7, A8 (0048: 82 states out, 0070: 79); `post` at class level (amendment of 12-14 to A4) | Orchard `dopt_b1_9b/t4d1_prep/pool_report_t4d1_cls.json` from `lab27/r5work/pool` (train file md5 1e240211) |
 | r_rep | 308 / 3,969 = .0776 | repair decision states / all decision states of the 96 stored episodes | same report |
-| share_post | 395 / 3,661 = .1079 | `post` states / improve states of the stored episodes | same report |
+| share_post | 625 / 3,661 = .1707 | `post` states / improve states of the stored episodes | same report |
 | n_rep | max(round(64 x .0776) = 5, ceil(12 / (4 p_contrast,rep))) | r2 1.4; p_contrast,rep = mean of `dopt/signal_frac/T4` over rs1's update lines, read at stage 89's first start | rs1 `logs/train_gpg.log` (rs1 has no finished update yet); 5 when p >= .60 |
-| n_post | max(round(59 x .1079) = 6, ceil(12 / (4 x .4186)) = 8) = 8 | r2 1.4; floor from regain within m <= k = 2: 26 / 205 | `DISCRETE_READOUTS_20261214.md` section 6, configuration level, same-configuration column |
-| sheets / bare | 25 / 26 at n_rep 5 | rest half and half; the odd start to the class with more pool entries | `quotas_t4d1.py` |
+| n_post | max(round(59 x .1707) = 10, ceil(12 / (4 x .2673)) = 12) = 12 | r2 1.4; floor from p = 19 / 254 (infeasible class changes with a descendant feasible in a class new since the edit within m <= k = 2), p_contrast,post = 1 - (1 - p)^4 | `T4D1_ITEMS_20261214.md` item 1, descendant-only table, class level |
+| sheets / bare | 23 / 24 at n_rep 5 | rest half and half; the odd start to the class with more pool entries | `quotas_t4d1.py` |
 | fixed / learner slots | half and half per key, odd slot to fixed | rs1's rule | `quotas_t4d1.py` |
 | held-out | 10 problems x 3 seeds, file md5 6b967bd3; cs3's 30 stored episodes | plan "Held-out" | Orchard `rs1_prep/heldout/T4.jsonl`, `rs1_prep/start_ref/cs3/T4` |
 
-r2's reference quotas were repair 5, post 11, sheets 24, bare 24; on this pool the post share is .108 (r2: .185 on
-cs3's held-out calls), so the floor (8) sets n_post.
+r2's reference quotas were repair 5, post 11, sheets 24, bare 24; on this pool the class-level post share is .171
+and gives 10, so the floor (12) sets n_post: repair 5, post 12, sheets 23, bare 24 at n_rep 5. The quota file is
+written at stage 89's first start, when rs1's log supplies p_contrast,rep.
 
 ## 3. Finishes per update, from the code
 
@@ -99,9 +100,11 @@ cs3's held-out calls), so the floor (8) sets n_post.
    (`t4d1/fin_resid_missing`, `t4d1/fin_fin_missing`).
 6. **First reply without a node** (refused, malformed, unfinished, revisit): `R0` = 0, whatever later replies of
    the session do (A1: "designs descending from its own node").
-7. **Improve states outside the three classes.** 1,070 of the 3,661 stored improve states (29 %) are infeasible
-   with the parent's sheet materials and rotations (a position or continuous edit made them infeasible; none
-   diverged). A4 gives them no class: they are not in the pool and such learner ends are not admitted.
+7. **Improve states outside the three classes** (coordinator's amendment of 12-14 to A4: `post` is at class level,
+   an infeasible current design whose sheet materials, rotations or positions differ from its parent's). 230 states
+   made infeasible by a position edit moved into `post` (395 -> 625). 840 of the 3,661 stored improve states (23 %)
+   are infeasible inside the parent's class (a continuous edit; none diverged): they are not in the pool and such
+   learner ends are not admitted.
 8. **Training value vs held-out reading.** Training uses r2 4.1's `F_class` (finish of the first design, min with
    raw costs of the class). The kit scorer's `stage` reading uses the finish of the first design only. The held-out
    target is the scorer's reading as delivered.

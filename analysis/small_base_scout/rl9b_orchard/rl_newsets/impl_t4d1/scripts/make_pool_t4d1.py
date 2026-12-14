@@ -22,8 +22,9 @@ Entry flags (field `cls`; the cell of every class is T4|improve, plan A4):
   phase repair (no feasible design in the tree)             -> no class, drawn by the key T4|repair
   phase improve, current design raw-feasible                -> 'sheets' if the problem's design #0 carries a sheet, else 'bare'
   phase improve, current design raw-infeasible, not diverged,
-    sheet materials or rotations differ from its parent's    -> 'post'
-  phase improve, anything else (infeasible without a configuration change; diverged)  -> left out, counted
+    class (sheet materials, rotations, positions) differs
+    from its parent's (amendment of 12-14 to A4)             -> 'post'
+  phase improve, anything else (infeasible inside its parent's class; diverged)  -> left out, counted
 s_P: dopt_rl.reward.objective_scale on the train record (make_pool_rs1.py's rule; read only by the repair reward's
 bookkeeping, never by the finished-class return).
 
@@ -96,7 +97,7 @@ def classify(log_path, family, uptos):
         why = None
         if cls is None:
             cur = ep.nodes[ep.current]
-            why = "diverged" if cur.result.failure else "infeasible, same configuration as its parent"
+            why = "diverged" if cur.result.failure else "infeasible, same class as its parent"
         out[u] = ("improve", cls, why)
     return out
 

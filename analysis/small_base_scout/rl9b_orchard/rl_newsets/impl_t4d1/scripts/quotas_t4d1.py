@@ -12,9 +12,11 @@ Scope: method and data only.
                                 the family's line is the cell's); 12 = SCALE_MIN_ROWS_BRANCH, 4 = siblings
   n_post      max(round((64 - n_rep) share_post), ceil(12 / (4 p_contrast,post)))
                 share_post      pool_report.json share_post ('post' states / improve states of the stored episodes)
-                p_contrast,post 1 - (1 - p)^4, p = cs3's regain of the same configuration within m <= k calls of an
-                                infeasible configuration change: REGAIN[k] / 205 (DISCRETE_READOUTS_20261214.md, T4
-                                configuration level, "same configuration" column)
+                p_contrast,post 1 - (1 - p)^4, p = share of cs3's infeasible class changes (class = sheet materials,
+                                rotations, positions; 254 events) with a descendant raw-feasible design in a class
+                                new since the edit within m <= k further charged calls: DESC[k] / 254
+                                (stdeval_eval_20261210/T4D1_ITEMS_20261214.md item 1; coordinator's amendment of
+                                12-14: the post class and its floor are at class level)
   sheets/bare the rest, half and half (r2 1.4 item 3: the held-out file's 5 / 5 split); an odd rest gives its last
               start to the class with more pool entries
   fixed / learner slots per key: half and half, the odd slot to the fixed entries (rs1's rule, dopt_fam_fix_lrn)
@@ -27,8 +29,8 @@ import math
 import re
 
 STARTS, SIB, MIN_ROWS = 64, 4, 12
-REGAIN = {1: 16, 2: 26, 3: 28, 4: 30}      # of 205 (DISCRETE_READOUTS_20261214.md section 6, T4 configuration level)
-REGAIN_OF = 205
+REGAIN = {1: 14, 2: 19, 3: 21, 4: 24}      # of 254 (T4D1_ITEMS_20261214.md item 1, descendant-only table, class level)
+REGAIN_OF = 254
 
 
 def main():

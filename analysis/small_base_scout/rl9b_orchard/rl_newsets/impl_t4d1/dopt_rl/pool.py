@@ -52,7 +52,7 @@ t4d1 (12-14, PLAN_t4disc_20261214.md A4 / A7; r2 4.2): this file = impl_cap5fv's
                     class, scripts/make_pool_t4d1.py and dopt_rl/t4val.py end_class), not its problem's; "T4|improve#post"
                     is a third draw key of the cell T4|improve (the pay path sees the cell, plan A4).
   admission         a learner end state of a T4 session takes `cls` from its session record (cls_end); an improve end
-                    state without a class (infeasible current design without a configuration change, or diverged) is
+                    state without a class (infeasible current design inside its parent's class, or diverged) is
                     not admitted. Online ends of class 'post' fill that key's learner store.
 
 cap2 (coordinator 12-08 21:35, stage 2 of the capability stages; PLAN_capstage_20261208.md "Stage 2 (cap2)"): this file =

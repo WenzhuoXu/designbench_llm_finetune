@@ -37,7 +37,9 @@ Return        plan A1 / A6: R0 = sum of g_t over the session's designs that desc
               a free revisit) has R0 = 0. Only this value is trained on (the session's j = 0 row).
 End class     the draw class of the end state, for the learner store (plan A4, r2 4.2): 'sheets' / 'bare' when the
               current design is raw-feasible (the problem's design #0 with / without sheets), 'post' when it is not
-              feasible, did not diverge, and its sheet materials or rotations differ from its parent's; None otherwise.
+              feasible, did not diverge, and its class (sheet materials, rotations, positions) differs from its
+              parent's (coordinator's amendment of 12-14 to A4: class level, as the rest of the stage); None otherwise
+              (an infeasible design made by a continuous edit inside its parent's class, or a divergence).
 """
 from __future__ import annotations
 
@@ -236,7 +238,7 @@ def end_class(ep) -> Optional[str]:
         return "sheets" if sheets_of(ep.problem["design0"]) > 0 else "bare"
     if cur.result.failure or cur.parent is None:
         return None
-    return "post" if config_of(cur.design) != config_of(ep.nodes[cur.parent].design) else None
+    return "post" if class_key(cur.design) != class_key(ep.nodes[cur.parent].design) else None
 
 
 def session_value(ep, n0: int, root: Optional[int]) -> dict:
