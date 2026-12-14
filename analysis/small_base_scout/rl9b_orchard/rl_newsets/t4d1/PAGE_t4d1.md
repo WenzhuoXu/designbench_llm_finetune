@@ -67,14 +67,18 @@ cs3's held-out calls), so the floor (8) sets n_post.
 - Start-tree classes are finished once for the whole stage (cache): the 96 stored episodes hold 768 class-first
   feasible designs in all (median 7 per episode, mean 8.0, most 23). A learner start adds none (its classes were
   finished by the session that produced it).
-- One hw finish: 6.3 s median, 9.6 s p90, 22.9 s max on one drc core; 35 model + 19 family solves at the median
-  (`FINISHER_T4_20261212.md` section 5). `fin_t4d1` adds the write-out solves (1 up to the distinct write-outs of
-  the kept iterates; accepted steps 16 at the median).
-- CPU per update: bound 472 x 6.3 s = 50 core-minutes (76 at the p90 cost); over the 48 harness workers of a 64-core
-  node about 1 to 1.5 min of wall inside generation. At cs3's rate of at-once-feasible class changes (223 per 1,200
-  charged calls) the expectation is 236 x 2 x .186 = 88 finishes = 9 core-minutes. The one-time start-tree cost is at
-  most 768 x 6.3 s = 81 core-minutes, spread over the first updates. Reference: cap1's update-1 generation 523 s.
-  Not measured on Orchard cores (the finisher cannot run there before quadprog is installed).
+- One `fin_t4d1` finish, measured by the stdeval session on cs3's 415 stored T4 v4.2 designs (drc, one core each;
+  `T4D1_ITEMS_20261214.md` section 2): median 5.4 s; uncharged solves mean 57.5, median 53, p90 96, max 153 (model
+  35.8 + family 17.0 + frame 3 + write-out 1.68); 0 errors, 0 refused.
+- CPU per update: bound 472 x 5.4 s = 42 core-minutes and 472 x 53 = 25,000 solves at the median cost; over the 48
+  harness workers of a 64-core node about 1 min of wall inside generation. At cs3's rate of at-once-feasible class
+  changes (223 per 1,200 charged calls) the expectation is 236 x 2 x .186 = 88 finishes = 8 core-minutes. The
+  one-time start-tree cost is at most 768 x 5.4 s = 69 core-minutes, spread over the first updates. Reference: cap1's
+  update-1 generation 523 s. Not measured on Orchard cores (the finisher cannot run there before quadprog is
+  installed).
+- A9 in practice: the logged residual is the write-out term (chi median 1.2e-7 USD); relative residual median 1.4e-4
+  of the cost (p90 5.0e-4), by problem 1.1e-4 to 1.8e-4 except held-out board 0051 (3.7e-2, mass limit active), where
+  no finished gain below about 4 % of the cost counts (same source). Not measured on the 48 train boards.
 
 ## 4. Where the specification could not be built as written, and the reading built
 
@@ -108,17 +112,25 @@ cs3's held-out calls), so the floor (8) sets n_post.
     If rs1 passes, the start is rs1's last adapter (stage 88's conversion) merged on `merged_run3` in the node's /tmp.
 11. **Progress value.** One cell holds the three classes, so the fixed-pool value is the mean `R0` of first replies
     (stratum means, then their mean), without a scale division.
-12. **45 unused v4 boards** (A8): no v4.2 membership record was delivered; the pool has the 48 boards.
+12. **Unused v4 boards** (A8). By the records they are 44 in train groups, of which 42 keep every v4.2 membership
+    condition on rev2 (36 headroom starts, 6 repair starts; `T4D1_ITEMS_20261214.md` section 4). No v4.2-format
+    record exists for them (rev2 `ordinary` witness, `better` label) and no stored prefixes, so the pool has the 48
+    boards; they could enter only as initial states once records exist. The same page puts unused 0087 (-1.67 K) and
+    0040 (-4.10 K) in the range of the two boards A8 drops (0048 -0.70 K, 0070 -3.06 K).
 
 ## 5. Needed at install (each waits for the order)
 
 - **quadprog** is not in Orchard's bundle python (3.11.18, numpy 2.4.6, glibc 2.28); `fin_t4.py` imports it for its
   QP step. `install_t4d1.sh` installs one wheel into `t4d1_prep/site`, a directory only the finisher processes put on
   their path. This is a package download.
-- **Kit.** Taken from the stdeval session unchanged: `fin_t4d1.py`, `t4d1_score.py`, `fin_t4.py`. The two t4d1
-  files changed at 01:23 (md5 2cb4a3d0, d16110cc; `fin_t4.py` c9154ee6): `fin_t4d1.py` now runs on the harness's own
-  `dopt.families.t4_thermal_r2` (present in `harness_rs1`). The stdeval items 2-5 were still open at 01:00, so the
-  kit is copied again with its final md5 list at install. The class functions did not change between the versions.
+- **Kit.** Taken from the stdeval session unchanged and final (its delivery of 01:50): `fin_t4d1.py` 2cb4a3d0,
+  `fin_t4.py` c9154ee6 (the same two files as Orchard `/project/community/wxu2/t4rev2/fin_t4d1/`), `t4d1_score.py`
+  d16110cc. The copy in Orchard `t4d1_prep/kit` carries these md5s (`KIT.md5` checked 12-14). `fin_t4d1.py` runs on
+  the harness's own `dopt.families.t4_thermal_r2` (present in `harness_rs1`); no other kit module is needed.
+- **cs3 side of the held-out.** The stdeval session scored cs3's 30 stored episodes on drc: S_40 raw .597, incumbent
+  finish .614, stage .616 (se .037), 259 finishes, 16,085 solves (`T4D1_ITEMS_20261214.md` section 3). Stages 89 and
+  90 repeat that scoring on the node's cores with the same scorer (259 finishes, about 23 core-minutes), because the
+  pairing reads the scorer's per-episode files beside it.
 - **Pool** `dopt_b1_9b/pool_t4d1` is built by the install (about 40 s, one process, no solve); the report above came
   from the same script in report mode.
 - **Disk.** `/project/community` shows 79 GB free of 10 T (account quota 98.9 %). The stage keeps 2 checkpoints
