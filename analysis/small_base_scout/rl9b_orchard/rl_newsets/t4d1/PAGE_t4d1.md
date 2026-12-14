@@ -160,3 +160,60 @@ Not as written: the bundle python cannot open a connection to PyPI from the logi
 downloaded with `envs/verl`'s pip in download-only mode into `t4d1_prep/wheel` (nothing installed into that
 environment) and installed from that directory by the bundle python's pip. The first installer run stopped at the
 wheel step after copying the code; the second run completed.
+
+## 7. The start (rs1 step 8): think budget on the held-out episodes; stage 90's pairing; a cs3 restart (read 12-14 07:00)
+
+**Think budget (8,000 tokens) on stage 88's stored held-out episodes, rs1 step 8 against cs3's stored episodes**
+(same problems and seeds; `reply.think_end == "budget"`; "before" = decisions taken while the episode has no feasible
+design yet; read script `genread/think_heldout.py`):
+
+| held-out T4, 30 episodes each | rs1 step 8 | cs3 |
+|---|---|---|
+| decisions | 1,256 | 1,226 |
+| budget reached, all decisions | .194 (244) | .077 (95) |
+| think tokens per decision, mean / median | 4,328 / 4,075 | 2,812 / 2,078 |
+| before the first feasible design: decisions | 231 | 177 |
+| before: budget reached | .433 (100) | .350 (62) |
+| before: think tokens per decision, mean | 6,027 | 5,786 |
+| after: decisions | 1,025 | 1,049 |
+| after: budget reached | .140 (144) | .031 (33) |
+| after: think tokens per decision, mean / median | 3,945 / 3,544 | 2,311 / 1,747 |
+| problems with a feasible start (5): budget reached | .172 | .026 |
+| problems with a repair start (5): budget reached | .216 | .130 |
+| episodes with at least one budget end | 30 of 30 | 17 of 30 |
+| decisions refused or malformed (charged, no solve) | .356 (447) | .244 (299) |
+
+The rise sits after the first feasible design (.031 to .140, mean think length 2,311 to 3,945 tokens); before it both
+models are long (.350 and .433). Per problem rs1 step 8 is highest on boards 0108 (.52), 0044 (.34) and 0051 (.32).
+The other families on the same stored episodes: T1pub .218 against .006 (4,596 against 1,952 tokens per decision),
+T3 .238 against .068 (4,475 against 3,043).
+
+**Stage 90's pairing.** The installed `t4d1_prep/eval_t4d1.sh` pairs t4d1's 30 held-out episodes with cs3's stored
+episodes only (lines 125-131: `score_t4d1.sh cs3`, `score_t4d1.sh t4d1g<N> ... cs3`, target line t4d1g<N> against cs3).
+The reading against rs1 step 8 needs one more scorer call and its copies in that file
+(`score_t4d1.sh t4d1g<N> "$X/*.jsonl" rs1g8`; rs1g8's side is already scored: `t4d1_score/t4rev/finn/t4d1/score_rs1g8.json`,
+written by the start rule from stage 88's 30 episodes, CPU only). Files that would change: `t4d1_prep/eval_t4d1.sh` and
+`t4d1_prep/MD5SUMS_stage` (it lists eval_t4d1.sh's md5 and stage 90 checks it). Both are read by stage 90 only, at its
+own start (the md5 check, then `bash eval_t4d1.sh`); stage 89 reads neither (it reads SPEC.env, START.env,
+merge_start_t4d1.sh, kit/KIT.md5 and impl_t4d1). So both can be replaced by new files (temp name + mv) at any time
+before stage 90 starts. Not changed.
+
+**If t4d1 had to restart from cs3 (procedure, nothing done).** Stage 89 as installed cannot give a cs3 start: with
+`t4d1_prep/START.env` present the start rule is not run again, write_start_t4d1.sh refuses to overwrite it, the run
+directory's START_USED.sha1 binds t4d1/ to the rs1g8 start, and the rule itself passes for rs1 (+.043). A cs3 start is
+therefore a second run beside the first, made of new files only:
+1. New files, installed while stage 89 runs (none is read by it): `t4d1_prep/START_cs3.env` (the two cs3 lines
+   write_start_t4d1.sh writes: START_NAME=cs3, START_MODEL=.../merged_run3); stage `91_t4d1c_9b.sh` = stage 89 with
+   RUN=dopt_b1_9b/t4d1c, ST=START_cs3.env (so no start rule runs) and the same impl, harness, kit, pool, SPEC.env and
+   quota formulas; `t4d1_prep/eval_t4d1c.sh` (eval_t4d1.sh with RUN=t4d1c, T4D1_EVAL=t4d1c_eval, arm name t4d1c) with
+   its own md5 list; stage `92_evalt4d1c_9b.sh`. The chain lists `stages/*.sh` in order at every stage end, so 91 and
+   92 run after 90 without any change to the chain. fin_cache is keyed by problem and design, so the new run can read
+   the first run's finishes by pointing DOPT_T4D1_FIN_CACHE at a copy of `t4d1/fin_cache`.
+2. What ends stage 89 cleanly: `touch dopt_b1_9b/t4d1/STOP_REQUEST` (a new file; the stage's own stop). The watch reads
+   it on its 10-minute tick (rs1: 6 min 18 s after the file was written), stops the trainer at once (the update in progress is not saved),
+   writes DONE, and stage 89 ends rc 0 with its `.done` marker.
+3. Stage 90 in between: it starts in the same second. With at least one saved checkpoint it measures the stopped
+   run's last checkpoint (30 episodes, about 55-80 min on the four GPUs) before 91 starts. To skip it, `touch
+   dopt_b1_9b/t4d1_eval/STOP` before step 2 (a new file in a new directory): stage 90 then exits 0 at its first lines
+   ("nothing to do") and 91 starts at once. With no saved checkpoint and no STOP file, stage 90 exits 3 and the chain
+   writes `90_evalt4d1_9b.failed`; 91 still starts.
