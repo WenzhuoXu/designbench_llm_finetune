@@ -1,0 +1,16 @@
+{
+ "S": {
+  "T1|improve": 0.179202254847753,
+  "T2|improve": 0.0746785522221178,
+  "T3|improve": 0.07002808686160764,
+  "T4|improve": 0.06302895317095306,
+  "T1|repair": 0.8564382124546088,
+  "T2|repair": 0.9976272555971016,
+  "T3|repair": 0.9822039795581263,
+  "T4|repair": 1.4661864115354193
+ },
+ "steps": [],
+ "beta": 0.2,
+ "gain": 1.0,
+ "seeded_from": "dopt_b1_9b/run1 update 1's own per-cell ranges (logs/train_gpg.log step:1 dopt/adv_range/*: p95 - p5 of the unscaled return term over update 1's contrast rows; they do not depend on the S update 1 divided by); gain 1.0 (run1: 2.1, set for the 27B's resumed Adam moments, adv.py)"
+}

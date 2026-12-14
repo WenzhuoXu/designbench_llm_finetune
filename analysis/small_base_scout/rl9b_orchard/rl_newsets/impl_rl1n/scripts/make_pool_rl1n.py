@@ -1,0 +1,203 @@
+"""rl1n start-state pool: one pool directory for dopt_rl.pool.DoptPrefixDataset, assembled from prefix pools that already
+exist on Orchard. No episode is run, no solver is called and no prefix is rebuilt: entries and their compact episode logs
+are taken as built (each source pool was replay-verified by its own build, dopt_rl/pool.py build()).
+
+Scope: method and data only.
+
+  python make_pool_rl1n.py --out POOL_DIR \
+      --src DIR:FAM[,FAM...] [--src ...] \
+      --train FAM=TRAIN_JSONL[:MD5PREFIX] [--train ...] \
+      [--no-problem ID ...] [--expect FAM=N_PROBLEMS ...]
+
+  --src     a source pool directory (pool.jsonl + episodes/) and the family ids taken from it; entries of other
+            families are left behind. The sources of record:
+              lab27/t1c/pool2      T1pub   706 prefixes, 9 train circuits, 18 episodes + 9 initial states (drc build on
+                                           train file 09e6aa46; the pool the T1pub collection ran on)
+              lab27/r5work/pool    T4, T2pub   8,049 prefixes: v4.2 T4 boards (rev2 solver) and T2pub, the step-4 model's
+                                           seed-1/2 episodes on the 50 + 50 train problems + 100 initial states
+              pool_r3h_9b          T3      cap1's pool (sha1 f3c8d4d2), T3 unchanged
+  --train   the family's train problem file. An entry is kept only when its problem id is a split-'train' record of that
+            file AND the header of its episode log names the same problem with split 'train' (the log's own problem
+            record is what the harness worker restores, dopt_rl/harness_worker.py op_open). With :MD5PREFIX the file's
+            md5 must start with it.
+  --no-problem   problem ids that must not occur in the output (T4_board_0008: no rev2 record); exit 3 if one does.
+  --expect  FAM=N: the family's entries must span exactly N train problems; exit 3 otherwise.
+
+s_P (the improve reward's scale; reward.py call_reward) is the RL build's own rule for every entry, never a witness:
+dopt_rl.reward.objective_scale(problem record, family unit), family unit = dopt_rl.reward.family_units over the family's
+train file. The value stored in the source entry is replaced when it differs (lab27/t1c/pool2 stores
+|better - ordinary| of witnesses_private, which spec_v1 section 2 reserves for scoring). Where the rule has no value
+(no objective at design #0, no prior evaluation, no family unit: T1pub Alfio_RAFFC), s_P is null: repair-phase entries
+are kept (a repair-origin session never reads the scale), improve-phase entries are dropped and counted.
+
+Output (written to POOL_DIR.tmp, renamed at the end): pool.jsonl (the build's sort order), episodes/ (hard links, copies
+across file systems), family_units.json, pool_report.json, pool.sha1. Exit 0 done; 2 inputs; 3 a rule above failed.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sys
+from collections import defaultdict
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from dopt_rl.reward import family_units, objective_scale  # noqa: E402  (stdlib only)
+
+
+def md5_of(path):
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def sha1_of(path):
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def read_jsonl(path):
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def die(rc, msg):
+    print("ABORT: " + msg, file=sys.stderr)
+    sys.exit(rc)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--src", action="append", required=True)
+    ap.add_argument("--train", action="append", required=True)
+    ap.add_argument("--no-problem", nargs="*", default=[])
+    ap.add_argument("--expect", action="append", default=[])
+    a = ap.parse_args()
+
+    train, train_md5 = {}, {}
+    for spec in a.train:
+        fam, rest = spec.split("=", 1)
+        path, _, want = rest.partition(":") if not os.path.exists(rest) else (rest, "", "")
+        if not os.path.exists(path):
+            die(2, f"train file {path} missing")
+        m = md5_of(path)
+        if want and not m.startswith(want):
+            die(2, f"{path}: md5 {m[:8]}, expected {want}")
+        recs = [r for r in read_jsonl(path) if r.get("split") == "train"]
+        train[fam] = {r["problem_id"]: r for r in recs}
+        train_md5[fam] = m
+    units = {}
+    for fam, recs in train.items():
+        units.update(family_units(recs.values(), lambda _name, fam=fam: fam))
+
+    tmp = a.out.rstrip("/") + ".tmp"
+    if os.path.exists(a.out):
+        die(2, f"{a.out} exists (the pool is built once; a new pool gets a new name)")
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(os.path.join(tmp, "episodes"))
+
+    entries, sources, drop = [], [], defaultdict(int)
+    header_ok = {}
+    for spec in a.src:
+        d, _, fams = spec.rpartition(":")
+        fams = [f for f in fams.split(",") if f]
+        pj = os.path.join(d, "pool.jsonl")
+        if not os.path.exists(pj) or not fams:
+            die(2, f"source {spec}: pool.jsonl missing or no family named")
+        for f in fams:
+            if f not in train:
+                die(2, f"family {f} of source {d} has no --train file")
+        rows = read_jsonl(pj)
+        n_in = 0
+        for e in rows:
+            fam = e["family_id"]
+            if fam not in fams:
+                continue
+            n_in += 1
+            rec = train[fam].get(e["problem_id"])
+            if rec is None:
+                drop[f"{fam}: problem not a train record of the family's file"] += 1
+                continue
+            src_log = e["log"] if os.path.isabs(e["log"]) else os.path.join(d, e["log"])
+            if src_log not in header_ok:
+                with open(src_log, encoding="utf-8") as f:
+                    hp = json.loads(f.readline()).get("problem") or {}
+                header_ok[src_log] = (hp.get("problem_id"), hp.get("split"))
+            if header_ok[src_log] != (e["problem_id"], "train"):
+                drop[f"{fam}: episode header names {header_ok[src_log]}"] += 1
+                continue
+            try:
+                sp = objective_scale(rec, units.get(fam))
+            except ValueError:
+                sp = None
+            if sp is None and e["phase"] != "repair":
+                drop[f"{fam}: improve entry of a problem without s_P"] += 1
+                continue
+            e = dict(e)
+            if e.get("s_P") != sp:
+                e["s_P_source_pool"] = e.get("s_P")
+            e["s_P"] = sp
+            rel = os.path.join("episodes", os.path.basename(src_log))
+            dst = os.path.join(tmp, rel)
+            if os.path.exists(dst):
+                if not os.path.samefile(dst, src_log) and md5_of(dst) != md5_of(src_log):
+                    die(3, f"two different episode logs named {os.path.basename(src_log)}")
+            else:
+                try:
+                    os.link(src_log, dst)
+                except OSError:
+                    shutil.copy2(src_log, dst)
+            e["log"] = rel.replace(os.sep, "/")
+            entries.append(e)
+        sources.append({"dir": d, "families": fams, "pool_sha1": sha1_of(pj), "entries_of_these_families": n_in})
+
+    ids = [e["prefix_id"] for e in entries]
+    if len(set(ids)) != len(ids):
+        die(3, "duplicate prefix_id across the sources")
+    bad = sorted({e["problem_id"] for e in entries} & set(a.no_problem))
+    if bad:
+        die(3, f"excluded problems present: {bad}")
+    probs = defaultdict(set)
+    for e in entries:
+        probs[e["family_id"]].add(e["problem_id"])
+    for spec in a.expect:
+        fam, n = spec.split("=")
+        if len(probs.get(fam, ())) != int(n):
+            die(3, f"{fam}: entries span {len(probs.get(fam, ()))} train problems, expected {n}")
+
+    entries.sort(key=lambda e: (e["family_id"], e["problem_id"], e["source"], e["upto"], e["prefix_id"]))
+    with open(os.path.join(tmp, "pool.jsonl"), "w", encoding="utf-8", newline="\n") as f:
+        for e in entries:
+            f.write(json.dumps(e) + "\n")
+    with open(os.path.join(tmp, "family_units.json"), "w", encoding="utf-8") as f:
+        json.dump(units, f, indent=1)
+    by = defaultdict(int)
+    for e in entries:
+        by[e["stratum"]] += 1
+    sha = sha1_of(os.path.join(tmp, "pool.jsonl"))
+    report = {"n_prefixes": len(entries), "by_stratum": dict(sorted(by.items())),
+              "problems": {f: len(v) for f, v in sorted(probs.items())},
+              "by_source": {s: sum(1 for e in entries if e["source"] == s) for s in sorted({e["source"] for e in entries})},
+              "s_P_null": {f: sorted({e["problem_id"] for e in entries if e["family_id"] == f and e["s_P"] is None})
+                           for f in sorted(probs)},
+              "s_P_replaced": sum(1 for e in entries if "s_P_source_pool" in e),
+              "dropped": dict(sorted(drop.items())), "family_units": units, "train_md5": train_md5,
+              "sources": sources, "episodes": len(os.listdir(os.path.join(tmp, "episodes"))), "pool_sha1": sha,
+              "s_P_from": "dopt_rl.reward.objective_scale on the family's train record (|design-0 objective|, else the "
+                          "first supplied prior evaluation, else the family unit); null where the rule has no value"}
+    with open(os.path.join(tmp, "pool_report.json"), "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=1)
+    with open(os.path.join(tmp, "pool.sha1"), "w", encoding="utf-8") as f:
+        f.write(sha + "\n")
+    os.rename(tmp, a.out)
+    print(json.dumps(report, indent=1))
+
+
+if __name__ == "__main__":
+    main()
