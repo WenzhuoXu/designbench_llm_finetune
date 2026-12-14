@@ -5,9 +5,8 @@ Scope: method and data only.
 RL stage "t4d1": T4 discrete choices paid by the finished value of each feasible class the model reaches.
 Specification: `analysis/b27_eval_20261207/PLAN_t4disc_20261214.md` (A1-A10), section 4 of
 `gemini_discrete_20261214_r2.md`, readouts `analysis/stdeval_eval_20261210/DISCRETE_READOUTS_20261214.md`.
-State: built on branch `claude/rl-newsets-build-6e407a`; **not installed into the chain**; rs1 (87) and 88 untouched.
-On Orchard only a new directory `dopt_b1_9b/t4d1_prep` exists (a copy of the build, the kit files, the pool report);
-nothing reads it.
+State: built on branch `claude/rl-newsets-build-6e407a`; **installed on Orchard 12-14 01:44 on the coordinator's
+order** (section 6), stages 89 and 90 in the chain after 88; rs1 (87) and 88 untouched.
 
 ## 1. What was built
 
@@ -75,8 +74,12 @@ written at stage 89's first start, when rs1's log supplies p_contrast,rep.
   harness workers of a 64-core node about 1 min of wall inside generation. At cs3's rate of at-once-feasible class
   changes (223 per 1,200 charged calls) the expectation is 236 x 2 x .186 = 88 finishes = 8 core-minutes. The
   one-time start-tree cost is at most 768 x 5.4 s = 69 core-minutes, spread over the first updates. Reference: cap1's
-  update-1 generation 523 s. Not measured on Orchard cores (the finisher cannot run there before quadprog is
-  installed).
+  update-1 generation 523 s.
+- On Orchard cores (one call, `srun --overlap` on the trainer node orchard-community-4 during rs1's update 1, one
+  core, through `t4val.finished` -> `fin_worker` -> `fin_t4d1.finish`; board 0005, supplied design #0): 2.89 s of
+  finisher time, 52 solves, 5.95 s of wall with the child's start (imports, once per harness worker); cost 5.602 ->
+  3.974, residual 1.0e-3 USD, backend `dopt.families.t4_thermal_r2`. At that time the per-update bound is 472 x 2.9 s
+  = 23 core-minutes.
 - A9 in practice: the logged residual is the write-out term (chi median 1.2e-7 USD); relative residual median 1.4e-4
   of the cost (p90 5.0e-4), by problem 1.1e-4 to 1.8e-4 except held-out board 0051 (3.7e-2, mass limit active), where
   no finished gain below about 4 % of the cost counts (same source). Not measured on the 48 train boards.
@@ -140,3 +143,20 @@ written at stage 89's first start, when rs1's log supplies p_contrast,rep.
   (about 5.6 GB each) and small result files.
 - **Idle GPUs at stage 89's first start.** The start rule scores rs1's and cs3's 60 held-out episodes on the node's
   cores before the trainer starts (finishes on the order of 1,000 at about 6 s over 60 processes: a few minutes).
+
+## 6. Installed (Orchard, 12-14 01:44 EST)
+
+| item | value |
+|---|---|
+| chain stages | `dopt_sft/stages/89_t4d1_9b.sh` md5 e97925d801d3c3ac6053ecd8e2bbd06c; `90_evalt4d1_9b.sh` md5 3645e0c78231fa3981319dee57d477b1 (87 and 88 keep their dates of 12-13 20:45 and 21:15) |
+| code | `dopt_b1_9b/impl_t4d1`, MD5SUMS md5 83822e56 |
+| kit | `t4d1_prep/kit`, KIT.md5 md5 ef7d6afe |
+| quadprog | 0.1.14 (cp311 manylinux wheel from PyPI, sha256 a0985185...) in `t4d1_prep/site` only |
+| pool | `dopt_b1_9b/pool_t4d1`, 3,177 prefixes, sha1 58c8e09b5813 |
+| stage files | `t4d1_prep/{eval_t4d1.sh, score_t4d1.sh, write_start_t4d1.sh, merge_start_t4d1.sh, start_rule_t4d1.py, SPEC.env}`, list in `t4d1_prep/MD5SUMS_stage` |
+| quotas | repair 5, post 12, sheets 23, bare 24 when rs1's T4 contrast rate is at least .60; written to `t4d1/QUOTAS.json` at stage 89's first start (rs1's log had no update line at 01:44) |
+
+Not as written: the bundle python cannot open a connection to PyPI from the login node ([Errno 16]); the wheel was
+downloaded with `envs/verl`'s pip in download-only mode into `t4d1_prep/wheel` (nothing installed into that
+environment) and installed from that directory by the bundle python's pip. The first installer run stopped at the
+wheel step after copying the code; the second run completed.

@@ -36,8 +36,15 @@ fi
 # 2. quadprog for the bundle python (fin_t4's QP step), in a directory only the finisher processes put on their path
 source $W/dopt/solvers/env.sh; [ -f $W/dopt/solvers/env_pinned.sh ] && source $W/dopt/solvers/env_pinned.sh
 FPY=${DOPT_PYTHON:-$DOPT_PY}
+# The bundle python cannot open a connection to PyPI from the login node ([Errno 16]); the wheel is downloaded first with
+# another python's pip (download only, nothing installed there):
+#   $W/envs/verl/bin/python -m pip download --no-deps --only-binary :all: --python-version 3.11 --implementation cp \
+#     --abi cp311 --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --platform manylinux2014_x86_64 \
+#     -d $P/wheel quadprog
+# and installed here from that directory.
+QSRC=""; ls $P/wheel/quadprog-*.whl > /dev/null 2>&1 && QSRC="--no-index --find-links $P/wheel"
 if ! PYTHONNOUSERSITE=1 PYTHONPATH=$SITE $FPY -c "import quadprog" 2>/dev/null; then
-  rm -rf $SITE.tmp && $FPY -m pip install --no-deps --only-binary :all: --target $SITE.tmp quadprog > $P/quadprog_install.log 2>&1 \
+  rm -rf $SITE.tmp && $FPY -m pip install --no-deps --only-binary :all: $QSRC --target $SITE.tmp quadprog > $P/quadprog_install.log 2>&1 \
     && rm -rf $SITE && mv $SITE.tmp $SITE || { echo "ABORT: quadprog wheel install failed: $(tail -2 $P/quadprog_install.log | tr '\n' ' ')"; exit 6; }
 fi
 PYTHONNOUSERSITE=1 PYTHONPATH=$SITE:$KIT:$HARN:$IMPL $FPY -c "
