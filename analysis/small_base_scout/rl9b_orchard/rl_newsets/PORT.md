@@ -231,3 +231,36 @@ far, which puts their ends at about 06:33-06:46 at the same pace. The chain's US
 episodes end before it and the tables follow in this job, or stage 88 exits 75 with those episodes at their per-decision
 checkpoints and job 185745 reruns the stage (merge, server load, the open episodes, readouts). Stage 86, the same 72
 episodes on the start model, took 52 min in total. No `.failed` marker. Read script `genread/eval_prog.py`.
+
+**Stage 88's tables (written 06:38:47; stage END rc=0 06:39:11, before the USR1).** The 72 episodes ended at 06:37:28,
+77.7 min after they opened (stage 86, the same episodes on the start model: 52 min for the whole stage). rs1 step 8
+against cs3's stored episodes, three seeds paired, S_B at B = 40, mean over seeds (se over problems; se over seeds),
+problems won / lost (`rs1_eval/tables/pair3_rs1_vs_start_{T1pub,T4,T3}.md`):
+
+| family (problems) | rs1 | cs3 | d | (a) before both feasible (the stage's target) | (b) after |
+|---|---|---|---|---|---|
+| T1pub (4) | 0.318 | 0.371 | -0.053 (0.062; 0.096) 1/3 | -0.052 (0.059; 0.096) | -0.001 (0.008; 0.012) |
+| T4 (10) | 0.613 | 0.597 | +0.016 (0.015; 0.033) 7/3 | -0.022 (0.015; 0.031) | +0.039 (0.011; 0.003) |
+| T4 w/o board 0044 (9) | 0.621 | 0.604 | +0.017 (0.017; 0.033) 6/3 | -0.019 (0.017; 0.036) | +0.036 (0.012; 0.006) |
+| T3 (10) | 0.641 | 0.633 | +0.008 (0.025; 0.021) 4/6 | +0.020 (0.018; 0.021) | -0.011 (0.010; 0.003) |
+
+- T4 per seed d: +0.082, -0.007, -0.027; part (b) +0.042, +0.041, +0.032. Per episode rs1 makes fewer sheet edits than
+  cs3 (13.87 against 20.93, difference -7.07, se 2.29), fewer feasible sheet edits (5.87 against 9.40, -3.53, se 1.21)
+  and fewer designs (25.10 against 30.03, -4.93, se 1.08).
+- T1pub per seed d: -0.019, +0.094, -0.234. Episodes never feasible by B: rs1 5 of 12 (Sau_CFCC all three seeds,
+  Peng_ACBC seed 2, and none on Fan_SMC), cs3 3 of 12 (Fan_SMC seed 1, Sau_CFCC seeds 0-1).
+- T3: T3_tower_0243 +0.212 (cs3 never feasible at seed 2); six of ten problems lower, bridge_0155 -0.070 the largest.
+
+**Stage 89 (t4d1).** START 06:39:11 in job 185460; the chain's USR1 came at 06:42:32 during the start rule (rc 75, no
+`.failed` marker written; job 185460 COMPLETED 06:42:32). Job 185745 started 06:42:33 on orchard-community-4 (64 CPUs),
+queued its successor 186248, and restarted stage 89 at 06:42:34. The start rule's scoring was run again from its
+beginning (6.5 min on the node's cores; the 3.3 min of the first pass were not reused):
+`t4d1_prep/START_DECISION.txt` 06:49:04, choice rs1: rs1g8 against cs3 on "stage S_40 part (b)" by the kit scorer
+(`t4d1_score/tables/score_rs1g8_vs_cs3.md`), 30 pairs, mean +0.0429 (se over problems 0.0145, over seeds 0.0023),
+passes. START.env sha1 6bccbe419661: START_NAME=rs1g8, adapter `rs1_eval/adapter_step8` (b144dfb1fd79) on merged_run3.
+`t4d1/QUOTAS.json` 06:49:54 from rs1's 8 update lines: p_contrast,rep 0.648, repair 5 (share 5, floor 5), post 12
+(share 10, floor 12), sheets 23, bare 24; fixed/learner [3,2] [6,6] [12,11] [12,12], as on PAGE_t4d1.md. Trainer phase
+start 06:50:03 (pool_t4d1 3,177 prefixes, harness registry T4 only, `adv_scale` T4|repair 1.466); harness workers up
+06:56:35; at 06:57 update 1's generation runs (13 session logs, 22 finisher cache files). GPUs without a model from
+06:37:28 to about 06:56: readouts and backups 1.7 min, start rule 3.3 + 6.5 min, merge and trainer start about 7 min.
+The only `.failed` marker in `dopt_sft/stages` is 15_base_train_orchard (rc=143, 12-03).
