@@ -272,3 +272,53 @@ Sessions per class equal the quotas x 4. progress.jsonl line of that update: 523
 
 GPUs of the cs3 run at 07:15:35: 61.0 GB on each of the four (vLLM replicas loaded on merged_run3), host solver lines
 ok on orchard-community-4. GPUs without a model from 07:09:33 (stop tick) to about 07:15: 6 min.
+
+## 9. The cs3 run's first updates (t4d1c, read 12-14 07:40; reads only)
+
+At 07:40 two updates are saved (checkpoint 2) and update 3's 256 sessions are generated. No `.failed` marker.
+
+**Phase times** (`t4d1c/phase_times_u1.txt`, step lines of `logs/train_gpg.log`):
+
+| | t4d1c update 1 | t4d1c update 2 | rs1 update 1 | cap1 update 1 |
+|---|---|---|---|---|
+| generation, s | 257 | 227 | 748 | 523 |
+| update_actor, s | 171 | 158 | 869 | 1,066 |
+| reference pass (KL), s | 82 | 38 | - | - |
+| step, s | 562 | 458 | 1,694 | 1,679 |
+| generation, tokens/s | 4,851 (.77 of cap1's 6,315) | | 4,119 | 6,315 |
+| training, tokens/s | 13,262 (1.14 of cap1's 11,587) | | 11,183 | 11,587 |
+
+Update 1: 521 rows (256 first replies, of which 168 carry a nonzero advantage and are trained; update 2: 527 / 176),
+prompt 11,042 and response 2,391 tokens per row.
+
+**Finisher calls** (`t4d1/fin_*` metrics; cache files): update 1 ran 350 finishes (789 read from the cache, 155 waited
+on another worker's finish), update 2 ran 176 (1,202 from the cache); none failed, no group unvalued, no raw fallback;
+9 residual cuts. CPU: 970 s in update 1 (16 core-min), 440 s in update 2; per finish median 2.4 s, p90 4.2 s, max
+34.6 s, median 47 solves. 638 cache files at 07:39 (597 converged, 40 stopped on the ratio rule, 1 infeasible).
+`t4d1c/fallback` holds only the trainer's first-batch file.
+
+**Sessions per draw class** (update 1; quotas x 4): repair 20, post 48, sheets 92, bare 96. Update 2 draws fixed /
+learner: bare 12 / 12, post 6 / 6, sheets 12 / 11, repair 3 / 2, as QUOTAS.json.
+
+**Think budget reached and invalid replies, update 1, by draw class** (first own reply = the trained one; the stopped
+rs1-start run's update 1 on the same quotas beside it; stop line .15 on the trainer's `dopt/think_end/budget`):
+
+| draw class | sessions | t4d1c: budget reached, first reply | think tokens, mean / median | invalid, first reply | rs1-start run: budget reached | think tokens, mean | invalid |
+|---|---|---|---|---|---|---|---|
+| repair | 20 | .050 (1) | 2,910 / 2,676 | .500 | .100 | 4,174 | .500 |
+| post | 48 | .000 | 2,610 / 2,308 | .271 | .104 | 4,080 | .208 |
+| sheets | 92 | .000 | 1,639 / 1,261 | .043 | .065 | 3,008 | .076 |
+| bare | 96 | .000 | 1,566 / 1,241 | .104 | .021 | 2,675 | .073 |
+| all first replies | 256 | .004 (1) | 1,893 / 1,640 | .145 | .059 | 3,175 | .133 |
+| all own replies (the trainer's rows) | 521 | .008 (4) | 1,906 | .136 | .080 (523 rows) | 3,241 | .151 |
+
+Trainer lines: `dopt/think_end/budget` .0077 (update 1), .0133 (update 2); update 3's sessions .014 (7 of 516).
+`dopt/invalid_frac` .136, .161.
+
+**The stage's advantage** (`dopt/` and `t4d1/` metrics, updates 1 / 2): groups with signal 33 / 34 of 64 (improve .508
+/ .508, repair .6 / .8); T4|improve took its own scale in update 1 (`dopt/adv_self_seeded/T4|improve` .565; 236
+improve first rows), S now .696 after three updates; T4|repair S 1.466 to 2.05; ranges improve .565 / .989, repair
+1.89 / 3.28; clipped share improve 0 / .025, repair 0 / .15. Mean R0 by class, update 1: bare .024 (positive in .135
+of sessions), post .120 (.375), sheets .105 (.380), repair .658 (.5); new classes reached 114 / 110 per update.
+KL term 8e-5 / 2e-4 at coefficient .05; gradient norm .015 / .028. Progress line (fixed-pool first replies' return):
+.074, .054, .084.
