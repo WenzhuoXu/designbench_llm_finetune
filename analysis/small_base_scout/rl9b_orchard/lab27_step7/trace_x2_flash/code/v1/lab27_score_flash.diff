@@ -1,0 +1,19 @@
+--- /trace/scratch/biosimmlab/wxu2/dopt/flash_x2/lab27_score.py
++++ /trace/scratch/biosimmlab/wxu2/dopt/flash_x2/v1/lab27_score_flash.py
+@@ -0,0 +1 @@
++# lab27_score_flash.py = lab27_score.py (a660120a) + teacher_model / teacher_provider / teacher_request_model from the unit's API reply (12-14); nothing else changed.
+@@ -139,0 +141,8 @@
++
++
++def _teacher(dec):
++    """(model@provider, provider, requested model) of the API reply of one decision (flash_collect_t1c.py reply.api)."""
++    a = (dec.get("reply") or {}).get("api") or {}
++    if not a.get("model") or not a.get("provider"):
++        raise SystemExit("reply without api.model / api.provider: not a flash_collect_t1c.py unit")
++    return "%s@%s (OpenRouter)" % (a["model"], a["provider"]), a["provider"], a.get("requested_model")
+@@ -252 +261,3 @@
+-                        "phase": "improve", "remaining0": r["remaining0"], "teacher_model": "Qwen/Qwen3.8-27B@1d4bf0f2",
++                        "phase": "improve", "remaining0": r["remaining0"], "teacher_model": _teacher(decs[row["t"]])[0],
++                        "teacher_provider": _teacher(decs[row["t"]])[1],
++                        "teacher_request_model": _teacher(decs[row["t"]])[2],
+

@@ -1,0 +1,32 @@
+--- /trace/scratch/biosimmlab/wxu2/dopt/flash_x2/flash_collect_t1c.py
++++ /trace/scratch/biosimmlab/wxu2/dopt/flash_x2/v1/fx_collect.py
+@@ -0,0 +1 @@
++# fx_collect.py = flash_collect_t1c.py (draft 6ae899f9) + make_collect.py's five changes (12-14).
+@@ -9 +10 @@
+-max_tokens 32768, reasoning.effort high, usage.include true. No tools, no seed, no user / title / referer fields. One draw
++max_tokens 32768, reasoning.effort from --effort (the cold-start pilot rule), usage.include true. No tools, no seed, no user / title / referer fields. One draw
+@@ -14 +15,2 @@
+-              message.reasoning; verbatim, never truncated
++              message.reasoning; verbatim, never truncated; "" when any block is not open text (api.reasoning_withheld)
++              or the reply holds DeepSeek special-token text (api.provider_artefact)
+@@ -71 +73 @@
+-          "usage": {"include": True}, "temperature": 1.0, "top_p": 1.0, "reasoning": {"effort": "high"}}
++          "usage": {"include": True}, "temperature": 1.0, "top_p": 1.0, "reasoning": {"effort": None}}   # set by --effort
+@@ -280 +282,2 @@
+-        reasoning = "".join(texts) if texts else (msg.get("reasoning") or "")
++        open_ok = all(t == "reasoning.text" for t in types)
++        reasoning = ("".join(texts) if texts else (msg.get("reasoning") or "")) if open_ok else ""
+@@ -281,0 +285,3 @@
++        artefact = "\uff5c" in reasoning or "\uff5c" in answer      # DeepSeek special-token text (fullwidth bar)
++        if artefact:
++            reasoning = ""
+@@ -296,0 +303 @@
++                        "reasoning_withheld": not open_ok, "provider_artefact": artefact,
+@@ -523,0 +531 @@
++    ap.add_argument("--effort", required=True, choices=("max", "xhigh", "high", "medium", "low"))
+@@ -524,0 +533 @@
++    PARAMS["reasoning"]["effort"] = a.effort
+@@ -587,0 +597,2 @@
++            if R.n["cap_stopped"]:
++                cap_closed = True
+
