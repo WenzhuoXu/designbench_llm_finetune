@@ -171,7 +171,7 @@ Nothing was deleted on Orchard, drc or Drive; the rclone configuration was not t
 - The 27B run (`dopt_b1`), `dopt/data` beyond the T3 files, and the cap* records are not back on Orchard.
 - What removed the directories of `/project/community/wxu2` on 12-14 11:29-11:37, and whether it repeats, is not known.
 
-## 9. Second wave, 15:35-15:43 (added 16:20)
+## 9. Second wave, 15:35-15:43 (added 16:17)
 
 **What it took.** At 15:52 `/project/community/wxu2` held only `cache`, `dopt`, `dopt_b1_9b` and the two symlinks: every
 entry rebuilt after 12:27 stood (merged_run3 complete against its SHA1SUMS list, old file times included), every entry
