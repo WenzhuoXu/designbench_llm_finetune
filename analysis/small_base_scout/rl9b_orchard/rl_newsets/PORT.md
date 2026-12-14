@@ -1,8 +1,10 @@
 # rs1 — RL stage 1 ("reach feasibility") on the new problem sets
 
 Built to the coordinator's specification of 12-13 (items 1-7) and installed on Orchard behind chain stage 86.
-State at 20:56 on 12-13: stages `87_rs1_9b.sh` (the RL run) and `88_evalrs1_9b.sh` (the one held-out measurement) are in
-`dopt_sft/stages/`; stage 87 waits for one file, `rs1_prep/START.env`, before it touches a GPU.
+State at 21:00 on 12-13: stages `86_zrs1start_9b.sh` (writes the start file by the coordinator's rule), `87_rs1_9b.sh`
+(the RL run) and `88_evalrs1_9b.sh` (the one held-out measurement) are in `dopt_sft/stages/`. The coordinator confirmed
+the build as installed (21:1x): counts 103 / 14 / 11, the rule's window as coded, own-range division for T1pub|repair
+from its first update, the pool as built, strata under 20 as coded.
 
 ## What runs
 
@@ -15,7 +17,7 @@ State at 20:56 on 12-13: stages `87_rs1_9b.sh` (the RL run) and `88_evalrs1_9b.s
 | reward | `reward.py` unchanged (repair cell) |
 | scale seed | `adv_scale_seed_rs1.json`: T3\|repair .982, T4\|repair 1.466; T1pub\|repair takes its own range of its first update |
 | harness | one copy, `harness_rs1` (= `lab27/t1c/harness_t1c`: T1pub_analog, T4 -> ThermalEnvR2, T3) |
-| start model | one variable: `rs1_prep/START.env` (cs3 or the step-6 adapter), written by `rs1_prep/write_start.sh cs3\|step6` |
+| start model | one variable: `rs1_prep/START.env`, written on the node by stage `86_zrs1start_9b.sh` right after stage 86 ends (`start_rule.py` + `write_start.sh`); the row read and the choice are kept in `rs1_prep/START_DECISION.txt` |
 | measurement | stage 88: T1pub (4), T4 v4.2 (10), T3 (10) held-out, seeds 0-2, paired with the start model's episodes, S_B with the (a) before / (b) after-both-feasible split |
 
 ## Start-state counts
@@ -60,7 +62,7 @@ Everything else is byte-identical to impl_cap1 (`install_rs1.sh` compares the fi
 3. Strata under the 20-entry minimum have no fixed starts: T4|repair c2 (10) and c3 (9), T3|repair c1 (9).
 4. T3 entries are the pool of record's as they are (its add-on initial states come from `train_r3add.jsonl`, not the v4
    train file).
-5. Stage 87 waits for `START.env`; the GPUs are idle from stage 86's end until the file is written.
+5. Stage 87 waits for `START.env`; stage `86_zrs1start_9b.sh` writes it right after stage 86 ends.
 6. With a step-6 start, stored start-model held-out episodes exist for T1pub only (stage 86); stage 88 then measures the
    start model on T4 v4.2 and T3 as well.
 
@@ -93,11 +95,16 @@ beside cap1's 523 s generation / 1,066 s training.
 
 - `87_rs1_9b.sh`, `install_rs1.sh`, `SPEC.env(.template)`, `open_check.sh`, `impl_rs1/` — the RL stage.
 - `eval_rs1/`: `88_evalrs1_9b.sh`, `eval_rs1.sh`, `readouts_rs1.sh`, `make_measure_rs1.sh`, `install_eval_rs1.sh`,
-  `write_start.sh`, `START.env.cs3`, `START.env.step6`.
-- Orchard: `dopt_b1_9b/{impl_rs1,harness_rs1,pool_rs1,rs1_prep}`, `dopt_sft/stages/{87_rs1_9b.sh,88_evalrs1_9b.sh}`;
+  `write_start.sh`, `start_rule.py`, `86_zrs1start_9b.sh`, `START.env.cs3`, `START.env.step6`.
+- Orchard: `dopt_b1_9b/{impl_rs1,harness_rs1,pool_rs1,rs1_prep}`, `dopt_sft/stages/{86_zrs1start_9b.sh,87_rs1_9b.sh,88_evalrs1_9b.sh}`;
   run directory `dopt_b1_9b/rs1` and `dopt_b1_9b/rs1_eval` are created by the stages.
 - Leftovers of the first pool build: `dopt_b1_9b/impl_rs1.replaced_1213_204630`, `pool_rs1.replaced_1213_204630`.
 
-## To start
+## Start-model rule (coordinator 12-13)
 
-On the coordinator's decision: `bash /project/community/wxu2/dopt_b1_9b/rs1_prep/write_start.sh cs3` (or `step6`).
+Start = the lab27 step-6 adapter (`lab27/step6/work/run/final`, sha1 taken when the file is written) if and only if, in
+stage 86's T1pub paired table against cs3 (`lab27/step6/work/meas/pair3_lab27s6_vs_cs3_T1pub`), the 'mean over seeds'
+row for all problems has a before-both-feasible difference that is positive and larger than both of its standard errors
+(problems; seeds); otherwise cs3. Stage 86 failed, or the table not there 15 minutes after stage 86 ended: cs3.
+Stage `86_zrs1start_9b.sh` applies it (CPU, seconds) so stage 87 starts with no GPU waiting. By hand:
+`bash /project/community/wxu2/dopt_b1_9b/rs1_prep/write_start.sh cs3` (or `step6`); it refuses when `START.env` exists.

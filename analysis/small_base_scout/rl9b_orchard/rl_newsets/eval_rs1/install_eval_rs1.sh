@@ -7,7 +7,7 @@ W=/project/community/wxu2; R9=$W/dopt_b1_9b; P=$R9/rs1_prep; ST=$W/dopt_sft/stag
 UP=$(cd "$(dirname "$0")" && pwd)
 S5=$R9/lab27/step5; S6=$R9/lab27/step6; DW=$R9/rl9beval_orch/drc
 for f in $UP/*.sh $UP/START.env.*; do grep -q $'\r' "$f" && sed -i 's/\r$//' "$f"; done
-for f in 88_evalrs1_9b.sh eval_rs1.sh readouts_rs1.sh make_measure_rs1.sh write_start.sh; do bash -n $UP/$f; done
+for f in 88_evalrs1_9b.sh 86_zrs1start_9b.sh eval_rs1.sh readouts_rs1.sh make_measure_rs1.sh write_start.sh; do bash -n $UP/$f; done
 [ -d $R9/harness_rs1 ] && [ -s $P/SPEC.env ] || { echo "ABORT: install_rs1.sh has not run ($R9/harness_rs1, $P/SPEC.env)"; exit 2; }
 for f in $S5/readout_s5.py $S5/pair_s5.py $S5/pair3_fam.py $R9/lab27/step4/t4pair3.py $R9/lab27/step4/t4pair.py \
          $DW/rl9beval/src/convert_verl_lora.py $DW/rl9beval/src/merge_sft_adapter.py $DW/rl9beval/seed3/readout_seed3.py; do
@@ -45,7 +45,12 @@ sys.exit(f'ABORT: cs3 episodes missing in {d}: {miss}' if miss else 0)" $P/start
 done
 # the measurement copy, the scripts, the start files
 bash $UP/make_measure_rs1.sh
-for f in eval_rs1.sh readouts_rs1.sh write_start.sh START.env.cs3 START.env.step6; do cp $UP/$f $P/$f.tmp && mv $P/$f.tmp $P/$f; done
+for f in eval_rs1.sh readouts_rs1.sh write_start.sh start_rule.py START.env.cs3 START.env.step6; do cp $UP/$f $P/$f.tmp && mv $P/$f.tmp $P/$f; done
 (cd $P && md5sum eval_rs1.sh readouts_rs1.sh measure_orch_rs1.sh) > $P/MD5SUMS_eval.tmp && mv $P/MD5SUMS_eval.tmp $P/MD5SUMS_eval
 cp $UP/88_evalrs1_9b.sh $ST/.88_evalrs1_9b.sh.tmp && mv $ST/.88_evalrs1_9b.sh.tmp $ST/88_evalrs1_9b.sh
+# the start-model stage (between 86 and 87): only while START.env is not written and stage 86 has no end marker
+if [ ! -e $P/START.env ] && [ ! -e $ST/86_zrs1start_9b.done ]; then
+  cp $UP/86_zrs1start_9b.sh $ST/.86_zrs1start_9b.sh.tmp && mv $ST/.86_zrs1start_9b.sh.tmp $ST/86_zrs1start_9b.sh
+  echo "installed: $ST/86_zrs1start_9b.sh (md5 $(md5sum < $ST/86_zrs1start_9b.sh | cut -c1-8))"
+fi
 echo "installed: $ST/88_evalrs1_9b.sh (md5 $(md5sum < $ST/88_evalrs1_9b.sh | cut -c1-8)); held-out $(cut -c1-8 $P/HELDOUT.md5 | tr '\n' ' '); cs3 episodes $(ls $P/start_ref/cs3/*/*.jsonl | wc -l)"
