@@ -113,3 +113,74 @@ row for all problems has a before-both-feasible difference that is positive and 
 (problems; seeds); otherwise cs3. Stage 86 failed, or the table not there 15 minutes after stage 86 ended: cs3.
 Stage `86_zrs1start_9b.sh` applies it (CPU, seconds) so stage 87 starts with no GPU waiting. By hand:
 `bash /project/community/wxu2/dopt_b1_9b/rs1_prep/write_start.sh cs3` (or `step6`); it refuses when `START.env` exists.
+
+## Generation time of rs1's updates 1-2 against cap1 (read 12-14 02:20, logs only)
+
+Scope: method and data only. Sources: the session logs of `rs1/rollouts_gpg/step00001`, `step00002` and
+`cap1/rollouts_gpg/step00001` (512 sessions each), the step lines of `rs1/logs/train_gpg.log`,
+`rs1/checks/d0_orchard-community-4.json`, `scontrol` / `sinfo`. Scripts `genread/timeline.py`, `genread/gen_read.py`
+(run on the login node; nothing changed on Orchard, nothing run on the GPUs).
+
+**Cause shown by the logs: sessions wait for a harness worker.** The stage runs 48 harness workers (16 agent-loop
+workers x `DOPT_AGENT_THREADS` 3 = (64 CPUs - 16) / 16), one op at a time each. T1pub's ngspice solve takes 30.6 s
+of wall at the median under this load (p90 42 s, max 104 s; cpu_s 36 s), against 14.7 s at the median in the node's
+own host solver lines; cap1's families took 2.3 s (T1) and under 0.3 s. From +150 s to +540 s of the phase all 48
+workers are solving, and every other op (the step of a T3 or T4 session, the end op) queues behind the solves.
+
+| session-seconds of one update (512 sessions) | rs1 update 1 | rs1 update 2 | cap1 update 1 |
+|---|---|---|---|
+| phase by `timing_s/gen` / first open to last end | 748 / 738 s | 730 / 728 s | 523 / 513 s |
+| in a model request | 97,862 (32 %) | 88,548 (28 %) | 174,999 (100 %) |
+| waiting for the harness worker before a step | 137,864 (44 %) | 143,685 (46 %) | 101 |
+| solving | 25,382 (8 %) | 26,569 (9 %) | 697 |
+| waiting for the end op | 49,514 (16 %) | 53,242 (17 %) | 28 |
+| solves (T1pub) / solver failures | 924 (790) / 6 | 920 (797) / 11 | 792 / 1 |
+| sessions in a request, mean over the phase (peak) | 131 (512) | 121 (512) | 335 (512) |
+| sessions solving, mean (peak) | 34 (49) | 36 (49) | 1 (8) |
+| sessions waiting for a worker, mean (peak) | 186 (359) | 197 (370) | 0 (2) |
+
+Course of update 1 (means): 0-120 s all 512 sessions are in their first request; 120-240 s 198 in a request, 253
+waiting, 47 solving; 240-360 s 72 / 351 / 48; 360-480 s 46 / 310 / 48; 480-600 s 17 / 191 / 46 with 176 waiting for the
+end op. Wait before a step: median 150 s, p90 230 s, the same for T3 and T4 sessions as for T1pub. So after the first
+wave of replies the four GPUs serve 50-70 requests where cap1 kept 370-480.
+
+Not the cause, by the same logs:
+- Tokens per decision (prompt / think / answer): rs1 update 1 T1pub 12,605 / 2,793 / 132, T3 16,028 / 4,174 / 320,
+  T4 7,108 / 3,149 / 172, all 12,547 / 2,961 / 154; cap1 update 1 T1 16,320 / 3,839 / 157, T2 3,461 / 1,881 / 111,
+  T3 17,045 / 4,206 / 431, T4 10,122 / 2,831 / 179, all 12,366 / 3,240 / 206. Output tokens per update 3.11 M and
+  3.03 M against cap1's 3.39 M; cached prompt tokens 6,788 of 12,547 per decision (step line).
+- The model side: a request returns sooner in rs1 (latency per decision mean 98 s and 90 s, 35-39 output tokens/s per
+  request) than in cap1 (178 s, 18 tokens/s), because fewer run at once.
+- Time outside the sessions: 10 s (748 - 738) in update 1, 2 s in update 2, 10 s in cap1.
+- Not in the logs: vLLM's own throughput, running / waiting counts and KV-cache use (`VLLM_LOGGING_LEVEL=WARN` in
+  the stage's ray environment; 0 such lines in `train_gpg.log`), and the solver's cpu_s without load.
+
+**Floor for this start mix** (103 T1pub, 14 T3, 11 T4 starts x 4 siblings).
+- At the present settings: the update's solver wall, 25,400-26,600 s, over 48 workers is 530-555 s of saturated
+  solving, and the first solve starts at +80 to +93 s: 610-650 s before the tail (each session's second solve waits
+  for its second reply). Measured 738 and 728 s.
+- Without the wait: the model side bounds the phase as in cap1. cap1's update 1 produced 3.39 M output tokens in
+  513 s; at that rate rs1's 3.03-3.11 M take 460-470 s, about 0.63 of the present phase. Not measured for rs1's mix.
+
+**Setting that removes it: the chain job's CPU count.** The job has 64 logical CPUs (`#SBATCH -c 64` in
+`dopt_sft/chain_v3.sh`; the node has 2 x 52 cores x 2 threads = 208 for 8 GPUs), and one update needs 29,300-30,200
+cpu-seconds of ngspice, 450-470 s of all 64 CPUs with nothing else running. A larger worker count on the same 64 CPUs
+adds no solver capacity (the solve already takes 2.1 x its host-line time). `b1_stage_9b.sh` sets
+`DOPT_AGENT_THREADS` from `SLURM_CPUS_ON_NODE` when the stage starts, so only the job's request changes:
+
+| `-c` | harness workers | solver wall / workers (25,400-26,600 s) |
+|---|---|---|
+| 64 (now) | 48 | 530-555 s |
+| 104 (the node's CPUs in proportion to 4 of 8 GPUs) | 80 | 320-330 s |
+| 128 | 112 | 230-240 s |
+
+At 104 the solver queue is shorter than the model side's 460-470 s, so the phase is no longer set by it. The QOS
+`adv_4gpu_qos` limits GPUs (4) and nodes (1), not CPUs.
+
+**At the 06:52 boundary.** No file a stage reads is involved: `chain_v3.sh` is read by `sbatch` when a chain job
+queues its successor (line 33), and the stage reads only `SLURM_CPUS_ON_NODE`. The successor 185745 is already
+queued with `cpu=64`; it needs `scontrol update JobId=185745 NumCPUs=... CPUsPerTask=...` (not verified that Orchard
+lets a user raise a pending job's CPUs) or a cancel and a new `sbatch --dependency=afterany:185460` after line 6 is
+edited; the edit alone reaches the job after 185745. A 104-CPU request with 4 GPUs needs one node with both free: at
+02:20 the free CPUs were 90 (community-0), 16, 64, 16 and 22 (community-4, 86 once job 185460 ends), so it can wait
+longer in the queue than a 64-CPU one; 86 CPUs give 64 workers (400-415 s of solver wall per update).
