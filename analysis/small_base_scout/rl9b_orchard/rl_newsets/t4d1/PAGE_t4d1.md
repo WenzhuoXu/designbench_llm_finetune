@@ -254,3 +254,21 @@ Unchanged: impl_t4d1, harness_rs1, kit, pool_t4d1 (sha1 58c8e09b5813), SPEC.env 
 an empty cache" and went on, as written for that case. Cost: the finishes the first run had cached (353 files) are
 computed again when the cs3 run reaches those designs (2.9 s each on Orchard cores); no result depends on it. The block
 does not run again (t4d1c/fin_cache exists), and the installed stage file is not touched while the job runs it.
+
+**The stopped rs1-start run's update 1 (256 sessions generated 06:56-07:01; its training step ran to the stop; a
+checkpoint `t4d1/ckpt_gpg/global_step_1` was written at the stop, no step line in the log).** Sessions by draw class,
+from the session logs and the pool entries' class (read script `genread/t4d1_u1.py`; "first own reply" is the trained
+one; invalid = refused or malformed):
+
+| draw class | sessions (starts) | first own reply: budget reached | think tokens, mean / median | invalid | all own replies: n | budget reached | invalid |
+|---|---|---|---|---|---|---|---|
+| repair | 20 (5) | .100 (2) | 4,174 / 4,199 | .500 (10) | 33 | .121 | .606 |
+| post | 48 (12) | .104 (5) | 4,080 / 3,877 | .208 (10) | 101 | .129 | .198 |
+| sheets | 92 (23) | .065 (6) | 3,008 / 2,534 | .076 (7) | 189 | .079 | .101 |
+| bare | 96 (24) | .021 (2) | 2,675 / 1,964 | .073 (7) | 200 | .050 | .100 |
+| all | 256 (64) | .059 (15) | 3,175 / 2,645 | .133 (34) | 523 | .080 (42) | .151 |
+
+Sessions per class equal the quotas x 4. progress.jsonl line of that update: 523 rows, progress .0996.
+
+GPUs of the cs3 run at 07:15:35: 61.0 GB on each of the four (vLLM replicas loaded on merged_run3), host solver lines
+ok on orchard-community-4. GPUs without a model from 07:09:33 (stop tick) to about 07:15: 6 min.
