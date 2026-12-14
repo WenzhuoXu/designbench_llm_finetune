@@ -217,3 +217,40 @@ therefore a second run beside the first, made of new files only:
    dopt_b1_9b/t4d1_eval/STOP` before step 2 (a new file in a new directory): stage 90 then exits 0 at its first lines
    ("nothing to do") and 91 starts at once. With no saved checkpoint and no STOP file, stage 90 exits 3 and the chain
    writes `90_evalt4d1_9b.failed`; 91 still starts.
+
+## 8. t4d1 runs from cs3: second run t4d1c (coordinator's decision 12-14 07:05)
+
+rs1 step 8 reaches the think budget on .194 of held-out T4 decisions (cs3 .077), above the .15 stop line under which rs1
+was stopped, so it is not the start. The rs1-start run (`dopt_b1_9b/t4d1`) was ended by its own stop and stays as it
+is; rs1 step 8's held-out reading and adapter stay stored.
+
+**New files only** (built on Orchard from the installed files by exact replacements, `t4d1/cs3_run/up_c/gen_c.py`;
+installed 07:05:46 by `install_c.sh`, each by temp name + mv; stages 87-90, eval_t4d1.sh, MD5SUMS_stage, START.env and
+SPEC.env unchanged by md5):
+
+| file | md5 | what differs from its original |
+|---|---|---|
+| `t4d1_prep/START_cs3.env` | 8d64c3db (sha1 5d8e69c1d2ca) | START_NAME=cs3, START_MODEL=dopt_b1_9b/merged_run3 |
+| `dopt_sft/stages/91_t4d1c_9b.sh` | d4753174 | stage 89 with RUN=dopt_b1_9b/t4d1c and ST=START_cs3.env; the start-rule block is replaced by a check that the start file exists; a copy of the first run's fin_cache at the first start |
+| `t4d1_prep/eval_t4d1c.sh` | cb17c286 | eval_t4d1.sh with RUN=t4d1c, tables in t4d1c_eval, arm t4d1c_qwen35_9b_g<N> (scorer arm t4d1cg<N>), paired with cs3's stored episodes |
+| `dopt_sft/stages/92_evalt4d1c_9b.sh` | 8fc07501 | stage 90 on t4d1c / t4d1c_eval with file list MD5SUMS_stage_c |
+| `t4d1_prep/MD5SUMS_stage_c` | c2c40cbf | stage 92's list: eval_t4d1c.sh, score_t4d1.sh, merge_start_t4d1.sh, start_rule_t4d1.py, SPEC.env, kit/KIT.md5, START_cs3.env |
+
+Unchanged: impl_t4d1, harness_rs1, kit, pool_t4d1 (sha1 58c8e09b5813), SPEC.env (k = 2), KL .05, the quota formulas.
+
+**Stop and start (chain log, job 185745 on orchard-community-4).**
+- 07:06:02 `t4d1_eval/STOP`, then `t4d1/STOP_REQUEST` (new files, temp name + mv; no signal).
+- 07:09:33 the watch tick: "stopping phase gpg at step 0"; 07:10:03 DONE; 07:10:24 stage 89 END rc=0. Update 1 of the
+  rs1-start run had generated its 256 sessions and was in its training step.
+- 07:10:25 stage 90 START and END rc=0 ("t4d1_eval/STOP present: nothing to do"), no measurement.
+- 07:10:25 stage 91_t4d1c_9b START; 07:10:29 "start 'cs3' /project/community/wxu2/dopt_b1_9b/merged_run3"; quotas
+  repair 5, post 12, sheets 23, bare 24 with fixed/learner [3,2] [6,6] [12,11] [12,12] (`t4d1c/QUOTAS.json` byte-equal
+  to the first run's); 07:10:39 trainer phase start: "start = merged SFT merged_run3 (adapters/run3/final 072eadbc1d5d)
+  + fresh LoRA r64/a128", pool_t4d1 3,177 prefixes, harness registry T4.
+- No `.failed` marker written (the only one in `stages/` is 15_base_train_orchard, 12-03).
+
+**Not as written.** The copy of the first run's finisher cache failed at the first start: the `find -name '*.tmp*'
+-delete` in stage 91 also matches the copy's own directory name `fin_cache.tmp`. The stage logged "the run starts with
+an empty cache" and went on, as written for that case. Cost: the finishes the first run had cached (353 files) are
+computed again when the cs3 run reaches those designs (2.9 s each on Orchard cores); no result depends on it. The block
+does not run again (t4d1c/fin_cache exists), and the installed stage file is not touched while the job runs it.
