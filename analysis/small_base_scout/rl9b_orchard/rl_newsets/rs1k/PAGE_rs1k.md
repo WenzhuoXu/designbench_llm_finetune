@@ -1,0 +1,200 @@
+# rs1k build page (2026-12-14)
+
+Scope: method and data only.
+
+RL stage "rs1k" = stage rs1 (chain stage 87) run again in full with a KL term of 0.05 to its start model cs3, and its
+held-out measurement (stage 88's). Decision of 12-14; rs1 was stopped at update 8 when the share of replies at the
+8,000-token think budget rose from .038 to .195 with KL 0 (`PORT.md` of branch `claude/rl-newsets-build-6e407a`).
+**Installed on Orchard 12-14 11:03:38 EST** as chain stages `98_rs1k_9b.sh` and `99_evalrs1k_9b.sh`; nothing was
+started on the GPUs. Times are Orchard's clock.
+
+## 1. Installed files
+
+| file (under `/project/community/wxu2`) | md5 |
+|---|---|
+| `dopt_sft/stages/98_rs1k_9b.sh` | e9dac05bfc34a2cf419521963ef4d33f |
+| `dopt_sft/stages/99_evalrs1k_9b.sh` | a5790f47ca4bb4cd82668b0885d9eeb8 |
+| `dopt_b1_9b/impl_rs1k/` (20 files + `MD5SUMS`) | `MD5SUMS` d908e55a8875692460780f4a0c8666f1 |
+| `dopt_b1_9b/impl_rs1k/configs/b1_9b.yaml` | 24022a6683795d45babe8eb79d6dccac |
+| `dopt_b1_9b/impl_rs1k/dopt_rl/trainer.py` | 92f255f955a326de8216b19d00a57b2c |
+| `dopt_b1_9b/rs1_prep/START_rs1k.env` | 17560ff14f5c7e6d95a369ef05aaa0b7 (sha1 f9f32010ce6500ec2914055d0c408c23c88e5161) |
+| `dopt_b1_9b/rs1_prep/eval_rs1k.sh` | 129d65644cec8349ef5d31b2a589b6ed |
+| `dopt_b1_9b/rs1_prep/readouts_rs1k.sh` | bd05207f93d8b847f79d7f05ad20e402 |
+| `dopt_b1_9b/rs1_prep/MD5SUMS_evalk` | 2369564119ac5353be3c66ffddb155cd |
+
+Each was installed by temp name + `mv` (`up_k/install_k.sh`); no CR character in any of them. The installer's own
+comparison before and after: stages 86-97, `eval_rs1.sh`, `readouts_rs1.sh`, `measure_orch_rs1.sh`, `MD5SUMS_eval`,
+`START.env`, `START.env.cs3`, `SPEC.env`, `HELDOUT.md5`, `HARNESS_RS1.md5`, `T1PUB_STACK.md5`, `rs1/START_USED.env`
+and the trees `impl_rs1` and `impl_t4d1` (their `MD5SUMS` pass) are unchanged by md5. `MD5SUMS_eval` (stage 88) and
+`MD5SUMS_evalk` pass. Copies of the installed files: `installed/` beside this page.
+
+## 2. Which code tree, and why
+
+rs1k runs `dopt_b1_9b/impl_rs1k`, a new tree. Neither existing tree gives rs1's mode with KL by configuration:
+
+| tree | rs1's mode | KL reference pass that survives the first backward |
+|---|---|---|
+| `impl_rs1` (rs1's; `MD5SUMS` md5 51f5c5a7) | yes | no: `dopt_rl/trainer.py` a60dfc47 has no `_compute_ref_log_prob` override |
+| `impl_t4d1` (t4d1c's; `MD5SUMS` md5 83822e56) | no | yes: `dopt_rl/trainer.py` 3f79d25d lines 558-576 |
+
+- `impl_t4d1` does not run rs1's draw: its `pool.py` (36cef424, impl_cap5fv's sampler) has no `dopt_families` key, and
+  rs1's family keys stop at line 418 (`assert f in FAMILIES`, FAMILIES = T1..T4: "cap1 keys name unknown family
+  T1pub"); its harness worker imports `t4val` and its agent loop calls the end op with the valuation.
+- The config is a file inside the tree in either case (`b1_stage_9b.sh` line 194: `--config-path=$IMPL/configs`).
+
+**Why stage 66's first start failed, and what the override removes.** Stage 66 (cap5fv, KL on, `bypass_mode: true`,
+no override) started 12-11 05:55 and failed at 06:22 with rc 7 at step 0: "RuntimeError: attempting to assign a
+gradient with dtype 'c10::BFloat16' to a tensor with grad_dtype 'Float'" (`dopt_sft/logs/66_cap5fv_9b.184508.log`).
+FSDP2 fixes each parameter group's original and reduce dtype at the group's first forward, from the parameters that
+require grad at that moment. With `bypass_mode: true` there is no old-log-prob pass, so the first forward of a trainer
+worker process is veRL's KL reference pass (`repo_verl/verl/trainer/ppo/v1/trainer_base.py` 1696-1710), which runs
+with the adapter off (`no_lora_adapter`, PEFT `disable_adapter`: `requires_grad` False on every LoRA weight). The
+gradients are then reduced in bf16, and assigning them to the fp32 LoRA weights (`model_dtype: fp32`) fails in the
+first backward. The override runs one adapter-on forward of the batch before the first reference pass of the process,
+so the first forward sees the LoRA weights trainable; it writes only `log_probs`, which the stock reference pass
+overwrites next, and then calls the stock pass. It runs once per trainer process (`_fsdp_mp_warm`) and only under LoRA
+(`ref_in_actor`). The same 20 lines ran in impl_cap5fv2 (stage 66's second start, 06:51-11:02, rc 0) and in t4d1c's 18
+updates.
+
+## 3. impl_rs1k against impl_rs1, file by file
+
+| file | impl_rs1k md5 | against impl_rs1 |
+|---|---|---|
+| `configs/adv_scale_seed_9b_u1.json` | ad9fa4d3 | equal |
+| `configs/adv_scale_seed_rs1.json` | 14bad9db | equal |
+| `configs/agent_loops_9b.yaml` | 844403cf | equal |
+| `configs/b1_9b.yaml` | 24022a66 | **changed** (rs1: 3edc983f) |
+| `dopt_rl/__init__.py` | f9650276 | equal |
+| `dopt_rl/adv.py` | 8e341b68 | equal |
+| `dopt_rl/agent_loop.py` | 38e405ab | equal |
+| `dopt_rl/harness_worker.py` | 0d8cfc7d | equal |
+| `dopt_rl/losses.py` | 7eb47ad1 | equal |
+| `dopt_rl/pairs.py` | f33897d0 | equal |
+| `dopt_rl/pool.py` | dcfdafa3 | equal |
+| `dopt_rl/ref_adapter.py` | 9d87a6ca | equal |
+| `dopt_rl/reward.py` | 4a42cede | equal |
+| `dopt_rl/trainer.py` | 92f255f9 | **changed** (rs1: a60dfc47) |
+| `scripts/b1_stage_9b.sh` | 463a56e7 | equal |
+| `scripts/ckpt_backup_loop.sh` | 3db8a119 | equal |
+| `scripts/host_solver_check.sh` | e1028781 | equal |
+| `scripts/make_pool_rs1.py` | fd408496 | equal |
+| `scripts/phase_times.py` | 8572ca75 | equal |
+| `scripts/progress_rule.py` | eaa57592 | equal |
+
+- `dopt_rl/trainer.py`: 20 lines inserted before `_update_actor` (new lines 467-486) = lines 558-577 of
+  `impl_t4d1/dopt_rl/trainer.py` byte for byte (the method `_compute_ref_log_prob` and its blank line). Nothing else.
+- `configs/b1_9b.yaml`: one line replaced by three, plus an 11-line comment header:
+
+  ```
+  -    use_kl_loss: false            # ... not used
+  +    use_kl_loss: true             # rs1k: KL to the start; reference under LoRA = model.path without the adapter ... = cs3 (merged_run3)
+  +    kl_loss_coef: 0.05            # rs1k (decision 12-14): t4d1c's value (run2k's)
+  +    kl_loss_type: low_var_kl
+  ```
+
+  Every other key is rs1's: `loss_agg_mode: seq-mean-token-mean` (t4d1c ran `token-mean`; run2k ran KL 0.05 /
+  low_var_kl under `seq-mean-token-mean`, `impl_r2k/configs`), `bypass_mode: true`, lr 1e-5, LoRA r64 / a128,
+  `adv_version: c`, `dopt_fam_counts` 103 / 14 / 11, `dopt_fam_fix_lrn` 52/51, 7/7, 6/5, `dopt_k_calls` 2,
+  `ppo_mini_batch_size` 384, `save_freq` 1. The KL term enters as `policy_loss += kl_loss * 0.05`
+  (`verl/workers/utils/losses.py` 172-182), averaged by the same `loss_agg_mode` and over the same padded batch as
+  the policy term.
+
+## 4. Stage 98 against stage 87, setting by setting
+
+| setting | stage 87 (rs1) | stage 98 (rs1k) |
+|---|---|---|
+| code tree | `dopt_b1_9b/impl_rs1` | `dopt_b1_9b/impl_rs1k` (section 3) |
+| KL | 0 (`use_kl_loss: false`) | 0.05, `low_var_kl`, to cs3 (adapter-off pass on `merged_run3`) |
+| config check at start | requires `use_kl_loss: false` | requires `use_kl_loss: true`, `kl_loss_coef: 0.05`, `kl_loss_type: low_var_kl` |
+| run directory | `dopt_b1_9b/rs1` | `dopt_b1_9b/rs1k` (new: fresh LoRA, optimizer, sampler; `adv_scale.json` seeded at the first start) |
+| Drive folder of the checkpoints | `orchard/project/dopt_b1_9b/rs1` | `orchard/project/dopt_b1_9b/rs1k` (from the run directory's name, `b1_stage_9b.sh` line 66) |
+| start file | `rs1_prep/START.env`; the stage waits for it (stage 86_z's rule writes it) | `rs1_prep/START_rs1k.env`, installed; no wait, no rule; exit 2 if missing |
+| start model | cs3 (`merged_run3`) by the rule's choice | cs3 (`merged_run3`), fixed: the file is `rs1/START_USED.env` byte for byte (same sha1 f9f32010) |
+| stage name in logs and markers | `87_rs1_9b` | `98_rs1k_9b` |
+
+Unchanged (same lines of the stage file, same files read): pool `pool_rs1` (sha1 20892ee9, checked), harness
+`harness_rs1` (`HARNESS_RS1.md5`), T1pub stack (`T1PUB_STACK.md5`), `SPEC.env` (families T1pub T3 T4), the draw
+(T1pub 103 / T3 14 / T4 11 of 128 starts x 4 siblings), 2-call window, estimator c, the scale seed
+`configs/adv_scale_seed_rs1.json` (T3|repair .982, T4|repair 1.466; T1pub|repair its own range of the first update),
+lr 1e-5, LoRA r64 / a128, `DOPT_B1_PR_WINDOW=6` (first decision after 18 updates), `rs1k/STOP_REQUEST`, checkpoint
+every update with its Drive backup, the host solver lines on a new host, `phase_times_u1.txt` after update 1, the USR1
+boundary (exit 75, resume from the last checkpoint), the exit codes.
+
+## 5. Stage 99 against stage 88
+
+| setting | stage 88 | stage 99 |
+|---|---|---|
+| run measured | `dopt_b1_9b/rs1` (waits on `rs1/DONE`) | `dopt_b1_9b/rs1k` (`rs1k/DONE`), the last checkpoint N |
+| output directory | `dopt_b1_9b/rs1_eval` | `dopt_b1_9b/rs1k_eval` (Drive `orchard/project/dopt_b1_9b/rs1k_eval`) |
+| eval script | `rs1_prep/eval_rs1.sh` | `rs1_prep/eval_rs1k.sh` = the same file with the run, the output directory, the node `/tmp` name and the arm names changed |
+| readouts | `rs1_prep/readouts_rs1.sh` | `rs1_prep/readouts_rs1k.sh` = the same file with the same renames |
+| arm | `rs1_qwen35_9b_g<N>` | `rs1k_qwen35_9b_g<N>` |
+| tables | `rs1_eval/tables/pair3_rs1_vs_start_{T1pub,T4,T3}.md` (+ `readout_*`, `pair_rs1_start_*`) | `rs1k_eval/tables/pair3_rs1k_vs_start_{T1pub,T4,T3}.md` (+ `readout_rs1k_*`, `readout_start_*`, `pair_rs1k_start_*`) |
+| file list checked at start | `MD5SUMS_eval` | `MD5SUMS_evalk` (`eval_rs1k.sh`, `readouts_rs1k.sh`, `measure_orch_rs1.sh`) |
+| stop file | `rs1_eval/STOP` | `rs1k_eval/STOP` |
+
+Unchanged: `measure_orch_rs1.sh` (6c72dd0e; cs3's settings, B 40, think force-closed at 8,000), held-out files
+`rs1_prep/heldout/{T1pub,T4,T3}.jsonl` (`HELDOUT.md5`): T1pub 4 x 3, T4 v4.2 10 x 3, T3 10 x 3; the pairing with cs3's
+stored episodes in the three folders stage 88 used, `rs1_prep/start_ref/cs3/{T1pub,T4,T3}` (named in the start file,
+so no start-model run); `t4pair3.py` / `pair3_fam.py` with the (a) before / (b) after-both-feasible split, se over
+problems and over seeds; the adapter conversion and merge on `merged_run3` in the node's `/tmp`; four TP1 vLLM
+servers; per-decision checkpoints and the USR1 boundary (exit 75).
+
+## 6. How the chain picks the stages up
+
+`dopt_sft/chain_v3.sh` (job 185745 on orchard-community-4; successor 186248 queued) lists `stages/*.sh` in sorted
+order after every stage end and runs the first one with neither a `.done` nor a `.failed` marker. `98_rs1k_9b.sh`
+and `99_evalrs1k_9b.sh` sort after `97_evalt4d1c2_9b.sh`, so they run after 97 with no change to the chain. At the
+install stage 93 had ended (10:53:32) and stage 94 was running; 95-97 had no marker. Job 185745 started 12-14
+06:42:33 with a 24 h limit and USR1 10 minutes before it: a stage 98 still running at about 06:32 on 12-15 exits 75
+and the successor job resumes it from its last checkpoint.
+
+## 7. Expected time per update
+
+| part | value | source |
+|---|---|---|
+| generation | 724-814 s (update 1: 748 s), bound by ngspice on 64 CPUs | rs1 `logs/train_gpg.log` `timing_s/gen`, updates 1-8; `PORT.md` |
+| training step (`update_actor`) | 709-869 s | rs1 `timing_s/update_actor`, updates 1-8 |
+| rs1 step without KL | 1,490-1,690 s | rs1 `timing_s/step`, updates 1-8 |
+| KL reference pass | about 150-200 s per update | t4d1c `timing_per_token_ms/ref` .0164-.0172 (32-41 s on 1.9-2.5 M tokens) x rs1's 9.1-11.7 M tokens per update (`perf/total_num_tokens`) |
+| first forward before the first reference pass | once per trainer start; 43 s on t4d1c's 2.3 M-token batch | t4d1c `timing_s/fsdp_first_forward`, update 1 |
+| rs1k step | about 1,640-1,890 s (27-32 min) | sum; not measured |
+
+The rule's first decision (18 updates) then falls 8.2-9.5 h after the stage's start. Stage 98 writes
+`rs1k/phase_times_u1.txt` after update 1; the measured reference pass is `timing_s/ref` in `rs1k/logs/train_gpg.log`.
+
+## 8. Every file created
+
+Orchard:
+- `dopt_sft/stages/98_rs1k_9b.sh`, `dopt_sft/stages/99_evalrs1k_9b.sh`
+- `dopt_b1_9b/impl_rs1k/` (`MD5SUMS`, `configs/` 4 files, `dopt_rl/` 10 files, `scripts/` 6 files)
+- `dopt_b1_9b/rs1_prep/START_rs1k.env`, `eval_rs1k.sh`, `readouts_rs1k.sh`, `MD5SUMS_evalk`
+- `dopt_b1_9b/rs1_prep/up_k/gen_k.py`, `up_k/install_k.sh`, `up_k/out/` (the built copies of all of the above)
+
+The stages create at run time: `dopt_b1_9b/rs1k`, `dopt_b1_9b/rs1k_eval`, their Drive folders.
+
+Repository (this branch): this page, `up_k/gen_k.py`, `up_k/install_k.sh`, `installed/` (the two stage files, the
+four `rs1_prep` files, and the tree's `MD5SUMS`, `configs/b1_9b.yaml`, `dopt_rl/trainer.py`).
+
+Build method: `gen_k.py` ran on the Orchard login node and made every file from the installed originals by exact
+replacements, each asserted (stage 87 -> 98, stage 88 -> 99, `eval_rs1.sh`, `readouts_rs1.sh`, `impl_rs1`, the
+override cut from `impl_t4d1/dopt_rl/trainer.py`).
+
+Read on the login node after the install (no GPU): `bash -n` of the four scripts; the yaml parses to KL 0.05 /
+low_var_kl / seq-mean-token-mean; `dopt_rl.trainer` of `impl_rs1k` imports under `envs/verl` and
+`DoptTrainerSync._compute_ref_log_prob` resolves above veRL's `PPOTrainerSync` method. Not run: any rollout, any
+training step, the reference pass in rs1's mode, the stage files themselves.
+
+## 9. Not as the task wrote it
+
+1. **KL was not a configuration-only change** (section 2). The new tree and its 20-line trainer method were reported
+   before building and approved by the coordinating session on 12-14.
+2. **Start file.** Stage 98 reads a new file `rs1_prep/START_rs1k.env` (the bytes rs1 started from) instead of
+   `rs1_prep/START.env`, and does not wait for it.
+3. **Two more files than the two stages**: `eval_rs1k.sh` and `readouts_rs1k.sh` with the list `MD5SUMS_evalk`,
+   because stage 88's scripts carry rs1's run and output directories. The paired tables are named
+   `pair3_rs1k_vs_start_<F>.md`.
+4. **No earlier worker's files** were found on Orchard (no `*rs1k*` name; nothing newer than 10:32 in `rs1_prep`,
+   `t4d1_prep`, `dopt_sft/stages`, `dopt_sft/code` except stage 93's `.done`).
+5. The think-budget figures quoted for KL 0.05 (.006-.016 over t4d1c's 18 updates) come from a run with
+   `loss_agg_mode: token-mean`; rs1k keeps rs1's `seq-mean-token-mean`, as decided.
