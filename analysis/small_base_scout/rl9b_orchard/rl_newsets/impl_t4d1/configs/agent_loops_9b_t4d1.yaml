@@ -1,0 +1,18 @@
+# t4d1 (PLAN_t4disc_20261214.md A1; r2 4.3): rs1's file plus cell_windows.
+#   T4|improve [2, 3]: k = 1 + argmax_m p(m) / (1 + m) on the descendant-only table = 1 + 1 (largest p / (1 + m) at m = 1,
+#     .0276; analysis/stdeval_eval_20261210/T4D1_ITEMS_20261214.md item 1), decisions k + 1 (one free revisit).
+#   T4|repair  [2, 3]: argmax_k p_feas(k) / k on cs3's calls to the first feasible design (DISCRETE_READOUTS_20261214.md
+#     section 6: 0 / 15 by call 1, 3 / 15 by call 2 = .100 per call, 4 / 15 by 3 = .089, 5 / 15 by 4 = .083, 8 / 15 by 8 =
+#     .067), decisions k + 1; a repair window still ends at its first feasible design. Equal to rs1's window.
+# 9B line (Qwen3.5-9B): configs/agent_loops.yaml plus presence_penalty 1.5, the 9B measurement sampler's value
+# (dopt9b_measure.sh, model card). With presence_penalty > 0 dopt_rl/agent_loop.py (two-request overlay) runs each
+# decision as dopt/llm.py LLMActor.reply does: a think request, then an answer request, the penalty on each.
+# Loaded by every AgentLoopWorker (verl/experimental/agent_loop/agent_loop.py:563-569) from
+# actor_rollout_ref.rollout.agent.agent_loop_config_path; hydra.utils.instantiate passes the keys as __init__ kwargs.
+- name: dopt_b1
+  _target_: dopt_rl.agent_loop.DoptB1AgentLoop
+  k_calls: 2            # counted calls per continuation (design_v2 section 2); = data.dopt_k_calls
+  cell_windows: {"T4|improve": [2, 3], "T4|repair": [2, 3]}   # [charged calls, decisions] per cell; rules in the header
+  answer_cap: 1024      # dopt/llm.py LLMActor default, the same as measurement
+  presence_penalty: 1.5 # 9B measurement sampler; 0 (absent) keeps the single-request path of the 27B run
+  log_dir: ${oc.env:DOPT_B1_ROLLOUT_DIR}   # lean episode logs, one per session (uid-keyed); learner prefixes are read back from here

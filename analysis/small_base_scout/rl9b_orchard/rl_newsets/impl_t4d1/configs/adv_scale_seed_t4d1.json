@@ -1,0 +1,9 @@
+{
+ "S": {
+  "T4|repair": 1.4661864115354193
+ },
+ "steps": [],
+ "beta": 0.2,
+ "gain": 1.0,
+ "seeded_from": "impl_rs1/configs/adv_scale_seed_rs1.json T4|repair (plan A5: repair keeps rs1's scale seed). T4|improve is not seeded: its S is its own j = 0 range of the first update with 12 contrast rows of the cell (trainer.py _t4d1_advantages, dopt/adv_self_seeded)."
+}
