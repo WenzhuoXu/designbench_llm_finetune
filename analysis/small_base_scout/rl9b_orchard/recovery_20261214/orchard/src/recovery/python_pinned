@@ -1,0 +1,4 @@
+#!/bin/sh
+# the bundle's Python on the bundle's glibc 2.28 (trace's libm); see env_pinned.sh
+B=$(cd "$(dirname "$0")/.." && pwd -P)
+exec "$B/glibc/ld-linux-x86-64.so.2" --library-path "$B/glibc:$B/py/lib" "$B/py/bin/python" "$@"

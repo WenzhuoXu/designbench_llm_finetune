@@ -1,0 +1,71 @@
+=== 2026-12-14 12:38:56 [93r_restore] start on orchard-community-4 job 186248
+=== 2026-12-14 12:38:56 [93r_restore] moved the lost run's step7/LOG.txt to LOG.txt.lost_run_20261214
+=== 2026-12-14 12:43:27 [93r_restore] lab27 tar of 12-13 extracted (without run*, r5): 528 files, 9.5G
+=== 2026-12-14 12:43:28 [solvers] unpack start on orchard-community-4
+=== 2026-12-14 12:45:30 [93r_restore] ABORT: code tar rc 2 (tar: dopt_sft/code/usr1_boundary.sh: Cannot open: Invalid cross-device link tar: Exiting with failure status due to previous errors )
+=== 2026-12-14 12:51:56 [fix code dir] dopt_sft/code: e1ea72ae dopt_rows_dataset.py 45f9ce53 export_lora.py 69aa82d4 patch_20_sft_b.py 4ca57023 usr1_boundary.sh (usr1_boundary.sh equal to git)
+=== 2026-12-14 12:51:57 [fix code dir] stage 93r failed marker moved to logs/ (rerun by the chain)
+=== 2026-12-14 12:52:31 [93r_restore] start on orchard-community-4 job 186248
+=== 2026-12-14 12:52:31 [93r_restore] usr1_boundary.sh md5 4ca57023; step2 MD5SUMS_s2 ok (71 files)
+=== 2026-12-14 12:53:38 [93r_restore] cs3 adapter adapters/run3/final sha1 072eadbc1d5d2c8d522f425108648031b1445b63 (Drive drc/home/dopt_9b/run3/final); r5 201 files, step5 297 files
+=== 2026-12-14 12:53:41 [93r_restore] harness_t1c in place (55159df + T1pub; 166 files)
+=== 2026-12-14 12:53:42 [93r_restore] step 7 files in place: 12d7d78f643354f8f523701204ab9fb5  lab27s7_train.sh 64effcb1c06667ef377cf9893d4539e4  eval_lab27s7.sh d50506fd41328da3ad4dbb2844e5509e  readouts_s7.sh e663c54deb0d29cb1e19fff1e80dd269  build_rows_t1c.py b2ce846f0acd5b2ed2b7743907f58e76  t1c_yield.py 400b4f3e104242ec33b4c33ebc8f6e64  cfg_s7.yaml ba6771833b374094392572c4d151dcc4  measure_orch_lab27s7.sh 3153c7f35a29ad8dff13fa2bf1d471e8  make_measure_s7.sh 0e77b22a604e634e60e76bbc87ffd758  data/T1pub_heldout_0e77b22a.jsonl a0e02660a62d7bfe7d021bce388d63e7  data/states_x237.jsonl 
+=== 2026-12-14 12:53:43 [93r_restore] waiting for the rebuilt rows on Drive (gdrive:dopt_backup/recovery_20261214/lab27) ...
+=== 2026-12-14 12:55:45 [93r_restore] waiting for the rebuilt rows on Drive (gdrive:dopt_backup/recovery_20261214/lab27) ...
+=== 2026-12-14 13:01:37 [93r_restore] rows in place: rows_s6.jsonl 8676 lines; rows_s7.jsonl 9120 lines = 8676 + 4 x 111; 570 steps of 16; SHA1SUMS f803116ebff407c00af2d6d2a6860ba07ec9d32a  rows_s7.jsonl 4a045431cab610b34e6be083807adbcd0562134a  t1c/rows_t1c.jsonl 2aac557b7c0ef370f4a5e6357d6bd7ca2204e3e8  rows_s6.jsonl 
+=== 2026-12-14 13:01:38 [93r_restore] step-6 rows identical to the lost run's (SHA1SUMS = Drive lab27s6/keep/SHA1SUMS)
+=== 2026-12-14 13:01:38 [93r_restore] installed 94_lab27s7_train_9b.sh md5 0e62d267
+=== 2026-12-14 13:01:38 [93r_restore] installed 95_evallab27s7_9b.sh md5 af9b9032
+=== 2026-12-14 13:01:38 [93r_restore] done
+=== 2026-12-14 13:03:47 [solvers] unpacked: 4.8G, 120504 files; md5 env_pinned.sh 1aa36070 python_pinned 704e9f54 env.sh 471d08c2; check: DOPT_PY=/project/community/wxu2/dopt/solvers/bin/python_pinned 3.11.18 2.4.6 1.17.1 ****** ** ngspice-44.2 : Circuit level simulation program ** Compiled with KLU Direct Linear Solver 
+=== 2026-12-14 13:03:53 [pulls] start on orchard-community-4
+=== 2026-12-14 13:04:10 [pulls] orchard/project/dopt_b1_9b/t4d1c/ckpt_gpg/global_step_17 -> /project/community/wxu2/dopt_b1_9b/t4d1c/ckpt_gpg/global_step_17 (20 files, 2100764994 bytes, rclone check ok)
+=== 2026-12-14 13:04:14 [pulls] t4d1c progress.jsonl.drive: 18 records, md5 d408634de4aa929011b9c585c1e74a93
+=== 2026-12-14 13:04:30 [pulls] orchard/project/dopt_b1_9b/t4d1c_eval -> /project/community/wxu2/dopt_b1_9b/t4d1c_eval (64 files, 750243291 bytes, rclone check ok)
+=== 2026-12-14 13:04:54 [pulls] orchard/home/lab27r5/pool -> /project/community/wxu2/dopt_b1_9b/lab27/r5work/pool (304 files, 150428925 bytes, rclone check ok)
+=== 2026-12-14 13:05:42 [restore2 t1c] t1c stack: 3204 files; ** ngspice-44.2 : Circuit level simulation program; setup md5 list: 8bd8a236 harness_t1c/dopt/families/__init__.py 2813ddb6 harness_t1c/dopt/families/t1pub_analog/__init__.py 994a1c73 harness_t1c/dopt/families/t1pub_analog/env.py bd3fc175 harness_t1c/dopt/episode.py cb17d5d4 harness_t1c/dopt/context.py bd815b8c harness_t1c/dopt/llm.py b0579d0a harness_t1c/dopt/replay.py 8d925ae2 stack/agfeas/agfeas_eval.py bc674e82 stack/agfeas/obj/sor.py e94cfeb1 stack/ngspice_trace/ngspice.sh 28ec22e5 stack/ngspice_trace/ngspice 09e6aa46 data/train.jsonl 
+=== 2026-12-14 13:05:42 [restore2 t1c] pool2 (706 prefixes, md5 cc90a624) and state lists in place (t1c_xfer MANIFEST ok)
+=== 2026-12-14 13:06:07 [restore2 t1c] seeded /project/community/wxu2/cache/home_r3b (119M)
+=== 2026-12-14 13:06:07 [restore2 t1c] done
+=== 2026-12-14 13:06:22 [pulls] trace/scratch/dopt/b1/pool_r3h_9b -> /project/community/wxu2/dopt_b1_9b/pool_r3h_9b (889 files, 210051289 bytes, rclone check ok)
+=== 2026-12-14 13:08:25 [pulls] trace/scratch/dopt/b1/merged_run3 -> /project/community/wxu2/dopt_b1_9b/merged_run3 (17 files, 19329396801 bytes, rclone check ok)
+=== 2026-12-14 13:08:37 [pulls] merged_run3 passes merged_run3.SHA1SUMS (17 files; sha1 of the list e00e1f19c924); MERGE.json: { "base": "/trace/scratch/biosimmlab/wxu2/dopt/hf/home/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a", "base_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a", "adapter": "/trace/scratch/biosimmlab/wxu2/dopt/b1/adapters/run3/final", "adapter_sha1": "072eadbc1d5d
+=== 2026-12-14 13:08:37 [pulls] NOTE: merged_run3.SHA1SUMS differs from /project/community/wxu2/dopt_b1_9b/rl9beval_orch/drc/rl9beval/expected/merged_run3.SHA1SUMS
+=== 2026-12-14 13:08:37 [pulls] end
+=== 2026-12-14 13:13:17 [restore4] start on orchard-community-4
+=== 2026-12-14 13:13:22 [restore4] harness_rs1 (71 py files, list md5 3db0a580); T1PUB_STACK.md5 8d925ae2 bc674e82 e94cfeb1 28ec22e5 
+=== 2026-12-14 13:13:23 [restore4] ABORT: impl_rs1k
+=== 2026-12-14 13:13:48 [restore4] start on orchard-community-4
+=== 2026-12-14 13:13:50 [restore4] harness_rs1 (71 py files, list md5 3db0a580); T1PUB_STACK.md5 8d925ae2 bc674e82 e94cfeb1 28ec22e5 
+=== 2026-12-14 13:13:51 [restore4] impl MD5SUMS md5: rs1 51f5c5a7, t4d1 83822e56, rs1k d908e55a
+=== 2026-12-14 13:13:56 [restore4] held-out 0e77b22a 6b967bd3 3616ee6f ; cs3 episodes 72
+=== 2026-12-14 13:13:56 [restore4] ABORT: make_measure_s6.sh (/home/wxu2/dopt_stack/src/lab27_step6/make_measure_s6.sh: /home/wxu2/dopt_stack/src/lab27_step6/make_measure_s6.sh: Is a directory)
+=== 2026-12-14 13:14:21 [restore4] start on orchard-community-4
+=== 2026-12-14 13:14:22 [restore4] harness_rs1 (71 py files, list md5 3db0a580); T1PUB_STACK.md5 8d925ae2 bc674e82 e94cfeb1 28ec22e5 
+=== 2026-12-14 13:14:22 [restore4] impl MD5SUMS md5: rs1 51f5c5a7, t4d1 83822e56, rs1k d908e55a
+=== 2026-12-14 13:14:23 [restore4] held-out 0e77b22a 6b967bd3 3616ee6f ; cs3 episodes 72
+=== 2026-12-14 13:14:23 [restore4] measure_orch_rs1.sh md5 6c72dd0e (= record); MD5SUMS_evalk md5 23695641
+=== 2026-12-14 13:14:31 [restore4] dopt/data/families/v4/T3: COPIED READY RELAYED T3_pool.jsonl heldout.jsonl train.jsonl  train.jsonl md5 f94d8cbf
+=== 2026-12-14 13:14:34 [restore4] pool_rs1: 1199 prefixes, sha1 20892ee96f890e822e88b4f80d17e354dcabde11 (record: 1,199 prefixes, 20892ee9); rs1_prep/SPEC.env md5 acf5019a
+=== 2026-12-14 13:14:34 [restore4] kit: KIT.md5 md5 ef7d6afe (= record; md5sum -b fin_t4.py fin_t4d1.py t4d1_score.py)
+=== 2026-12-14 13:14:42 [restore4] finisher imports under /project/community/wxu2/dopt/solvers/bin/python_pinned: numpy 2.4.6 quadprog ?; wheel quadprog-0.1.14-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl  sha256 a0985185
+=== 2026-12-14 13:15:07 [restore4] pool_t4d1: 3177 prefixes, sha1 58c8e09b581335071f08e8120ca4a534724f185d (record: 3,177 prefixes, 58c8e09b5813); t4d1_prep/SPEC.env md5 7882dff8 (record 7882dff8)
+{"by_class": {"bare": {"base": 1686, "total": 1686}, "post": {"base": 625, "total": 625}, "repair": {"base": 308, "initial": 36, "total": 344}, "sheets": {"base": 510, "initial": 12, "total": 522}}, "boards_by_class": {"bare": 36, "post": 48, "repair": 36, "sheets": 12}, "base_states": {"all": 3969, "repair": 308, "improve": 3661, "post": 625}, "r_rep": 0.07760141093474426, "share_post": 0.17071838295547664, "dropped": {"board dropped (plan A8): T4_board_0048": 82, "board dropped (plan A8): T4_board_0070": 79, "improve state outside the draw classes: infeasible, same class as its parent": 840}}
+=== 2026-12-14 13:15:07 [restore4] t4d1_prep/MD5SUMS_stage_c2: > 3798896a3010eb7ef3bca25565ef7f86  eval_t4d1c2.sh  (the only line that differs from the installed list of 10:30)
+=== 2026-12-14 13:15:07 [restore4] t4d1c at step 17: DONE QUOTAS.json adv_scale.json ckpt_gpg progress.jsonl progress.jsonl.drive trigger.json ; progress.jsonl 17 records; adv_scale.json = the seed file (cbf79d1a); data.pt d07fb3d9
+=== 2026-12-14 13:15:07 [restore4] QUOTAS.json: {'T4|repair': 5, 'T4|improve#post': 12, 'T4|improve#sheets': 23, 'T4|improve#bare': 24} {'T4|repair': [3, 2], 'T4|improve#post': [6, 6], 'T4|improve#sheets': [12, 11], 'T4|improve#bare': [12, 12]}
+=== 2026-12-14 13:15:08 [restore4] end
+=== 2026-12-14 13:15:36 [install 96-99] installed 99_evalrs1k_9b.sh md5 a5790f47
+=== 2026-12-14 13:15:36 [install 96-99] installed 98_rs1k_9b.sh md5 e9dac05b
+=== 2026-12-14 13:15:36 [install 96-99] installed 97_evalt4d1c2_9b.sh md5 51b1a237
+=== 2026-12-14 13:15:36 [install 96-99] installed 96_t4d1c2_9b.sh md5 de16b61d
+-rw-r--r-- 1 wxu2 users     0 2026-12-14 13:01 93r_restore_9b.done
+-rwxr-xr-x 1 wxu2 users 11771 2026-12-14 12:38 93r_restore_9b.sh
+-rwxr-xr-x 1 wxu2 users  3181 2026-12-14 13:01 94_lab27s7_train_9b.sh
+-rwxr-xr-x 1 wxu2 users  3546 2026-12-14 13:01 95_evallab27s7_9b.sh
+-rwxr-xr-x 1 wxu2 users 14209 2026-12-14 13:15 96_t4d1c2_9b.sh
+-rwxr-xr-x 1 wxu2 users  3465 2026-12-14 13:15 97_evalt4d1c2_9b.sh
+-rwxr-xr-x 1 wxu2 users 14285 2026-12-14 13:15 98_rs1k_9b.sh
+-rwxr-xr-x 1 wxu2 users  3148 2026-12-14 13:15 99_evalrs1k_9b.sh
+=== 2026-12-14 13:17:06 [backup] /home/wxu2/dopt_stack/backup/stack_small_20261214_1318.tar: 423577600 bytes, 1640 entries, md5 c277eee6c082e1e441fb6aff22d524e1
+=== 2026-12-14 13:17:21 [backup] on Drive: recovery_20261214/stack_small_20261214_1318.tar (2026-12-14 13:17:21 DONE /home/wxu2/dopt_stack/backup/stack_small_20261214_1318.tar files=1 bytes=423577600 check=ok local=kept)

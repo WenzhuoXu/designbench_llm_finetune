@@ -1,0 +1,15 @@
+=== 2026-12-14 12:34:11 [recov rows] start (workers 6)
+=== 2026-12-14 12:49:43 [recov rows] pulled: run_orch C 2139 done 3055; run_drc C 921 done 3060; rows_s5 8024 lines
+=== 2026-12-14 12:49:45 [recov rows] rows_s5.jsonl sha1 0fafc2e2142fc35621392191bbc331e5c4dfed86 = its SHA1SUMS
+=== 2026-12-14 12:49:45 [recov rows] units on Drive: 375 states: 375 complete (0 units of 0 states missing); 237 extra states: 237 complete (0 units of 0 states missing)
+=== 2026-12-14 12:51:49 [recov rows] s7 scored: 237 states; | all | both | 237 | 237 | 26 | 15.80 | 103 |
+=== 2026-12-14 12:52:52 [recov rows] s6 scored: 375 states; | all | both | 375 | 375 | 43 | 25.00 | 144 |
+=== 2026-12-14 12:54:55 [recov rows] s6 rows: 163 T1pub rows (sha1 287399e8dfea)
+=== 2026-12-14 12:55:02 [recov rows] rows_s6.jsonl: 8676 lines; SHA1SUMS rebuilt: 2aac557b7c0ef370f4a5e6357d6bd7ca2204e3e8  rows_s6.jsonl 287399e8dfead298eb33aa11f6a5e32159dc8119  t1c/rows_t1c.jsonl 0fafc2e2142fc35621392191bbc331e5c4dfed86  rows_s5.jsonl 
+=== 2026-12-14 12:55:02 [recov rows] SHA1SUMS of the lost step-6 run (Drive lab27s6/keep): 2aac557b7c0ef370f4a5e6357d6bd7ca2204e3e8  rows_s6.jsonl 287399e8dfead298eb33aa11f6a5e32159dc8119  t1c/rows_t1c.jsonl 0fafc2e2142fc35621392191bbc331e5c4dfed86  rows_s5.jsonl 
+=== 2026-12-14 12:55:02 [recov rows] step-6 rows IDENTICAL to the lost run's (SHA1SUMS equal)
+=== 2026-12-14 12:56:44 [recov rows] s7 rows: 111 T1pub rows (sha1 4a045431cab6)
+=== 2026-12-14 12:56:52 [recov rows] rows_s7.jsonl: 9120 lines = 8676 + 4 x 111; f803116ebff407c00af2d6d2a6860ba07ec9d32a  rows_s7.jsonl 4a045431cab610b34e6be083807adbcd0562134a  t1c/rows_t1c.jsonl 2aac557b7c0ef370f4a5e6357d6bd7ca2204e3e8  rows_s6.jsonl 
+=== 2026-12-14 12:57:37 [recov rows] step-6 rows on Drive
+=== 2026-12-14 12:58:21 [recov rows] step-7 rows on Drive
+=== 2026-12-14 12:59:03 [recov rows] score directories on Drive; end

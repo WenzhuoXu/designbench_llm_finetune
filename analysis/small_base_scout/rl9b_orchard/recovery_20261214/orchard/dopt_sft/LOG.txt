@@ -1,0 +1,11 @@
+2026-12-14 12:28:53 idle 60 min: chain END (owner's GPU idle limit)
+2026-12-14 12:28:53 chain(v3) END job 185745
+2026-12-14 12:28:56 queued successor chain 186350 (afterany:186248)
+2026-12-14 12:28:56 chain(v3) START job 186248 on orchard-community-4 gpus 0, 0 MiB 1, 0 MiB 2, 0 MiB 3, 0 MiB 
+2026-12-14 12:28:56 idle: no runnable stage (1 min)
+2026-12-14 12:38:56 stage 93r_restore_9b START
+2026-12-14 12:45:30 stage 93r_restore_9b FAILED rc=4 (log /project/community/wxu2/dopt_sft/logs/93r_restore_9b.186248.log)
+2026-12-14 12:45:30 idle: no runnable stage (1 min)
+2026-12-14 12:52:30 stage 93r_restore_9b START
+2026-12-14 13:01:38 stage 93r_restore_9b END rc=0
+2026-12-14 13:01:38 stage 94_lab27s7_train_9b START

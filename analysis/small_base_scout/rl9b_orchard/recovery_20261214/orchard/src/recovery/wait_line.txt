@@ -1,0 +1,1 @@
+P=; while :; do Q=$($RC size $GR/s7/score --json 2>/dev/null); [ -n "$Q" ] && [ "$Q" = "$P" ] && break; P=$Q; sleep 45; done   # the score directory is the last one pushed: wait until its size stands still
