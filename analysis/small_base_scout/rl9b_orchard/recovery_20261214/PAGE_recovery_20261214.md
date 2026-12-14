@@ -170,3 +170,47 @@ Nothing was deleted on Orchard, drc or Drive; the rclone configuration was not t
 - Renewal of the rclone Drive authorisation before about 21:30 (the owner's action).
 - The 27B run (`dopt_b1`), `dopt/data` beyond the T3 files, and the cap* records are not back on Orchard.
 - What removed the directories of `/project/community/wxu2` on 12-14 11:29-11:37, and whether it repeats, is not known.
+
+## 9. Second wave, 15:35-15:43 (added 16:20)
+
+**What it took.** At 15:52 `/project/community/wxu2` held only `cache`, `dopt`, `dopt_b1_9b` and the two symlinks: every
+entry rebuilt after 12:27 stood (merged_run3 complete against its SHA1SUMS list, old file times included), every entry
+that had survived the first wave was gone. Names present at 12:26 and gone at 15:52: `echo_edit`, `env_backup`,
+`envkit_chain`, `envs`, `ext_report_20261210`, `hardslice`, `hf`, `hf_home`, `hold`, `images`, `kshot3`,
+`kshot3_check`, `kshot4`, `kshot5`, `lab27_r3b_20261212`, `planner1`, `repo_kshot3`, `repo_kshot3c`, `repo_kshot4`,
+`repo_kshot5`, `repo_verl`, `t4rev2`, `wenwenw`, `xfer_orchard`. The file system's use went 3.1T (15:52) -> 2.9T (16:16).
+
+**Effect on the chain.** Stage 94 ended at 15:35:09 at step 339 of 570 (trainer rc 135, stage rc 24); 95-99 failed in
+43 s (95 / 97 / 99 rc 3: the stage before had not finished; 96 / 98 rc 6: `envs/verl` gone). GPUs idle 15:35:09-16:09:49.
+
+| piece | restored from | where | check |
+|---|---|---|---|
+| `envs/kshot` (7.9G), `envs/verl` (991M), `repo_verl` (72M), env build files, flash-attn wheel | Drive `orchard/community/env_backup/20261203` by `~/envkit/restore_envs.sh` (unchanged), on the node, 15:53:43-16:08:22 (879 s) | old paths | archive `MD5SUMS` ok; kshot: torch 2.13.0+cu130, vllm 0.29.0, peft 0.21.0, transformers 5.17.0, tilelang 0.1.12, fla 0.5.2, 4 GPUs seen; verl: TransferQueue 0.1.11, veRL commit 4f8f090a |
+| Qwen3.5-9B base, revision c2022362 (15 files, 19G) | HF hub, `hf download --cache-dir` from a throwaway venv in node `/tmp`, 15:55:26-15:56:49 | `hf/models--Qwen--Qwen3.5-9B/snapshots/c2022362...` (hub layout) | sha256 of every LFS blob equals its blob name (15:58:31) |
+| `hf_home` | made empty | old path | its earlier content was not recorded; stage 94 runs with it empty |
+| env archive set (3.7G) | copy of the node's download | `env_backup/20261203` (use: `restore_envs.sh --from`) and node `/tmp/env_restore_186248` | `MD5SUMS` ok 16:14:13 |
+
+Not restored (no stage of 94-99 reads them): `images` (dopt_b1 sqsh; Drive `trace/group/envimg`), the 27B base,
+`t4rev2`, `envkit_chain`, and the other names of the list above.
+
+**Chain.** No job was signalled. Stage `93s_wait_restore_w2_9b` (waits for a marker file, no GPU) was installed at
+15:56:30 and started 15:57:19, which kept job 186248 from its 60-minute idle exit. `w2_ready.sh` (16:09:34, on the
+node) checked the imports above, the base, the newest complete checkpoint, that no GPU process and no GPU memory of
+ours was left (0 MiB on all four), moved the six `.failed` markers of 94-99 to `dopt_sft/logs/*.failed.wave2_1609xx`
+and wrote the marker. 93s END rc 0 16:09:49; **stage 94 START 16:09:49, resumed from `step_00330`** (complete on disk;
+also pushed to Drive 15:58:17, `recovery_20261214/lab27/step7/ckpt/step_00330`, check ok). Step 339 of the resumed run
+repeats the lost run's step 339 (loss .6119 against .6121, per-token .6812 in both). Step 342 at 16:16; checkpoint
+`step_00340` complete; four GPUs 100 %, 61-68 GiB. 228 steps at the run's 26 s a step: end about 17:55, then the
+adapter's Drive push and stages 95-99. Stage 96 had already written `t4d1c/CONT_FROM` (17) and renamed `DONE` to
+`DONE_step17` at 15:35:18; on its next start it continues from step 17 as set up. `rs1k/` holds stage 98's first
+start files (START_USED, adv_scale seed).
+
+**Protection.** The checkpoint loop (every 50th step to Drive) and the watcher for the final adapter were started
+again at 16:10:22. Envs: Drive, plus the archive set on `/project/community` and in node `/tmp`. Base model: HF hub
+(83 s). After the Drive authorisation expires (about 21:30) the env restore depends on those two off-Drive copies;
+`$HOME` (20.7 G of 25 G) cannot hold the 3.7 G set beside the step-7 adapter copy.
+
+Files created in this wave: `$HOME/dopt_stack/src/recovery/{w2_hf_dl.sh, 93s_wait_restore_w2_9b.sh, w2_ready.sh}`,
+`dopt_sft/stages/93s_wait_restore_w2_9b.sh` (+ `.done`), `$HOME/dopt_stack/wave2/*.out`,
+`$HOME/dopt_stack/markers/w2_ready`, node `/tmp/wxu2_hfdl_venv`, `/tmp/wxu2_hfdl_home`, `/tmp/env_restore_186248`;
+on community `envs`, `repo_verl`, `hf`, `hf_home`, `env_backup/20261203`. Nothing was deleted.
