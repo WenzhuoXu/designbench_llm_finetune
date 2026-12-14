@@ -18,7 +18,15 @@ mkdir -p $P/heldout
 put() { [ -s $2 ] && cmp -s $1 $2 && return 0; cp $1 $2.tmp && mv $2.tmp $2; }
 put $S6/data/T1pub_heldout_0e77b22a.jsonl $P/heldout/T1pub.jsonl
 put $S5/data/T4_v42_heldout_final.jsonl $P/heldout/T4.jsonl
-put $DW/meas/data/v4.1/T3/heldout.jsonl $P/heldout/T3.jsonl
+# T3: the held-out file of record since 12-13 (coordinator 21:2x): trace dopt/data/families/v4.1/T3/heldout_ref20261213.jsonl,
+# md5 3616ee6f (the same ten problems with re-issued `better` references), copied from trace to rs1_prep/t3ref by md5
+T3F=$P/t3ref/heldout_ref20261213.jsonl
+[ "$(md5sum < $T3F | cut -c1-8)" = 3616ee6f ] || { echo "ABORT: $T3F md5 is not 3616ee6f"; exit 3; }
+python3 -c "
+import json, sys
+ids = [[json.loads(l)['problem_id'] for l in open(f) if l.strip()] for f in sys.argv[1:3]]
+sys.exit(0 if sorted(ids[0]) == sorted(ids[1]) and len(set(ids[0])) == 10 else f'ABORT: T3 problems differ from the old held-out file: {ids}')" $T3F $DW/meas/data/v4.1/T3/heldout.jsonl
+put $T3F $P/heldout/T3.jsonl
 [ "$(md5sum < $P/heldout/T1pub.jsonl | cut -c1-8)" = 0e77b22a ] || { echo "ABORT: T1pub held-out md5 is not 0e77b22a"; exit 3; }
 [ "$(wc -l < $P/heldout/T1pub.jsonl)" -eq 4 ] && [ "$(wc -l < $P/heldout/T4.jsonl)" -eq 10 ] && [ "$(wc -l < $P/heldout/T3.jsonl)" -eq 10 ] \
   || { echo "ABORT: held-out files are not 4 / 10 / 10 problems"; exit 3; }

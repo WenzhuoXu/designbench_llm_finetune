@@ -8,7 +8,7 @@
 #      does) into the node's local /tmp (merge_sft_adapter.py, 248 modules);
 #   2. 4 TP1 vLLM 0.29.0 servers (one per GPU, max-num-seqs 64), rs1_prep/measure_orch_rs1.sh (cs3's settings: format
 #      v2, B 40, think force-closed at 8,000, answer cap 1,024, k_recent 3, model-card sampling, solver check, verify)
-#      on rs1_prep/heldout/{T1pub,T4,T3}.jsonl, seeds 0-2, CONC 30 per family, per-decision checkpoints (a rerun resumes);
+#      on rs1_prep/heldout/{T1pub,T4,T3}.jsonl (T3 = heldout_ref20261213.jsonl, md5 3616ee6f), seeds 0-2, CONC 30 per family, per-decision checkpoints (a rerun resumes);
 #   3. a family with no stored start-model episodes (START_REF_<F> empty in START_USED.env: the step-6 start has them
 #      for T1pub only) is measured on the start model the same way (rs1_eval/meas_start);
 #   4. readouts_rs1.sh: per-episode readouts and the three-seed paired S_B tables rs1 - start with the (a) / (b) split.

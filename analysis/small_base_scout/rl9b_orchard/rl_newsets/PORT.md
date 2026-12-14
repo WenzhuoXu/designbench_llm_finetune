@@ -75,8 +75,13 @@ the caller; cs3's settings), then `readouts_rs1.sh` into `dopt_b1_9b/rs1_eval/ta
 (a). Held-out files and cs3's 72 stored episodes are copied to `rs1_prep/heldout` and `rs1_prep/start_ref/cs3`.
 Stop: `rs1_eval/STOP`. A chain boundary ends it with 75 and the rerun resumes from the per-decision checkpoints.
 
+T3 is scored on the held-out file of record since 12-13, trace `dopt/data/families/v4.1/T3/heldout_ref20261213.jsonl`
+(md5 3616ee6f; the same ten problems, only `reference_class`, `witnesses_private.better` and `witnesses_superseded`
+differ from the old file), copied from trace by md5 to `rs1_prep/t3ref` and installed as `rs1_prep/heldout/T3.jsonl`;
+rs1's episodes and the start's stored episodes are scored on it alike.
+
 cs3's stored S_B on the three files (from the readout run on the stored episodes): T1pub .371, T4 v4.2 .597
-(.604 without T4_board_0044), T3 .706.
+(.604 without T4_board_0044), T3 .633 (.706 under the old T3 file).
 
 ## Checked on the login node (no GPU)
 

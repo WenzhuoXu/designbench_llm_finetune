@@ -6,7 +6,8 @@
 # feasible (the stage's target), (b) = calls from then on plus the .3 final term, se over problems and over seeds.
 # T4 by lab27 step 4's t4pair3.py as stage 83 ran it; T1pub and T3 by step 5's pair3_fam.py (the same numbers under the
 # family's name and scale). The start's episodes: START_REF_<F> of rs1/START_USED.env (stored), else the ones stage 88
-# measured (rs1_eval/meas_start).
+# measured (rs1_eval/meas_start). T3 is scored on rs1_prep/heldout/T3.jsonl = trace's heldout_ref20261213.jsonl (md5
+# 3616ee6f, re-issued `better` references) for rs1 and for the start's stored episodes alike.
 set -uo pipefail
 WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/rs1; EVD=${RS1_EVAL:-$R9/rs1_eval}
 S5=$R9/lab27/step5; S4=$R9/lab27/step4; H=$R9/harness_rs1; SEED3=$R9/rl9beval_orch/drc/rl9beval/seed3
