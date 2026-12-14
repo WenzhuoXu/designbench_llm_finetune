@@ -247,7 +247,7 @@ problems won / lost (`rs1_eval/tables/pair3_rs1_vs_start_{T1pub,T4,T3}.md`):
 - T4 per seed d: +0.082, -0.007, -0.027; part (b) +0.042, +0.041, +0.032. Per episode rs1 makes fewer sheet edits than
   cs3 (13.87 against 20.93, difference -7.07, se 2.29), fewer feasible sheet edits (5.87 against 9.40, -3.53, se 1.21)
   and fewer designs (25.10 against 30.03, -4.93, se 1.08).
-- T1pub per seed d: -0.019, +0.094, -0.234. Episodes never feasible by B: rs1 5 of 12 (Sau_CFCC all three seeds,
+- T1pub per seed d: -0.019, +0.094, -0.234. Episodes never feasible by B: rs1 4 of 12 (Sau_CFCC all three seeds,
   Peng_ACBC seed 2, and none on Fan_SMC), cs3 3 of 12 (Fan_SMC seed 1, Sau_CFCC seeds 0-1).
 - T3: T3_tower_0243 +0.212 (cs3 never feasible at seed 2); six of ten problems lower, bridge_0155 -0.070 the largest.
 
