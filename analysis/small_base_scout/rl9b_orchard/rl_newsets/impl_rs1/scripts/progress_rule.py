@@ -8,7 +8,9 @@ decides on the current phase's records only (the last record's mode):
 STOP when the last two window-to-window comparisons both show no improvement (the last 3W batches are flat
 or falling). Never stops before 3W batches of the current phase.
 
-  python progress_rule.py RUN_DIR [--window 24]     exit 10 = stop, 0 = continue, prints one summary line
+  python progress_rule.py RUN_DIR [--window 24] [--mode TAG]     exit 10 = stop, 0 = continue, prints one summary line
+cap4 (12-09): --mode TAG counts only records of that tag (gpg_cap4), so the start run's records that the seed carries
+over are never read as the current phase; without --mode the last record's tag is used, as before.
 """
 import argparse
 import json
@@ -35,6 +37,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("--window", type=int, default=24)
+    ap.add_argument("--mode", default="")
     a = ap.parse_args()
     path = os.path.join(a.run, "progress.jsonl")
     if not os.path.exists(path):
@@ -49,7 +52,7 @@ def main():
     if not recs:
         print("progress: no records yet")
         return 0
-    mode = recs[-1].get("mode")
+    mode = a.mode or recs[-1].get("mode")
     # one value per update: a cached-rollout replay writes a second record for the same step, so keep the last
     # record of each step, in step order; records of other tags (earlier phases, the pre-mix1 updates) stay in
     # the file and are not counted

@@ -1,4 +1,4 @@
-"""rl1n: one update's phase times and token rates beside cap1's (the last RL stage that ran this recipe on the same four
+"""rs1: one update's phase times and token rates beside cap1's (the last RL stage that ran this recipe on the same four
 H100, dopt_b1_9b/cap1/logs/train_gpg.log, 20 updates), read from the trainer's own console line of that step.
 
   python phase_times.py RUN_DIR [STEP]        STEP default 1; prints a table, exit 0 (exit 3: the step has no line yet)

@@ -298,10 +298,18 @@ class DoptTrainerSync(PPOTrainerSync):           # trainer_sync.py:24-44: genera
                 # group statistics (signal, sampler feed) keep their definition; only the advantage changes
                 cells = [f"{r['family_id']}|{r['phase0']}" for r in rows]
                 S = self._adv_scale.S
+                cols = ([r["uid"] for r in rows], [r["sess"] for r in rows], [r["j"] for r in rows],
+                        [r["c"] for r in rows], [r["r"] for r in rows], [r["u"] for r in rows], cells)
+                # rs1: a cell the seed file does not carry (T1pub|repair: no RL update has run on it) is divided by
+                # its own range of this update, as r3 / r3h / cap4v did for a run without a seed (the ranges do not
+                # depend on S); AdvScale.update below then stores the same value as the cell's S (EMA start)
+                _a, own, _n = dopt_b1c_advantages(*cols, {}, gamma=self.gamma, omega=OMEGA)
+                for k, v in own.items():
+                    if k not in S and v > 0.0:
+                        S[k] = float(v)
+                        metrics[f"dopt/adv_self_seeded/{k}"] = float(v)
                 adv, ranges, counts = dopt_b1c_advantages(
-                    [r["uid"] for r in rows], [r["sess"] for r in rows], [r["j"] for r in rows],
-                    [r["c"] for r in rows], [r["r"] for r in rows], [r["u"] for r in rows], cells, S,
-                    gamma=self.gamma, omega=OMEGA, gain=self._adv_scale.gain)
+                    *cols, S, gamma=self.gamma, omega=OMEGA, gain=self._adv_scale.gain)
                 metrics["dopt/adv_gain"] = self._adv_scale.gain
                 for k, v in scale_divisors(S).items():
                     metrics[f"dopt/adv_div/{k}"] = float(v)

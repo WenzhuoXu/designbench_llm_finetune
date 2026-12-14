@@ -1,15 +1,21 @@
 #!/bin/bash
-# rl1n (RL stage 1 on the new problem sets, 12-13): impl_cap1's copy (md5 78b6d004) with four changes:
+# rs1 (RL stage 1 on the new problem sets, 12-13): impl_cap1's copy (md5 78b6d004) with five changes:
 #   T1pub solver stack   DOPT_B1_9B_T1PUB_STACK (the stack directory of the T1pub collection: agfeas/, ngspice_trace/) is
 #                        exported to the harness workers as DOPT_AGFEAS = <stack>/agfeas (dopt/families/t1pub_analog/env.py)
 #                        and AGF_TMP = this job's /tmp directory (agfeas_eval.py makes one mkdtemp per call there);
 #                        b1_9b.yaml passes both through ray's runtime_env. Unset = no T1pub in the pool.
 #   registry             the bundle python must find every family id of DOPT_B1_9B_FAMILIES in the harness registry
-#                        (harness_rl1n: T1pub, T2pub, T4 -> ThermalEnvR2), else exit 6
+#                        (harness_rs1: T1pub, T2pub, T4 -> ThermalEnvR2), else exit 6
 #   scale seed           the 27B seed block is gone: on a first start without $RUN/adv_scale.json the script exits 5
-#                        (stages/87_rl1n_9b.sh seeds it from the stage's own seed file, as 60_cap1_9b.sh did)
+#                        (stages/87_rs1_9b.sh seeds it from the stage's own seed file, as 60_cap1_9b.sh did)
 #   config name          --config-name=$DOPT_B1_9B_CONFIG_NAME (default b1_9b)
-# Everything else (phases, USR1 -> rc 75, progress rule, checkpoint backup, exit codes) is impl_cap1's.
+#   stop rule            the standing flat-progress rule as the stages since cap4 run it (impl_cap5fv's lines):
+#                        scripts/progress_rule.py --window $DOPT_B1_PR_WINDOW (default 6) --mode $DOPT_B1_PR_MODE: three
+#                        adjacent windows of 6 updates, stop when both successive differences are <= 1 Welch se, so the
+#                        first decision is after 18 updates. DONE is written ONLY on a rule stop or $RUN/STOP_REQUEST;
+#                        every phase start passes trainer.total_training_steps = last checkpoint + 100000 (constant lr:
+#                        the ceiling changes nothing else), and a trainer exit at the ceiling restarts the phase.
+# Everything else (phases, USR1 -> rc 75, checkpoint backup, exit codes) is impl_cap1's.
 # 9B line (prepared 2026-12-05, not run): scripts/b1_stage.sh (md5 ba4c7e6e) for Qwen3.5-9B on the same 4 H100 node.
 # Changes: defaults under $W/dopt_b1_9b (impl, run1, pool_v1_9b, harness = commit 55159df's dopt, merged SFT model),
 # POOL_DREL trace/scratch/dopt/b1/pool_v1_9b, --config-name=b1_9b, the start = merged SFT dir + fresh LoRA (MERGE.json
@@ -93,18 +99,18 @@ export PYTHONPATH=$H:$IMPL
 # the harness side of every session (render, solves, reward) runs in dopt_rl/harness_worker.py under the bundle python
 PYTHONNOUSERSITE=1 $DOPT_PYTHON -c "import dopt_rl.harness_worker" 2>/dev/null \
   || { log "ABORT: $DOPT_PYTHON cannot import dopt_rl.harness_worker with PYTHONPATH=$PYTHONPATH"; exit 6; }
-# rl1n: every family id of the pool is in the harness registry (T1pub / T2pub registered, T4 = ThermalEnvR2)
+# rs1: every family id of the pool is in the harness registry (T1pub / T2pub registered, T4 = ThermalEnvR2)
 FAMS=${DOPT_B1_9B_FAMILIES:-}
 if [ -n "$FAMS" ]; then
   REG=$(PYTHONNOUSERSITE=1 $DOPT_PYTHON -c "
 import sys
 from dopt.families import FAMILIES, TRAINED
-miss = [f for f in sys.argv[1].split(',') if f not in FAMILIES]
+miss = [f for f in sys.argv[1].replace(',', ' ').split() if f not in FAMILIES]
 print('missing', miss, '| T4_thermal ->', TRAINED['T4_thermal'][1])
 sys.exit(1 if miss else 0)" "$FAMS" 2>&1) || { log "ABORT: harness $H registry: $REG"; exit 6; }
   log "harness registry holds $FAMS ($REG)"
 fi
-# rl1n: T1pub solver stack (unset = no T1pub entry in the pool)
+# rs1: T1pub solver stack (unset = no T1pub entry in the pool)
 T1S=${DOPT_B1_9B_T1PUB_STACK:-}
 if [ -n "$T1S" ]; then
   [ -s $T1S/agfeas/obj/sor.py ] && [ -x $T1S/ngspice_trace/ngspice.sh ] \
@@ -123,7 +129,7 @@ export DOPT_B1_CPUS=${SLURM_CPUS_ON_NODE:-$(nproc)}
 # time each), so all agent-loop workers together run at most the allocation's CPUs of solver processes
 export DOPT_AGENT_THREADS=$(( (DOPT_B1_CPUS - 16) / 16 > 0 ? (DOPT_B1_CPUS - 16) / 16 : 1 ))
 S=/tmp/wxu2_b1_${SLURM_JOB_ID:-$$}; mkdir -p $S
-if [ -n "$T1S" ]; then export DOPT_AGFEAS=$T1S/agfeas AGF_TMP=$S/agf; mkdir -p $AGF_TMP; fi   # rl1n: T1pub decks on the node
+if [ -n "$T1S" ]; then export DOPT_AGFEAS=$T1S/agfeas AGF_TMP=$S/agf; mkdir -p $AGF_TMP; fi   # rs1: T1pub decks on the node
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_CACHE=$W/hf TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 export TMPDIR=$S TRITON_CACHE_DIR=$S/triton TORCHINDUCTOR_CACHE_DIR=$S/inductor
 export VLLM_CACHE_ROOT=$W/cache/vllm VLLM_NO_USAGE_STATS=1 XDG_CACHE_HOME=$W/cache/xdg
@@ -142,13 +148,15 @@ start = merged SFT $(basename $MODEL) ($($VPY -c "import json; m=json.load(open(
 # the 12-04 audit replaced. On the first start (no adv_scale.json, no checkpoint) S is seeded with the 27B run's
 # current S (dopt_b1/run1/adv_scale.json, read only), steps [], beta 0.2, gain 2.1; the EMA (beta 0.2) then moves S
 # to the 9B's own ranges. If the 27B file cannot be read, the copy impl/configs/adv_scale_seed_27b.json is used.
-# rl1n: the 27B seed is never used here. stages/87_rl1n_9b.sh writes $RUN/adv_scale.json from the stage's seed file
+# rs1: the 27B seed is never used here. stages/87_rs1_9b.sh writes $RUN/adv_scale.json from the stage's seed file
 # before the first start; without it update 1 would run with S = {}.
 if [ ! -f $RUN/adv_scale.json ] && [ ! -f $RUN/ckpt_gpg/latest_checkpointed_iteration.txt ]; then
   log "ABORT: first start without $RUN/adv_scale.json (the stage seeds it)"; exit 5
 fi
 log "adv_scale.json: $($VPY -c "import json; s=json.load(open('$RUN/adv_scale.json')); print(' '.join('%s=%.4g' % kv for kv in sorted(s['S'].items())), '| gain', s.get('gain'), '| steps', len(s.get('steps', [])))" 2>/dev/null)"
 CONFIG_NAME=${DOPT_B1_9B_CONFIG_NAME:-b1_9b}
+PR_WINDOW=${DOPT_B1_PR_WINDOW:-6}                          # progress-rule window (stages since cap4)
+PR_MODE=${DOPT_B1_PR_MODE:-}                               # count only this tag; empty = the last record's tag
 [ -s $IMPL/configs/$CONFIG_NAME.yaml ] || { log "ABORT: $IMPL/configs/$CONFIG_NAME.yaml missing"; exit 5; }
 
 
@@ -176,6 +184,9 @@ run_phase() {   # $1 = gpg | pair; returns 0 when the trainer exits 0
     extra=(dopt.mode=pair actor_rollout_ref.model.lora_alpha=128 actor_rollout_ref.actor.optim.lr=3e-5 actor_rollout_ref.actor.optim.lr_warmup_steps=7)
   else
     export DOPT_B1_INIT_STATE=""
+    # the step ceiling is always 100000 updates past the current checkpoint (constant lr, so the ceiling changes
+    # nothing else); a trainer exit at the ceiling is followed by another phase start, never by DONE
+    extra=(trainer.total_training_steps=$(( $(cat $DOPT_B1_CKPT/latest_checkpointed_iteration.txt 2>/dev/null || echo 0) + 100000 )))
   fi
   mkdir -p $DOPT_B1_CKPT $DOPT_B1_ROLLOUT_DIR
   log "phase $M START (resume from step $(cat $DOPT_B1_CKPT/latest_checkpointed_iteration.txt 2>/dev/null || echo 0)) ${extra[*]}"
@@ -194,7 +205,7 @@ run_phase() {   # $1 = gpg | pair; returns 0 when the trainer exits 0
     fi
     tick=$((tick + 1))
     if [ $((tick % 20)) -eq 0 ]; then            # every 10 min: the owner's progress rule (scripts/progress_rule.py)
-      PR_OUT=$($VPY $IMPL/scripts/progress_rule.py $RUN 2>&1); PR_RC=$?
+      PR_OUT=$($VPY $IMPL/scripts/progress_rule.py $RUN --window $PR_WINDOW --mode "$PR_MODE" 2>&1); PR_RC=$?
       [ $((tick % 120)) -eq 0 ] && log "$PR_OUT"
       if [ $PR_RC -eq 10 ] || [ -e $RUN/STOP_REQUEST ]; then
         log "STOP: $PR_OUT $( [ -e $RUN/STOP_REQUEST ] && echo '(STOP_REQUEST file)'); stopping phase $M at step $(cat $DOPT_B1_CKPT/latest_checkpointed_iteration.txt 2>/dev/null || echo 0) (checkpoint every update)"
@@ -214,13 +225,19 @@ run_phase() {   # $1 = gpg | pair; returns 0 when the trainer exits 0
 
 MODE=$(trigger_mode)
 if [ "$MODE" != pair ]; then
-  run_phase gpg || exit $?
-  MODE=$(trigger_mode)
-  [ -n "$MODE" ] || { log "ABORT: the GPG phase ended without $RUN/trigger.json"; exit 8; }
+  while true; do
+    run_phase gpg || exit $?
+    MODE=$(trigger_mode)
+    [ -n "$MODE" ] || { log "ABORT: the GPG phase ended without $RUN/trigger.json"; exit 8; }
+    [ "$MODE" = gpg ] || break
+    # a normal trainer exit is not the end of the stage; only the progress rule or STOP_REQUEST writes DONE
+    PR_OUT=$($VPY $IMPL/scripts/progress_rule.py $RUN --window $PR_WINDOW --mode "$PR_MODE" 2>&1); PR_RC=$?
+    if [ $PR_RC -eq 10 ] || [ -e $RUN/STOP_REQUEST ]; then
+      touch $RUN/DONE; log "B1 finished (GPG): $PR_OUT $( [ -e $RUN/STOP_REQUEST ] && echo '(STOP_REQUEST file)')"; exit 0
+    fi
+    log "trainer exited at step $(cat $RUN/ckpt_gpg/latest_checkpointed_iteration.txt 2>/dev/null || echo 0) while the rule says continue ($PR_OUT); next phase start raises the ceiling"
+  done
   log "trigger: $(cat $RUN/trigger.json | tr -d '\n' | cut -c1-400)"
-  if [ "$MODE" = gpg ]; then
-    touch $RUN/DONE; log "B1 finished (GPG)"; exit 0
-  fi
 fi
 run_phase pair || exit $?
 touch $RUN/DONE

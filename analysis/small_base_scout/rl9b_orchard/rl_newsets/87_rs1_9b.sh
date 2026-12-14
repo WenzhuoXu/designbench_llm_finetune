@@ -1,34 +1,39 @@
 #!/bin/bash
-# Chain stage (dopt_sft/chain_v3.sh): 9B RL rl1n = RL stage 1 ("reach feasibility", PLAN_capstage_20261208.md stage 1) on
-# the new problem sets: T1pub (AnalogGym amplifiers as published, 9 train circuits, every design #0 infeasible), T2pub,
-# T4 v4.2 (ThermalEnvR2, rev2 solver), T3 unchanged. NOT INSTALLED until the coordinator's specification is in
-# (families and start-state counts, start model, reward on T1pub, scale seed, length): rl1n_prep/SPEC.env is written at
-# install, and this script refuses a config or seed file that still carries "SPEC-PENDING".
+# Chain stage (dopt_sft/chain_v3.sh): 9B RL rs1 = RL stage 1 ("reach feasibility", PLAN_capstage_20261208.md stage 1) on
+# the new problem sets, by the coordinator's specification of 12-13: repair (infeasible-incumbent) starts only, from
+# T1pub (AnalogGym amplifiers as published, 9 train circuits), T4 v4.2 (ThermalEnvR2, rev2 solver) and T3; no T2pub.
 # Machinery = cap1's (60_cap1_9b.sh; veRL 4f8f090a in envs/verl): 128 start states x 4 own siblings per update, 2-call
-# window, repair windows end at the first feasible design, reward.py unchanged (repair: half the reduction of held
-# violation, first feasibility half the remaining violation + .5), estimator c, dopt_gpg, KL 0, fresh LoRA r64 / alpha 128
-# on the start weights, lr 1e-5, one optimizer step per update, bypass_mode true, four TP1 vLLM replicas with sleep mode
-# (every GPU generates, then every GPU trains), checkpoint every update (save_freq 1, each backed up to
-# gdrive:dopt_backup/orchard/project/dopt_b1_9b/rl1n), resume_mode auto (LoRA + Adam + sampler state in data.pt, the
-# per-cell scale in adv_scale.json, a finished rollout in rollout_cache).
-#   code      $R9/impl_rl1n = impl_cap1 with pool.py (dopt_families), harness_worker.py (s_P null on repair entries),
-#             scripts/b1_stage_9b.sh, configs/b1_9b.yaml and configs/adv_scale_seed_rl1n.json changed; MD5SUMS checked
-#   harness   $R9/harness_rl1n = a copy of lab27/t1c/harness_t1c (dopt 55159df + t4_thermal_r2 + t2pub_airfoil +
-#             t1pub_analog; registry T4_thermal -> ThermalEnvR2, T2pub, T1pub), HARNESS_RL1N.md5 checked; the lab27
+# window, repair windows end at the first feasible design, reward.py unchanged (half the reduction of held violation,
+# first feasibility half the remaining violation + .5, -.1 for a refused / malformed / unfinished decision), estimator
+# c, dopt_gpg, KL 0, fresh LoRA r64 / alpha 128 on the start weights, lr 1e-5, one optimizer step per update,
+# bypass_mode true, four TP1 vLLM replicas with sleep mode (every GPU generates, then every GPU trains), checkpoint
+# every update (save_freq 1, each backed up to gdrive:dopt_backup/orchard/project/dopt_b1_9b/rs1), resume_mode auto
+# (LoRA + Adam + sampler state in data.pt, the per-cell scale in adv_scale.json, a finished rollout in rollout_cache).
+# Length: no fixed number of updates. The standing flat-progress rule ends the stage (scripts/progress_rule.py, window
+# 6: first decision after 18 updates, stop when two successive window differences are <= 1 Welch se); then DONE.
+#   code      $R9/impl_rs1 = impl_cap1 with pool.py (dopt_families), harness_worker.py (s_P null on repair entries),
+#             trainer.py (a cell absent from the seed is divided by its own range), scripts/b1_stage_9b.sh (stop rule),
+#             configs/b1_9b.yaml and configs/adv_scale_seed_rs1.json changed; MD5SUMS checked
+#   harness   $R9/harness_rs1 = a copy of lab27/t1c/harness_t1c (dopt 55159df + t4_thermal_r2 + t2pub_airfoil +
+#             t1pub_analog; registry T4_thermal -> ThermalEnvR2, T2pub, T1pub), HARNESS_RS1.md5 checked; the lab27
 #             stages' own harness directories are only read at install
-#   pool      $R9/pool_rl1n (scripts/make_pool_rl1n.py at install; sha1 in SPEC.env): train problems only
+#   pool      $R9/pool_rs1 (scripts/make_pool_rs1.py at install; sha1 in SPEC.env): train problems, repair entries only
 #   T1pub     solver stack lab27/t1c/stack (read only; T1PUB_STACK.md5 checked)
-#   start     SPEC.env START_MODEL: a merged model directory with MERGE.json (cs3 = $R9/merged_run3, its
-#             <dir>.SHA1SUMS checked). Another start: SPEC.env START_ADAPTER + START_ADAPTER_SHA1 and a node-local
-#             START_MODEL under /tmp, merged by this stage on each new node as lab27's r5_merge.sh does (~5 min)
-#   run dir   $R9/rl1n; adv_scale.json seeded on the first start from impl_rl1n/configs/adv_scale_seed_rl1n.json
+#   start     ONE variable, rs1_prep/START.env (written when the coordinator's decision on stage 86's T1pub table is
+#             in; the stage waits for the file, GPUs idle, and exits 75 at a chain USR1). START_MODEL: a merged model
+#             directory with MERGE.json (cs3 = $R9/merged_run3, its <dir>.SHA1SUMS checked). The step-6 adapter instead:
+#             START_ADAPTER + START_ADAPTER_SHA1 and a node-local START_MODEL under /tmp, merged by this stage on each
+#             new node as lab27's r5_merge.sh does (~5 min). The file's sha1 is kept in rs1/START_USED.sha1 at the first
+#             start; a later start with a different file is refused (exit 4): the checkpoints belong to one start.
+#   run dir   $R9/rs1; adv_scale.json seeded on the first start from impl_rs1/configs/adv_scale_seed_rs1.json
+#             (T3|repair, T4|repair; T1pub|repair takes its own range of the first update)
 # Boundary: chain USR1 (10 min before the job's limit) -> the trainer is stopped with dopt_sft/code/usr1_boundary.sh
 # (every process of the tree, GPUs free) and the stage exits 75; the successor chain job reruns it and veRL resumes from
 # the last checkpoint (at most the running update is redone; its rollout is reused when it was already cached).
 # Per-host solver lines (scripts/host_solver_check.sh, the collection chains' own) run in the background on a host
-# without rl1n/checks/d0_<host>.ok; a failure stops the trainer before update 1 is saved (exit 2).
-# After update 1 the phase times are written beside cap1's to rl1n/phase_times_u1.txt (scripts/phase_times.py).
-# Stop: touch $R9/rl1n/STOP_REQUEST (b1_stage_9b.sh: trainer stopped, DONE written, exit 0).
+# without rs1/checks/d0_<host>.ok; a failure stops the trainer before update 1 is saved (exit 2).
+# After update 1 the phase times are written beside cap1's to rs1/phase_times_u1.txt (scripts/phase_times.py).
+# Stop: the progress rule, or touch $R9/rs1/STOP_REQUEST (b1_stage_9b.sh: trainer stopped, DONE written, exit 0).
 # Exit codes: b1_stage_9b.sh's (0 finished, 5 pool / merged weights / seed missing, 6 registry or veRL env, 7 trainer
 # failed, 9 a path inside dopt_b1, 75 time limit); 2 SPEC.env / usr1_boundary.sh missing, or the host solver lines
 # failed; 3 GPUs not free after 10 min; 4 impl / harness / stack md5, SPEC-PENDING left, pool or start-model sha1.
@@ -36,13 +41,13 @@ set -uo pipefail
 W=/project/community/wxu2
 R9=$W/dopt_b1_9b
 CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
-P=$R9/rl1n_prep
-IMPL=$R9/impl_rl1n
-HARN=$R9/harness_rl1n
-POOL=$R9/pool_rl1n
-RUN=$R9/rl1n
+P=$R9/rs1_prep
+IMPL=$R9/impl_rs1
+HARN=$R9/harness_rs1
+POOL=$R9/pool_rs1
+RUN=$R9/rs1
 T1C=$R9/lab27/t1c
-ME=87_rl1n_9b
+ME=87_rs1_9b
 log() { echo "=== $(date '+%F %T') [$ME] $*"; }
 UB=$CHAIN_DIR/code/usr1_boundary.sh
 [ -f $UB ] || { log "ABORT: $UB missing"; exit 2; }
@@ -51,7 +56,22 @@ ub_guard $ME
 [ -f $RUN/DONE ] && { log "$RUN/DONE exists: nothing to do"; exit 0; }
 [ -s $P/SPEC.env ] || { log "ABORT: $P/SPEC.env missing (written at install from the coordinator's specification)"; exit 2; }
 source $P/SPEC.env
-: "${START_MODEL:?SPEC.env: START_MODEL unset}" "${POOL_SHA1:?SPEC.env: POOL_SHA1 unset}" "${FAMILIES:?SPEC.env: FAMILIES unset}"
+START=/tmp/${ME}_start_${SLURM_JOB_ID:-$$}; touch $START   # a chain USR1 after this point is seen by the loops below
+ST=$P/START.env
+if [ ! -s $ST ]; then
+  log "waiting for $ST (the start-model decision); GPUs idle until it is written"
+  while [ ! -s $ST ]; do
+    if [ -e $CHAIN_DIR/USR1 ] && [ $CHAIN_DIR/USR1 -nt $START ]; then log "chain USR1 while waiting for $ST"; rm -f $START; exit 75; fi
+    sleep 20
+  done
+fi
+unset START_MODEL START_ADAPTER START_ADAPTER_SHA1
+source $ST
+: "${START_MODEL:?START.env: START_MODEL unset}" "${POOL_SHA1:?SPEC.env: POOL_SHA1 unset}" "${FAMILIES:?SPEC.env: FAMILIES unset}"
+STSHA=$(sha1sum < $ST | cut -c1-40)
+if [ -s $RUN/START_USED.sha1 ]; then
+  [ "$(cat $RUN/START_USED.sha1)" = "$STSHA" ] || { log "ABORT: $ST changed since the run's first start (sha1 $STSHA, run has $(cat $RUN/START_USED.sha1))"; exit 4; }
+fi
 T1PUB=${T1PUB:-1}                                   # 0: no T1pub entry in the pool, no stack
 for p in "$IMPL" "$HARN" "$POOL" "$RUN" "$START_MODEL"; do
   case "$(realpath -m "$p")/" in
@@ -62,18 +82,17 @@ done
   || { log "ABORT: $IMPL lacks scripts/b1_stage_9b.sh or fails its MD5SUMS"; exit 4; }
 grep -v '^ *#' $IMPL/configs/b1_9b.yaml | grep -q 'SPEC-PENDING' \
   && { log "ABORT: $IMPL/configs/b1_9b.yaml still carries SPEC-PENDING lines"; exit 4; }
-grep -q '"pending"' $IMPL/configs/adv_scale_seed_rl1n.json \
-  && { log "ABORT: $IMPL/configs/adv_scale_seed_rl1n.json still carries the pending key"; exit 4; }
+grep -q '"pending"' $IMPL/configs/adv_scale_seed_rs1.json \
+  && { log "ABORT: $IMPL/configs/adv_scale_seed_rs1.json still carries the pending key"; exit 4; }
 grep -q '^    use_kl_loss: false' $IMPL/configs/b1_9b.yaml && grep -q '^  save_freq: 1' $IMPL/configs/b1_9b.yaml \
   && grep -q '^    enable_sleep_mode: true' $IMPL/configs/b1_9b.yaml && grep -q '^    enforce_eager: false' $IMPL/configs/b1_9b.yaml \
   || { log "ABORT: $IMPL/configs/b1_9b.yaml lacks KL 0 / save_freq 1 / sleep mode / enforce_eager false"; exit 4; }
-(cd $HARN && md5sum -c --quiet $P/HARNESS_RL1N.md5) || { log "ABORT: $HARN fails $P/HARNESS_RL1N.md5"; exit 4; }
+(cd $HARN && md5sum -c --quiet $P/HARNESS_RS1.md5) || { log "ABORT: $HARN fails $P/HARNESS_RS1.md5"; exit 4; }
 [ -s $POOL/pool.jsonl ] && [ "$(sha1sum < $POOL/pool.jsonl | cut -c1-40)" = "$POOL_SHA1" ] \
   || { log "ABORT: $POOL/pool.jsonl missing or its sha1 is not $POOL_SHA1"; exit 4; }
 if [ "$T1PUB" = 1 ]; then
   (cd $T1C && md5sum -c --quiet $P/T1PUB_STACK.md5) || { log "ABORT: the T1pub stack fails $P/T1PUB_STACK.md5"; exit 4; }
 fi
-START=/tmp/${ME}_start_${SLURM_JOB_ID:-$$}; touch $START   # a chain USR1 during the merge or the GPU wait is seen by the loop below
 # A start other than cs3 (SPEC.env START_ADAPTER + START_ADAPTER_SHA1, START_MODEL then a node-local /tmp directory):
 # merged on this node when no merge of that adapter is there, as lab27's r5_merge.sh does (about 5 min per new node;
 # same merge script and --expect-modules 248; the bf16 merge is deterministic, so a resumed run gets the same weights).
@@ -100,6 +119,7 @@ for i in $(seq 1 20); do
 done
 [ "$busy" -eq 0 ] || { log "ABORT: $busy GPU(s) still hold >= 5 GB after 10 min: $(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader | tr '\n' ' ')"; exit 3; }
 mkdir -p $RUN/checks
+[ -s $RUN/START_USED.sha1 ] || { echo "$STSHA" > $RUN/START_USED.sha1.tmp && mv $RUN/START_USED.sha1.tmp $RUN/START_USED.sha1 && cp $ST $RUN/START_USED.env; }
 # start weights: the sha1 list is checked on the first start of each chain job, in the background beside the model load
 SM_BAD=$RUN/checks/start_model_${SLURM_JOB_ID:-x}.failed; rm -f $SM_BAD
 if [ -s $START_MODEL.SHA1SUMS ]; then
@@ -107,9 +127,9 @@ if [ -s $START_MODEL.SHA1SUMS ]; then
 fi
 # first start only: the per-cell scale of estimator c from the stage's seed file (b1_stage_9b.sh refuses to start without it)
 if [ ! -f $RUN/adv_scale.json ] && [ ! -f $RUN/ckpt_gpg/latest_checkpointed_iteration.txt ]; then
-  cp $IMPL/configs/adv_scale_seed_rl1n.json $RUN/adv_scale.json.tmp && mv $RUN/adv_scale.json.tmp $RUN/adv_scale.json \
+  cp $IMPL/configs/adv_scale_seed_rs1.json $RUN/adv_scale.json.tmp && mv $RUN/adv_scale.json.tmp $RUN/adv_scale.json \
     || { log "ABORT: could not seed $RUN/adv_scale.json"; exit 5; }
-  log "adv_scale.json seeded from $IMPL/configs/adv_scale_seed_rl1n.json"
+  log "adv_scale.json seeded from $IMPL/configs/adv_scale_seed_rs1.json"
 fi
 HOST=$(hostname -s); D0=$RUN/checks/d0_$HOST; HC=""
 if [ ! -f $D0.ok ]; then
@@ -121,7 +141,7 @@ if [ ! -f $D0.ok ]; then
 fi
 log "start: run $RUN, impl $IMPL, harness $HARN, pool $POOL ($(wc -l < $POOL/pool.jsonl) prefixes), families $FAMILIES, start $START_MODEL ($(python3 -c "import json; m=json.load(open('$START_MODEL/MERGE.json')); print(m.get('adapter'), m.get('adapter_sha1','')[:12])" 2>/dev/null)), resume from step $(cat $RUN/ckpt_gpg/latest_checkpointed_iteration.txt 2>/dev/null || echo 0)"
 export DOPT_B1_9B_MODEL=$START_MODEL DOPT_B1_9B_IMPL=$IMPL DOPT_B1_9B_RUN=$RUN DOPT_B1_9B_POOL=$POOL DOPT_B1_9B_HARNESS=$HARN
-export DOPT_B1_9B_FAMILIES=$FAMILIES DOPT_B1_9B_CONFIG_NAME=b1_9b POOL_WAIT_MIN=0 POOL_DREL=orchard/project/dopt_b1_9b/pool_rl1n
+export DOPT_B1_9B_FAMILIES="$FAMILIES" DOPT_B1_9B_CONFIG_NAME=b1_9b DOPT_B1_PR_WINDOW=6 DOPT_B1_PR_MODE= POOL_WAIT_MIN=0 POOL_DREL=orchard/project/dopt_b1_9b/pool_rs1
 [ "$T1PUB" = 1 ] && export DOPT_B1_9B_T1PUB_STACK=$T1C/stack
 setsid bash $IMPL/scripts/b1_stage_9b.sh &
 EP=$!

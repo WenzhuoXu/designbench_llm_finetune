@@ -1,0 +1,10 @@
+{
+ "S": {
+  "T3|repair": 0.9822039795581263,
+  "T4|repair": 1.4661864115354193
+ },
+ "steps": [],
+ "beta": 0.2,
+ "gain": 1.0,
+ "seeded_from": "adv_scale_seed_9b_u1.json (run1 update 1's ranges, run2's and cap1's seed), cells in use only: T3|repair and T4|repair. T1pub|repair is not seeded: its S is its own range of the first update that has 20 contrast rows of the cell (trainer.py _group_stats, dopt/adv_self_seeded). The T1 / T2 cells and T4|improve are left out, so S_ref is the median over the cells the stage draws."
+}

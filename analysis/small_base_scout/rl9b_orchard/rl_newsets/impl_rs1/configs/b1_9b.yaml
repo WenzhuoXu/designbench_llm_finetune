@@ -1,20 +1,27 @@
-# 9B RL rl1n = RL stage 1 ("reach feasibility", PLAN_capstage_20261208.md) on the new problem sets (T1pub, T2pub,
-# T4 v4.2, T3 unchanged). Installed on Orchard as dopt_b1_9b/impl_rl1n/configs/b1_9b.yaml; impl_rl1n = impl_cap1 with
-# dopt_rl/pool.py (dopt_families), dopt_rl/harness_worker.py (s_P null on repair entries), scripts/b1_stage_9b.sh, this
-# file and configs/adv_scale_seed_rl1n.json changed and scripts/make_pool_rl1n.py added; run dir dopt_b1_9b/rl1n
-# (stages/87_rl1n_9b.sh); pool dopt_b1_9b/pool_rl1n; harness dopt_b1_9b/harness_rl1n. cap1's file (md5 a6b8b767) with
-# ONLY these changes:
-#   data.dopt_families         NEW: [T1pub, T2pub, T3, T4], the family ids of the pool (cap1: the constant T1..T4)
-#   data.dopt_fam_counts / dopt_fam_phase / dopt_fam_fix_lrn   the same keys under the new ids. THE FOUR LINES MARKED
-#                              "SPEC-PENDING" BELOW HOLD cap1's NUMBERS AS PLACEHOLDERS; the coordinator's specification
-#                              sets them, and stages/87_rl1n_9b.sh refuses a config that still carries the mark.
-#   trainer.total_training_steps   placeholder (cap1: 20), SPEC-PENDING
+# 9B RL rs1 = RL stage 1 ("reach feasibility", PLAN_capstage_20261208.md) on the new problem sets, by the coordinator's
+# specification of 12-13: repair (infeasible-incumbent) starts only, from T1pub, T4 v4.2 and T3; no T2pub; no
+# feasible-incumbent start in any family. Installed on Orchard as dopt_b1_9b/impl_rs1/configs/b1_9b.yaml; run dir
+# dopt_b1_9b/rs1 (stages/87_rs1_9b.sh); pool dopt_b1_9b/pool_rs1; harness dopt_b1_9b/harness_rs1. impl_rs1 = impl_cap1
+# with dopt_rl/pool.py (dopt_families), dopt_rl/harness_worker.py (s_P null on repair entries), dopt_rl/trainer.py
+# (a cell absent from the seed is divided by its own range), scripts/b1_stage_9b.sh, scripts/progress_rule.py (the
+# stages-since-cap4 copy), this file and configs/adv_scale_seed_rs1.json changed and scripts/make_pool_rs1.py added.
+# cap1's file (md5 a6b8b767) with ONLY these changes:
+#   data.dopt_families         NEW: [T1pub, T3, T4], the family ids of the pool (cap1: the constant T1..T4)
+#   data.dopt_fam_counts       T1pub 103, T4 11, T3 14 (sum 128): a family's share = its repair fraction of an episode's
+#                              decisions at equal episodes per train problem: T1pub 759 / 1,080 (the step-4 model's 27
+#                              train episodes), T4 v4.2 317 / 4,128 and T3 186 / 1,908 (episode entries of the source
+#                              pools, pool_rs1/pool_report.json decision_states); largest remainder
+#   data.dopt_fam_phase        every family repair
+#   data.dopt_fam_fix_lrn      half fixed, half learner per family: T1pub 52 / 51, T4 6 / 5, T3 7 / 7
+#   trainer.total_training_steps   100000: no fixed length; the standing flat-progress rule ends the stage
+#                              (scripts/b1_stage_9b.sh: window 6, first decision after 18 updates; STOP_REQUEST honoured)
 #   ray_kwargs.ray_init.runtime_env.env_vars   + DOPT_AGFEAS, AGF_TMP (T1pub solver stack and its per-job deck directory,
 #                              set by scripts/b1_stage_9b.sh from DOPT_B1_9B_T1PUB_STACK)
 # Unchanged from cap1: fresh LoRA r64 / alpha 128 on the start weights, lr 1e-5, one optimizer step per update
 # (ppo_mini_batch_size 384), estimator c, gamma .95, dopt_gpg, no KL, k_calls 2, repair windows end at the first
-# feasible design, 128 starts x 4 own siblings, bypass_mode true, save_freq 1 (checkpoint every update), resume auto,
-# four TP1 vLLM replicas with sleep mode (every GPU generates, then every GPU trains), enforce_eager false.
+# feasible design, 128 starts x 4 own siblings, within-family sampling (UCB, 20-entry minimum, feasible ends not
+# admitted), bypass_mode true, save_freq 1 (checkpoint every update), resume auto, four TP1 vLLM replicas with sleep
+# mode (every GPU generates, then every GPU trains), enforce_eager false.
 #
 # cap1 header:
 # 9B RL cap1 = capability stage 1, executable actions + reaching feasibility (coordinator 12-08 20:15, final recipe
@@ -142,10 +149,10 @@ data:
   dopt_virtual_len: 10000000      # NEW, read by DoptPrefixDataset
   dopt_k_calls: 2                 # NEW, read by DoptPrefixDataset (learner prefixes need k calls of budget); = agent_loops.yaml k_calls
   dopt_init_state: ${oc.env:DOPT_B1_INIT_STATE,""}   # NEW, pair mode: sampler state after GPG update 1
-  dopt_families: [T1pub, T2pub, T3, T4]   # rl1n: family ids of the pool's entries (pool.py; cap1: T1..T4)
-  dopt_fam_counts: {T1pub: 34, T2pub: 8, T3: 18, T4: 68}   # SPEC-PENDING (cap1's numbers): starts per family and update (sum = train_batch_size)
-  dopt_fam_phase: {T1pub: repair, T2pub: repair, T3: repair}   # SPEC-PENDING (cap1's rule): infeasible-incumbent starts only
-  dopt_fam_fix_lrn: {T1pub: [17, 17], T2pub: [4, 4], T3: [9, 9], T4: [17, 17]}   # SPEC-PENDING (cap1's cycles): fixed / learner slots
+  dopt_families: [T1pub, T3, T4]   # rs1: family ids of the pool's entries (pool.py; cap1: T1..T4)
+  dopt_fam_counts: {T1pub: 103, T3: 14, T4: 11}   # rs1: starts per family and update (sum = train_batch_size); rule in the header
+  dopt_fam_phase: {T1pub: repair, T3: repair, T4: repair}   # rs1: infeasible-incumbent starts and learner states only, every family
+  dopt_fam_fix_lrn: {T1pub: [52, 51], T3: [7, 7], T4: [6, 5]}   # rs1: fixed / learner slots, half and half of the family's count
   dopt_fix_min_entries: 20   # cap1: fixed strata under 20 fixed entries (T2|repair|c1 3, T3|repair|c1 9): no reserve, no fixed UCB
 
 actor_rollout_ref:
@@ -263,7 +270,7 @@ trainer:
   val_before_train: false
   test_freq: -1
   total_epochs: 1000
-  total_training_steps: 20        # SPEC-PENDING (cap1's cap). cap1: hard cap 20 updates (coordinator 12-08 20:35); constant lr, no warm-up, so the cap
+  total_training_steps: 100000    # rs1: no fixed length (the progress rule ends the stage; b1_stage_9b.sh raises it if reached). cap1: hard cap 20 updates (coordinator 12-08 20:35); constant lr, no warm-up, so the cap
                                   # does not change the schedule; the progress rule (W 24) cannot stop before 72. run2: 100000
   save_freq: 1
   max_actor_ckpt_to_keep: 2       # rotation (ppo_trainer.yaml:220; trainer_base.py _save_checkpoint)
@@ -298,7 +305,7 @@ ray_kwargs:
         SLIC_REPO: ${oc.env:SLIC_REPO}
         DOPT_LOADBENCH_TB: ${oc.env:DOPT_LOADBENCH_TB}
         DOPT_ANALOGGYM: ${oc.env:DOPT_ANALOGGYM}
-        DOPT_AGFEAS: ${oc.env:DOPT_AGFEAS,""}   # rl1n: T1pub solver stack (dopt/families/t1pub_analog/env.py AGFEAS)
-        AGF_TMP: ${oc.env:AGF_TMP,"/tmp"}       # rl1n: per-job directory of the T1pub ngspice decks (agfeas_eval.py evaluate)
+        DOPT_AGFEAS: ${oc.env:DOPT_AGFEAS,""}   # rs1: T1pub solver stack (dopt/families/t1pub_analog/env.py AGFEAS)
+        AGF_TMP: ${oc.env:AGF_TMP,"/tmp"}       # rs1: per-job directory of the T1pub ngspice decks (agfeas_eval.py evaluate)
         NPY_DISABLE_CPU_FEATURES: ${oc.env:NPY_DISABLE_CPU_FEATURES,""}   # 9B: env_pinned.sh numerics in the harness workers
         OPENBLAS_CORETYPE: ${oc.env:OPENBLAS_CORETYPE,""}

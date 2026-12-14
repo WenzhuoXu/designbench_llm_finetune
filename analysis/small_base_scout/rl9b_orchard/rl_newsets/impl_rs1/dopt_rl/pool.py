@@ -44,7 +44,7 @@ pool.py da6a4803): four optional data keys change the start-state draw; with all
                     fixed-only bound, 12-08 20:30).
   dopt_pool/draws/<family>|<phase> (per update, in stats) records the drawn mix.
 
-rl1n (RL stage 1 on the new problem sets, 12-13; the ONLY change against cap1's pool.py 022eed0a): one optional data
+rs1 (RL stage 1 on the new problem sets, 12-13; the ONLY change against cap1's pool.py 022eed0a): one optional data
 key names the family ids the draw runs over; absent, the draw is cap1's.
   dopt_families     [T1pub, T2pub, T3, T4]: the family ids of the pool's entries (dopt.families.family_of of the record's
                     family: "T1pub" / "T2pub" for the published sets, "T4" for v4.2 boards, whose records still carry
@@ -324,7 +324,7 @@ class DoptPrefixDataset(Dataset):
         self.n_items = int(_cfg_get(cfg, "dopt_virtual_len", 10 ** 7))
         self.k_calls = int(_cfg_get(cfg, "dopt_k_calls", 2))
         self.rng = random.Random(int(_cfg_get(cfg, "seed", 0)))
-        fams = _cfg_get(cfg, "dopt_families", None)            # rl1n: family ids of the pool (absent = cap1's four)
+        fams = _cfg_get(cfg, "dopt_families", None)            # rs1: family ids of the pool (absent = cap1's four)
         self.families = tuple(str(f) for f in fams) if fams else FAMILIES
         assert len(set(self.families)) == len(self.families) and self.families, self.families
         # cap1: per-family counts, phase filter and fixed / learner cycle (module docstring); absent = run2's draw

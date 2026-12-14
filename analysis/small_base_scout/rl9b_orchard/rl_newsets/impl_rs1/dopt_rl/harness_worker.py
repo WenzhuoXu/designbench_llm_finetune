@@ -35,7 +35,7 @@ fd 1 is moved to stderr at start, so nothing a family or a solver prints can rea
 fewer than k counted calls and k + 1 decisions, a repair-origin session not yet feasible) and the
 prompt fits (the ContextOverflow rule of dopt/llm.py LLMActor.reply); otherwise {P: None, why}.
 
-rl1n (RL stage 1 on the new problem sets, 12-13; the ONLY change against cap1's b716c2fb): a pool entry may carry
+rs1 (RL stage 1 on the new problem sets, 12-13; the ONLY change against cap1's b716c2fb): a pool entry may carry
 s_P null. dopt_rl.reward.objective_scale has no value for a problem whose design #0 has no objective and whose family
 has no unit (T1pub: every design #0 is infeasible, so family_units is empty; Alfio_RAFFC's design #0 has no objective).
 A repair-origin session never reads the scale (call_reward: violation terms before feasibility, 0 after, and the session
@@ -86,9 +86,9 @@ class _Session:
         self.direction = ep.direction
         self.phase0 = str(info["phase"])
         sp = info.get("s_P")
-        if sp is None and self.phase0 != "repair":             # rl1n: the improve reward divides by s_P
+        if sp is None and self.phase0 != "repair":             # rs1: the improve reward divides by s_P
             raise RuntimeError(f"prefix {info.get('prefix_id')}: improve-origin session without s_P")
-        self.scale = float("nan") if sp is None else float(sp)  # rl1n: never read in a repair-origin session
+        self.scale = float("nan") if sp is None else float(sp)  # rs1: never read in a repair-origin session
         self.n_dec = 0
         self.feasible_end = False   # a repair-origin continuation ends at its first feasible design
         self.msgs: Optional[List[dict]] = None

@@ -1,13 +1,13 @@
-"""rl1n start-state pool: one pool directory for dopt_rl.pool.DoptPrefixDataset, assembled from prefix pools that already
+"""rs1 start-state pool: one pool directory for dopt_rl.pool.DoptPrefixDataset, assembled from prefix pools that already
 exist on Orchard. No episode is run, no solver is called and no prefix is rebuilt: entries and their compact episode logs
 are taken as built (each source pool was replay-verified by its own build, dopt_rl/pool.py build()).
 
 Scope: method and data only.
 
-  python make_pool_rl1n.py --out POOL_DIR \
+  python make_pool_rs1.py --out POOL_DIR \
       --src DIR:FAM[,FAM...] [--src ...] \
       --train FAM=TRAIN_JSONL[:MD5PREFIX] [--train ...] \
-      [--no-problem ID ...] [--expect FAM=N_PROBLEMS ...]
+      [--asis FAM ...] [--phase FAM=repair|improve ...] [--no-problem ID ...] [--expect FAM=N_PROBLEMS ...]
 
   --src     a source pool directory (pool.jsonl + episodes/) and the family ids taken from it; entries of other
             families are left behind. The sources of record:
@@ -20,6 +20,12 @@ Scope: method and data only.
             file AND the header of its episode log names the same problem with split 'train' (the log's own problem
             record is what the harness worker restores, dopt_rl/harness_worker.py op_open). With :MD5PREFIX the file's
             md5 must start with it.
+  --asis    FAM: the family's entries are taken from the pool of record as they are (T3 of pool_r3h_9b, cap1's pool:
+            the 50 v4 train problems' episodes and initial states plus the r3 add-on train problems' initial states,
+            whose file train_r3add.jsonl is on trace). No --train file; an entry is kept when the header of its episode
+            log names its problem with split 'train'; s_P stays the stored value (that pool's own objective_scale).
+  --phase   FAM=repair: only the family's entries of that phase (the phase of the held state at the prefix) enter the
+            pool; the others are counted in pool_report.json decision_states and left out. rs1: every family repair.
   --no-problem   problem ids that must not occur in the output (T4_board_0008: no rev2 record); exit 3 if one does.
   --expect  FAM=N: the family's entries must span exactly N train problems; exit 3 otherwise.
 
@@ -76,9 +82,14 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--src", action="append", required=True)
     ap.add_argument("--train", action="append", required=True)
+    ap.add_argument("--asis", action="append", default=[])
+    ap.add_argument("--phase", action="append", default=[])
     ap.add_argument("--no-problem", nargs="*", default=[])
     ap.add_argument("--expect", action="append", default=[])
     a = ap.parse_args()
+    phase_of = dict(spec.split("=", 1) for spec in a.phase)
+    if any(v not in ("repair", "improve") for v in phase_of.values()):
+        die(2, f"--phase values must be repair or improve: {phase_of}")
 
     train, train_md5 = {}, {}
     for spec in a.train:
@@ -103,6 +114,8 @@ def main():
     os.makedirs(os.path.join(tmp, "episodes"))
 
     entries, sources, drop = [], [], defaultdict(int)
+    states = defaultdict(lambda: defaultdict(int))      # family -> "<phase>|<source>" -> train entries before --phase
+    ep_logs = defaultdict(set)                           # family -> logs of episode ('base') entries
     header_ok = {}
     for spec in a.src:
         d, _, fams = spec.rpartition(":")
@@ -111,8 +124,8 @@ def main():
         if not os.path.exists(pj) or not fams:
             die(2, f"source {spec}: pool.jsonl missing or no family named")
         for f in fams:
-            if f not in train:
-                die(2, f"family {f} of source {d} has no --train file")
+            if f not in train and f not in a.asis:
+                die(2, f"family {f} of source {d} has no --train file and is not --asis")
         rows = read_jsonl(pj)
         n_in = 0
         for e in rows:
@@ -120,10 +133,12 @@ def main():
             if fam not in fams:
                 continue
             n_in += 1
-            rec = train[fam].get(e["problem_id"])
-            if rec is None:
-                drop[f"{fam}: problem not a train record of the family's file"] += 1
-                continue
+            rec = None
+            if fam not in a.asis:
+                rec = train[fam].get(e["problem_id"])
+                if rec is None:
+                    drop[f"{fam}: problem not a train record of the family's file"] += 1
+                    continue
             src_log = e["log"] if os.path.isabs(e["log"]) else os.path.join(d, e["log"])
             if src_log not in header_ok:
                 with open(src_log, encoding="utf-8") as f:
@@ -132,10 +147,18 @@ def main():
             if header_ok[src_log] != (e["problem_id"], "train"):
                 drop[f"{fam}: episode header names {header_ok[src_log]}"] += 1
                 continue
-            try:
-                sp = objective_scale(rec, units.get(fam))
-            except ValueError:
-                sp = None
+            states[fam][f"{e['phase']}|{e['source']}"] += 1
+            if e["source"] != "initial":
+                ep_logs[fam].add(src_log)
+            if phase_of.get(fam) not in (None, e["phase"]):
+                continue
+            if rec is None:                              # --asis: the pool of record's own value
+                sp = e.get("s_P")
+            else:
+                try:
+                    sp = objective_scale(rec, units.get(fam))
+                except ValueError:
+                    sp = None
             if sp is None and e["phase"] != "repair":
                 drop[f"{fam}: improve entry of a problem without s_P"] += 1
                 continue
@@ -187,6 +210,8 @@ def main():
               "s_P_null": {f: sorted({e["problem_id"] for e in entries if e["family_id"] == f and e["s_P"] is None})
                            for f in sorted(probs)},
               "s_P_replaced": sum(1 for e in entries if "s_P_source_pool" in e),
+              "phase_filter": phase_of, "asis": sorted(a.asis),
+              "decision_states": {f: dict(sorted(v.items()), episodes=len(ep_logs[f])) for f, v in sorted(states.items())},
               "dropped": dict(sorted(drop.items())), "family_units": units, "train_md5": train_md5,
               "sources": sources, "episodes": len(os.listdir(os.path.join(tmp, "episodes"))), "pool_sha1": sha,
               "s_P_from": "dopt_rl.reward.objective_scale on the family's train record (|design-0 objective|, else the "

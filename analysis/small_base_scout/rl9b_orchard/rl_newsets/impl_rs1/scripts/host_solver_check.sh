@@ -1,5 +1,5 @@
 #!/bin/bash
-# rl1n: the collection chains' own per-host solver lines, run once per compute host before its solves pay rewards
+# rs1: the collection chains' own per-host solver lines, run once per compute host before its solves pay rewards
 # (lab27_chain_t1c.sh:231-232 for T1pub; lab27_chain_r5.sh:72-76 for the other files): design #0 of train records is
 # re-solved on this host with the harness and solver stacks the RL stage uses and compared with the stored reading0.
 #   T1pub   dopt.solver_check on the nine train circuits (--per source --n 9) judged by up/t1c_d0_ok.py (bitwise, or
@@ -17,7 +17,7 @@ source $B/env.sh
 [ -f $B/env_pinned.sh ] && source $B/env_pinned.sh
 export DOPT_CODE=$H PYTHONPATH=$H PYTHONNOUSERSITE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONHASHSEED=0
 HPY=${DOPT_PYTHON:-$DOPT_PY}
-TMP=/tmp/rl1n_d0_${SLURM_JOB_ID:-$$}; mkdir -p $TMP/agf
+TMP=/tmp/rs1_d0_${SLURM_JOB_ID:-$$}; mkdir -p $TMP/agf
 fail() { echo "$(date '+%F %T') $HOST: $*" > $D0.failed; rm -rf $TMP; exit 1; }
 cd $H
 if [ -n "$T1S" ] && [ "$T1S" != none ]; then
