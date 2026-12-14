@@ -221,3 +221,13 @@ or after the session's branch point; 412 T1pub / 56 T3 / 44 T4 sessions per upda
 - Later own decisions reach the budget more often than the first in the last three updates (update 9: .213 at the
   first own decision, .275 at later ones; T4 .159 / .448 on 44 / 29 decisions).
 - Prompt and answer tokens per decision are level (all families: 10,300-12,500 prompt, 148-167 answer).
+
+**Stage 88 at 06:13:36 (table not written yet).** vLLM ready 05:19:27 (160 s load; GPUs without a model from 05:14:51
+to 05:19:27 = 4.6 min: trainer stop, checkpoint conversion, merge 41 s, server load). All 72 episodes (4 + 10 + 10
+problems x 3 seeds, budget 40 charged calls each) opened at 05:19:45. Finished after 53.9 min: 48 (T1pub 4 of 12, T4 21
+of 30, T3 23 of 30). The 24 open episodes have 1-15 charged calls left; the furthest behind are T3_tower_0243 seed 0
+(25 of 40), T1pub_Fan_SMC seed 0 (26 of 40) and T4_board_0108 seeds 1-2 (29 of 40), at 109-129 s per charged call so
+far, which puts their ends at about 06:33-06:46 at the same pace. The chain's USR1 is at 06:42:35: either the last
+episodes end before it and the tables follow in this job, or stage 88 exits 75 with those episodes at their per-decision
+checkpoints and job 185745 reruns the stage (merge, server load, the open episodes, readouts). Stage 86, the same 72
+episodes on the start model, took 52 min in total. No `.failed` marker. Read script `genread/eval_prog.py`.
