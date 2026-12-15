@@ -5,7 +5,59 @@ its `LOG.txt`, `ledger.tsv`, `dry/`, and the score directory named in section 1.
 
 ## 1. Headline
 
-BATCH_PENDING
+| item | value | source |
+|---|---|---|
+| states in the batch | 612 (orders 7237-7848; 466 repair, 146 improve; 9 circuits) | `x2/states_x2.jsonl` |
+| stronger-model units collected | 1,224 of 1,224 (2 per state), 7,355 decisions, 0 failed | `run/done`, `LOG.txt` |
+| own-model units used | 1,836 of 1,836 (drc, `gdrive:dopt_backup/lab27/drc_t1c`), complete on Drive at 22:03 | `logs/cs3_pull.log` |
+| states scored | 612, none incomplete, 0 continuation errors | `score_1214_2203/summary.json` |
+| both-rule states | 113 (chance expectation 40.80); either sample wins in 335 | `yield.md` |
+| rows that pass the screen | **574** (389 repair, 185 improve), 9,088,522 tokens | `t1c/report.md` |
+| replies dropped for rationale length | 103 of the 709 parent-path replies (step A5); 1,407 of all 7,355 replies (19.1%) exceeded 8,000 think tokens | `t1c/drops.jsonl`, unit files |
+| usage | batch 11.0181 USD, 82,324,103 tokens in, 32,011,309 out; with the checks 11.1171 USD, 82,979,038 in, 32,239,703 out | `ledger.tsv` |
+| wall time | collection 153 min (13:30-16:03); scoring and rows 3 min (22:03-22:06) | `LOG.txt` |
+| binding resource | collection: the 32 solve slots on 48 cores, 92% occupied (7,317 solves x 36.8 s mean over 32 x 9,171 slot-seconds); delivery: drc's own-model units, complete 6 h after the stronger-model units | unit files, `LOG.txt` |
+| rows file | trace `/trace/scratch/biosimmlab/wxu2/dopt/flash_x2/score_1214_2203/t1c/rows_t1c.jsonl`; Drive `gdrive:dopt_backup/lab27/x2_flash/score_1214_2203/t1c/rows_t1c.jsonl`; 75,483,187 bytes | |
+| rows file sha1 | `936081fba9afefa3c5c2e22169c791fac20ae24c` on trace (`sha1sum`) and on Drive (`rclone sha1sum`) | |
+
+Yield beside the 27B's. The two models were not run on the same states: the 27B figures are the previous batch
+(states up to order 7236, drc score 1214_1017), the Flash figures this batch.
+
+| | states scored | both-rule states | chance expectation | either sample | both-rule replies | on the parent path | not force-closed | after the length step | rows |
+|---|---|---|---|---|---|---|---|---|---|
+| 27B, previous batch | 176 | 22 (12.5%) | 11.73 | 81 (46.0%) | 267 | 124 | 97 | not on the handover page | 91 (0.52 a state) |
+| Flash, this batch | 612 | 113 (18.5%) | 40.80 | 335 (54.7%) | 1,361 | 709 | 709 | 606 | 574 (0.94 a state) |
+
+Rows per circuit and phase (`t1c/report.md`):
+
+| circuit | phase | states | both rule | either | rows |
+|---|---|---|---|---|---|
+| Alfio_RAFFC | improve | 5 | 2 | 3 | 12 |
+| Alfio_RAFFC | repair | 63 | 8 | 41 | 34 |
+| HoiLee_AFFC | improve | 14 | 5 | 7 | 24 |
+| HoiLee_AFFC | repair | 54 | 2 | 25 | 13 |
+| Leung_DFCFC1 | improve | 4 | 1 | 3 | 5 |
+| Leung_DFCFC1 | repair | 64 | 9 | 38 | 48 |
+| Leung_DFCFC2 | improve | 52 | 13 | 29 | 76 |
+| Leung_DFCFC2 | repair | 16 | 5 | 8 | 32 |
+| Leung_NMCF | improve | 19 | 3 | 11 | 16 |
+| Leung_NMCF | repair | 49 | 14 | 33 | 95 |
+| Leung_NMCNR | repair | 68 | 5 | 26 | 22 |
+| Qu2017_AZC | repair | 68 | 20 | 49 | 72 |
+| Ramos_PFC | improve | 52 | 9 | 17 | 52 |
+| Ramos_PFC | repair | 16 | 3 | 8 | 19 |
+| Yan_AZ | repair | 68 | 14 | 37 | 54 |
+| all | repair | 466 | 80 | 265 | 389 |
+| all | improve | 146 | 33 | 70 | 185 |
+| all | | 612 | 113 | 335 | 574 |
+
+Screen, rows after each step (`t1c/report.md`): S 1,361 -> P 709 (652 not on the parent path) -> E1, E2, E3, A1, A2, A3,
+A4 709 (0 dropped each) -> A5 606 (103) -> E4, E5, H, R1, R2, R3, R4 606 (0 each) -> R5 574 (32, all "same prompt as an
+earlier T1pub row with a different target", i.e. the two samples of one state at a shared prompt; 0 against the 9,120
+step-7 rows `rows_s7.jsonl`, sha1 f803116e, which were the R5 reference). No reply in the batch exceeded the answer cap,
+so the 103 drops at A5 are rationale length. 49 kept rows carry the harness's canonical render of the answer where it
+differs from the raw answer text (the builder's existing behaviour). All 574 rows: `teacher_model`
+`deepseek/deepseek-v4.1-flash-1017@DeepInfra (OpenRouter)`; none holds a fullwidth bar anywhere in its messages.
 
 ## 2. The unit
 
@@ -79,14 +131,16 @@ checks (`credits.py`); the key limit of 100 is the binding money limit.
 | batch | 7,355 | 11.0181 | 82,324,103 | 32,011,309 | 30,944,445 | 67,967,360 |
 | all | 7,403 | 11.1171 | 82,979,038 | 32,239,703 | 31,166,175 | 68,307,968 |
 
-Key-side usage rose by 11.1139 USD over the same calls (collector's end-of-pass record). The cap was not reached;
+Key-side usage rose by 11.1139 USD over the same calls (collector's end-of-pass record). `credits.py` at 22:10:
+total_usage 90.3859 of total_credits 130, a rise of 11.1171 since before the first call; by subtraction 9.61 USD remain
+under the key limit of 100. The cap was not reached;
 no HTTP 402 and no rate-limit answer occurred (0 error lines in `logs/collect_789239.log`).
 
 ## 5b. Collection (job 789239, trace `cpuonly`, 48 cores, 13:29:48-16:03:28)
 
 | item | value |
 |---|---|
-| state list | `gdrive:dopt_backup/lab27/x2/states_x2.jsonl`, on Drive at 13:27; 612 states, orders 7237-7848 (466 repair, 146 improve), 18 episode logs; md5 acaeab88 as in `MD5SUMS_t1c5`; pool3 `pool.jsonl` md5 792df82c as listed |
+| state list | `gdrive:dopt_backup/lab27/x2/states_x2.jsonl`, first seen on Drive at 13:27 (absent at 13:07); 612 states, orders 7237-7848 (466 repair, 146 improve), 18 episode logs; md5 acaeab88 as in `MD5SUMS_t1c5`; pool3 `pool.jsonl` md5 792df82c as listed |
 | units | 1,224 of 1,224 finished, 0 failed; 1,188 ended at 6 counted calls, 36 by the model's own end |
 | decisions | 7,355 (6.01 a unit); 7,344 counted simulator calls |
 | outcome kinds | solve 7,222, divergence 95, refused 17, malformed 10, revisit 11 |
@@ -102,8 +156,45 @@ no HTTP 402 and no rate-limit answer occurred (0 error lines in `logs/collect_78
 
 ## 6. Files created on clusters
 
-FILES_PENDING
+trace, all under `/trace/scratch/biosimmlab/wxu2/dopt/flash_x2` (3.8 GB in total with the files that were there before):
+
+| path | content |
+|---|---|
+| `v1/` | `make_collect.py`, `fx_collect.py` (md5 18815edc), `fx_collect.diff`, `lab27_score_flash.py` (06394dda), `lab27_score_flash.diff`, `fx_pilot.py`, `fx_env.sh`, `fx_summary.py`, `peek_dry.py`, `job_dry.sh`, `job_screencheck.sh`, `job_collect.sh`, `job_score.sh` (copies in `code/` here) |
+| `ledger.tsv`, `GO_BATCH`, `LOG.txt`, `logs/` | usage ledger (7,403 lines), the effort level, the job log, per-job logs |
+| `dry/` | pilot draws, the 4 check units, their score and `screen_check/` (marked `screen_check_only`; not data) |
+| `x2/` | copy of `gdrive:dopt_backup/lab27/x2` (state list, pool3) |
+| `run/` | `C/` 1,224 unit files, `done/` 1,224 metas, `runs/`, `claims/`, the end-of-pass record |
+| `cs3/` | copy of the batch's 1,836 own-model units and metas from Drive, two name lists |
+| `other/rows_s7.jsonl` | copy of the step-7 rows from Drive (R5 reference, 1.5 GB) |
+| `score_1214_2203/` | scorer and builder outputs, `summary_x2_flash.md`, `SHA1SUMS`, `MD5SUMS_code` (small files copied to `out/` here) |
+
+Also on trace: job directories `/trace/group/biosimmlab/wxu2/.slurm-mcp/jobs/{j3640,j3641,j3642,j3662,j3668}`
+(slurm 789227 checks, 789238 format check, 789239 collection, 789360 cancelled before it started, 789431 scoring).
+
+Drive: `gdrive:dopt_backup/lab27/x2_flash/C` (1,224 files), `done` (1,224), `ledger.tsv`, `score_1214_2203` (21 files,
+828,992,901 bytes), each copied by `gbk.sh` with check=ok. `x2_flash/from_drc/` was there before this work.
+
+drc and Orchard: nothing created, nothing changed. Files in `flash_x2/` that were there before (`flash_collect_t1c.py`,
+`make_score_flash.py`, `peek_prev.py`, the scorer, reward, yield and builder copies, `harness/`, `in/`, `prev/`) were
+read and run, not edited.
 
 ## 7. What did not go as written
 
-DEVIATIONS_PENDING
+- The batch holds 612 states, not the roughly 310 the handover page expected (`draw_x2.json`: 612 rest states).
+- The checks before the batch cost 0.099 USD; the brief allowed a few cents.
+- The collector is the draft `flash_collect_t1c.py` (md5 6ae899f9) that was already in `flash_x2/` and had made no API
+  call, with five asserted changes applied by `v1/make_collect.py` (effort argument, the two reasoning rules of
+  section 3, the cap-stop flag, the header); the diff is `code/v1/fx_collect.diff`.
+- Units and rows keep the 27B's slot and labels: unit files `__g27_<j>`, rows `source` = `lab27_g27_both_path`,
+  `lab27_round` = `t1c`. The model is named only in `teacher_model`, `teacher_provider`, `teacher_request_model` and
+  in each reply's `api` block.
+- The pilot's first draws all fit the think budget (12 of 12); across the batch 19.1% of replies did not. Effort
+  stayed at the level the rule chose; the cost was 103 rows at A5.
+- One reply of 7,355 ended with finish reason `length`.
+- trace `cpuonly` (qos normal) ran both jobs. The collection job waited 2 h 11 min in the queue, and started at 13:30;
+  the state list was first seen on Drive at 13:27. The 24-core `cpuonly-debug` allowance was in use by other jobs
+  of the same account from 12:37; a second copy of the collection job queued there was cancelled before it started.
+- The scoring job waited inside the job for the own-model units from 17:55 to 22:03 on 4 cores.
+- The branch was pushed with the WenzhuoXu `gh` login for that one command; the active `gh` account on the PC is a
+  different one and was left as it is.
