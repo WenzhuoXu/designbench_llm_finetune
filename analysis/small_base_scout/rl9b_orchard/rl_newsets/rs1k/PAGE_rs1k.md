@@ -698,3 +698,53 @@ scorer arm `lab27s8` is unused, so stage 98d scores the reference folder itself.
 
 Files created: `rs1_prep/start_ref/lab27s8/{T4,T3}`, the two md5 lists, `rs1_prep/up_p3b/` (script, srun log),
 `lab27/step8/meas_t4/`, and in `dopt_b1_9b/t4d1_score` the arm `lab27s8p9` (extraction, finishes, score, pair, table).
+
+## 14. Stage 98e: the path's end-of-line reading (order of 12-15 18:30)
+
+Installed 12-15 18:35:17 behind 98d (chain order from there: 98c_t4d1p_9b running, 98d_evalt4d1p_9b, 98e_evalpath_9b,
+99 skipped). New files only, temp name + `mv`, no CR; existing files' md5s unchanged; `MD5SUMS_stage_p` and
+`MD5SUMS_evalk2` pass. The next stage names 98f ... 98z sort between 98e and 99.
+
+| file | md5 |
+|---|---|
+| `dopt_sft/stages/98e_evalpath_9b.sh` | 5e0df939cc0acb029d426c2ea4dd20f8 |
+| `dopt_b1_9b/t4d1p_prep/eval_path.sh` | 49d7b03b952a904e6a265171762c55fc |
+| `dopt_b1_9b/t4d1p_prep/readouts_path.sh` | b5675ac90a2949b52655bd3a9874469b |
+| `dopt_b1_9b/t4d1p_prep/MD5SUMS_path` (the two above, `measure_orch_rs1.sh`, the T2pub held-out file, `readout_s5.py`, `pair_s5.py`, `pair3_fam.py`) | 39c115abd05675b8af5432a599c4d786 |
+
+Build: `up_p4/gen_p4.py` makes the stage from the installed 98b stage and `eval_path.sh` from the installed
+`rs1_prep/eval_rs1k2.sh` by asserted replacements (`installed_p4/`); `readouts_path.sh` is written new on the lines of
+`readouts_rs1k2.sh`.
+
+**What it measures.** The checkpoint t4d1p stops at (`t4d1p/ckpt_gpg`, last checkpoint, after `t4d1p/DONE`), converted
+and merged on the run's start (`merged_rs1k2g17`) in the node's `/tmp`; 4 TP1 vLLM servers; `measure_orch_rs1.sh` with
+cs3's settings; held-out T1pub (4 x 3), T3 (10 x 3), T2pub (10 x 3), B 40, CONC 30; arm `t4d1p_qwen35_9b_g<N>` (98d's
+arm name); output `dopt_b1_9b/path_eval` (`meas/`, `tables/`, `LOG.txt`). T4 is not measured (98d).
+
+**T2pub is in.** On Orchard: the family in `harness_rs1` (`t2pub_airfoil/env.py`, md5 equal to `harness_r5`'s), XFOIL in
+`dopt/solvers/xfoil`, the labelled held-out file `lab27/step5/data/T2pub_v1_heldout_lab.jsonl` (10 problems, md5
+d74694f2; the file lab27 step 5 and cs3 were measured on), cs3's 30 stored episodes `lab27/step5/cs3_ref/T2pub`.
+`dopt.solver_check` on that file under `harness_rs1` on the chain node: exact, bitwise. Stored T2pub episodes exist
+for cs3 only; lab27 step 8 and rs1k2 step 17 have none (Drive's step-8 folder holds T1pub, T3, T4; 98b measured
+T1pub, T4, T3). The stage therefore measures T2pub on those two as well, after the main measurement, from their merged
+weights on disk (`merged_rs1k2g17` -> `path_eval/meas_ref_rs1k2g17`, `merged_lab27s8` -> `path_eval/meas_ref_lab27s8`,
+methods `rs1k2_qwen35_9b_g17`, `lab27s8_qwen35_9b`), same script and settings. `touch path_eval/SKIP_T2PUB_REFS`
+leaves out the ones not yet started; a failed one is logged and the readouts still run.
+
+**Tables** (`path_eval/tables`, per family F and reference REF in cs3, lab27s8, rs1k2g17):
+`pair3_t4d1p_vs_<REF>_<F>` (three-seed paired S_B: total d, (a), (b), se over problems and over seeds),
+`pair_t4d1p_<REF>_<F>` and `readout_*` (raw quantities, feasible counts), `think_<F>.txt` (think budget reached, all
+four arms). References: cs3 `rs1_prep/start_ref/cs3/{T1pub,T3}`, `lab27/step5/cs3_ref/T2pub`; lab27 step 8
+`rs1_prep/start_ref/lab27s8/{T1pub,T3}`; rs1k2 step 17 `rs1k2_eval/meas`. The readout script was run once on stored
+episodes on the node (rs1k2 step 17 and lab27 step 5 as stand-in arms, output in `/tmp`, removed): all tables written
+for the three families.
+
+**Drive.** `gbk.sh` to `orchard/project/dopt_b1_9b/path_eval` after the episodes and after the tables, as 98b.
+
+**Resume, stop.** As 98b: chain USR1 -> rc 75, the rerun re-merges in the new job's `/tmp` and resumes from the
+per-decision checkpoints (`meas/EVAL_DONE`, `meas_ref_*/EVAL_DONE` mark finished parts); `touch path_eval/STOP` ends it
+with exit 0.
+
+**Expected duration.** Main measurement 72 episodes: about 60-70 min (98b: 72 episodes in 71 min; lab27 step 5's T4 +
+T2pub, 60 episodes, 44 min). The two T2pub reference measurements: about 20-25 min each with the server start.
+Readouts and Drive: about 2 min. Total about 1 h 50 min to 2 h after 98d ends.
