@@ -369,3 +369,143 @@ Repository: `up_k2/` (the four scripts), `installed_k2/`.
 Build method: `gen_k2.py` on the login node, every file from the installed rs1k files by exact replacements, each
 asserted. The merge ran on the login node (310 s, CPU). Not run before the chain started it: any step of stage 98a or
 98b, the second readout call.
+
+## 11. Path of 12-14 23:55: lab27 step 8 first, rs1k2 from it
+
+Path (`analysis/training_path_20261215/PATH.md`): cs3 -> lab27 step 8 (SFT) -> rs1k (RL, start = step 8) -> t4d1 (RL,
+start = that rs1k checkpoint). Nothing starts from cs3 or from t4d1c step 38 any more. **Installed 12-14 23:58:56
+EST:** the lab27 step-8 training as chain stage `98_0_lab27s8_train_9b.sh`; it ends by writing
+`rs1_prep/START_rs1k2.env`, the file stage 98a waits for.
+
+### 11.1 Installed files
+
+| file (under `/project/community/wxu2`) | md5 |
+|---|---|
+| `dopt_sft/stages/98_0_lab27s8_train_9b.sh` | 94d63b3fd267c9b959fe53bc2803e6a4 |
+| `dopt_b1_9b/lab27/step8/lab27s8_train.sh` | efb610587af88fe4b1c8e480957f90b5 |
+| `dopt_b1_9b/lab27/step8/s8_ckpt_backup_loop.sh` | 66465b73554ebc7f751eb29b3d3e8feb |
+| `dopt_b1_9b/lab27/step8/START_rs1k2.env.lab27s8` (copied to `rs1_prep/START_rs1k2.env` at the stage's end) | 5381f6adaa60204a8495bf93b20c43a7 |
+| `dopt_b1_9b/lab27/step8/MD5SUMS_s8` (the three files above; checked by stage and script at start) | 1e58eebf8c2bd45c36998fcdef0ba574 |
+| `dopt_b1_9b/lab27/step8/work/rows/rows_s8.jsonl` | sha1 9b928884b89772cfd43575755d02625ede1bcf19 (11,416 lines, 1,845,401,178 bytes) |
+| `dopt_b1_9b/lab27/step8/work/rows/t1c_flash/rows_t1c.jsonl` | sha1 936081fba9afefa3c5c2e22169c791fac20ae24c (574 lines) |
+| `dopt_b1_9b/rs1_prep/eval_rs1k2.sh` (replaces the 23:04 file 6e0b9048) | 3a3038170287b71cdbaa938a2fc64d54 |
+| `dopt_b1_9b/rs1_prep/MD5SUMS_evalk2` (replaces 02ef09e9; now three files, no reference file) | 188970e00965b62232c1f6dbb3d70138 |
+| `dopt_b1_9b/rs1_prep/REF2_rs1k2.env` (replaces 54b5e863; `REF_FAMS="T4"` and comment) | e81bfb95acac099c82c57511319a6add |
+| `dopt_b1_9b/rs1_prep/REF_PARENT_rs1k2.env.lab27s8` (candidate, see 11.4) | cce46e6d75d0110c6d71b4f517eaf08d |
+
+Unchanged: `98a_rs1k2_9b.sh` (7aa2d9f6), `98b_evalrs1k2_9b.sh` (35525aff), `readouts_rs1k2.sh` (18d096a1),
+`measure_orch_rs1.sh`. `up_s8/install_s8.sh`: `lab27/step8` built under a temp name and renamed in, each file by
+temp name + `mv`, no CR character; the installer's md5 comparison before and after (stages 94-99, 98a, 98b,
+`eval_rs1k.sh`, `readouts_rs1k.sh`, `readouts_rs1k2.sh`, `measure_orch_rs1.sh`, `MD5SUMS_evalk`, `START_rs1k.env`,
+`SPEC.env`, `impl_rs1k/MD5SUMS`, `rs1k/START_USED.env`, step 7's `MD5SUMS_s7`, `cfg_s7.yaml`, `lab27s7_train.sh`,
+rows `SHA1SUMS`): unchanged; `MD5SUMS_s2`, `MD5SUMS_s7`, `MD5SUMS_s8`, `MD5SUMS_evalk2` pass. Copies:
+`installed_s8/` beside this page.
+
+Not "new files only": `eval_rs1k2.sh`, `MD5SUMS_evalk2` and `REF2_rs1k2.env` of the 23:04 install were replaced by
+rename-over (point 2 of the order: the parent reference as a file written before 98b runs). No stage had read them
+(checked first: no chain log or marker of 98a / 98b, no `rs1k2` or `rs1k2_eval` directory, the chain log's last line
+stage 98's start). The 23:04 files are in `rs1_prep/up_s8/withdrawn/`.
+
+### 11.2 The rows
+
+`rows_s8.jsonl` = step 7's `rows_s7.jsonl` (9,120 lines, sha1 f803116e, as built) followed by the Flash T1pub file
+`rows_t1c.jsonl` (574 lines, sha1 936081fb, fetched from Drive `lab27/x2_flash/score_1214_2203/t1c/`) four times,
+step 7's `NREP=4` rule. The first build gave 11,416 lines, 1,845,401,178 bytes, sha1 9b928884...: the file the drc
+run trains on, no ordering difference. Built at install on the login node (`cat`); the script checks line count and
+sha1 at every start and does not train on another file.
+
+### 11.3 Stage and script against stage 94 / `lab27s7_train.sh`
+
+Stage `98_0_lab27s8_train_9b.sh` = stage 94 with the names changed and nothing else (`diff`: `S7` -> `S8`
+directory, `MD5SUMS_s7` -> `MD5SUMS_s8`, script name, stage name, the `/tmp` start-mark name): `ub_guard`, STOP file
+`lab27/step8/STOP`, md5 checks, the wait for free GPUs, `setsid` start, chain USR1 -> stop the tree, exit 75.
+
+`lab27s8_train.sh` = section 3 of `lab27s7_train.sh` (md5 12d7d78f) and nothing of its sections 1, 2, 4, 5:
+
+| | step 7 | step 8 |
+|---|---|---|
+| rows | built by the script (collection, scoring, NREP) | `work/rows/rows_s8.jsonl`, checked by sha1 |
+| trainer, config, command line | `llm_finetune.rl_dataxp.sft_rows` of `step2/repo_2db800e`, `cfg_s7.yaml` (md5 400b4f3e) | the same files, read in place |
+| init | `adapters/run3/final` (sha1 072eadbc), step 0 | the same |
+| lr, pass, LoRA | 1e-4, one pass, r 64 / alpha 32 | the same |
+| steps of 16 | 570 | 714 |
+| warm-up | `warmup_ratio` = 9.5 / steps = 10 steps (.0166666667) | the same rule, .0133053221 |
+| checkpoints | every 10 steps, newest complete one resumed (`save_every 10`, `keep_last 1`) | the same |
+| every 50th checkpoint to Drive | the recovery kit's side process `s7_ckpt_backup_loop.sh` | `s8_ckpt_backup_loop.sh`, started by the script, Drive `lab27/step8/orchard_ckpt` |
+| caches | `step7/work/cache`, seeded from step 6 | `step8/work/cache`, seeded from step 7's (triton, tilelang) at install |
+| at the end | `keep/` to Drive, held-out T1pub measurement and tables | `keep/` (final adapter, `trainer.log`, `metrics.jsonl`, `config.resolved.json`, rows `SHA1SUMS`) to Drive `lab27/step8/orchard_keep`; merge; start file |
+
+After training: `merge_sft_adapter.py` (dry run, then the merge, `--expect-modules 248`) of `work/run/final` on the
+Qwen3.5-9B snapshot into `dopt_b1_9b/merged_lab27s8` (`MERGE.json`), then `dopt_b1_9b/merged_lab27s8.SHA1SUMS` (the
+four shards with the sha1 the merge wrote, the other 13 files hashed), then `rs1_prep/START_rs1k2.env` by temp name +
+`mv`. A Drive push that fails is logged and the files stay in `lab27/step8/work/keep`; the stage goes on to the merge.
+Each part is skipped when its output exists, so the stage resumes in the successor chain job at any point (exit 75 at
+the chain's USR1, as stage 94). No held-out measurement on Orchard.
+
+The start file (`START_rs1k2.env.lab27s8`): `START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_lab27s8`,
+`START_NAME=lab27s8`, `REF_NAME=cs3`, `START_REF_{T1pub,T4,T3}` = cs3's stored folders `rs1_prep/start_ref/cs3/<F>`.
+
+### 11.4 Stage 98b's references
+
+- Main tables: rs1k2's episodes against cs3's stored episodes, as installed (`pair3_rs1k2_vs_cs3_<F>`).
+- Parent reference (lab27 step 8's own held-out episodes, measured on drc): one file,
+  `rs1_prep/REF_PARENT_rs1k2.env`, read by `eval_rs1k2.sh` when it exists at the readout. It is installed as the
+  candidate `REF_PARENT_rs1k2.env.lab27s8` (`REF_NAME=lab27s8`, `REF_FAMS="T1pub"`,
+  `START_REF_T1pub=rs1_prep/start_ref/lab27s8/T1pub`). **Expected: the 12 files `<problem>__s{0,1,2}.jsonl` of the drc
+  arm `lab27s8_qwen35_9b` in `/project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/lab27s8/T1pub`** (same file names
+  as `start_ref/cs3/T1pub`); once they are there the candidate is renamed to `REF_PARENT_rs1k2.env` (tables
+  `pair3_rs1k2_vs_lab27s8_T1pub`). T4 / T3 of step 8: add `START_REF_T4` / `START_REF_T3` lines and the family to
+  `REF_FAMS` if drc measures them.
+- T4 pairing with t4d1c step 38: kept as a secondary table (`REF2_rs1k2.env`, `pair3_rs1k2_vs_t4d1cg38_T4`).
+- Code change for this: in `eval_rs1k2.sh` the one `if` block that read `REF2_rs1k2.env` is a loop over the two
+  reference files, each with its own families (`REF_FAMS`) and log; `readouts_rs1k2.sh` is unchanged. The reference
+  files are not in `MD5SUMS_evalk2`, so they can be written until 98b's readout.
+
+### 11.5 Chain order
+
+`ls stages/*.sh | sort`: `98_0_lab27s8_train_9b.sh` is first of the 98 group in the C locale (before `98_rs1k_9b.sh`,
+which carries its marker by then) and in en_US.UTF-8 alike (`98_0`, `98a`, `98b`, `98_rs1k`); after stage 98's end the
+first stage without a marker is 98_0, then 98a, 98b, 99.
+
+### 11.6 Hand-over 12-15 00:04 (Orchard clock)
+
+Done after the install was md5-verified: `rs1k_eval/STOP.held` renamed back to `rs1k_eval/STOP` (stage 99 skips itself)
+and `rs1k/STOP_REQUEST` written 23:59:05 by temp name + `mv` (update 3 saved 23:49 and on Drive 23:51:07; update 4 was
+in progress and is not kept). No signal to chain or stage; no `.failed` marker in `stages/`.
+
+| time | source | line |
+|---|---|---|
+| 00:04:00 | `rs1k/LOG.txt` | `STOP: progress: mode gpg_mix1_advc, 4 batches (< 18); continue (STOP_REQUEST file); stopping phase gpg at step 3` |
+| 00:04:30 | `rs1k/LOG.txt` | `B1 finished by the progress rule` (the script's fixed text; the stop was the file) |
+| 00:04:47 | `dopt_sft/LOG.txt` | `stage 98_rs1k_9b END rc=0` |
+| 00:04:47 | `dopt_sft/LOG.txt` | `stage 98_0_lab27s8_train_9b START` |
+| 00:04:58 | `lab27/step8/LOG.txt` | `train: 11416 rows, 714 steps of 16, warmup_ratio 0.0133053221 (= 10 warm-up steps), init .../adapters/run3/final; newest checkpoint:` (none: step 0) |
+| 00:06:03 | `work/run` created | weights loaded on the four cards; step-0 checkpoint 00:06:42 |
+| 00:09:24 | `work/trainer.log` | step 6/714 |
+
+- **rs1k (cs3 start) ended at update 3**: `rs1k/ckpt_gpg/global_step_3`, Drive
+  `orchard/project/dopt_b1_9b/rs1k/ckpt_gpg/global_step_3`; `98_rs1k_9b.done` written.
+- **GPUs without a model: about 2 minutes** (trainer stopped 00:04:00-00:04:30, step-8 weights on the cards by
+  00:06:03).
+- **Speed = step 7's:** steps 1-6 took 22, 27, 24, 24, 18, 24 s (mean 23.2 s; step 7: about 24.5 s). No compile wait
+  on the first steps (caches seeded from step 7). Four cards at 100 %, 54.6-65.2 GB each; peak 59.5 GiB in a step.
+  Loss of steps 1-6: .64-.73 per row.
+- **Expected end:** 714 steps x 23-24.5 s from 00:06:43 = training ends about 04:40-05:00 on 12-15; Drive copy, merge
+  and SHA1SUMS a few minutes more; `START_rs1k2.env` and the start of stage 98a about 05:00-05:10. Chain job 186248
+  reaches its limit about 12:28 (USR1 ten minutes before): the step-8 stage is done by then; 98a carries over by its
+  own exit 75.
+
+### 11.7 Files created for this order
+
+Orchard: the entries of 11.1; `dopt_b1_9b/lab27/step8/` (scripts, `work/rows`, `work/cache`, `logs`);
+`dopt_b1_9b/rs1_prep/up_s8/` (`gen_s8.py`, `install_s8.sh`, the five source files, `out/`, `withdrawn/`);
+`dopt_b1_9b/rs1k/STOP_REQUEST`; `dopt_b1_9b/rs1k_eval/STOP` (renamed back). The stage creates
+`lab27/step8/work/{run,keep,trainer.log,train_params.env}`, `dopt_b1_9b/merged_lab27s8`,
+`dopt_b1_9b/merged_lab27s8.SHA1SUMS`, `rs1_prep/START_rs1k2.env` and the Drive folders `lab27/step8/orchard_ckpt`,
+`lab27/step8/orchard_keep`. Not used by the path any more, left in place: `merged_t4d1c38` (18 GB),
+`START_rs1k2.env.t4d1c38`.
+
+Repository: `up_s8/`, `installed_s8/`.
+
+Not run before the chain started it: any part of `lab27s8_train.sh` (training command, Drive copy, merge, SHA1SUMS,
+start-file write), the changed reference loop of `eval_rs1k2.sh`.
