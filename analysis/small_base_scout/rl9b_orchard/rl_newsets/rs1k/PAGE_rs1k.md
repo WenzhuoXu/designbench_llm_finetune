@@ -632,3 +632,69 @@ Orchard: the entries of 12.1; `dopt_b1_9b/rs1_prep/up_p3/` (`gen_p3.py`, `instal
 `out/`). The stages create `dopt_b1_9b/t4d1p`, `dopt_b1_9b/t4d1p_eval`, for a checkpoint start
 `dopt_b1_9b/merged_rs1k2g<N>` and its SHA1SUMS, scorer files under `dopt_b1_9b/t4d1_score`, and the Drive folders
 `orchard/project/dopt_b1_9b/t4d1p` and `.../t4d1p_eval`. Repository: `up_p3/`, `installed_p3/`.
+
+## 13. Step 8's held-out T4 / T3 episodes and its T4 table against cs3 (follow-up of 12-15 09:55)
+
+### 13.1 Episodes placed (parent reference of 98b, fallback reference of 98d)
+
+Placed 12-15 09:54 from Drive `lab27/step8/meas/orchard_adapter/<F>/runs/sft/episodes_<F>/lab27s8_qwen35_9b`
+(rclone check 0 differences, 30 files each; new folders by temp name + `mv`; md5 lists
+`rs1_prep/start_ref/lab27s8.T4.MD5SUMS`, `.T3.MD5SUMS`):
+
+| folder | files | think budget reached (all / before first feasible / after) |
+|---|---|---|
+| `rs1_prep/start_ref/lab27s8/T3` | 30, the same file names as cs3's | .058 (70 of 1,200) / .100 / .055 |
+| `rs1_prep/start_ref/lab27s8/T4` | 30, **9 of Orchard's 10 problems** | .047 (58 of 1,244) / .172 / .032 |
+
+**The T4 problem sets differ by one board.** Orchard's T4 v4.2 held-out file (`rs1_prep/heldout/T4.jsonl`, md5
+6b967bd3, sha256 26ee7d1898394dc8; the file cs3, t4d1c and stage 98b are measured on) holds boards 0018 0024 0025 0031
+0044 0051 0057 0084 0091 **0108**; drc's `heldout_prelim.jsonl` holds **0060** in the place of 0108. The nine shared
+boards carry the same `problem_sha` in step 8's and in cs3's episode headers. Board 0060 is not in the T4 train file
+(`T4_v42_train_prelim.jsonl`, 50 problems) and in neither RL pool. Step 8 has no episodes on board 0108.
+
+What this means for the installed stages (no file changed):
+- 98b's parent table on T4 (`pair3_rs1k2_vs_lab27s8_T4`, `t4pair3.py`): pairs the problems both sides have at every
+  seed = 9 problems, lists 0108 as missing, ignores the 0060 files. T1pub and T3: complete sets.
+- 98d with a fallback start (`START_REF_T4` = this folder): the scorer skips the 0060 episodes, so the table against
+  the start has 27 pairs. With a checkpoint start the reference is 98b's own 30 episodes.
+- The folder becomes a full set when `T4_board_0108__s{0,1,2}.jsonl` of step 8 are added to it (three episodes on
+  drc, Orchard's held-out file); the three 0060 files can stay.
+
+### 13.2 Step 8 against cs3 on held-out T4 (9 shared problems x 3 seeds, B 40, stored episodes)
+
+Written 12-15 10:01 by `rs1_prep/up_p3b/s8_t4_table.sh` on the chain job's node (`srun --overlap`, nice 19, 8 worker
+processes, no GPU; 392 finishes in 4.8 min). Tables in `/project/community/wxu2/dopt_b1_9b/lab27/step8/meas_t4/tables/`
+(copies in `s8_t4_tables/` beside this page).
+
+T4 v4.2 scorer of `t4d1c2_eval/tables` (`score_lab27s8p9_vs_cs3.md`; scorer arm `lab27s8p9`), S_40, se over problems:
+
+| reading | step 8 (27 episodes) | step 8 - cs3, d | (a) before both feasible | (b) after both feasible |
+|---|---|---|---|---|
+| raw | .650 (.016) | +.023 (.017) | -.002 (.005) | +.025 (.016) |
+| finish of the incumbent | .670 (.017) | +.024 (.017) | -.003 (.006) | +.027 (.017) |
+| stage (best over classes) | .671 (.017) | +.023 (.018) | -.003 (.006) | +.026 (.017) |
+
+27 pairs, none with a side never feasible; step 8 has a feasible design in 27 of 27 episodes (cs3: 29 of its 30 on
+ten problems, S_40 raw / incumbent finish / stage .597 / .614 / .616 on ten problems). Stage (b) with both standard
+errors (`target_lab27s8p9_vs_cs3.json`): **+.026, se over problems .017, se over seeds .031**.
+
+Three-seed paired raw S_B (`pair3_lab27s8_vs_cs3_T4.md`, `t4pair3.py` as stage 98b runs it):
+
+| problems | step 8 S_B | cs3 S_B | d (se problems; se seeds) W/L | (a) | (b) |
+|---|---|---|---|---|---|
+| 9 | .650 | .627 | +.023 (.017; .034) 5/4 | -.002 (.005; .017) | +.025 (.016; .032) |
+| 8, without board 0044 | .653 | .638 | +.015 (.016; .030) 4/4 | -.006 (.003; .014) | +.021 (.017; .028) |
+
+Per seed (9 problems): d +.090, +.000, -.021; (b) +.074, +.036, -.035. Beside lab27 step 5's (b) +.042 (se .012):
+step 8's (b) is +.025 on nine problems, with the seeds apart by more than the estimate.
+Raw readouts (`pair_lab27s8_cs3_T4.md`): first feasible call +1.07 (se .95, n 27) against cs3; feasible designs of 40
+-.07 (se 1.41). Think budget reached on the 27 paired episodes: .041 (46 of 1,116 decisions; before the first feasible
+design .175 = 20 of 114; after .026) against cs3's .077 (.350 before, .031 after, ten problems).
+
+The first start of the script ran as eight copies at once (the `srun` line carried no task count); seven ended at the
+cs3 scoring step and one ran through. Checked afterwards: the scorer directory's `score_cs3.md` and `score_cs3.json`
+are byte-equal to stage 97's copies, `ext_lab27s8p9.json` holds 27 episodes, `meas_t4/common` holds the 27 links. The
+scorer arm `lab27s8` is unused, so stage 98d scores the reference folder itself.
+
+Files created: `rs1_prep/start_ref/lab27s8/{T4,T3}`, the two md5 lists, `rs1_prep/up_p3b/` (script, srun log),
+`lab27/step8/meas_t4/`, and in `dopt_b1_9b/t4d1_score` the arm `lab27s8p9` (extraction, finishes, score, pair, table).

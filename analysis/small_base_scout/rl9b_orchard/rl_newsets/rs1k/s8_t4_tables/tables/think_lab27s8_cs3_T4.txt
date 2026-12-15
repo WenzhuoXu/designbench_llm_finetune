@@ -1,0 +1,14 @@
+== lab27s8: 27 episodes, think budgets [8000], /project/community/wxu2/dopt_b1_9b/lab27/step8/meas_t4/common/*.jsonl
+  all                                decisions 1116 | budget 0.041 (46) | think tok/dec mean 2771 med 2228 p90 6055 | mean when closed 2549 | prompt 14128 answer 178 | kinds {'malformed': 5, 'refused': 181, 'revisit': 36, 'solve': 894}
+  before the first feasible design   decisions  114 | budget 0.175 (20) | think tok/dec mean 4584 med 4665 p90 8000 | mean when closed 3857 | prompt 7265 answer 244 | kinds {'refused': 54, 'revisit': 2, 'solve': 58}
+  after                              decisions 1002 | budget 0.026 (26) | think tok/dec mean 2565 med 2143 p90 5491 | mean when closed 2423 | prompt 14909 answer 170 | kinds {'malformed': 5, 'refused': 127, 'revisit': 34, 'solve': 836}
+  repair-start problems, all         decisions  495 | budget 0.046 (23) | think tok/dec mean 2754 med 2138 p90 6392 | mean when closed 2498 | prompt 13248 answer 170 | kinds {'malformed': 1, 'refused': 80, 'revisit': 15, 'solve': 399}
+  feasible-start problems, all       decisions  621 | budget 0.037 (23) | think tok/dec mean 2785 med 2326 p90 5969 | mean when closed 2589 | prompt 14829 answer 184 | kinds {'malformed': 4, 'refused': 101, 'revisit': 21, 'solve': 495}
+  episodes with >= 1 budget end: 19 of 27; per-problem budget share: 0018 0.04 0024 0.02 0025 0.02 0031 0.03 0044 0.09 0051 0.09 0057 0.01 0084 0.04 0091 0.04
+== cs3: 30 episodes, think budgets [8000], /project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/cs3/T4/*.jsonl
+  all                                decisions 1226 | budget 0.077 (95) | think tok/dec mean 2812 med 2078 p90 7005 | mean when closed 2377 | prompt 13859 answer 173 | kinds {'malformed': 5, 'refused': 294, 'revisit': 26, 'solve': 901}
+  before the first feasible design   decisions  177 | budget 0.350 (62) | think tok/dec mean 5786 med 6375 p90 8000 | mean when closed 4593 | prompt 10598 answer 300 | kinds {'malformed': 2, 'refused': 126, 'solve': 49}
+  after                              decisions 1049 | budget 0.031 (33) | think tok/dec mean 2311 med 1747 p90 5335 | mean when closed 2126 | prompt 14409 answer 152 | kinds {'malformed': 3, 'refused': 168, 'revisit': 26, 'solve': 852}
+  repair-start problems, all         decisions  606 | budget 0.130 (79) | think tok/dec mean 3356 med 2676 p90 8000 | mean when closed 2659 | prompt 13672 answer 187 | kinds {'malformed': 3, 'refused': 198, 'revisit': 6, 'solve': 399}
+  feasible-start problems, all       decisions  620 | budget 0.026 (16) | think tok/dec mean 2282 med 1795 p90 4978 | mean when closed 2130 | prompt 14041 answer 160 | kinds {'malformed': 2, 'refused': 96, 'revisit': 20, 'solve': 502}
+  episodes with >= 1 budget end: 17 of 30; per-problem budget share: 0018 0.04 0024 0.00 0025 0.01 0031 0.04 0044 0.19 0051 0.06 0057 0.00 0084 0.05 0091 0.02 0108 0.38

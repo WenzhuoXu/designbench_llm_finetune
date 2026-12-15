@@ -1,0 +1,1 @@
+{"arm": "lab27s8p9", "ref": "cs3", "target": "stage S_40 part (b)", "pairs": 27, "problems": 9, "seeds": 3, "mean": 0.026434163524934093, "se_problems": 0.017327031539182167, "se_seeds": 0.031201996495036414, "passes": false}

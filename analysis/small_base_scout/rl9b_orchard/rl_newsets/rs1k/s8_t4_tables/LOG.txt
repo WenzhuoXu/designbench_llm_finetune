@@ -1,0 +1,28 @@
+2026-12-15 09:56:29 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:29 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:29 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:29 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:29 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:29 [s8 T4 table] paired problems: T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (29 episodes)
+2026-12-15 09:56:30 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:30 [s8 T4 table] paired problems: T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (28 episodes)
+2026-12-15 09:56:30 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:30 [s8 T4 table] paired problems: CuSV3epg CuUxvyiV T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (27 episodes)
+2026-12-15 09:56:30 [s8 T4 table] paired problems: CuM8YWxz T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (27 episodes)
+2026-12-15 09:56:30 [s8 T4 table] paired problems: CufVJlex T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (27 episodes)
+2026-12-15 09:56:30 [s8 T4 table] paired problems: CuOQ7ksV T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (27 episodes)
+2026-12-15 09:56:30 [s8 T4 table] start on orchard-community-4, nice 19, WORKERS 8; step 8 files 30, cs3 files 30; problems /project/community/wxu2/dopt_b1_9b/rs1_prep/heldout/T4.jsonl (md5 6b967bd3)
+2026-12-15 09:56:30 [s8 T4 table] paired problems: T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (27 episodes)
+2026-12-15 09:56:31 [s8 T4 table] paired problems: T4_board_0018 T4_board_0024 T4_board_0025 T4_board_0031 T4_board_0044 T4_board_0051 T4_board_0057 T4_board_0084 T4_board_0091 (27 episodes)
+2026-12-15 09:56:31 [s8 T4 table] ABORT: ABORT: score cs3 ()
+2026-12-15 09:56:31 [s8 T4 table] ABORT: ABORT: score cs3 ()
+2026-12-15 09:56:31 [s8 T4 table] ABORT: ABORT: score cs3 ()
+2026-12-15 09:56:31 [s8 T4 table] ABORT: ABORT: score cs3 ()
+2026-12-15 09:56:31 [s8 T4 table] ABORT: ABORT: score cs3 ()
+2026-12-15 09:56:31 [s8 T4 table] ABORT: ABORT: score cs3 ()
+2026-12-15 09:56:31 [s8 T4 table] ABORT: ABORT: score cs3 ()
+2026-12-15 10:01:25 [s8 T4 table] TABLE /project/community/wxu2/dopt_b1_9b/lab27/step8/meas_t4/tables/score_lab27s8p9_vs_cs3.md; target line: {"arm": "lab27s8p9", "ref": "cs3", "target": "stage S_40 part (b)", "pairs": 27, "problems": 9, "seeds": 3, "mean": 0.026434163524934093, "se_problems": 0.017327031539182167, "se_seeds": 0.031201996495036414, "passes": false}
+2026-12-15 10:01:26 [s8 T4 table] TABLE /project/community/wxu2/dopt_b1_9b/lab27/step8/meas_t4/tables/pair_lab27s8_cs3_T4.md
+2026-12-15 10:01:27 [s8 T4 table] TABLE /project/community/wxu2/dopt_b1_9b/lab27/step8/meas_t4/tables/pair3_lab27s8_vs_cs3_T4.md ({"paired": 9, "missing": ["T4_board_0108"], "excluded": 0, "B": [40], "lab27s8": {"all": {"d": 0.0229, "a": -0.0022, "b": 0.0251}, "w/o T4_board_0044": {"d": 0.0148, "a": -0.0063, "b": 0.0211}}})
+2026-12-15 10:01:27 [s8 T4 table] think budget: == lab27s8: 27 episodes, think budgets [8000], /project/community/wxu2/dopt_b1_9b/lab27/st   all                                decisions 1116 | budget 0.041 (46) | think tok/dec me == cs3: 30 episodes, think budgets [8000], /project/community/wxu2/dopt_b1_9b/rs1_prep/sta   all                                decisions 1226 | budget 0.077 (95) | think tok/dec me 
+2026-12-15 10:01:27 [s8 T4 table] done
