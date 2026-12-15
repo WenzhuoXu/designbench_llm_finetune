@@ -84,6 +84,23 @@ against `lab27_score.py` a660120a in `code/v1/lab27_score_flash.diff`). The inst
 One draw per decision and no redraws, as in the 27B unit. A reply over the think budget still plays in its unit
 (the continuation is the model's own) and is removed from the rows at screen step A5.
 
+### Model id (read 12-14 after the batch)
+
+OpenRouter released the snapshot `deepseek/deepseek-v4.1-flash-1214` on 12-14 and the unpinned ids now carry its price
+(coordinator's reading of the models page). This batch stayed on the pinned 1017 snapshot throughout:
+
+| where | value | count |
+|---|---|---|
+| id sent, `v1/fx_collect.py` line 67 | `deepseek/deepseek-v4.1-flash-1017` (no unpinned id, alias, `:batch` or `:tee`) | constant |
+| `api.requested_model` in the batch's units | `deepseek/deepseek-v4.1-flash-1017` | 7,355 of 7,355 |
+| `api.model` as the API answered, in the units | `deepseek/deepseek-v4.1-flash-1017` | 7,355 of 7,355 |
+| model and provider columns of `ledger.tsv` (checks included) | `deepseek/deepseek-v4.1-flash-1017`, DeepInfra | 7,403 of 7,403 |
+| cold-start collection of 12-04 (`~/dopt/runs/flash9b/flash9b_episodes.tar.gz`), `model` fields in its episode files | `deepseek/deepseek-v4.1-flash-1017`; `actor_id` `deepseek/deepseek-v4.1-flash-1017@deepinfra/fp8`; provider DeepInfra | 65,515 `model` fields, no other value |
+| Flash ids in the trace harness code (`~/dopt/repo/harness`) | `deepseek/deepseek-v4.1-flash-1017` only | 3 occurrences |
+
+The batch did not reuse the flash9b loop. Its cost ledger (`cost_ledger.tsv`) has no model column; the id above is
+read from the episode files.
+
 ## 3. Row format
 
 The row target is the one the cold-start rows carry for Flash's reasoning:
