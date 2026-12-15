@@ -206,13 +206,20 @@ RL from cs3) stopped by its progress rule at update 38; held-out T4 at step 38 a
 (`dopt_b1_9b/t4d1c2_eval/tables/`). **Installed 12-14 23:04:35 EST** as chain stages `98a_rs1k2_9b.sh` and
 `98b_evalrs1k2_9b.sh`.
 
+**Amendment of about 23:30 (coordinator): the start is left open.** The training path (which checkpoint each stage
+starts from) is settled first; the start of this run may be another checkpoint than t4d1c step 38; rs1k keeps running
+and is not stopped. **State since 12-14 23:09:51: the files are installed and stage 98a waits for one file,
+`dopt_b1_9b/rs1_prep/START_rs1k2.env`, which does not exist.** The t4d1c-38 start is kept as the prepared candidate
+`rs1_prep/START_rs1k2.env.t4d1c38`. `rs1k/STOP_REQUEST` is not written; stage 98 runs untouched.
+
 ### 10.1 Installed files
 
 | file (under `/project/community/wxu2`) | md5 |
 |---|---|
-| `dopt_sft/stages/98a_rs1k2_9b.sh` | 9ee016bb67dddaf0e45cd66bc5072938 |
+| `dopt_sft/stages/98a_rs1k2_9b.sh` | 7aa2d9f687c7e7b9ff20835a181c225a (since 23:09:51, waits for the start file; the 23:04 file with the fixed start was 9ee016bb) |
 | `dopt_sft/stages/98b_evalrs1k2_9b.sh` | 35525aff8c26032b975a552466b7e6de |
-| `dopt_b1_9b/rs1_prep/START_rs1k2.env` | 5ee40c1171c629cdb2cb92ac5f0a5107 (sha1 eeccbc4fbae9b486e9cc3a2f813ba38a2a122989) |
+| `dopt_b1_9b/rs1_prep/START_rs1k2.env` | **absent: written last, the stage waits for it** |
+| `dopt_b1_9b/rs1_prep/START_rs1k2.env.t4d1c38` (candidate; was `START_rs1k2.env` 23:04-23:09) | 5ee40c1171c629cdb2cb92ac5f0a5107 (sha1 eeccbc4fbae9b486e9cc3a2f813ba38a2a122989) |
 | `dopt_b1_9b/rs1_prep/REF2_rs1k2.env` | 54b5e863a52f17523edcbc787f886c7b |
 | `dopt_b1_9b/rs1_prep/eval_rs1k2.sh` | 6e0b9048a32b5f2b88cc5162e86ad49f |
 | `dopt_b1_9b/rs1_prep/readouts_rs1k2.sh` | 18d096a1dd9322571933e9a635c92900 |
@@ -227,7 +234,27 @@ rename), no CR character. The installer's comparison before and after: stages 93
 `merged_run3.SHA1SUMS` and the tree `impl_rs1k` (its `MD5SUMS` passes) are unchanged by md5; `MD5SUMS_evalk` (stage
 99) and `MD5SUMS_evalk2` pass. Copies: `installed_k2/` beside this page.
 
+Two files of the 23:04 install were replaced at 23:09:51 for the amendment (`up_k2/install_k2b.sh`), which is not
+"new files only": stage 98a by rename-over (atomic), and `START_rs1k2.env` renamed to `START_rs1k2.env.t4d1c38`.
+Checked first: no stage had read either (no `98a` / `98b` chain log or marker, no `rs1k2` directory, the chain log's
+last line stage 98's start); every other file unchanged by md5 before and after. The 23:04 stage file is kept as
+`rs1_prep/up_k2/withdrawn/98a_rs1k2_9b.sh.fixedstart`.
+
 ### 10.2 The start
+
+**Open.** Stage 98a reads one file, `rs1_prep/START_rs1k2.env`, and waits for it with stage 87's seven lines (log
+"waiting for ... (the start-model decision); GPUs idle until it is written", a look every 20 s, exit 75 at a chain
+USR1). The file is written last by temp name + `mv`, in `START_rs1k.env`'s form:
+
+- `START_MODEL` = a stored merged directory with `MERGE.json` (a `<dir>.SHA1SUMS` beside it is checked on the first
+  start of each chain job), or `START_ADAPTER` + `START_ADAPTER_SHA1` with a node-local `START_MODEL`: that form
+  merges the adapter on the Qwen3.5-9B snapshot on the node, so it fits an adapter trained on the base, not one
+  trained on cs3. An adapter trained on cs3 needs a stored merged directory, made as `merged_t4d1c38` was (310 s).
+- `START_NAME`, `REF_NAME` and `START_REF_{T1pub,T4,T3}` for stage 98b.
+
+The run directory binds to the file's sha1 at the first start (`rs1k2/START_USED.sha1`).
+
+Prepared candidate, `rs1_prep/START_rs1k2.env.t4d1c38`:
 
 `dopt_b1_9b/merged_t4d1c38` = t4d1c step 38 merged on cs3, a stored merged directory with `MERGE.json`, the form cs3
 itself has (`merged_run3`), so stage 98's code runs unchanged and a later chain job on another node needs no merge.
@@ -248,15 +275,15 @@ stage 98b does not produce them.
 
 | setting | stage 98 (rs1k) | stage 98a (rs1k2) |
 |---|---|---|
-| start file | `rs1_prep/START_rs1k.env` | `rs1_prep/START_rs1k2.env` |
-| start model | cs3 (`merged_run3`) | t4d1c step 38 on cs3 (`merged_t4d1c38`) |
-| KL 0.05 reference | cs3 | the t4d1c-38 model |
+| start file | `rs1_prep/START_rs1k.env`, installed; exit 2 if missing | `rs1_prep/START_rs1k2.env`, written last; the stage waits for it (stage 87's wait lines) |
+| start model | cs3 (`merged_run3`) | open; candidate t4d1c step 38 on cs3 (`merged_t4d1c38`) |
+| KL 0.05 reference | cs3 | the start model |
 | run directory | `dopt_b1_9b/rs1k` | `dopt_b1_9b/rs1k2` (fresh LoRA, optimizer, sampler; `adv_scale.json` from the same seed file) |
 | Drive folder | `orchard/project/dopt_b1_9b/rs1k` | `orchard/project/dopt_b1_9b/rs1k2` |
 | stage name | `98_rs1k_9b` | `98a_rs1k2_9b` |
 
-The diff of the two stage files is these three assignments (`RUN`, `ME`, `ST`), one message text and the comment
-header. Unchanged: tree `impl_rs1k` (MD5SUMS checked), `pool_rs1`, `harness_rs1`, T1pub stack, `SPEC.env`, draw 103 /
+The diff of the two stage files is these three assignments (`RUN`, `ME`, `ST`), the seven wait lines in place of the
+one abort line, and the comment header. Unchanged: tree `impl_rs1k` (MD5SUMS checked), `pool_rs1`, `harness_rs1`, T1pub stack, `SPEC.env`, draw 103 /
 14 / 11, 2-call window, estimator c, lr 1e-5, KL .05 `low_var_kl`, `DOPT_B1_PR_WINDOW=6`, `rs1k2/STOP_REQUEST`,
 checkpoint every update with its Drive backup. The comment on the `use_kl_loss` line of `impl_rs1k/configs/b1_9b.yaml`
 still names cs3 as the reference; the reference is `model.path` = the start file's `START_MODEL`.
@@ -287,17 +314,19 @@ Unchanged: `measure_orch_rs1.sh`, the held-out files, `t4pair3.py` / `pair3_fam.
 `ls stages/*.sh | sort` (the chain's own listing) gives `98_rs1k_9b.sh`, `98a_rs1k2_9b.sh`, `98b_evalrs1k2_9b.sh`,
 `99_evalrs1k_9b.sh`: after stage 98 ends the chain picks 98a, then 98b, then 99.
 
-- Stage 99 (the measurement of the stopped cs3-start run) is skipped by its own first check: the new file
-  `dopt_b1_9b/rs1k_eval/STOP` (written 23:04) makes it log "rs1k_eval/STOP present: nothing to do" and exit 0.
+- Stage 99 (the measurement of the cs3-start run) can be skipped by its own first check: a file
+  `dopt_b1_9b/rs1k_eval/STOP` makes it log "rs1k_eval/STOP present: nothing to do" and exit 0. Written 23:04 and
+  renamed to `rs1k_eval/STOP.held` at 23:10 after the amendment (no stage had read it), so stage 99 is as installed
+  while rs1k is not stopped; renaming it back restores the skip.
 - Stage 98 is ended by its own stop file `dopt_b1_9b/rs1k/STOP_REQUEST`. `b1_stage_9b.sh` looks for it every 20 loop
   rounds (about 10 minutes), stops the trainer, writes `rs1k/DONE` and exits 0, so no `.failed` marker is written.
   **Not written as of 12-14 23:10.** The coordinator's log line of 22:58 in `analysis/overnight_20261204.md` records a
   later message to this session (f645f3b4: the new-start stage files to be installed with the start left open, rs1k
   not to be stopped); it had not been delivered when the install finished, so stage 98 was left running untouched
   (update 2 in progress, step 1 checkpointed 22:51 and on Drive 22:54).
-- State this leaves: when stage 98 ends for any reason, the chain starts 98a on the t4d1c-38 start, and stage 99 is
-  skipped while `rs1k_eval/STOP` exists. Both are undone by new-file means only where the stage allows it
-  (`rs1k_eval/STOP` is a file of this install and no stage has read it yet).
+- State since 23:10: when stage 98 ends for any reason, the chain starts 98a, which waits for `START_rs1k2.env` with
+  the GPUs idle; 98b and 99 are behind it. Hand-over once the start is sent: write `START_rs1k2.env` (last file), then
+  `rs1k_eval/STOP` and `rs1k/STOP_REQUEST` on the coordinator's order.
 
 ### 10.6 Think budget on held-out T4 (stored episodes, `~/rs1_genread/think_heldout.py`, CPU read)
 
@@ -331,10 +360,11 @@ stage start 22:14:14, checkpoint 22:51:14), the line rs1k2's is to be read again
 ### 10.8 Files created for rs1k2
 
 Orchard: the nine entries of 10.1; `dopt_b1_9b/rs1_prep/up_k2/` (`gen_k2.py`, `install_k2.sh`, `merge_t4d1c38.log`,
-`out/` with the built copies); `dopt_b1_9b/rs1k_eval/STOP`. `dopt_b1_9b/rs1k/STOP_REQUEST` is not written. The stages create
+`out/` with the built copies; for the amendment `gen_k2b.py`, `install_k2b.sh`, `out_b/`, `withdrawn/`);
+`dopt_b1_9b/rs1k_eval/STOP.held`. `dopt_b1_9b/rs1k/STOP_REQUEST` is not written. The stages create
 `dopt_b1_9b/rs1k2`, `dopt_b1_9b/rs1k2_eval` and their Drive folders.
 
-Repository: `up_k2/gen_k2.py`, `up_k2/install_k2.sh`, `installed_k2/`.
+Repository: `up_k2/` (the four scripts), `installed_k2/`.
 
 Build method: `gen_k2.py` on the login node, every file from the installed rs1k files by exact replacements, each
 asserted. The merge ran on the login node (310 s, CPU). Not run before the chain started it: any step of stage 98a or
