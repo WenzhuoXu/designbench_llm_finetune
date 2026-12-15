@@ -1,0 +1,4 @@
+6e0b9048a32b5f2b88cc5162e86ad49f  eval_rs1k2.sh
+18d096a1dd9322571933e9a635c92900  readouts_rs1k2.sh
+6c72dd0efb3bee8bca76f8ec34796a3a  measure_orch_rs1.sh
+54b5e863a52f17523edcbc787f886c7b  REF2_rs1k2.env

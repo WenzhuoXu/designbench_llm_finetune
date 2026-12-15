@@ -198,3 +198,144 @@ training step, the reference pass in rs1's mode, the stage files themselves.
    `t4d1_prep`, `dopt_sft/stages`, `dopt_sft/code` except stage 93's `.done`).
 5. The think-budget figures quoted for KL 0.05 (.006-.016 over t4d1c's 18 updates) come from a run with
    `loss_agg_mode: token-mean`; rs1k keeps rs1's `seq-mean-token-mean`, as decided.
+
+## 10. rs1k2: the same stage from the t4d1c step 38 start (order of 12-14 evening)
+
+Decision: the mixed-family run builds on the T4 result instead of starting again from cs3. t4d1c (T4 discrete-choice
+RL from cs3) stopped by its progress rule at update 38; held-out T4 at step 38 against cs3: stage reading .669 vs .616
+(`dopt_b1_9b/t4d1c2_eval/tables/`). **Installed 12-14 23:04:35 EST** as chain stages `98a_rs1k2_9b.sh` and
+`98b_evalrs1k2_9b.sh`.
+
+### 10.1 Installed files
+
+| file (under `/project/community/wxu2`) | md5 |
+|---|---|
+| `dopt_sft/stages/98a_rs1k2_9b.sh` | 9ee016bb67dddaf0e45cd66bc5072938 |
+| `dopt_sft/stages/98b_evalrs1k2_9b.sh` | 35525aff8c26032b975a552466b7e6de |
+| `dopt_b1_9b/rs1_prep/START_rs1k2.env` | 5ee40c1171c629cdb2cb92ac5f0a5107 (sha1 eeccbc4fbae9b486e9cc3a2f813ba38a2a122989) |
+| `dopt_b1_9b/rs1_prep/REF2_rs1k2.env` | 54b5e863a52f17523edcbc787f886c7b |
+| `dopt_b1_9b/rs1_prep/eval_rs1k2.sh` | 6e0b9048a32b5f2b88cc5162e86ad49f |
+| `dopt_b1_9b/rs1_prep/readouts_rs1k2.sh` | 18d096a1dd9322571933e9a635c92900 |
+| `dopt_b1_9b/rs1_prep/MD5SUMS_evalk2` | 02ef09e9371a088e8ec69b47ee9b9b3e |
+| `dopt_b1_9b/merged_t4d1c38/` (17 files, 18 GB) | `MERGE.json` 9783ff892ef56d8d83354a07835973f7 |
+| `dopt_b1_9b/merged_t4d1c38.SHA1SUMS` | 16c166c83715082cbcae9b73f11616de |
+
+Each by temp name + `mv` (`up_k2/install_k2.sh`; the merged directory by `merge_sft_adapter.py`'s own `.tmp` +
+rename), no CR character. The installer's comparison before and after: stages 93-99 (98 and 99 included),
+`eval_rs1k.sh`, `readouts_rs1k.sh`, `measure_orch_rs1.sh`, `MD5SUMS_evalk`, `START_rs1k.env`, `SPEC.env`,
+`HELDOUT.md5`, `HARNESS_RS1.md5`, `T1PUB_STACK.md5`, `rs1k/START_USED.env`, `merged_run3/MERGE.json`,
+`merged_run3.SHA1SUMS` and the tree `impl_rs1k` (its `MD5SUMS` passes) are unchanged by md5; `MD5SUMS_evalk` (stage
+99) and `MD5SUMS_evalk2` pass. Copies: `installed_k2/` beside this page.
+
+### 10.2 The start
+
+`dopt_b1_9b/merged_t4d1c38` = t4d1c step 38 merged on cs3, a stored merged directory with `MERGE.json`, the form cs3
+itself has (`merged_run3`), so stage 98's code runs unchanged and a later chain job on another node needs no merge.
+Made 12-14 22:56-23:01 by `rl9beval_orch/drc/rl9beval/src/merge_sft_adapter.py` (CPU, `--dry-run` first; log
+`rs1_prep/up_k2/merge_t4d1c38.log`): `--base dopt_b1_9b/merged_run3 --adapter dopt_b1_9b/t4d1c2_eval/adapter_step38
+--expect-modules 248`. Adapter sha1 2df093e33c6575187c29c22d3bc786d553da9800 (checked before the merge; r 64, alpha
+128, scale 2; converted by stage 97 from `t4d1c/ckpt_gpg/global_step_38/actor`); 248 modules merged; the same command
+stage 97 ran into the node's `/tmp` for its measurement. `merged_t4d1c38.SHA1SUMS`: the 13 small files and shard 4
+hashed at install, shards 1-3 with the sha1 the merge script took when it wrote them; stage 98a checks the whole list
+on the first start of each chain job. The 12 non-weight files other than `MERGE.json` are byte-equal to
+`merged_run3`'s. The fresh LoRA (r64 / a128) sits on this model, so the KL 0.05 reference pass (adapter off) is the
+t4d1c-38 model.
+
+Not measured: t4d1c step 38 on held-out T1pub and T3 (it was trained on T4 only). No such episodes are stored and
+stage 98b does not produce them.
+
+### 10.3 Stage 98a against stage 98
+
+| setting | stage 98 (rs1k) | stage 98a (rs1k2) |
+|---|---|---|
+| start file | `rs1_prep/START_rs1k.env` | `rs1_prep/START_rs1k2.env` |
+| start model | cs3 (`merged_run3`) | t4d1c step 38 on cs3 (`merged_t4d1c38`) |
+| KL 0.05 reference | cs3 | the t4d1c-38 model |
+| run directory | `dopt_b1_9b/rs1k` | `dopt_b1_9b/rs1k2` (fresh LoRA, optimizer, sampler; `adv_scale.json` from the same seed file) |
+| Drive folder | `orchard/project/dopt_b1_9b/rs1k` | `orchard/project/dopt_b1_9b/rs1k2` |
+| stage name | `98_rs1k_9b` | `98a_rs1k2_9b` |
+
+The diff of the two stage files is these three assignments (`RUN`, `ME`, `ST`), one message text and the comment
+header. Unchanged: tree `impl_rs1k` (MD5SUMS checked), `pool_rs1`, `harness_rs1`, T1pub stack, `SPEC.env`, draw 103 /
+14 / 11, 2-call window, estimator c, lr 1e-5, KL .05 `low_var_kl`, `DOPT_B1_PR_WINDOW=6`, `rs1k2/STOP_REQUEST`,
+checkpoint every update with its Drive backup. The comment on the `use_kl_loss` line of `impl_rs1k/configs/b1_9b.yaml`
+still names cs3 as the reference; the reference is `model.path` = the start file's `START_MODEL`.
+
+### 10.4 Stage 98b against stage 99
+
+| setting | stage 99 | stage 98b |
+|---|---|---|
+| run measured | `rs1k` (`rs1k/DONE`) | `rs1k2` (`rs1k2/DONE`), the last checkpoint N, merged on `merged_t4d1c38` in the node's `/tmp` |
+| output | `dopt_b1_9b/rs1k_eval` | `dopt_b1_9b/rs1k2_eval` (Drive `orchard/project/dopt_b1_9b/rs1k2_eval`) |
+| scripts, file list | `eval_rs1k.sh`, `readouts_rs1k.sh`, `MD5SUMS_evalk` | `eval_rs1k2.sh`, `readouts_rs1k2.sh`, `MD5SUMS_evalk2` (+ `measure_orch_rs1.sh`, `REF2_rs1k2.env`) |
+| arm | `rs1k_qwen35_9b_g<N>` | `rs1k2_qwen35_9b_g<N>` |
+| reference episodes | cs3's stored (`rs1_prep/start_ref/cs3/{T1pub,T4,T3}`) = the run's start | cs3's stored, the same three folders; cs3 is not this run's start, so the start file carries `REF_NAME=cs3` beside `START_NAME=t4d1cg38` |
+| tables | `pair3_rs1k_vs_start_<F>.md` | `rs1k2_eval/tables/pair3_rs1k2_vs_cs3_{T1pub,T4,T3}.md` (+ `readout_rs1k2_<F>`, `readout_cs3_<F>`, `pair_rs1k2_cs3_<F>`) |
+| second T4 reference | none | t4d1c step 38's 30 stored held-out T4 episodes: `pair3_rs1k2_vs_t4d1cg38_T4.md` (+ `readout_t4d1cg38_T4`, `pair_rs1k2_t4d1cg38_T4`) |
+| stop file | `rs1k_eval/STOP` | `rs1k2_eval/STOP` |
+
+The second T4 pairing is included. The readout script takes the reference from the start file (`START_ENV`,
+`START_REF_T4`), so it needed names only: `readouts_rs1k2.sh` names its titles and tables by `REF_NAME`, and
+`eval_rs1k2.sh` calls it a second time with `START_ENV=rs1_prep/REF2_rs1k2.env FAMS=T4` (4 added lines; a failure of
+that call does not change the stage's exit code, as for the first call). The 30 episodes
+(`t4d1c2_eval/meas/runs/sft/episodes_T4/t4d1c_qwen35_9b_g38`) were measured by stage 97 with the same
+`measure_orch_rs1.sh` on the same `rs1_prep/heldout/T4.jsonl`, seeds 0-2, and carry the same 30 file names as cs3's.
+Unchanged: `measure_orch_rs1.sh`, the held-out files, `t4pair3.py` / `pair3_fam.py`.
+
+### 10.5 Chain order and the end of the cs3-start run
+
+`ls stages/*.sh | sort` (the chain's own listing) gives `98_rs1k_9b.sh`, `98a_rs1k2_9b.sh`, `98b_evalrs1k2_9b.sh`,
+`99_evalrs1k_9b.sh`: after stage 98 ends the chain picks 98a, then 98b, then 99.
+
+- Stage 99 (the measurement of the stopped cs3-start run) is skipped by its own first check: the new file
+  `dopt_b1_9b/rs1k_eval/STOP` (written 23:04) makes it log "rs1k_eval/STOP present: nothing to do" and exit 0.
+- Stage 98 is ended by its own stop file `dopt_b1_9b/rs1k/STOP_REQUEST`. `b1_stage_9b.sh` looks for it every 20 loop
+  rounds (about 10 minutes), stops the trainer, writes `rs1k/DONE` and exits 0, so no `.failed` marker is written.
+  **Not written as of 12-14 23:10.** The coordinator's log line of 22:58 in `analysis/overnight_20261204.md` records a
+  later message to this session (f645f3b4: the new-start stage files to be installed with the start left open, rs1k
+  not to be stopped); it had not been delivered when the install finished, so stage 98 was left running untouched
+  (update 2 in progress, step 1 checkpointed 22:51 and on Drive 22:54).
+- State this leaves: when stage 98 ends for any reason, the chain starts 98a on the t4d1c-38 start, and stage 99 is
+  skipped while `rs1k_eval/STOP` exists. Both are undone by new-file means only where the stage allows it
+  (`rs1k_eval/STOP` is a file of this install and no stage has read it yet).
+
+### 10.6 Think budget on held-out T4 (stored episodes, `~/rs1_genread/think_heldout.py`, CPU read)
+
+| model | decisions | ending on the 8,000-token think budget | before the first feasible design | after |
+|---|---|---|---|---|
+| cs3 (`rs1_prep/start_ref/cs3/T4`, 30 episodes) | 1,226 | .077 (95) | .350 (62 of 177) | .031 (33 of 1,049) |
+| t4d1c step 38 (`t4d1c2_eval/meas/.../t4d1c_qwen35_9b_g38`, 30 episodes) | 1,255 | **.048 (60)** | .207 (29 of 140) | .028 (31 of 1,115) |
+| rs1 step 8 | | .194 (figure of the order of 12-14; not re-read here) | | |
+
+t4d1c step 38: 18 of 30 episodes have at least one budget end (cs3: 17 of 30); mean think tokens per decision 2,710
+(cs3 2,812).
+
+### 10.7 First update of rs1k2 against rs1k's
+
+rs1k2 has not started (12-14 23:10). rs1k's first update (`rs1k/logs/train_gpg.log` step 1, `phase_times_u1.txt`;
+stage start 22:14:14, checkpoint 22:51:14), the line rs1k2's is to be read against:
+
+| quantity | rs1k update 1 |
+|---|---|
+| `timing_s/gen` | 674 s |
+| `timing_s/ref` (KL reference pass, with the one-time adapter-on forward of 184 s inside it) | 350 s |
+| `timing_s/update_actor` | 795 s |
+| `timing_s/update_weights` / `save_checkpoint` | 21 s / 15 s |
+| `timing_s/step` | 1,899 s |
+| `perf/total_num_tokens` | 11.19 M (997 rows, 735 trained) |
+| `dopt/think_end/budget` | .040 |
+| `dopt/invalid_frac` | .057 |
+| `actor/kl_loss` (coef .05) | 4.4e-5 |
+| `dopt/progress_fixed` | .166 |
+
+### 10.8 Files created for rs1k2
+
+Orchard: the nine entries of 10.1; `dopt_b1_9b/rs1_prep/up_k2/` (`gen_k2.py`, `install_k2.sh`, `merge_t4d1c38.log`,
+`out/` with the built copies); `dopt_b1_9b/rs1k_eval/STOP`. `dopt_b1_9b/rs1k/STOP_REQUEST` is not written. The stages create
+`dopt_b1_9b/rs1k2`, `dopt_b1_9b/rs1k2_eval` and their Drive folders.
+
+Repository: `up_k2/gen_k2.py`, `up_k2/install_k2.sh`, `installed_k2/`.
+
+Build method: `gen_k2.py` on the login node, every file from the installed rs1k files by exact replacements, each
+asserted. The merge ran on the login node (310 s, CPU). Not run before the chain started it: any step of stage 98a or
+98b, the second readout call.

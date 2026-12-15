@@ -1,0 +1,63 @@
+{
+ "base": "/project/community/wxu2/dopt_b1_9b/merged_run3",
+ "base_revision": "merged_run3",
+ "adapter": "/project/community/wxu2/dopt_b1_9b/t4d1c2_eval/adapter_step38",
+ "adapter_sha1": "2df093e33c6575187c29c22d3bc786d553da9800",
+ "r": 64,
+ "lora_alpha": 128.0,
+ "scale": 2.0,
+ "modules_merged": 248,
+ "module_kinds": {
+  "model.language_model.layers.N.linear_attn.in_proj_a.weight": 24,
+  "model.language_model.layers.N.linear_attn.in_proj_b.weight": 24,
+  "model.language_model.layers.N.linear_attn.in_proj_qkv.weight": 24,
+  "model.language_model.layers.N.linear_attn.in_proj_z.weight": 24,
+  "model.language_model.layers.N.linear_attn.out_proj.weight": 24,
+  "model.language_model.layers.N.mlp.down_proj.weight": 32,
+  "model.language_model.layers.N.mlp.gate_proj.weight": 32,
+  "model.language_model.layers.N.mlp.up_proj.weight": 32,
+  "model.language_model.layers.N.self_attn.k_proj.weight": 8,
+  "model.language_model.layers.N.self_attn.o_proj.weight": 8,
+  "model.language_model.layers.N.self_attn.q_proj.weight": 8,
+  "model.language_model.layers.N.self_attn.v_proj.weight": 8
+ },
+ "max_abs_delta": {
+  "model.language_model.layers.N.mlp.down_proj.weight": 9.954591951100156e-05,
+  "model.language_model.layers.N.mlp.gate_proj.weight": 0.00021079045836813748,
+  "model.language_model.layers.N.mlp.up_proj.weight": 0.00020774049335159361,
+  "model.language_model.layers.N.linear_attn.in_proj_qkv.weight": 0.00025982310762628913,
+  "model.language_model.layers.N.self_attn.q_proj.weight": 0.00019753395463339984,
+  "model.language_model.layers.N.linear_attn.in_proj_a.weight": 0.00018207253015134484,
+  "model.language_model.layers.N.linear_attn.in_proj_b.weight": 0.00015714105393271893,
+  "model.language_model.layers.N.linear_attn.in_proj_z.weight": 0.00022398875444196165,
+  "model.language_model.layers.N.linear_attn.out_proj.weight": 0.0001501674996688962,
+  "model.language_model.layers.N.self_attn.k_proj.weight": 0.00016386809875257313,
+  "model.language_model.layers.N.self_attn.o_proj.weight": 9.208377014147118e-05,
+  "model.language_model.layers.N.self_attn.v_proj.weight": 0.00019213136692997068
+ },
+ "dtype": "bf16 (as the snapshot)",
+ "shards": {
+  "model.safetensors-00001-of-00004.safetensors": "8f4b075543d9285e0184277ea02b0d9b13895fd0",
+  "model.safetensors-00002-of-00004.safetensors": "7fa2cb30236834928e67a913e100355266aafc54",
+  "model.safetensors-00003-of-00004.safetensors": "148d6e9858aa96b5eb3144bc4616051b87547232",
+  "model.safetensors-00004-of-00004.safetensors": "f45fcef7461934597d5582ce1bc5b65a09cec654"
+ },
+ "copied_files": [
+  ".gitattributes",
+  "LICENSE",
+  "MERGE.json",
+  "README.md",
+  "chat_template.jinja",
+  "config.json",
+  "merges.txt",
+  "model.safetensors.index.json",
+  "preprocessor_config.json",
+  "tokenizer.json",
+  "tokenizer_config.json",
+  "video_preprocessor_config.json",
+  "vocab.json"
+ ],
+ "generation_config_written": false,
+ "seconds": 309.7,
+ "created": "2026-12-14 23:01:27"
+}
