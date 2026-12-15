@@ -1,0 +1,8 @@
+ff4bc8f7840626811780a0e39a1289eb  eval_t4d1p.sh
+437dea4a489f0b05901ab1b6f928f6d8  decide_start_t4d1p.sh
+8de0b97697aa344c361bab4c678e0155  start_rule_t4d1p.py
+21869a944c14f38a3672137d6bb42d88  ../t4d1_prep/score_t4d1.sh
+22c5f0aea63eedf25c7163abbe1eb5d2  ../t4d1_prep/merge_start_t4d1.sh
+fcefca07b580bb1d7ddcf733c1259cbb  ../t4d1_prep/start_rule_t4d1.py
+7882dff820ef122a39f16cc123de6118  ../t4d1_prep/SPEC.env
+ef7d6afea6b7f4c2e32991de61be8ca2  ../t4d1_prep/kit/KIT.md5

@@ -509,3 +509,126 @@ Repository: `up_s8/`, `installed_s8/`.
 
 Not run before the chain started it: any part of `lab27s8_train.sh` (training command, Drive copy, merge, SHA1SUMS,
 start-file write), the changed reference loop of `eval_rs1k2.sh`.
+
+## 12. Path stage 3 (t4d1p) and the parent reference of 98b (order of 12-15 09:30)
+
+State read 12-15 09:29-09:37 (Orchard clock): stage 98_0 ended rc=0 at 04:33:58 (4 h 29 min); `merged_lab27s8`,
+`merged_lab27s8.SHA1SUMS` and `START_rs1k2.env` written; stage 98a (rs1k2 from lab27 step 8) running since 04:33:58,
+update 10 saved, no `STOP_REQUEST`. **Installed 12-15 09:37:27:** chain stages `98c_t4d1p_9b.sh` (path stage 3) and
+`98d_evalt4d1p_9b.sh` (its held-out T4 measurement), and 98b's parent-reference file.
+
+### 12.1 Installed files
+
+| file (under `/project/community/wxu2`) | md5 |
+|---|---|
+| `dopt_sft/stages/98c_t4d1p_9b.sh` | 1e2b029d2b4fecb202a443593a36c287 |
+| `dopt_sft/stages/98d_evalt4d1p_9b.sh` | 2b64d668344aebcd8970d9035d9631eb |
+| `dopt_b1_9b/t4d1p_prep/decide_start_t4d1p.sh` (the start rule) | 437dea4a489f0b05901ab1b6f928f6d8 |
+| `dopt_b1_9b/t4d1p_prep/start_rule_t4d1p.py` (rule d: 98b's table and episodes) | 8de0b97697aa344c361bab4c678e0155 |
+| `dopt_b1_9b/t4d1p_prep/eval_t4d1p.sh` | ff4bc8f7840626811780a0e39a1289eb |
+| `dopt_b1_9b/t4d1p_prep/MD5SUMS_stage_p` (the three files above and `t4d1_prep`'s `score_t4d1.sh`, `merge_start_t4d1.sh`, `start_rule_t4d1.py`, `SPEC.env`, `kit/KIT.md5`; checked by 98c and 98d at start) | c4f363e1d2881b13889d912244f0f3d0 |
+| `dopt_b1_9b/rs1_prep/REF_PARENT_rs1k2.env` | db4d7415797594ea786a0cc950bcc73f |
+| `dopt_b1_9b/rs1_prep/start_ref/lab27s8/T1pub/` (12 episodes; md5 list `start_ref/lab27s8.T1pub.MD5SUMS`) | rclone check against Drive: 0 differences |
+
+New files only (`up_p3/install_p3.sh`; `t4d1p_prep` built under a temp name and renamed in, each file by temp name +
+`mv`, no CR character). The installer's md5 comparison before and after over every stage file, every script / env /
+md5 list of `rs1_prep` and `t4d1_prep`, `impl_t4d1/MD5SUMS`, `t4d1c/QUOTAS.json`, `rs1k2/START_USED.env`: unchanged;
+`MD5SUMS_stage_c2`, `impl_t4d1/MD5SUMS`, `MD5SUMS_evalk2`, `MD5SUMS_stage_p` pass. Chain order (`ls | sort`, C locale
+and en_US.UTF-8): 98a, 98b, 98c, 98d, then 99 (skipped by `rs1k_eval/STOP`). Copies: `installed_p3/`.
+
+### 12.2 Parent reference of 98b (order A)
+
+`REF_PARENT_rs1k2.env` (read by `eval_rs1k2.sh` at the readout, section 11.4): `REF_NAME=lab27s8`,
+`REF_FAMS="T1pub T4 T3"`, `START_REF_<F>=rs1_prep/start_ref/lab27s8/<F>`. 98b then writes, beside the cs3 tables
+(`pair3_rs1k2_vs_cs3_<F>`), `pair3_rs1k2_vs_lab27s8_<F>` for T1pub ((a) / (b)), T4 and T3.
+
+- T1pub: 12 files from Drive `lab27/step8/meas/orchard_adapter/T1pub/runs/sft/episodes_T1pub/lab27s8_qwen35_9b`,
+  placed 09:32 (same 12 file names as cs3's; header: adapter 053da83278f3 merged on base; think budget reached on 9
+  of 485 decisions, .019).
+- T4 and T3: not on Drive at 09:37. They go to `rs1_prep/start_ref/lab27s8/T4` and `.../T3` (30 files each,
+  `<problem>__s{0,1,2}.jsonl`) when drc has them; new folders, no file edit. A family whose folder is empty at 98b's
+  readout gives a logged readout error for that family only.
+- The candidate `REF_PARENT_rs1k2.env.lab27s8` (T1pub only) of section 11 is not used.
+
+### 12.3 Stage 98c against stage 96
+
+Method unchanged: `impl_t4d1` (MD5SUMS checked), `harness_rs1`, kit, `pool_t4d1` (sha1 58c8e09b), `SPEC.env` (K_T4 2),
+`b1_9b_t4d1` config (KL 0.05 to the start model, fresh LoRA r64, lr 1e-5, checkpoint every update), flat-progress rule
+with stage 96's window (`DOPT_B1_PR_WINDOW=12`: first decision at update 36), stop file `t4d1p/STOP_REQUEST`.
+`impl_t4d1/scripts/b1_stage_9b.sh` has no think-budget stop of its own (its md5 equals `impl_rs1k`'s); the think line
+acts through `STOP_REQUEST`, as for t4d1c. `diff` of the code against stage 96:
+
+| | stage 96 | stage 98c |
+|---|---|---|
+| run dir | `t4d1c`, continued from step 17 (`CONT_FROM`, `DONE` rename) | `t4d1p`, new run from update 0; those lines removed |
+| first check | `rs1/DONE` | `MD5SUMS_stage_p`; `rs1k2/DONE` or `98a_rs1k2_9b.failed` |
+| start | `t4d1_prep/START_cs3.env` | `t4d1p/START.env`, written at the first start by `decide_start_t4d1p.sh` (12.4); a chain USR1 during the rule exits 75 |
+| quotas | `quotas_t4d1.py` on the pool report and rs1's log lines | `t4d1c/QUOTAS.json` copied after its `pool_sha1` is compared with `SPEC.env` (the counts of record; rs1's log lines went with the storage loss) |
+| `fin_cache` seed | from `t4d1/fin_cache` | from `t4d1c/fin_cache` (finishes keyed by problem and design) |
+
+Unchanged lines: impl / config / harness / kit / pool checks, finisher import, `merge_start_t4d1.sh`,
+`START_USED.sha1` binding, SHA1SUMS check of the start model in the background, `adv_scale.json` seed, host solver
+lines, exports, the loop with chain USR1 -> exit 75, phase times after update 1. The run resumes across the chain
+boundary from its last checkpoint (`resume_mode auto`), with `START.env` already written.
+
+### 12.4 Where the start rule is implemented
+
+`t4d1p_prep/decide_start_t4d1p.sh` (run by 98c on the node's CPU when `t4d1p/START.env` is absent), reading files only:
+
+| | condition read from | outcome |
+|---|---|---|
+| a | `stages/98a_rs1k2_9b.failed`; `rs1k2/DONE`; `rs1k2/ckpt_gpg/latest_checkpointed_iteration.txt` | failed / missing -> fallback |
+| b | last stop line of `rs1k2/LOG.txt` (`[b1] STOP: ...`): must carry the rule's `STOP (flat for two windows)` | a stop by `rs1k2/STOP_REQUEST` (the think line, or any other) -> fallback |
+| c | `stages/98b_evalrs1k2_9b.done`, `rs1k2_eval/meas/EVAL_DONE`, no `rs1k2_eval/STOP` | 98b failed or not complete -> fallback |
+| d | `start_rule_t4d1p.py`: `rs1k2_eval/tables/pair3_rs1k2_vs_lab27s8_T1pub.json`, `pairs.rs1k2.cells.all.a.mean` (three-seed paired (a), rs1k2 - lab27 step 8); think-budget rate = decisions with `reply.think_end == "budget"` over all decisions of rs1k2's 12 / 30 / 30 held-out episodes per family | (a) < 0, a rate > .15 in any family, or table / episodes missing -> fallback |
+| else | | checkpoint start |
+
+- **Checkpoint start:** rs1k2's last checkpoint N (the update the rule stopped at); 98b's converted adapter
+  `rs1k2_eval/adapter_stepN` (converted here if absent) merged on rs1k2's own start `merged_lab27s8` into
+  `dopt_b1_9b/merged_rs1k2g<N>` with `MERGE.json` and `merged_rs1k2g<N>.SHA1SUMS` (`merge_sft_adapter.py`, 248 modules;
+  about 5 minutes, GPUs idle). `START_NAME=rs1k2g<N>`, `START_REF_T4` = 98b's 30 T4 episodes of rs1k2.
+- **Fallback:** `START_MODEL=dopt_b1_9b/merged_lab27s8`, `START_NAME=lab27s8`, `START_REF_T4=rs1_prep/start_ref/lab27s8/T4`.
+- A failed merge of a chosen checkpoint ends the stage (exit 3, log line); it is not turned into a fallback.
+- **Which start and why:** `t4d1p/START.env` (`START_RULE=checkpoint|fallback`, `START_REASON='...'`), copied by the
+  stage to `t4d1p/START_USED.env`; one line in `t4d1p/LOG.txt` (`[b1] start rule: start = ...`) and in the stage's chain
+  log; rule d's numbers in `t4d1p/START_RULE.json`.
+- Run on stored files at install: `start_rule_t4d1p.py` on lab27 step 7's T1pub table and cs3's episodes gives (a)
+  -.0047 and rates T1pub .006, T4 .077 (95 of 1,226, the figure of 10.6), T3 .068; `decide_start_t4d1p.sh` into a
+  scratch run directory on the login node wrote a fallback `START.env` (reason "rs1k2/DONE is missing"), which sources
+  cleanly. The checkpoint branch (conversion, merge, SHA1SUMS) has not run.
+
+### 12.5 Stage 98d and `eval_t4d1p.sh`
+
+98d = stage 97 with the names changed and the continuation checks removed. `eval_t4d1p.sh` = `eval_t4d1c2.sh` with run
+`t4d1p`, output `t4d1p_eval`, arm `t4d1p_qwen35_9b_g<N>` (scorer arm `t4d1pg<N>`), merged on the run's start
+(`t4d1p/START_USED.env`). Tables in `t4d1p_eval/tables`, the same three readings and before / after-both-feasible split:
+`score_t4d1pg<N>_vs_cs3.md` (cs3's stored episodes) and `score_t4d1pg<N>_vs_<start>.md` with `<start>` = `rs1k2g<M>`
+(98b's T4 episodes) or `lab27s8` (step 8's T4 episodes from drc), each with its `target_*.json` line. Without the
+start's 30 episodes in `START_REF_T4` the second table is left out with a log line. Resumes across the chain boundary
+as stage 97 (per-decision checkpoints, exit 75).
+
+### 12.6 Expected times and rs1k2's first update
+
+- rs1k2: about 27 min an update; update 18 and the rule's first decision about 13:00; chain job 186248 ends about
+  12:28 (98a exits 75, successor 186350 reruns it).
+- 98b after rs1k2's stop: three families on four cards (stage 97, T4 alone, took 57 min).
+- 98c: start rule and merge about 5-8 min; then t4d1c's pace, about 7.5 min an update (t4d1c updates 32-38), first
+  rule decision at update 36 = about 4.5 h after its start at the earliest.
+
+rs1k2 update 1 (`rs1k2/phase_times_u1.txt`, `train_gpg.log`) against rs1k update 1 (10.7):
+
+| | rs1k (cs3 start) | rs1k2 (step-8 start) |
+|---|---|---|
+| `timing_s/gen` | 674 s | 716 s |
+| `timing_s/update_actor` | 795 s | 773 s |
+| `timing_s/update_weights` / `save_checkpoint` | 21 / 15 s | 20 / 15 s |
+| `timing_s/step` | 1,899 s | 1,907 s |
+| `dopt/think_end/budget` | .040 | .031 |
+| `dopt/invalid_frac` | .057 | .033 |
+
+### 12.7 Files created for this order
+
+Orchard: the entries of 12.1; `dopt_b1_9b/rs1_prep/up_p3/` (`gen_p3.py`, `install_p3.sh`, the three source files,
+`out/`). The stages create `dopt_b1_9b/t4d1p`, `dopt_b1_9b/t4d1p_eval`, for a checkpoint start
+`dopt_b1_9b/merged_rs1k2g<N>` and its SHA1SUMS, scorer files under `dopt_b1_9b/t4d1_score`, and the Drive folders
+`orchard/project/dopt_b1_9b/t4d1p` and `.../t4d1p_eval`. Repository: `up_p3/`, `installed_p3/`.
