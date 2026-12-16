@@ -924,3 +924,44 @@ Installed 12-16 10:04:27 EST on the coordinator's yes, before 98g started (dopt_
 cecab76a563cc16190f8c3107b94bd0f (IMPL impl_imp1c, POOL pool_imp1c, I5 imp1c_prep). `stages/98i_evalimp1_9b.sh` stays
 as installed (55fd005333ac9b11675a7e8f90efd235): it and imp1_prep/eval_imp1.sh read neither a pool nor an impl. No
 `.failed` or temp file in `stages/`.
+
+## 17. imp1 update 1: phase times and the local-search tail (coordinator 12-16 15:50)
+
+Read from `imp1/logs/train_gpg.log` (step:1 line), `imp1/rollouts_gpg/step00001` (512 session logs) and
+`imp1/lsearch_cache` (reader `dopt_b1_9b/imp1_u1/u1_times.py`). Start rs1k3g26 (rule: checkpoint), gpg from 14:19:30.
+
+| phase | imp1 update 1 | floor: rs1k3, same harness and draw size, median of 26 |
+|---|---|---|
+| generation (incl. every op_step: solver + reward) | 4,912 s | 781 s |
+| ref log-prob | 374 s (first update: fsdp first forward 196 s) | 176 s |
+| optimizer (update_actor) | 841 s | 821 s |
+| weights + checkpoint | 35 s | about 35 s |
+| step | 6,208 s | 1,837 s |
+
+- Local searches: 199 run in update 1 (median 20 calls, 431 s wall, max 617 s, 21.5 s a call), 23.8 search-hours.
+  71 of them (8.5 h) on designs known before the update (L(d0) and the start incumbent of a pool start), 128 (15.3 h)
+  on incumbents the policy reached. Cache hits: 15 of the 36 seeded searches were starts drawn in update 1; no hit
+  count is logged (lsearch.STATS stays in the worker processes).
+- Concurrency: 40-50 searches at once from 14:40 to 15:10, then a tail of 1-9 from 15:20 to 15:47.
+- Longest session: 4,901 s (several sessions ended together at 15:47, T3 and T4 repair among them: they need no search).
+  Each of the 48 harness processes serves about 11 sessions one op at a time, so a 7-minute search inside op_step
+  holds every other session bound to that process.
+- Other CPU scoring (rs1k reward, fit and render) is inside the same 781 s floor; the optimizer is at its floor.
+
+### 17.1 Fix
+
+Not re-read between updates: the harness processes and agent-loop actors are long-lived and import dopt_rl once,
+so a code change needs one stop at an update boundary, a new impl directory and resume from the last checkpoint.
+
+1. Data, no restart (not installed: writing into the running stage's cache was refused by this session's permission
+   check): the 647 pool-start designs not yet searched (L(d0) and start incumbents of pool_imp1c, ordered by how many
+   starts use them, `imp1_u1/pre_in.jsonl`) run by `dopt_rl.lsearch` with the run's cache `imp1/lsearch_cache`, 16
+   workers, nice 19, through the module's own lock protocol (temp name + rename; identical values). Cost about
+   77 CPU-hours, about 5 h of 16 spare CPUs. Removes about a third of the search work of each update.
+2. Code (impl_imp1d, restart): searches leave op_step. op_step records (d0, incumbent before, incumbent after, calls)
+   and starts each missing search in a detached `dopt_rl.lsearch` process, capped node-wide by slot lock files;
+   the agent loop awaits the cache files with asyncio before op_end, which then computes the lsv1 rewards from the
+   cache. Same reward, same cache keys. Optionally each search evaluates its menu in batches of up to 4 in the same
+   permutation order, keeping only evaluations up to the first improvement (identical result, about 1.5 extra
+   calls an improvement). Expected generation about 25-35 min (generation floor 13 min, about 15 search-hours over
+   about 40 slots overlapping it, a tail of one search), step about 45-50 min against 103.
