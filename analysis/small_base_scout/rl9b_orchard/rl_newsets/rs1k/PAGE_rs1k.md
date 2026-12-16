@@ -965,3 +965,73 @@ so a code change needs one stop at an update boundary, a new impl directory and 
    permutation order, keeping only evaluations up to the first improvement (identical result, about 1.5 extra
    calls an improvement). Expected generation about 25-35 min (generation floor 13 min, about 15 search-hours over
    about 40 slots overlapping it, a tail of one search), step about 45-50 min against 103.
+
+## 18. imp1d: searches out of the harness step, precompute, resume stage (coordinator 12-16 16:40)
+
+### 18.1 impl_imp1d (installed `dopt_b1_9b/impl_imp1d`, MD5SUMS md5 bbf064091785f833a7291771cbe17910)
+
+Copy of impl_imp1c; four files changed, everything else byte-identical (`diff -rq`).
+
+| file | md5 | change |
+|---|---|---|
+| dopt_rl/lsearch.py | 382807e5d03cc17c89c947b5d1d430e4 | DOPT_LS_SEED may list several read-only caches; `lookup`, `requests_for(ep, nodes)` (the searches V needs that no cache holds, same cache keys), `spawn(req)` (own process, `python -m dopt_rl.lsearch --one REQ`), `--one` (holds one of DOPT_LS_SLOTS node-local fcntl slots, runs `value()` with the stored Result of the design: same lock, record and key; writes `<out>.fail` if it raises) |
+| dopt_rl/harness_worker.py | 4c6f5374feffb219f84c98dad7a5346a | with DOPT_LS_ASYNC=1, an lsv1 decision whose V needs a missing search spawns it and returns r 0 (u is 0 on a valid lsv1 row) with `pending` and the row index; the Step is kept; new op `rewards {key, idx}` scores the kept Steps with the same reward function from the cache. Invalid rows and every other reward are scored in op_step as before; a spawn error falls back to scoring in op_step |
+| dopt_rl/agent_loop.py | 70147effa683c0f9c5f597194bffa103 | after the session's last decision, awaits the pending cache files with `asyncio.sleep(5)` polling (the harness process serves other sessions meanwhile; at most DOPT_LS_WAIT_S 3600 s; a `.fail` ends the wait), then `rewards`, then the session returns and `end` as before |
+| configs/b1_9b.yaml | 527aba4e6890acef5bc20d705694b4a8 | ray env_vars: DOPT_LS_SEED = pool_imp1c/lsearch_seed + imp1d_prep/lsearch_cache; DOPT_LS_ASYNC 1; DOPT_LS_SLOTS 48 (= 16 agent-loop workers x 3 harness processes: at most as many searches at once as update 1 could run); DOPT_LS_SPAWN_LOG imp1/logs/lsearch_spawn.log |
+
+Unchanged: the reward (lsv1 = H(after) - H(before) evaluated by the same function on the same Step; it reads only
+d0 = first feasible node, which later decisions do not change), the search, its cache keys and records, the draw,
+pool, KL, lr, estimator, progress rule, launcher `scripts/b1_stage_9b.sh` (md5 463a56e7769f8b0da6f3cf47c769783e).
+
+Batch-of-4 evaluation: left out. It can return the same design only by discarding the evaluations after the first
+improvement, which are still solver calls, and the searches are CPU-bound with up to 48 running on 64 CPUs, so
+batching buys no wall time.
+
+### 18.2 Precompute
+
+`imp1d_prep/up/pre_run.sh`: 628 searches (rows of `imp1_prep/seed_in_a.jsonl` in none of imp1/lsearch_cache,
+pool_imp1c/lsearch_seed, imp1d_prep/lsearch_cache; 145 of them L(d0); most-used starts first), `dopt_rl.lsearch`
+of impl_imp1 (lsearch.py md5 346b5d50… = impl_imp1c's), 12 workers, nice 19, `srun --overlap --jobid 187461 -c 12`,
+started 16:32:51, into `imp1d_prep/lsearch_cache`; log `imp1d_prep/pre_run.log`, `pre_run.ok` on rc 0. The resume
+reads it through DOPT_LS_SEED at every lookup, so searches that land after the restart are still used.
+
+### 18.3 Stage order in `dopt_sft/stages` (chain_v3 runs `ls *.sh | sort`)
+
+| stage | md5 | state |
+|---|---|---|
+| 98h_imp1_9b.sh | cecab76a563cc16190f8c3107b94bd0f | running (job 187461) |
+| 98h_imp1d_9b.sh | 14cab7a63f97f876f4ce0f60054990e4 | new, installed 16:4x by temp name + mv |
+| 98i_evalimp1_9b.sh | 55fd005333ac9b11675a7e8f90efd235 | unchanged, not moved ('_' sorts before 'd', so 98h_imp1d sorts before 98i) |
+
+98h_imp1d_9b = 98h_imp1_9b's body with IMPL=impl_imp1d, ME=98h_imp1d_9b and a prologue: runs only after
+`stages/98h_imp1_9b.done`; if `imp1/DONE` and `imp1/STOP_REQUEST` are both present it moves them to
+`DONE.98h_imp1` / `STOP_REQUEST.98h_imp1`, appends to imp1/LOG.txt that 98h ended by STOP_REQUEST for the impl
+change (not by the progress rule), and resumes; DONE without STOP_REQUEST (a real rule stop): exit 0; it requires
+START.env, START_USED.sha1 (sha1 compared as in 98h) and a checkpoint, so the start rule and adv_scale seeding never
+rerun. Same RUN, POOL, START_MODEL (KL reference), LoRA + Adam + sampler from `ckpt_gpg` (veRL resume_mode auto,
+launcher line 40), same progress.jsonl and window 6.
+
+### 18.4 Stop path (impl_imp1c `scripts/b1_stage_9b.sh`, the launcher 98h runs)
+
+- Lines 205-215: a 30 s loop; every 20th tick (10 min) it runs progress_rule.py and, on rc 10 OR `$RUN/STOP_REQUEST`,
+  line 212: `stop_trainer; touch $RUN/DONE; log "B1 finished by the progress rule"; exit 0`.
+- Lines 166-169 `stop_trainer`: TERM to the trainer process group, 30 s, KILL. Not tied to an update boundary: it
+  stops whatever the trainer is doing; the last completed update's checkpoint stays (save_freq 1).
+- 98h (lines 161-184) passes the launcher's rc 0 through; chain_v3 then writes `98h_imp1_9b.done`.
+- Readers of DONE: launcher line 74 and 98h line 58 (exit 0), 98i line 26 and eval_imp1.sh line 39 (start the
+  held-out evaluation). progress_rule.py reads only progress.jsonl (one record per finished update; a killed update
+  writes none).
+
+So the launcher's stop path leaves the checkpoint resumable but writes the same DONE and log line as a progress-rule
+end, and stops mid-update. Mechanism proposed instead (not yet done): touch `imp1/STOP_REQUEST` right after update
+2's checkpoint lands (latest_checkpointed_iteration 2), so the stop falls at most 10 min into update 3's rollout,
+before its advantage scale and progress record are written; 98h exits 0; the chain's next stage is 98h_imp1d, which
+moves DONE aside before 98i can run and resumes from step 2.
+
+### 18.5 Expected time per update
+
+Generation floor about 13-15 min (rs1k3 median 781 s; sessions no longer blocked behind a search); searches of an
+update about 128 new-incumbent searches x 431 s = 15 search-hours on 48 slots, overlapping generation, plus the tail
+of searches started by last decisions (one search, about 7-10 min); pool-start and d0 searches come from the
+precompute as it lands. Generation about 25-35 min, ref + update_actor + weights + checkpoint about 18 min: about
+45-55 min per update against 103 in update 1.
