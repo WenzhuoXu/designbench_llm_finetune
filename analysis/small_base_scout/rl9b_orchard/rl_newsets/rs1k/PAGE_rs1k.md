@@ -900,7 +900,7 @@ harness workers, about 75-120 min an update; first progress decision at update 1
 ### 16.6 drc shards excluded (coordinator 12-16 09:40)
 
 The drc episodes come from a drc merge of t4d1pg36 that behaves unlike the Orchard checkpoint, so they are not samples
-of the stage's start policy. New files, built 10:2x; pool_imp1b, impl_imp1 and imp1_prep are untouched:
+of the stage's start policy. New files, built 10:0x; pool_imp1b, impl_imp1 and imp1_prep are untouched:
 
 | file | md5 |
 |---|---|
@@ -918,3 +918,9 @@ NMCNR 87. Repair cells as in 16.3.
 s from pool2's 18 episodes only: DFCFC2 1063.76 (2 values; was 1299.91 from 7), NMCF 385.42 (2; was 391.03 from 3),
 Ramos_PFC 343.54 (2; was 298.90 from 3); HoiLee_AFFC 2846.84, DFCFC1 242.47, NMCNR 1428.88 unchanged; Alfio_RAFFC,
 Qu2017_AZC, Yan_AZ none. 98i is unchanged (it reads harness_rs1 and imp1_prep's evaluation files only).
+
+Installed 12-16 10:04:27 EST on the coordinator's yes, before 98g started (dopt_sft/LOG.txt: last stage START is
+98f): `stages/98h_imp1_9b.sh` replaced by temp name + mv with `imp1c_prep/98h_imp1_9b.sh`, now md5
+cecab76a563cc16190f8c3107b94bd0f (IMPL impl_imp1c, POOL pool_imp1c, I5 imp1c_prep). `stages/98i_evalimp1_9b.sh` stays
+as installed (55fd005333ac9b11675a7e8f90efd235): it and imp1_prep/eval_imp1.sh read neither a pool nor an impl. No
+`.failed` or temp file in `stages/`.
