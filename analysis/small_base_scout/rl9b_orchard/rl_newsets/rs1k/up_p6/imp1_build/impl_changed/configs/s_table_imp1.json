@@ -1,0 +1,476 @@
+{
+ "s": {
+  "T1pub_HoiLee_AFFC": 2846.8372609301096,
+  "T1pub_Leung_DFCFC1": 242.4685897303376,
+  "T1pub_Leung_DFCFC2": 1299.9071001152495,
+  "T1pub_Leung_NMCF": 391.02600856768265,
+  "T1pub_Leung_NMCNR": 1428.8784419243302,
+  "T1pub_Ramos_PFC": 298.89896747037216
+ },
+ "n_episodes": {
+  "T1pub_Alfio_RAFFC": 8,
+  "T1pub_HoiLee_AFFC": 8,
+  "T1pub_Leung_DFCFC1": 8,
+  "T1pub_Leung_DFCFC2": 8,
+  "T1pub_Leung_NMCF": 8,
+  "T1pub_Leung_NMCNR": 8,
+  "T1pub_Qu2017_AZC": 8,
+  "T1pub_Ramos_PFC": 8,
+  "T1pub_Yan_AZ": 8
+ },
+ "n_positive_first_feasible": {
+  "T1pub_Alfio_RAFFC": 0,
+  "T1pub_HoiLee_AFFC": 1,
+  "T1pub_Leung_DFCFC1": 1,
+  "T1pub_Leung_DFCFC2": 7,
+  "T1pub_Leung_NMCF": 3,
+  "T1pub_Leung_NMCNR": 2,
+  "T1pub_Qu2017_AZC": 0,
+  "T1pub_Ramos_PFC": 3,
+  "T1pub_Yan_AZ": 0
+ },
+ "circuits_without": [
+  "T1pub_Alfio_RAFFC",
+  "T1pub_Qu2017_AZC",
+  "T1pub_Yan_AZ"
+ ],
+ "rule": "median positive first-feasible objective over stored training episodes (coordinator 12-16 01:40 item 2)",
+ "sources": [
+  "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes",
+  "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src"
+ ],
+ "episodes": [
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Alfio_RAFFC__s3.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_HoiLee_AFFC__s3.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Leung_DFCFC1__s3.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Leung_DFCFC2__s3.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": 1572.7254232090736
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Leung_NMCF__s3.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Leung_NMCNR__s3.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Qu2017_AZC__s3.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Ramos_PFC__s3.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed3__seed3/T1pub_Yan_AZ__s3.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__t4d1pg36_qwen35_9b__s3",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Alfio_RAFFC__s4.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_HoiLee_AFFC__s4.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Leung_DFCFC1__s4.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Leung_DFCFC2__s4.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": 405.23355007946475
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Leung_NMCF__s4.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Leung_NMCNR__s4.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Qu2017_AZC__s4.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Ramos_PFC__s4.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed4__seed4/T1pub_Yan_AZ__s4.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__t4d1pg36_qwen35_9b__s4",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Alfio_RAFFC__s5.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_HoiLee_AFFC__s5.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Leung_DFCFC1__s5.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Leung_DFCFC2__s5.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Leung_NMCF__s5.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Leung_NMCNR__s5.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Qu2017_AZC__s5.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Ramos_PFC__s5.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed5__seed5/T1pub_Yan_AZ__s5.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__t4d1pg36_qwen35_9b__s5",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Alfio_RAFFC__s6.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_HoiLee_AFFC__s6.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Leung_DFCFC1__s6.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Leung_DFCFC2__s6.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": 1416.3266684189698
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Leung_NMCF__s6.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": 813.4037778900722
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Leung_NMCNR__s6.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Qu2017_AZC__s6.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Ramos_PFC__s6.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed6__seed6/T1pub_Yan_AZ__s6.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__t4d1pg36_qwen35_9b__s6",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Alfio_RAFFC__s7.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_HoiLee_AFFC__s7.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Leung_DFCFC1__s7.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Leung_DFCFC2__s7.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": 1299.9071001152495
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Leung_NMCF__s7.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Leung_NMCNR__s7.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Qu2017_AZC__s7.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Ramos_PFC__s7.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": 298.89896747037216
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed7__seed7/T1pub_Yan_AZ__s7.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__t4d1pg36_qwen35_9b__s7",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Alfio_RAFFC__s8.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_HoiLee_AFFC__s8.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Leung_DFCFC1__s8.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Leung_DFCFC2__s8.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": 762.4726119232628
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Leung_NMCF__s8.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Leung_NMCNR__s8.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Qu2017_AZC__s8.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Ramos_PFC__s8.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/imp1_prep/drc_src/seed8__seed8/T1pub_Yan_AZ__s8.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__t4d1pg36_qwen35_9b__s8",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 2846.8372609301096
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 242.4685897303376
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 1377.8134779902507
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 749.7093948406379
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCF__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 379.812405783104
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCF__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 391.02600856768265
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 524.8081841645696
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 2332.948699684091
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Ramos_PFC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 202.1931541287994
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Ramos_PFC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 484.88326333872755
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Yan_AZ__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Yan_AZ__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  }
+ ]
+}

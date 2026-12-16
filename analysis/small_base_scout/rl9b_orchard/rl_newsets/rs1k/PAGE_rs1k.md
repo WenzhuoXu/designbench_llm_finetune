@@ -823,3 +823,76 @@ there: 98d about 1 h (to about 20:50), 98e about 2 h (to about 22:50), 98f from 
 and SHA1SUMS about 4 min), about 27 min an update as rs1k2, first progress decision at update 18 about 07:00 on
 12-16, the chain boundary (job 186350's limit about 12:25) crossed by resume if it runs on; 98g about 75 min after
 98f stops (about 40 min more if a start family has to be measured).
+
+## 16. Stages 98h / 98i: path stage 5 = imp1, circuits after feasibility (orders of 12-16 00:30, 00:36, 01:40, 05:40, 07:45)
+
+Installed 12-16 10:00 EST behind 98g (98g not yet started; rs1k3 at 21 batches, progress rule "continue" at 09:49).
+Chain order from here: 98f_rs1k3 98g_evalrs1k3 98h_imp1 98i_evalimp1 99_evalrs1k. No `.failed` in `stages/`;
+install_p6.sh's snapshot of every existing stage / prep / impl_rs1k file is unchanged.
+
+### 16.1 Files (Orchard, md5)
+
+| file | md5 |
+|---|---|
+| `dopt_sft/stages/98h_imp1_9b.sh` | 5bb07e0d12a1bbd13fbdf2b3d07d960e |
+| `dopt_sft/stages/98i_evalimp1_9b.sh` | 55fd005333ac9b11675a7e8f90efd235 |
+| `dopt_b1_9b/imp1_prep/decide_start_imp1.sh` | 22c97585be5b8fca91ee9cbffe04b1e2 |
+| `dopt_b1_9b/imp1_prep/start_rule_imp1.py` | 58fa836cea07ae27c4356c184eb397c9 |
+| `dopt_b1_9b/imp1_prep/eval_imp1.sh` | d1f0ad11c79f2790523474de25e724ff |
+| `dopt_b1_9b/imp1_prep/readouts_imp1.sh` | acc7e8610269fd9d4365d31d66cbea44 |
+| `dopt_b1_9b/imp1_prep/SPEC.env` (with POOL_SHA1) | 6ae8428a86fd106e48fd74d9c68a446c |
+| `dopt_b1_9b/imp1_prep/MD5SUMS_stage_i5` / `MD5SUMS_evali5` | 04dc8eb24ec4cca17764100aa7089c85 / b5fd60323109369140b557d51347ce6f |
+| `dopt_b1_9b/impl_imp1/MD5SUMS` (22 files) | 063ab46a2f92137abff2bca872067c6b |
+| `impl_imp1/dopt_rl/reward.py` / `lsearch.py` / `harness_worker.py` | f9a52ec7… / 346b5d50… / f185a9c8… |
+| `impl_imp1/dopt_rl/agent_loop.py` / `adv.py` / `trainer.py` / `pool.py` | 52cbe535… / 28d8649d… / 2975b94c… / 1eacb1bf… |
+| `impl_imp1/configs/b1_9b.yaml` / `s_table_imp1.json` | e27a9e6a… / 1ca7e2f1b44620b01b4d98f03ffc7173 |
+| `dopt_b1_9b/pool_imp1b/pool.jsonl` (4,056 prefixes, sha1 a300dc8f…) | 58f85d3f696e4aec03aa48d923f147fb |
+
+The earlier `imp1_prep/SPEC.env` (00:30 version with T2pub) is kept as `SPEC.env.v0_0030`.
+
+### 16.2 Where the definition is implemented
+
+- Reward: `reward.py` `reward_lsv1` (registry name `lsv1`): r = H(c_after, d_after) − H(c_before, d_before), −0.1 on
+  invalid rows. `lsearch.py`: `first_feasible` (d0), `value` (L(d), cache then `DOPT_LS_SEED`, else the search),
+  `V` = max(0, L(d) − L(d0)) / s, `w_call` = 0.3 + 0.7(41 − c)/40, `H` = w_call · V. `harness_worker.py` op_step
+  records incumbent and absolute calls before and after each reply.
+- gamma: `configs/b1_9b.yaml` `data.dopt_cell_gamma: {T1pub: {improve: 1.0}}` → `pool.py` stamps `info["gamma"]` →
+  `agent_loop.py` session returns; `trainer.py` `_group_stats` per-row gamma → `adv.py` `_gam` in both estimators'
+  reward-to-go and the sampler's group statistics.
+- Start rule: `imp1_prep/decide_start_imp1.sh` + `start_rule_imp1.py` (rs1k3 stop checkpoint merged on merged_t4d1pg36
+  if rs1k3 ended by its progress rule, 98g completed, rs1k3's T1pub (a) vs its start ≥ 0 and no 98g held-out
+  think-budget rate above .15; else merged_t4d1pg36). Writes START_USED, START_RULE.json, LOG.
+- 98i: T1pub raw S_40 (b) vs the actual start with (a) beside it, paired per circuit and seed, se over circuits and
+  over seeds, no local search; T2pub / T3 / T4 raw; each family also against cs3.
+
+### 16.3 Pool `pool_imp1b` (cells and circuits)
+
+| cell | source | entries |
+|---|---|---|
+| T1pub improve | pool2 (lab27 s1/s2) 194 + drc seed3-8 158 | 352 |
+| T1pub improve | Flash continuations that restore | 2,505 |
+| T1pub repair | pool_rs1 503 + initial 9 | 512 |
+| T3 repair | pool_rs1 186 + initial 146 | 332 |
+| T4 repair | pool_rs1 317 + initial 38 | 355 |
+
+T1pub improve per circuit: Leung_DFCFC2 928, Ramos_PFC 809, Leung_NMCF 510, HoiLee_AFFC 252, Alfio_RAFFC 143,
+Leung_DFCFC1 128, Leung_NMCNR 87 (Qu2017_AZC and Yan_AZ have no feasible start in any source). T1pub repair: 9
+circuits (21-81 each); T3 146 problems; T4 38 problems.
+
+drc: 54 episodes re-solved call by call; 7 reach a feasible design and give the 158 entries (DFCFC2 104, NMCF 28,
+Ramos_PFC 26); verified against the problem records they ran on (`imp1_prep/drc_problems.jsonl`, spec equal to the
+T1pub train file; the scoring-only fields witnesses_private / ordinary_rule / better_previous differ).
+`pool_imp1b/lsearch_seed`: 36 finished local searches (pool starts' d0 and incumbents); the rest run in the stage.
+
+### 16.4 s table (`s_table_imp1.json`)
+
+Median positive first-feasible objective per circuit over 72 episodes (pool2's 18 + drc's 54): HoiLee_AFFC 2846.84,
+Leung_DFCFC1 242.47, Leung_DFCFC2 1299.91, Leung_NMCF 391.03, Leung_NMCNR 1428.88, Ramos_PFC 298.90. Alfio_RAFFC,
+Qu2017_AZC, Yan_AZ: none (d0's objective is used).
+
+### 16.5 Cost
+
+Local search, measured on Ramos_PFC: 20 ngspice calls (the cap) in 979-1004 s wall, 46-48 s a call on the chain node
+under rs1k3's load (6 searches in parallel); 01:28 measurement 665-707 s solve for 20 calls. Expected per update:
+about 30 min rollout (rs1k3's rate) plus about 250 searches (d0 of new starts, each new incumbent) spread over the 48
+harness workers, about 75-120 min an update; first progress decision at update 18, crossing chain jobs by resume.
