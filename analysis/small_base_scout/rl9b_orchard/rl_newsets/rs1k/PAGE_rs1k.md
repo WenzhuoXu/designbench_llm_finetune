@@ -748,3 +748,78 @@ with exit 0.
 **Expected duration.** Main measurement 72 episodes: about 60-70 min (98b: 72 episodes in 71 min; lab27 step 5's T4 +
 T2pub, 60 episodes, 44 min). The two T2pub reference measurements: about 20-25 min each with the server start.
 Readouts and Drive: about 2 min. Total about 1 h 50 min to 2 h after 98d ends.
+
+## 15. Stages 98f / 98g: path stage 4 = the rs1k repair RL, second pass (order of 12-15 19:20)
+
+Installed 12-15 19:20:58 behind 98e (98e was installed at 18:35, section 14). Chain order from there: 98c_t4d1p_9b
+(running, update 33 at 19:21), 98d_evalt4d1p_9b, 98e_evalpath_9b, 98f_rs1k3_9b, 98g_evalrs1k3_9b, 99 skipped. New
+files only (a new directory `dopt_b1_9b/rs1k3_prep` moved into place, stage files by temp name + `mv`, 98g before
+98f), no CR; existing files' md5s unchanged; `MD5SUMS_evalk2`, `MD5SUMS_stage_p`, `MD5SUMS_path`, `impl_rs1k/MD5SUMS`
+pass.
+
+| file | md5 |
+|---|---|
+| `dopt_sft/stages/98f_rs1k3_9b.sh` | 7d6ca9db03ec2bf12b78cde42413e21e |
+| `dopt_sft/stages/98g_evalrs1k3_9b.sh` | c4415d355580d621963dea48228677f5 |
+| `rs1k3_prep/decide_start_rs1k3.sh` | 1c1084d099af3da5844dcc00e6f33306 |
+| `rs1k3_prep/start_rule_rs1k3.py` | de4d743207c42367b96c8bd16c044be1 |
+| `rs1k3_prep/eval_rs1k3.sh` | de98db70036c5b0d18dd20acdd79027b |
+| `rs1k3_prep/readouts_rs1k3.sh` | 0663e534c5ad464eea3eeb55445fb00f |
+| `rs1k3_prep/REF_cs3_rs1k3.env` | abee5768ce43e7e1c78d34677315520a |
+| `rs1k3_prep/MD5SUMS_stage_k3` (decide script, rule) | ad9588286a4b60c3e7198c3e8daf135f |
+| `rs1k3_prep/MD5SUMS_evalk3` (eval, readouts, cs3 reference file, `measure_orch_rs1.sh`) | 410e076482807405da9a4f633a3f79be |
+
+Build (`up_p5/gen_p5.py`, asserted replacements; `installed_p5/`): 98f from the installed 98a stage, 98g from the 98b
+stage, `eval_rs1k3.sh` from `rs1_prep/eval_rs1k2.sh`, `readouts_rs1k3.sh` from `rs1_prep/readouts_rs1k2.sh`.
+
+### 15.1 Training, 98f (run `dopt_b1_9b/rs1k3`)
+
+98a with the run directory changed and the wait for a start file replaced by the stage's own start rule. Unchanged:
+`impl_rs1k` (MD5SUMS checked), pool_rs1 (sha1 of SPEC.env), harness_rs1, T1pub stack, draws 103 / 14 / 11, 2-call
+window, reward.py, fresh LoRA r64 / alpha 128 and optimizer, KL .05 low_var_kl to START_MODEL, lr 1e-5, estimator c,
+progress window 6 (first decision at update 18), `rs1k3/STOP_REQUEST` (the think line), checkpoint every update with
+its Drive backup, chain USR1 -> rc 75 and resume from the last checkpoint.
+
+**Where the start rule is.** `rs1k3_prep/decide_start_rs1k3.sh` (run by 98f at its first start, node CPU, a chain USR1
+during it gives rc 75 and the rerun decides again) with `rs1k3_prep/start_rule_rs1k3.py` for the numbers. It writes
+`rs1k3/START.env` last (copied to `START_USED.env`, sha1-bound as in 98a), `rs1k3/START_RULE.json` and a
+`[b1] start rule:` line in `rs1k3/LOG.txt`. Start = t4d1p's stop checkpoint merged on t4d1p's start
+(`merged_rs1k2g17`) into `dopt_b1_9b/merged_t4d1pg<N>` (MERGE.json; `merged_t4d1pg<N>.SHA1SUMS`, 17 files), START_NAME
+`t4d1pg<N>`, unless the first of these holds, which is then the reason written:
+
+| | condition | read from |
+|---|---|---|
+| a | stage 98c failed, `t4d1p/DONE` missing, no checkpoint | `stages/98c_t4d1p_9b.failed`, `t4d1p/` |
+| b | t4d1p ended otherwise than by its progress rule | last `[b1] STOP:` line of `t4d1p/LOG.txt` lacks `STOP (flat for two windows)` |
+| c | 98d did not complete | `stages/98d_evalt4d1p_9b.done`, `t4d1p_eval/meas/EVAL_DONE`, `t4d1p_eval/STOP` |
+| d | T4 (b) of t4d1p - its start, point estimate below 0 | `t4d1p_eval/tables/target_t4d1pg<N>_vs_rs1k2g17.json`, `mean` (stage S_40 part (b), 98d's scorer); table or the 30 T4 episodes missing counts as c |
+| d | held-out think-budget rate of t4d1p above .15 in a family measured | 98d's T4 episodes; 98e's T1pub (12), T3 (30), T2pub (30) in `path_eval/meas` where the full set is there (a family without it is written as not measured) |
+
+Then start = `dopt_b1_9b/merged_rs1k2g17`, START_NAME `rs1k2g17`. A failed conversion or merge of a chosen checkpoint
+ends the stage (rc 5); it does not fall back.
+
+Run on stored files (login node, scratch directory, removed): the rule on t4d1c step 38's table and rs1k2's episodes
+gives "T4 (b) +0.0231 (not below 0); think-budget rate T4 0.059, T1pub 0.018, T3 0.088; not measured: T2pub"; the
+decide script today gives the fallback with reason "t4d1p/DONE is missing", a START.env that sources, and the three
+rs1k2 reference folders (12 / 30 / 30 files). The checkpoint branch (conversion, merge, SHA1SUMS) is the code of
+`decide_start_t4d1p.sh`, which wrote `merged_rs1k2g17` at 14:38; here the merge goes to a temporary directory first.
+
+### 15.2 Evaluation, 98g (output `dopt_b1_9b/rs1k3_eval`)
+
+The 98b form: the checkpoint rs1k3 stops at, merged on its start in the node's `/tmp`, held-out T1pub (4 x 3), T4
+v4.2 (10 x 3), T3 (10 x 3), B 40, `measure_orch_rs1.sh`, readouts as 98b, Drive
+`orchard/project/dopt_b1_9b/rs1k3_eval`, chain USR1 -> rc 75 with resume, `rs1k3_eval/STOP`.
+- Main tables = against the actual start, named in `START_USED.env` (REF_NAME, START_REF_<F>): t4d1p's T4 episodes
+  from 98d (`t4d1p_eval/meas`), T1pub and T3 from 98e (`path_eval/meas`); on the fallback rs1k2 step 17's from
+  `rs1k2_eval/meas`. Tables `pair3_rs1k3_vs_<start>_<F>`; the stage's reading is `pair3_rs1k3_vs_<start>_T1pub`, part
+  (a). A family whose folder lacks the full set gets no line in START.env and is measured on the start by 98g itself
+  (the 98b form's own provision, `rs1k3_eval/meas_start`).
+- Second tables = against cs3 (`REF_cs3_rs1k3.env`): `pair3_rs1k3_vs_cs3_<F>`.
+
+### 15.3 Expected times (EST)
+
+t4d1p: update 33 at 19:21, about 8 min an update, first progress decision at update 36 about 19:45. If it stops
+there: 98d about 1 h (to about 20:50), 98e about 2 h (to about 22:50), 98f from about 22:50 (start rule with merge
+and SHA1SUMS about 4 min), about 27 min an update as rs1k2, first progress decision at update 18 about 07:00 on
+12-16, the chain boundary (job 186350's limit about 12:25) crossed by resume if it runs on; 98g about 75 min after
+98f stops (about 40 min more if a start family has to be measured).
