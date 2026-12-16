@@ -896,3 +896,25 @@ Local search, measured on Ramos_PFC: 20 ngspice calls (the cap) in 979-1004 s wa
 under rs1k3's load (6 searches in parallel); 01:28 measurement 665-707 s solve for 20 calls. Expected per update:
 about 30 min rollout (rs1k3's rate) plus about 250 searches (d0 of new starts, each new incumbent) spread over the 48
 harness workers, about 75-120 min an update; first progress decision at update 18, crossing chain jobs by resume.
+
+### 16.6 drc shards excluded (coordinator 12-16 09:40)
+
+The drc episodes come from a drc merge of t4d1pg36 that behaves unlike the Orchard checkpoint, so they are not samples
+of the stage's start policy. New files, built 10:2x; pool_imp1b, impl_imp1 and imp1_prep are untouched:
+
+| file | md5 |
+|---|---|
+| `pool_imp1c/pool.jsonl` (3,898 prefixes, sha1 4a483e4c…, 36 seed searches) | 1160bbb6d868359ae1adc1dd9d10892d |
+| `impl_imp1c/MD5SUMS` (impl_imp1 with the pool2-only s table) | 049bde33633c7c0464d7fc5679e0ce2b |
+| `imp1c_prep/s_table.json` = `impl_imp1c/configs/s_table_imp1.json` | b4ba13e3df501faa969196e9d6ed49e9 |
+| `imp1c_prep/SPEC.env` (no drc source, POOL_SHA1 4a483e4c…) | a600ea7837f0b8141756a65ce400e5fb |
+| `imp1c_prep/MD5SUMS_stage_i5` (start-rule files copied unchanged) | 8c3c341a7ef534e85ae7bc295007bf4a |
+| `imp1c_prep/98h_imp1_9b.sh` (replacement 98h: IMPL / POOL / I5 / POOL_DREL to the c files) | cecab76a563cc16190f8c3107b94bd0f |
+
+Pool without drc: T1pub improve 2,699 (pool2 194 + Flash 2,505), T1pub repair 512, T3 repair 332, T4 repair 355.
+T1pub improve per circuit: DFCFC2 824, Ramos_PFC 783, NMCF 482, HoiLee_AFFC 252, Alfio_RAFFC 143, DFCFC1 128,
+NMCNR 87. Repair cells as in 16.3.
+
+s from pool2's 18 episodes only: DFCFC2 1063.76 (2 values; was 1299.91 from 7), NMCF 385.42 (2; was 391.03 from 3),
+Ramos_PFC 343.54 (2; was 298.90 from 3); HoiLee_AFFC 2846.84, DFCFC1 242.47, NMCNR 1428.88 unchanged; Alfio_RAFFC,
+Qu2017_AZC, Yan_AZ none. 98i is unchanged (it reads harness_rs1 and imp1_prep's evaluation files only).
