@@ -955,7 +955,7 @@ so a code change needs one stop at an update boundary, a new impl directory and 
 
 1. Data, no restart (not installed: writing into the running stage's cache was refused by this session's permission
    check): the 647 pool-start designs not yet searched (L(d0) and start incumbents of pool_imp1c, ordered by how many
-   starts use them, `imp1_u1/pre_in.jsonl`) run by `dopt_rl.lsearch` with the run's cache `imp1/lsearch_cache`, 16
+   starts use them; the rows of `imp1_prep/seed_in_a.jsonl` not yet in either cache) run by `dopt_rl.lsearch` with the run's cache `imp1/lsearch_cache`, 16
    workers, nice 19, through the module's own lock protocol (temp name + rename; identical values). Cost about
    77 CPU-hours, about 5 h of 16 spare CPUs. Removes about a third of the search work of each update.
 2. Code (impl_imp1d, restart): searches leave op_step. op_step records (d0, incumbent before, incumbent after, calls)
