@@ -983,6 +983,12 @@ Unchanged: the reward (lsv1 = H(after) - H(before) evaluated by the same functio
 d0 = first feasible node, which later decisions do not change), the search, its cache keys and records, the draw,
 pool, KL, lr, estimator, progress rule, launcher `scripts/b1_stage_9b.sh` (md5 463a56e7769f8b0da6f3cf47c769783e).
 
+Build check (`imp1d_prep/build/chk/check_one.py`, one chain-node CPU, nice 19, 16:39-16:49): a pool start of
+T1pub_Alfio_RAFFC restored as the harness restores it; `requests_for` gave the cache path the run cache already holds
+(same key); `spawn` -> `--one` into an empty scratch cache ran 571 s, rc 0, and its record equals the run cache's
+(best 1946.430815002733, calls, path, stop, best design). The spawn directory was moved to `imp1/lsearch_spawn`
+afterwards (lsearch.py above).
+
 Batch-of-4 evaluation: left out. It can return the same design only by discarding the evaluations after the first
 improvement, which are still solver calls, and the searches are CPU-bound with up to 48 running on 64 CPUs, so
 batching buys no wall time.
@@ -993,7 +999,9 @@ batching buys no wall time.
 pool_imp1c/lsearch_seed, imp1d_prep/lsearch_cache; 145 of them L(d0); most-used starts first), `dopt_rl.lsearch`
 of impl_imp1 (lsearch.py md5 346b5d50… = impl_imp1c's), 12 workers, nice 19, `srun --overlap --jobid 187461 -c 12`,
 started 16:32:51, into `imp1d_prep/lsearch_cache`; log `imp1d_prep/pre_run.log`, `pre_run.ok` on rc 0. The resume
-reads it through DOPT_LS_SEED at every lookup, so searches that land after the restart are still used.
+reads it through DOPT_LS_SEED at every lookup, so searches that land after the restart are still used. At 16:49,
+12 searches were done (node load about 133; at nice 19 the workers yield to the stage, about 0.75 searches a
+minute, so the full set takes about 14 h at this load).
 
 ### 18.3 Stage order in `dopt_sft/stages` (chain_v3 runs `ls *.sh | sort`)
 
