@@ -1175,3 +1175,157 @@ How the counts are made:
 | 5 | 207 | 109 | 71 | 17 | 10 | 0 |
 | 6 | 181 | 81 | 79 | 14 | 7 | 0 |
 
+
+## 20. Stages 98j / 98k: path stage 6 = pkb1, pass@K basin-jump RL (coordinator 12-17 00:30, 02:30, 08:30)
+
+Spec: `analysis/training_path_20261215/STAGE6_GEMINI.md` with the amendments of PATH.md block "Stage 6 (pkb1), settled
+12-17 00:30". Installed files are copied in `up_p7/` (`orchard/impl_pkb1`, `orchard/prep` = `dopt_b1_9b/pkb1_prep`,
+`orchard/stages`, `orchard/kit_t3`, `drc/collect3_pkb1.sh`).
+
+### State at 10:15 12-17
+
+- 98i ended 09:10 (`98i_evalimp1_9b.done`). 98j started 09:10 and waited for the pool. The pool was placed at 10:08:49,
+  98j's start rule ran at 10:09, and training began at 10:12:13 (job 187461, resume from step 0).
+- Start: `imp1g17`, the rule's checkpoint case. imp1 step 17 was merged on merged_rs1k3g26 into
+  `dopt_b1_9b/merged_imp1g17` (+ SHA1SUMS); the adapter is 98i's `adapter_step17`, sha1 1e0c1f43b875.
+- Variant **A** (T4 lead), with the shift **T3|improve +4** taken from the lead cell. `pkb1/START_RULE.json` reads
+  98i's tables:
+
+| quantity | mean | se (problems) | condition |
+|---|---|---|---|
+| T1pub (b) vs rs1k3g26 | +0.0063 | 0.0076 | not < 0 (start = checkpoint); < 1 se |
+| T4 total vs rs1k3g26 | -0.0315 | 0.0207 | not < -2 se (start = checkpoint); < -1 se -> variant A |
+| T1pub (a) vs rs1k3g26 | +0.0588 | 0.0487 | no T1pub|repair shift |
+| T3 total vs rs1k3g26 | -0.0151 | 0.0135 | < -1 se -> T3|improve 8 -> 12 |
+| T2pub total vs t4d1pg36 | +0.0265 | 0.0190 | no T2pub shift |
+| think-budget rate | T1pub .025, T4 .082, T3 .070, T2pub .003 | | none above .15 |
+
+### Stage order (Orchard `dopt_sft/stages`)
+
+`98h_imp1d_9b` (done) -> `98i_evalimp1_9b` (done 09:10) -> **`98j_pkb1_9b`** (running) -> **`98k_evalpkb1_9b`** ->
+`99_evalrs1k_9b`. Every file was installed by temp name + mv, with no CR. 98j was replaced once before it started (08:30
+order): it now waits for `pkb1_prep/SPEC.env`, which is written only after the pool is copied and checked file by file,
+and the wait is resumable on USR1.
+
+### md5
+
+| file | md5 |
+|---|---|
+| stages/98j_pkb1_9b.sh | 2a213e3558f854762df1457d2b34bbba |
+| stages/98k_evalpkb1_9b.sh | d6682768366d60f62fcf6960b96a65f6 |
+| impl_pkb1/MD5SUMS (28 files, checked by 98j) | 3020b6cf4142bd12227b497534728e50 |
+| impl_pkb1/dopt_rl/pkval.py | adca29e1b40ee14099381655108d6a43 |
+| impl_pkb1/dopt_rl/t3val.py | f05c6931b7cb8a52f174eea35b9a5d6e |
+| impl_pkb1/dopt_rl/adv.py | 39a8bddd59b05507c584be58ed3c7a0f |
+| impl_pkb1/dopt_rl/trainer.py | 772e47a4a4fa51e9d07bccf455d8e935 |
+| impl_pkb1/dopt_rl/pool.py | 6901f44c3ac41d769dd9bcdea2c2c758 |
+| impl_pkb1/configs/b1_9b_pkb1.yaml | 5b20410bc35d8f2d639346357462fa49 |
+| pkb1_prep/MD5SUMS_stage_pkb1 (start rule, decide, node steps, SPEC template, new boards, build_t4new.py) | 2aa7545b09f65fb072890d9d7ddf8564 |
+| pkb1_prep/MD5SUMS_evalpkb1 (eval_pkb1.sh, readouts_pkb1.sh) | 787b4f4d073f01c6b8482f063afd44ce |
+| pkb1_prep/kit_t3/KIT_T3.md5 (fin_t3.py 2168cf18, fin_t3f.py 552f88fe; fin_bundle/harness -> harness_rs1) | 681e8af819d92dfe0827e15ae5c4b7af |
+| pkb1_prep/data/T4_new40_train.jsonl | 5b2682d1e2e7dd2392465de33b139d65 |
+| pool_pkb1/pool.jsonl (sha1 fa743a4e388970f1e2cc22864d4a58274fd4f359) | 5c3b96e0538e2dcc01e40e896a90cb1b |
+
+On the chain node, the impl, the T4 kit and the T3 kit import under the bundle python, and dopt_rl.adv / pool import
+under the verl python (`pkb1_work/import_check.sh`, IMPORTS_OK).
+
+### New T4 training boards (amendment 1)
+
+There are 40 boards: the 44 unused train-group boards minus `0001` and `0008` (chk_verdict), and minus `0087` (-1.67 K)
+and `0040` (-4.10 K), excluded by the no-hardware proximity rule that excluded `0048` / `0070`. That gives 35 headroom
+and 5 repair boards (0028, 0052, 0054, 0074, 0096).
+
+The records were built on drc by `build_t4new.py`. reading0 is rev2 design #0 solved with `load_env(...).solver`. The
+same rule reproduces the stored reading0 and solver fields of all 50 v4.2 train boards to 1e-9. `witnesses_private`
+holds `ordinary` only: these boards carry no `better` label, and RL never reads it.
+
+### drc collection (amendment 2)
+
+- **Model.** Orchard's chain was merged on drc as bare Qwen3.5-9B c2022362 + lab27s8 + rs1k2g17 + t4d1pg36 + rs1k3g26.
+  All 4 shards and the index are sha1-equal to Orchard's merged_rs1k3g26.SHA1SUMS (`MERGE_OK` 00:28:24) before any
+  episode.
+- **T1pub stack.** drc's MD5SUMS_stack predates a path patch. The drc stack equals Orchard's T1PUB_STACK.md5 once the
+  host paths are mapped (`stack_check.sh`); the ngspice binary is identical.
+- **Hardware.** GPU 4 ran alone from 00:36 to 02:31. From 02:38, GPU 4 and GPUs 0-3 ran together. GPUs 0-3 are 20 GB
+  RTX 4000 Ada cards, so they run one TP-4 server; one 9B server per card leaves no KV memory. Episodes resumed from
+  their per-decision partial logs.
+- **Snapshot (08:29, 08:30 order).** Finished episodes plus partial logs cut at their last complete line:
+
+| family | finished episodes | partial snapshots | decisions in the partials |
+|---|---|---|---|
+| T1pub (9 circuits x 4 seeds) | 35 | 1 | 35 |
+| T4 (40 new x 2, 48 v4.2 x 1) | 40 | 56 | 1,469 |
+| T3 (50 x 2) | 30 | 60 | 1,014 |
+
+The collection was then stopped; drc GPUs 0-4 are free.
+
+### pool_pkb1 (10,758 prefixes)
+
+- Sources: `pool_t4d1` (T4 improve and repair, 3,177), `pool_imp1c` (T1pub improve and repair, T3 repair, 3,543), and
+  `pool_new` (6,347 taken).
+- `pool_new` is imp1's builder on the snapshot: every call re-solved, result-only cut, both phases, unfinished
+  snapshots admitted. It holds 6,707 prefixes; all 222 episodes are clean.
+- Removed: 0048 / 0070 dropped; 57 duplicate initial states skipped.
+- Every improve entry carries the class `pkval.end_class` gives on the restored state. Entries with no class were left
+  out: T4 501, T3 824, T1pub 984 (infeasible inside the parent's structure, or diverged).
+
+| cell#class | base | initial | flash | total | problems |
+|---|---|---|---|---|---|
+| T4\|improve#sheets | 1,791 | 47 | | 1,838 | 88 (cell) |
+| T4\|improve#bare | 2,182 | | | 2,182 | |
+| T4\|improve#post | 1,296 | | | 1,296 | |
+| T4\|repair | 388 | 41 | | 429 | 41 |
+| T3\|improve#feas | 752 | 12 | | 764 | 50 (cell) |
+| T3\|improve#post | 320 | | | 320 | |
+| T3\|repair | 186 | 146 | | 332 | 146 |
+| T1pub\|improve#feas | 466 | | 1,329 | 1,795 | 8 (cell) |
+| T1pub\|improve#post | 173 | | 401 | 574 | |
+| T1pub\|repair | 1,219 | 9 | | 1,228 | 9 |
+
+- share_post (post / improve states of base episodes): T4 .225 (1,296 / 5,770), T3 .169 (320 / 1,896), T1pub .204
+  (173 / 848).
+- T1pub improve covers 8 circuits. Yan_AZ now has 27 feasible starts (drc), and Qu2017_AZC still has none.
+
+### QUOTAS.json (64 starts, variant A + T3 shift)
+
+| key | starts | fixed / learner |
+|---|---|---|
+| T4\|improve#sheets / #bare / #post | 8 / 8 / 4 | 4/4, 4/4, 2/2 |
+| T1pub\|improve#feas / #post | 10 / 2 | 5/5, 1/1 |
+| T3\|improve#feas / #post | 10 / 2 | 5/5, 1/1 |
+| T1pub\|repair / T3\|repair / T4\|repair | 8 / 7 / 5 | 4/4, 4/3, 3/2 |
+
+### K_c (installed as the spec states, `configs/b1_9b_pkb1.yaml` dopt.pkpo_K)
+
+| cell | K_c | spec source (STAGE6_GEMINI.md:99-104) | the cited line |
+|---|---|---|---|
+| T4\|improve | 3 | p .279, "weighted mean ... PAGE_t4d1:321" | PAGE_t4d1:321 gives bare .135 / sheets .380 / post .375 and no weights; the equal-weight mean .297 gives K 2 |
+| T1pub\|improve | 3 | 55/240 = .229, MOVES_T1pub.md:11-19 | as cited; with first feasibility counted the rate is 47/240 = .196, which gives K 4 |
+| T3\|improve | 4 | 20/96 = .208, DISCRETE_READOUTS:40 | as cited |
+| T1pub\|repair | 4 | .12, PATH.md:258; round(7.33) = 7 capped at N/2 = 4 | as cited |
+| T4\|repair | 1 | .50, PAGE_t4d1:321 | as cited |
+| T3\|repair | 1 | .50, "PAGE_t4d1:321; 30/30 held-out" | no T3 line at the cited place |
+| T2pub\|improve | 1 | .46, JUDGEMENT.md:354 | as cited (cell not drawn) |
+
+### Parts of the spec not built as written
+
+- **T2pub L_10 XFOIL basin operator.** No code path exists (no T2pub finisher in the harness, the kits or lsearch). The
+  T2pub shift is recorded in VARIANT.yaml `shifts_not_applied` and is never drawn; today's rule did not fire it.
+- **T3|improve source.** `lab27/r5work/pool` holds no T3, so the spec's "stored T3 episodes behind lab27/r5work/pool"
+  do not exist. T3 improve starts come from the drc collection only. `pool_r3h_9b` has 1,834 T3 improve entries, but
+  the spec does not name it, so it is left out.
+- **K_c sources:** see the table above.
+
+### Expected minutes per update
+
+The spec estimates variant A at ~32-40 min per update. This is not measured yet; 98j writes update 1's phase times to
+`pkb1/phase_times_u1.txt` and its log.
+
+### Stop
+
+- The progress rule, mode `gpg_mix1_pkb1`, window 6 (first decision at update 18).
+- The think line: when `progress.jsonl` `think_budget` is above .15 on two updates in a row, 98j touches `STOP_REQUEST`.
+- Or touch `pkb1/STOP_REQUEST`.
+
+98k then measures T4 10x3, T1pub 4x3, T3 10x3 and T2pub 10x3 with harness_rs1, against imp1g17's stored 98i episodes
+and against cs3. The variant-A reading is T4 (b) of the best-class finished S_40 (`score_pkb1g<N>_vs_imp1g17`).
