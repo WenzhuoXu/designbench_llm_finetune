@@ -1043,3 +1043,31 @@ update about 128 new-incumbent searches x 431 s = 15 search-hours on 48 slots, o
 of searches started by last decisions (one search, about 7-10 min); pool-start and d0 searches come from the
 precompute as it lands. Generation about 25-35 min, ref + update_actor + weights + checkpoint about 18 min: about
 45-55 min per update against 103 in update 1.
+
+### 18.6 Stop and resume (coordinator 12-16 18:35: stop after update 3's checkpoint)
+
+- Watcher `imp1d_prep/watch/stop_watch.sh` (chain node, `srun --overlap`, nice 19): touched `imp1/STOP_REQUEST`
+  at 19:02:48, 18 s after `latest_checkpointed_iteration` became 3 (19:02:30).
+- Launcher 19:09:10 "STOP: ... (STOP_REQUEST file); stopping phase gpg at step 3"; 19:09:40 DONE; chain 19:09:59
+  "stage 98h_imp1_9b END rc=0", "stage 98h_imp1d_9b START" (about 6.5 min of update 4's first rollout lost).
+- 98h_imp1d 19:09:59: DONE and STOP_REQUEST moved to `*.98h_imp1`; imp1/LOG.txt "98h_imp1_9b ended by STOP_REQUEST
+  for the impl change (not by the progress rule); resumed by 98h_imp1d_9b with impl_imp1d from step 3".
+- 19:10:26 "phase gpg START (resume from step 3)", adv_scale.json steps 3 (unchanged by the lost rollout); 19:16:48
+  the trainer loaded LoRA, optimizer, rng and lr scheduler from `ckpt_gpg/global_step_3`.
+- progress.jsonl continues: steps 1 2 3 4 (mode gpg_mix1_advc); checkpoint 4 at 20:18:26.
+
+### 18.7 Update 4 (first update on impl_imp1d) against update 1
+
+| phase | update 1 (impl_imp1c) | update 4 (impl_imp1d) |
+|---|---|---|
+| gen | 4,912 s | 2,229 s |
+| ref | 374 s (fsdp first forward 196 s) | 427 s (fsdp first forward 224 s, again a trainer start) |
+| update_actor | 841 s (753 trained rows, 11.8 M tokens) | 961 s (822 trained rows, 13.5 M tokens) |
+| update_weights | 18 s | 16 s |
+| save_checkpoint | 17 s | 13 s |
+| step | 6,208 s | 3,686 s |
+
+Rows 1,004, response 2,679 tokens, prompt 13,622. Searches spawned in update 4: 88, none failed (no `.fail`);
+the rest came from the run cache and the precompute (208 of 628 done at 20:19). Stage start to checkpoint 4:
+68 min (19:10:26 to 20:18:26), including about 6 min of trainer start. Without the first-forward cost of a
+restart an update is about 58 min (the 45-55 min estimate of 18.5 was low by the ref and update_actor growth).
