@@ -1522,3 +1522,10 @@ Versions by update: update 1 impl_txr1; update 2 impl_txr1b; from update 3 impl_
     only 38 finished 32 min into generation, and solves averaged 31 s against 22 s in update 1 on the job's 64 CPUs.
     impl_txr1c starts a run only when a segment opens: d0 at the trunk's open, and the trunk's end incumbent when its
     leaves open (shared by both); then, as in txr1, at the leaf's end for what is still missing.
+
+Resume, 12-18:
+- Update 2 (impl_txr1b) wrote checkpoint 2 at 02:40. The watcher `txr1_prep/watch/stop_watch_c.sh` touched STOP_REQUEST at 02:40:10.
+- 98l_txr1b_9b ended rc 0 at 02:50:22.
+- 98l_txr1c_9b resumed the run from step 2 at 02:50:32 with impl_txr1c.
+- Update 2's progress (mode gpg_mix1_txr1): .222 (T4 .274, T3 .186, T1pub .211), think_budget .061.
+- `rollouts_gpg/step00003` holds 334 logs from txr1b's step-3 generation, cut off by the stop. Those rows were never trained.
