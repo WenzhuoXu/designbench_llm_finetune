@@ -1613,3 +1613,19 @@ leaves it unvalued. The file was added to impl_txr1d at 06:58 as a new file, and
   - A finish that fails leaves its rows unvalued rather than dropping the session.
 
 Stage `98l_txr1e_9b` md5 43505851774f89ee5998604f980b2203. Switch: `stop_watch_e.sh` after checkpoint 5.
+
+**Update 6, the first on impl_txr1e** (resumed 07:31:23 from step 5; checkpoint 6 written ~09:00).
+
+| phase | update 5 (impl_txr1d) | update 6 (impl_txr1e) |
+|---|---|---|
+| gen (until the last reply) | 2,958 s | 1,582 s |
+| ref | in step, ~700 s | 1,409 s on all 1,812 rows, overlapping the operator wait |
+| defer wait after ref | n/a | 1.5 s |
+| update_actor | 1,553 s | 1,699 s |
+| step | 5,294 s | 4,801 s |
+
+- All 512 value files were written, with 0 errors. 256 of 256 leaves were valued, against 21 segments unvalued in update 5
+  (the missing q table).
+- The rows kept for the actor were 1,301; 491 pad rows took rollout_log_probs.
+- The operator tail now ends inside the reference pass, so the GPUs no longer sit idle waiting for it. The step's
+  remaining excess over cap1 is the reference pass on every row (1,409 s) and the actor update.
