@@ -1582,3 +1582,34 @@ On one stored update-3 run (17 parameters, 24 calls, 15 acceptances), impl_txr1d
 
 Stage `98l_txr1d_9b` md5 222c6781f45247eadb27eef981dd486e. Switch: the watcher `txr1_prep/watch/stop_watch_d.sh`
 touches STOP_REQUEST after checkpoint 4.
+
+**Update 5, the only update on impl_txr1d.** Its generation span was 2,949 s, with 767 s after the last reply (05:57 to
+06:46). Leaves waited a median 608 s after their last reply.
+- 125 of 144 operator runs found no free slot and ran at width 1.
+- Runs ending after the last reply: 68, holding 21,259 slot-seconds of work in that time; 23 of them started after it.
+- The tail is a burst of runs started at leaf ends, so it is CPU throughput, not sequential chains. Solving ahead in
+  parallel only helps when slots are free.
+- 59 of the 126 leaves whose final incumbent differs from their trunk's reach it before their last decision; the other
+  67 reach it at the last decision.
+
+**impl_txr1d had no `configs/q_table_txr1.json`** (DOPT_T1P_QTABLE). The local copy lacked it; impl_txr1c had received
+it by a copy on Orchard. In update 5, a repair leaf whose return needed the join had `t1tree.q_table()` raise, which
+leaves it unvalued. The file was added to impl_txr1d at 06:58 as a new file, and impl_txr1e carries it.
+
+### 21.4 impl_txr1e: reference pass during the operator wait (coordinator 12-18 04:30, candidate a)
+
+- **Agent loop** (ray env `DOPT_TXR1_DEFER=1`): leaves, solo trunks and flat sessions hand back their rows at their last
+  reply. Their operator / search waits, harness `end` and value computation run unchanged in a background task on the
+  agent-loop worker's loop. The task writes exactly the stamped values to `rollouts_gpg/stepN/defer/<uid>__s<sess>*.json`.
+- **Trainer, `_balance_batch`:** first the reference pass on every row (balanced and padded as usual, pads cleared).
+  Then it waits for the value files and writes the values into the rows (`_patch_deferred`). Then the advantages, the
+  zero-advantage drop and the pool observation run as before.
+- **Trainer, `_compute_ref_log_prob`:** reuses that pass for the kept rows. The new pad rows (no loss) get
+  rollout_log_probs. On any error it falls back to the stock pass.
+- **Unchanged:** returns, advantages, drops, draws and the operator.
+- **Costs and side effects:**
+  - The reference pass runs on all ~1,780 rows instead of the ~1,270 kept.
+  - The deferred sessions' `reward_score` (a metrics field only) is 0.
+  - A finish that fails leaves its rows unvalued rather than dropping the session.
+
+Stage `98l_txr1e_9b` md5 43505851774f89ee5998604f980b2203. Switch: `stop_watch_e.sh` after checkpoint 5.

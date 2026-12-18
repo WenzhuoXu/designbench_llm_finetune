@@ -1,0 +1,1 @@
+impl_txr1e = impl_txr1d with dopt_rl/agent_loop.py, dopt_rl/trainer.py and configs/b1_9b_txr1.yaml changed, configs/q_table_txr1.json present (Orchard MD5SUMS md5 03a1cff6cb168247a0f957d6bb5c3aba)
