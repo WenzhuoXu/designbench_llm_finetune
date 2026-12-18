@@ -1529,3 +1529,17 @@ Resume, 12-18:
 - 98l_txr1c_9b resumed the run from step 2 at 02:50:32 with impl_txr1c.
 - Update 2's progress (mode gpg_mix1_txr1): .222 (T4 .274, T3 .186, T1pub .211), think_budget .061.
 - `rollouts_gpg/step00003` holds 334 logs from txr1b's step-3 generation, cut off by the stop. Those rows were never trained.
+
+Update 3, the first on impl_txr1c (checkpoint 3 at about 04:25):
+- Optimizer steps: one per update. Update 3 logged `actor/ppo_kl_mb*` for one mini-batch; updates 1 and 2 logged three.
+- Archive: 156 cells (95 after update 2, which used the old keys).
+- txr1/leaves_valued 252.
+
+| phase | txr1c u3 | txr1 u1 | pkb1 u1 |
+|---|---|---|---|
+| gen | 2,843 s (491 tok/s/GPU) | 2,876 s | 1,547 s |
+| update_actor | 1,526 s (21.6 M tok, 14,185 tok/s) | 1,684 s | 432 s |
+| step | 5,159 s | 5,452 s | 2,258 s |
+| rows / trained | 1,756 / 1,267 | 1,775 / 1,317 | 1,371 / 384 |
+
+Update 3's progress (mode gpg_mix1_txr1c, the first window): .253 (T4 .598, T3 .124, T1pub .124), think_budget .039.
