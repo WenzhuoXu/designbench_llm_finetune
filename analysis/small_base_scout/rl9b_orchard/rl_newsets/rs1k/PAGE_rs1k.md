@@ -1543,3 +1543,42 @@ Update 3, the first on impl_txr1c (checkpoint 3 at about 04:25):
 | rows / trained | 1,756 / 1,267 | 1,775 / 1,317 | 1,371 / 384 |
 
 Update 3's progress (mode gpg_mix1_txr1c, the first window): .253 (T4 .598, T3 .124, T1pub .124), think_budget .039.
+
+### 21.3 impl_txr1d: operator runs solve ahead in parallel (coordinator 12-18 04:30, generation phase)
+
+**Where update 3's generation went** (`txr1_prep/gen_split.py` on `rollouts_gpg/step00003`; a session's own decisions
+run back to back from its open, each taking its reply latency plus harness time):
+- Generation ran from 03:00:26 to 03:47:37, 2,830 s.
+- Mean requests in flight per 5 min: 218, 125, 96, 48, 24, 6, 1, then 0.
+- The last leaf reply ended at 03:34:32, so the final 785 s had no request in flight: GPUs idle, waiting for operator
+  runs.
+- Leaves opened between 03:04 and 03:21 as their trunks ended.
+- After its own last reply, a leaf waited for its operator runs a median 630 s (p90 1,387 s). Flat sessions waited a
+  median 384 s for their searches.
+- The wait is the run on the leaf's end incumbent. It can only start when the leaf ends, and it is ~25 sequential
+  solves (~500 s).
+
+**Change (impl_txr1d, t1tree.py only).** An operator run in its own process now solves ahead, in parallel, every
+candidate the sequential pass can meet in its next D solves, either way each comparison goes:
+- Accepted: the next parameter on the new design. Not accepted: the next entry. That is 2^D − 1 designs.
+- It then walks the sequential pass's own path: those solves are counted and the rest discarded.
+- Width W = 1 + the free node slots it can take among the top 40 of the 48 (non-blocking), at most 15; D is the largest
+  depth with 2^D − 1 ≤ W.
+- With no free slot it is the sequential pass itself, so the bulk phase is unchanged and the tail uses the idle CPUs.
+
+Unchanged: the operator, its path, values and calls, OPERATOR_VERSION and the cache. Returns, draws, estimator and the
+progress mode gpg_mix1_txr1c are unchanged too.
+
+The pool is forked before the run takes extra slots, since forked workers inherit open slot files.
+
+On one stored update-3 run (17 parameters, 24 calls, 15 acceptances), impl_txr1d at width 7 gave:
+- the same best value, path and calls;
+- wall 238 s against 506 s, with 56 solves run.
+
+**Not chosen.**
+- (a) Overlapping the reference pass with the wait: rows reach the trainer only when every session has ended, so this
+  needs the veRL step reordered.
+- (c) Ordering the runs: in the tail, runs start as soon as they are spawned.
+
+Stage `98l_txr1d_9b` md5 222c6781f45247eadb27eef981dd486e. Switch: the watcher `txr1_prep/watch/stop_watch_d.sh`
+touches STOP_REQUEST after checkpoint 4.
