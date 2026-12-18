@@ -1439,3 +1439,34 @@ T4 (v4.2 scorer and pair3), T3 and T2pub beside the primary reading.
 | impl_txr1/MD5SUMS (31 files, checked by 98l) | 0a004f6ff5060d4b97f87a1bcf41d894 |
 | txr1_prep/eval_txr1.sh | e5e6b7e8387669b46703c5564dc51414 |
 | txr1_prep/readouts_txr1.sh | 63c10153f2c4503aebb60bc54fcbeb59 |
+
+### 21.1 Update 1: phase times, and the resume with impl_txr1b (12-18 00:50)
+
+`txr1/phase_times_u1.txt`; pkb1's update 1 is beside each line.
+
+| phase | txr1 u1 | pkb1 u1 |
+|---|---|---|
+| gen | 2,876 s (503 tok/s/GPU) | 1,547 s (728 tok/s/GPU) |
+| update_actor | 1,684 s, 22.4 M tokens at 13,328 tok/s | 432 s, 6.0 M tokens at 13,905 tok/s |
+| step | 5,452 s | 2,258 s |
+| rows / trained | 1,775 / 1,317 | 1,371 / 384 |
+
+- **Generation.** The time beyond pkb1's was spent waiting on the operator. A T1pub solve is ~21 s, so a pass is 24-40
+  solves = 8-14 min (e.g. Leung_NMCNR: 16 parameters, 24 solves, 534 s). In txr1 a leaf requested O(d0) and O(d_end) only
+  after its last call. At 23:38 all 128 trunks had ended, but only 119 of 256 leaves; 41 operator runs were running.
+- **Fix (impl_txr1b):** returns are unchanged; only harness_worker.py and t1tree.py differ.
+  - A tree segment starts the operator run of d0 at the trunk's open.
+  - After every step it starts the run of the held raw-feasible incumbent: better than d0 for improve, any for repair.
+  - O(d0) is read only for a leaf that gained; a leaf without a strict raw gain returns 0, as before.
+  - Stopped at an update boundary as at page 18.6: `txr1_prep/watch/stop_watch.sh` touched `txr1/STOP_REQUEST` at
+    00:46:23 after checkpoint 1. 98l ended rc 0 at 00:49:40.
+  - **`98l_txr1b_9b`** (stage md5 7b001e0be04966ff394b20997024dfbe; impl_txr1b/MD5SUMS 8ac5245b77643cf36ef9e1732b2ef8ce)
+    moved DONE and STOP_REQUEST aside and resumed from step 1 at 00:49:56. 98m sorts after it.
+- **Actor.** The time follows from training every tree turn (1,317 trained rows against pkb1's 384) at pkb1's per-token
+  rate. The spec asks for this, so it is not changed.
+- **Update 1's tree record:**
+  - 32 tree starts, 252 leaves valued, 0 unvalued.
+  - G+ > 0 on 53% of T1pub improve leaves (mean G+ .069, mean D -.020) and on 64% of repair leaves (mean .336).
+  - 55 archive cells.
+  - Progress .195 (T4 .414, T3 .104, T1pub .088); think-budget rate .042.
+- Update 2's phase times: `python3 impl_txr1b/scripts/phase_times.py txr1 2`. The stage writes only update 1's file.
