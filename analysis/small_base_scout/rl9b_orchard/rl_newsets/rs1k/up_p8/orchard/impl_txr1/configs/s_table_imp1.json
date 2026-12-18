@@ -1,0 +1,151 @@
+{
+ "s": {
+  "T1pub_HoiLee_AFFC": 2846.8372609301096,
+  "T1pub_Leung_DFCFC1": 242.4685897303376,
+  "T1pub_Leung_DFCFC2": 1063.7614364154442,
+  "T1pub_Leung_NMCF": 385.41920717539335,
+  "T1pub_Leung_NMCNR": 1428.8784419243302,
+  "T1pub_Ramos_PFC": 343.53820873376344
+ },
+ "n_episodes": {
+  "T1pub_Alfio_RAFFC": 2,
+  "T1pub_HoiLee_AFFC": 2,
+  "T1pub_Leung_DFCFC1": 2,
+  "T1pub_Leung_DFCFC2": 2,
+  "T1pub_Leung_NMCF": 2,
+  "T1pub_Leung_NMCNR": 2,
+  "T1pub_Qu2017_AZC": 2,
+  "T1pub_Ramos_PFC": 2,
+  "T1pub_Yan_AZ": 2
+ },
+ "n_positive_first_feasible": {
+  "T1pub_Alfio_RAFFC": 0,
+  "T1pub_HoiLee_AFFC": 1,
+  "T1pub_Leung_DFCFC1": 1,
+  "T1pub_Leung_DFCFC2": 2,
+  "T1pub_Leung_NMCF": 2,
+  "T1pub_Leung_NMCNR": 2,
+  "T1pub_Qu2017_AZC": 0,
+  "T1pub_Ramos_PFC": 2,
+  "T1pub_Yan_AZ": 0
+ },
+ "circuits_without": [
+  "T1pub_Alfio_RAFFC",
+  "T1pub_Qu2017_AZC",
+  "T1pub_Yan_AZ"
+ ],
+ "rule": "median positive first-feasible objective over stored training episodes (coordinator 12-16 01:40 item 2)",
+ "sources": [
+  "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes"
+ ],
+ "episodes": [
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "episode_id": "T1pub_Alfio_RAFFC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 2846.8372609301096
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "episode_id": "T1pub_HoiLee_AFFC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "episode_id": "T1pub_Leung_DFCFC1__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 242.4685897303376
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 1377.8134779902507
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "episode_id": "T1pub_Leung_DFCFC2__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 749.7093948406379
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCF__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 379.812405783104
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCF__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_NMCF",
+   "episode_id": "T1pub_Leung_NMCF__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 391.02600856768265
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 524.8081841645696
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "episode_id": "T1pub_Leung_NMCNR__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 2332.948699684091
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "episode_id": "T1pub_Qu2017_AZC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Ramos_PFC__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": 202.1931541287994
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Ramos_PFC__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Ramos_PFC",
+   "episode_id": "T1pub_Ramos_PFC__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": 484.88326333872755
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Yan_AZ__lab27s4_qwen35_9b__s1.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__lab27s4_qwen35_9b__s1",
+   "first_feasible_obj": null
+  },
+  {
+   "file": "/project/community/wxu2/dopt_b1_9b/lab27/t1c/pool2/episodes/T1pub_Yan_AZ__lab27s4_qwen35_9b__s2.jsonl",
+   "problem_id": "T1pub_Yan_AZ",
+   "episode_id": "T1pub_Yan_AZ__lab27s4_qwen35_9b__s2",
+   "first_feasible_obj": null
+  }
+ ]
+}

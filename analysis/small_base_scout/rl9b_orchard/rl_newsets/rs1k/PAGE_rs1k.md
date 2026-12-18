@@ -1329,3 +1329,113 @@ The spec estimates variant A at ~32-40 min per update. This is not measured yet;
 
 98k then measures T4 10x3, T1pub 4x3, T3 10x3 and T2pub 10x3 with harness_rs1, against imp1g17's stored 98i episodes
 and against cs3. The variant-A reading is T4 (b) of the best-class finished S_40 (`score_pkb1g<N>_vs_imp1g17`).
+
+## 21. Stages 98l / 98m: path stage 7 = txr1, T1pub search trees (coordinator 12-17 23:00)
+
+Spec: `analysis/training_path_20261215/STAGE7_GEMINI.md` 2.1-2.6 and 4, with the amendments of PATH.md block "Stage 7
+(txr1), settled 12-17 23:00": no experience replay; the one-pass operator; the repair join in score.py's q form;
+archive starts from distinct cells. Installed files are copied in `up_p8/orchard` (`impl_txr1`, `stages`, `txr1_prep`).
+
+### State at 23:10 12-17
+
+- Chain 188423 ended at its 60-idle-minute limit at 22:59. Its successor **189365** (orchard-community-4, four H100s)
+  started 23:00, and the next successor 189796 is queued.
+- Start weights: `dopt_b1_9b/merged_pkb1g18` = pkb1 step 18 (98k's `adapter_step18`, sha1 7ccab7603063) merged on
+  merged_imp1g17 (`txr1_prep/merge_pkb1g18.sh`, OK 23:06:48, 248 modules; `merged_pkb1g18.SHA1SUMS` 17 lines).
+- **98l_txr1_9b started 23:09:04** in job 189365: fresh LoRA r64/a128, KL .05 low_var_kl to merged_pkb1g18, lr 1e-5,
+  token-mean, checkpoint every update with Drive backup (b1_stage_9b.sh's loop), resumable across chain jobs.
+
+### What the code does (impl_txr1 = impl_pkb1 + the txr1 paragraphs)
+
+- **Trees** (`agent_loop.py _tree`). A T1pub improve or repair start has 8 sessions. The 4 even sessions each run one
+  trunk of 3 counted calls; a repair trunk does not stop at its first feasible design. Each trunk's state is written
+  with op end to `<uid>__s<sess>t.jsonl`. Two leaves then reopen from that log at once, each on its own harness worker,
+  for 3 counted calls each. The odd sessions return no rows. Every turn is trained: trunk turns are weighted 1/3 and
+  leaf turns 1/6.
+- **Operator** (`t1tree.py one_pass`, amendment 2). One pass over the circuit's continuous parameters in the order of
+  `PubAnalogEnv.legal_edits(d)` without SET_M. For each parameter it tries x0.8, then x1.25 (inside the box), takes the
+  first improvement (`rank_key`), and moves on. Each parameter gets at most 2 solves, and no design is solved twice.
+  The same rule applies to d0 and every leaf. Runs go in their own processes in lsearch's node slots, with their own
+  cache `txr1/op1p_cache` (key = problem version | design key | operator version).
+- **Returns** (`t1tree.leaf_return`).
+  - Improve: G+ = wbar max(0, B_end - B_0) and D = -wbar max(0, B_0 - B_end), with B = F(O(d))/s (s from the frozen
+    s table, fallback FOM(d0)) and wbar the S_40-weighted path to the end incumbent. A leaf with no strict raw gain gets
+    0 and no operator run.
+  - Repair: violation-reduction credit before the first feasible call, then w(c_feas)(0.5 V + 0.5) plus
+    wbar_feas (q - 0.5).
+- **Advantages** (`adv.py dopt_txr1_advantages`, `trainer.py _txr1_advantages`, adv_version txr1).
+  - Leaves: max@K_eff LOO on G+ plus RLOO on D over the tree's valued leaves, plus (R_bl - R_b,other)/2 within the trunk.
+  - Trunks: max of their leaves' G+ and the mean of their D, with K_trunk = clip(round(K_c/2), 1, n_trunk/2).
+  - Each level is scaled by estimator g's per-cell scale. The return term goes only to physically valid rows (parsed
+    and under 8,000 think tokens).
+  - Every row adds the soft overlong term (0 at 6,400 to -0.1 at 8,000; -0.1 when invalid or at the budget), minus its
+    level's mean.
+  - T4 and T3 cells use pkb1's estimator with this length term.
+  - Progress: v_hat of fresh leaves and first rows of fixed-pool starts, mode `gpg_mix1_txr1`, window 6. The think
+    line is .15.
+- **Archive** (`pool.py`, amendment 4). A leaf end state enters keyed (circuit, M tuple): a feas cell keeps the higher
+  operator value, a post cell is admitted when new. A T1pub learner slot draws an archive cell not yet used in the
+  update; once those run out, it uses the plain learner store. Archive entries are exempt from the age and capacity
+  limits.
+- Draw (`QUOTAS.json`): T1pub|improve #feas 16 / #post 4, T1pub|repair 12, T4|improve #sheets 4 / #bare 4 / #post 4,
+  T3|improve #feas 6 / #post 2, T3|repair 7, T4|repair 5. Fixed and learner slots are split half and half, the odd slot
+  going to fixed. pool_pkb1 is reused with no new offline data.
+
+### Amendment 3: the form used
+
+`dopt/score.py q_of`: q = Q_FEAS + (1 - Q_FEAS) clip(f, 0, 1) with Q_FEAS = 0.5 and f = (x - o)/(b - o) for a maximised
+objective. That is ".5 + .5 x normalised value", with the value normalised between the problem's *ordinary* and
+*better* witnesses (log positions when q_scale is log). The witnesses are private, so `t1tree.q_join` calls `q_of` on a
+pseudo-problem whose two levels are the stage's frozen record table `impl_txr1/configs/q_table_txr1.json`
+(`scripts/q_table_txr1.py` over pool_pkb1's 559 stored T1pub episodes):
+
+- ordinary = median first-feasible FOM;
+- better = best feasible FOM;
+- a circuit without a feasible record (Qu2017_AZC) pays Q_FEAS.
+
+F/s alone was not used: the finished U = F/s exceeds 1 for 57-100% of L_20-finished designs per circuit, so
+clip(U, 0, 1) would saturate.
+
+| circuit | episodes | feasible | ordinary | better |
+|---|---|---|---|---|
+| Alfio_RAFFC | 47 | 44 | 3308.6 | 5806.5 |
+| HoiLee_AFFC | 60 | 58 | 1836.5 | 6703.7 |
+| Leung_DFCFC1 | 43 | 41 | 756.7 | 1173.8 |
+| Leung_DFCFC2 | 136 | 135 | 1301.9 | 3347.6 |
+| Leung_NMCF | 99 | 98 | 345.4 | 1373.3 |
+| Leung_NMCNR | 30 | 27 | 2828.7 | 3361.4 |
+| Qu2017_AZC | 7 | 0 | - | - |
+| Ramos_PFC | 130 | 129 | 204.1 | 1226.8 |
+| Yan_AZ | 7 | 2 | 58065.3 | 128205.9 |
+
+### Built otherwise than written
+
+- ExGRPO buffer, injected trajectory, LUFFY loss and tau*: left out (amendment 1).
+- L_40: replaced by the one-pass operator (amendment 2).
+- Tree placement: the tree runs in the 4 even sessions of a start, and the odd sessions return no rows. The rollout's
+  8 sessions per start are fixed, and 4 trunks x 2 leaves is the spec's geometry.
+- A trunk with no call left forks no leaf. It is valued on its own path and enters the trunk level, which is spec 2.3
+  A's "trunk turns only".
+- Validity (vids): only trajectories whose valued segment parsed and stayed under 8,000 tokens get the return term. An
+  invalid row inside a valued tree keeps only its length term.
+- ppo_mini_batch_size stays pkb1's 64 prompts. veRL requires it to be no larger than train_batch_size; the optimizer
+  steps per update follow the row count as in pkb1.
+- `txr1/START.env` line 5 (START_REASON) is unquoted. Sourcing it prints "12-17: command not found" and sets nothing
+  else wrong. The file is frozen by START_USED.sha1 and is left as it is.
+
+### Stage order and files
+
+`98k_evalpkb1_9b` (done) -> **`98l_txr1_9b`** (running) -> **`98m_evaltxr1_9b`** -> `99_evalrs1k_9b` (done).
+
+98m is 98k's form, built by `txr1_prep/make_eval_txr1.py` (eval_txr1.sh, readouts_txr1.sh,
+`txr1_prep/REFS_txr1.env`). Its references are pkb1g18 (98k's episodes; primary reading T1pub raw (b) with se over
+circuits and seeds, (a) per circuit), imp1g17 (98i's episodes, a third pairing in readouts_txr1.sh) and cs3. It reports
+T4 (v4.2 scorer and pair3), T3 and T2pub beside the primary reading.
+
+| file | md5 |
+|---|---|
+| stages/98l_txr1_9b.sh | 53fd0437fc11f1392a3fa5fc3f2dd829 |
+| stages/98m_evaltxr1_9b.sh | 914de2c418d866087aa9e9392ea003c6 |
+| impl_txr1/MD5SUMS (31 files, checked by 98l) | 0a004f6ff5060d4b97f87a1bcf41d894 |
+| txr1_prep/eval_txr1.sh | e5e6b7e8387669b46703c5564dc51414 |
+| txr1_prep/readouts_txr1.sh | 63c10153f2c4503aebb60bc54fcbeb59 |
