@@ -1470,3 +1470,55 @@ T4 (v4.2 scorer and pair3), T3 and T2pub beside the primary reading.
   - 55 archive cells.
   - Progress .195 (T4 .414, T3 .104, T1pub .088); think-budget rate .042.
 - Update 2's phase times: `python3 impl_txr1b/scripts/phase_times.py txr1 2`. The stage writes only update 1's file.
+
+### 21.2 impl_txr1c: fixes from the stage-7 code review (coordinator 12-18 00:00)
+
+Review: `analysis/training_path_20261215/STAGE7_CODE_REVIEW_gemini.md`, "Errors" 1-10. impl_txr1c = impl_txr1b with
+adv.py, pool.py, t1tree.py, agent_loop.py, trainer.py and configs/b1_9b_txr1.yaml changed (`MD5SUMS` md5
+e853afd30e38837c71957fe458f6cde9); stage `98l_txr1c_9b` md5 4032960ac146e1d95d2ffb6cce841753.
+
+1. **One optimizer step an update.** `actor.ppo_mini_batch_size` is now 224 prompts = 1,792 rows. That is the most an
+   update can train: T1pub 32 starts x 4 trees x (4 + 2 x 4) rows, plus T4 / T3 32 starts x 8 first rows.
+   - veRL's `train_batch_size >= ppo_mini_batch_size` check (`workers/config/actor.py validate`) applies only without
+     `use_dynamic_bsz`, which is why rs1k's 384 > 128 ran.
+   - The batch is padded to a multiple of `ppo_mini_batch_size x n` (`trainer_base.py _get_required_batch_multiple`,
+     `upsample_batch_to_divisible_size`).
+   - The actor then takes padded rows / (`ppo_mini_batch_size x n`) steps (`engine_workers.py`, mini_batch_size per dp
+     rank). Updates 1-2 at 64 took 3 steps of 512 rows.
+2. **Archive key with the class.** Keys are now `feas|<pid>|<M>` and `post|<pid>|<M>`. Entries stored under the txr1
+   key get their own `cls` prefix when the state is loaded (`pool._arch_rebuild`); `arch_used` is mapped the same way.
+3. **Tree members.**
+   - A leaf, or a solo trunk, is a member only when it is valued and every row of the segment is physically valid.
+   - A trunk is a member when every trunk row is valid and it has at least 1 member leaf. Its backup is the max of G+
+     and the mean of D over its member leaves.
+   - The same-trunk pair term applies only when both leaves are members; v_hat is set on members only.
+   - A level with fewer than 2 members gets no return term; rows of non-members keep the length term only.
+4. **Archive near the cap.** A tree cell's end state is admitted only with remaining >= L1 + L2 (= 6). An archive
+   entry is drawn only with remaining >= L1 + L2.
+5. **Length baseline per depth.** b^u = the mean over the rows at the same position within their segment, per level
+   (trunk + solo / leaf). The single scale per cell stays.
+6. **Segment value from the row stamped `first`**; v_hat is attached to it. In update 1, `g/rows` T1pub improve 240 +
+   repair 136 = 376 = leaf members + trunk members, against `txr1/leaves_valued` 252 and at most 128 trunks. Row order
+   therefore held: had `rr[0]` not been the first row, a leaf would have carried no `pv` and counted nothing.
+7. **Flat T4 / T3** use impl_pkb1's rule: a group with any unvalued sibling gets no return term. Members are the valid
+   siblings, and fewer than 2 members means no return term.
+8. **Turn weights.** A trunk's rows share 1 and a leaf's rows share 1/2 (divided by the segment's row count), so a full
+   tree weighs 8 units.
+9. **Small fixes.**
+   - The think line keeps one progress line per step.
+   - `t1tree.one` creates the directory before writing `.fail`.
+   - The solo-trunk path sends `close` on an exception.
+   - The progress mode tag is now `gpg_mix1_txr1c`, so the progress windows count from the first update under
+     impl_txr1c.
+
+q_scale: `dopt/score.py q_of` reads `problem["objective"].get("q_scale", "linear")`. T1pub objectives are
+`{name, units, direction: max}` with no q_scale, and `t1tree.q_join` passes a copy of the problem's own objective, so
+the join is on the linear scale, as in the tables.
+
+Versions by update: update 1 impl_txr1; update 2 impl_txr1b; from update 3 impl_txr1c.
+
+10. **Operator runs started at segment open only** (harness_worker.py, not a review item). impl_txr1b started a run
+    after every step for the held incumbent. In update 2 that gave 209 operator requests by 01:22 (update 1: 135 in all),
+    only 38 finished 32 min into generation, and solves averaged 31 s against 22 s in update 1 on the job's 64 CPUs.
+    impl_txr1c starts a run only when a segment opens: d0 at the trunk's open, and the trunk's end incumbent when its
+    leaves open (shared by both); then, as in txr1, at the leaf's end for what is still missing.

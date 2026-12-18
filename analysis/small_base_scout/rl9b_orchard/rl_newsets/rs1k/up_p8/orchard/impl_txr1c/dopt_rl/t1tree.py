@@ -1,0 +1,435 @@
+"""txr1c (coordinator 12-18 00:00): the archive cell key carries the class ("feas|<pid>|<M>", "post|<pid>|<M>"); one
+writes its .fail marker after creating the cache directory.
+
+txr1b (12-17): needs() and leaf_return() read O(d0) only for a leaf that gained (same returns); arch_record of a
+'feas' end without gain uses F(O(end incumbent)) only when it was read (else no archive record).
+
+txr1 (path stage 7, 12-17): the T1pub value operator of stage 7 and the leaf returns of a T1pub search tree.
+
+Scope: method and data only.
+
+Specification: analysis/training_path_20261215/STAGE7_GEMINI.md sections 2.3 B-C, with the amendments of PATH.md block
+"Stage 7 (txr1), settled 12-17 23:00" (2: the operator; 3: the repair join in dopt/score.py's form of q). Runs in
+dopt_rl/harness_worker.py (op "tree_need" lists the operator runs a leaf's return needs; op "end" with value "tree"
+computes the return), and as `python -m dopt_rl.t1tree --one REQ.json` (one operator run in its own process, in one of
+the node-wide DOPT_LS_SLOTS slots of dopt_rl/lsearch.py).
+
+Operator O(d) (amendment 2): ONE deterministic pass over the continuous parameters of the circuit, with the environment's
+existing menu PubAnalogEnv.legal_edits(d) without SET_M (integer multipliers M stay as d has them). Parameters are taken in
+the order the menu lists them for d (devices sorted, W then L; then bias currents, compensation capacitors, resistors);
+for each parameter the menu's entries (x0.8, then x1.25, inside the box) are solved in that order until the first one
+that improves on the current design (dopt.episode.rank_key: feasible first by objective), which is accepted, and the pass
+moves to the next parameter: at most 2 solver calls per parameter, one pass, no second pass. A design already solved in
+the pass is not solved again. The same order rule for d0 and for every leaf. F(d) = the best feasible objective of the
+pass (never below d's own). The pass's designs never enter an episode, a prompt or a log. Cache: <DOPT_T1P_CACHE>/<pid>/
+<sha1(problem version | design key | OPERATOR_VERSION)[:24]>.json (own cache, separate from lsearch's L_20 cache), written
+once (temp name + rename) under a lock, lsearch.value's pattern.
+
+Utility U(F) = F / s (T1pub maximises FOM), s = the stage's frozen s table (lsearch.s_table, pool_imp1c's median
+first-feasible FOM), fallback FOM(d0) of the tree's start incumbent (STAGE7_GEMINI.md 2.3 B).
+
+Leaf return, improve start (2.3 C 1): d0 = the start incumbent (at absolute call c0), inc_c = the raw-feasible incumbent
+held after counted call c (start tree plus the path's designs with call <= c), d_end = inc at the leaf's last call c_end.
+  d_end = d0 (no strict raw gain within the 6 calls): G+ = 0, D = 0, no operator run on the leaf.
+  else  B_0 = U(O(d0)), B_end = U(O(d_end)), alpha_c = (raw(inc_c) - raw(d0)) / (raw(d_end) - raw(d0)),
+        wbar = sum_{c = c0+1..c_end} w(c) (alpha_c - alpha_{c-1}), w(c) = 0.3 + 0.7 (41 - c) / 40 (dopt/score.py's S_40);
+        G+ = wbar max(0, B_end - B_0), D = -wbar max(0, B_0 - B_end).
+Leaf return, repair start (2.3 C 2, amendment 3): no stop at first feasibility. V_c = the least violation
+(dopt_rl.reward.design_violation) over the designs held after call c; c_feas = the first call holding a feasible design.
+  G+ = sum_{c = c0+1 .. min(c_end, c_feas - 1)} w(c) 0.5 max(0, V_{c-1} - V_c)
+       + 1[c_feas <= c_end] [ w(c_feas) (0.5 V_{c_feas - 1} + Q_FEAS) + wbar_feas (q(F(O(d_end))) - Q_FEAS) ],  D = 0,
+  q = dopt.score.q_of, score.py's own q for a feasible design: Q_FEAS + (1 - Q_FEAS) clip(f, 0, 1), f the position of the
+  objective from the problem's `ordinary` level to its `better` level. witnesses_private is never read: the two levels are
+  the stage's frozen record table DOPT_T1P_QTABLE (scripts/q_table_txr1.py: ordinary = median first-feasible FOM of the
+  circuit's stored training episodes in pool_pkb1, better = the best feasible FOM in those episodes); a circuit without
+  an entry pays Q_FEAS (no f term). wbar_feas = sum_{c = c_feas..c_end} w(c) (alpha_c - alpha_{c-1}), alpha_c =
+  raw(inc_c) / raw(d_end) for c >= c_feas, alpha_{c_feas - 1} = 0 (w(c_feas) when raw(d_end) <= 0).
+The leaf's archive record (2.2 item 2): the end state's draw class (pkval.end_class) and cell (problem, M tuple of the end
+incumbent for 'feas', of the current design for 'post') and, for 'feas', F(O(end incumbent)) in raw FOM units.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import time
+from typing import Dict, List, Optional
+
+from dopt_rl import lsearch
+from dopt_rl.pkval import call_weight, feasible, m_class
+
+OPERATOR_VERSION = ("op1p 2026-12-17: one pass over the continuous parameters of PubAnalogEnv.legal_edits(d) without "
+                    "SET_M in the menu's order, the menu's entries per parameter in order, first improvement (rank_key) "
+                    "accepted then the next parameter, at most 2 solves per parameter, no design solved twice")
+FIXED_VERBS = ("SET_M",)
+Q_FEAS = 0.5
+STATS = {"run": 0, "cached": 0, "calls": 0}
+_MEMO: Dict[str, dict] = {}
+_QT: Optional[dict] = None
+
+
+# ── the operator ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+def _pkey(e) -> tuple:
+    return (e.verb, str(e.args[0]))
+
+
+def one_pass(env, design, start, direction: str) -> dict:
+    """O(d) from `design` (start = its dopt.env.Result). env is loaded with the problem. No file I/O."""
+    from dopt.episode import rank_key
+    rk = lambda res: rank_key(res, direction)  # noqa: E731
+    order: List[tuple] = []
+    for e in env.legal_edits(design, None):
+        if e.verb in FIXED_VERBS:
+            continue
+        k = _pkey(e)
+        if k not in order:
+            order.append(k)
+    cur_d, cur_r = design, start
+    seen = {env.key(design)}
+    calls, solve_s, path = 0, 0.0, []
+    t0 = time.time()
+    for k in order:
+        for e in [x for x in env.legal_edits(cur_d, None) if x.verb not in FIXED_VERBS and _pkey(x) == k]:
+            nd, _why = env.apply(cur_d, e)
+            if nd is None:
+                continue
+            kk = env.key(nd)
+            if kk in seen:
+                continue
+            seen.add(kk)
+            res = env.solve(nd)
+            calls += 1
+            solve_s += float(res.solver_seconds or 0.0)
+            if res.failure is None and rk(res) < rk(cur_r):
+                cur_d, cur_r = nd, res
+                path.append(e.text())
+                break
+    ok = bool(cur_r.feasible and cur_r.objective is not None)
+    return {"start_obj": start.objective, "start_feasible": bool(start.feasible and start.objective is not None),
+            "best_obj": float(cur_r.objective) if ok else None, "best_design": cur_d, "calls": calls,
+            "params": len(order), "path": path, "solve_s": round(solve_s, 2), "wall_s": round(time.time() - t0, 2)}
+
+
+def cache_path(cache: str, env, problem: dict, design_key: str) -> str:
+    ident = "|".join([lsearch.problem_version(env, problem), str(design_key), OPERATOR_VERSION])
+    return os.path.join(cache, str(problem["problem_id"]), hashlib.sha1(ident.encode()).hexdigest()[:24] + ".json")
+
+
+def _cache() -> str:
+    c = os.environ.get("DOPT_T1P_CACHE")
+    if not c:
+        raise RuntimeError("DOPT_T1P_CACHE unset (the stage's operator cache)")
+    return c
+
+
+def lookup(env, problem: dict, design_key: str) -> Optional[str]:
+    """The cache path of O(design) when no file holds it yet, else None."""
+    path = cache_path(_cache(), env, problem, design_key)
+    return None if (path in _MEMO or os.path.exists(path)) else path
+
+
+def value(env, problem: dict, design, start, design_key: Optional[str] = None) -> dict:
+    """O(design) with the cache (lsearch.value's lock pattern); runs it here when no file holds it."""
+    key = design_key or env.key(design)
+    path = cache_path(_cache(), env, problem, key)
+    if path in _MEMO:
+        return dict(_MEMO[path], cached=True)
+    o = lsearch._read(path)
+    if o is not None:
+        STATS["cached"] += 1
+        _MEMO[path] = o
+        return dict(o, cached=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    lock = path + ".lock"
+    t0 = time.time()
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            break
+        except FileExistsError:
+            o = lsearch._read(path)
+            if o is not None:
+                _MEMO[path] = o
+                return dict(o, cached=True)
+            if lsearch._holder_gone(lock) or time.time() - t0 > lsearch.HANG_S:
+                try:
+                    os.unlink(lock)
+                except OSError:
+                    pass
+            time.sleep(0.5)
+    try:
+        o = lsearch._read(path)
+        if o is not None:
+            _MEMO[path] = o
+            return dict(o, cached=True)
+        res = start() if callable(start) else start
+        o = one_pass(env, design, res, problem["objective"]["direction"])
+        o.update({"problem_id": problem["problem_id"], "design_key": key, "operator": OPERATOR_VERSION,
+                  "time": time.time()})
+        tmp = path + f".tmp{os.getpid()}"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(o, f)
+        os.replace(tmp, path)
+        STATS["run"] += 1
+        STATS["calls"] += int(o["calls"])
+        _MEMO[path] = o
+        return dict(o, cached=False)
+    finally:
+        try:
+            os.unlink(lock)
+        except OSError:
+            pass
+
+
+def F_of(ep, node) -> Optional[float]:
+    """F(d) = max(raw, best of O(d)) for a raw-feasible node (T1pub maximises)."""
+    o = value(ep.env, ep.problem, node.design, node.result, design_key=node.key)
+    raw = float(node.result.objective)
+    b = o.get("best_obj")
+    return raw if b is None else max(raw, float(b))
+
+
+def request(ep, node) -> Optional[dict]:
+    path = lookup(ep.env, ep.problem, node.key)
+    if path is None:
+        return None
+    return {"out": path, "problem": ep.problem, "family": ep.problem["family"], "design": node.design,
+            "design_key": node.key, "start": node.result.to_json()}
+
+
+def spawn(req: dict, log_path: Optional[str] = None):
+    """One operator run in its own process (python -m dopt_rl.t1tree --one REQ). Returns the Popen."""
+    import subprocess
+    d = os.environ.get("DOPT_T1P_SPAWN_DIR") or os.path.join(os.path.dirname(os.path.abspath(_cache())), "t1p_spawn")
+    os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, os.path.basename(req["out"]))
+    tmp = f + f".tmp{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as fo:
+        json.dump(req, fo)
+    os.replace(tmp, f)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if log_path:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    log = open(log_path or os.devnull, "ab")
+    try:
+        return subprocess.Popen([sys.executable, "-m", "dopt_rl.t1tree", "--one", f], cwd=root, env=dict(os.environ),
+                                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+    finally:
+        log.close()
+
+
+def one(req_path: str) -> int:
+    req = json.load(open(req_path, encoding="utf-8"))
+    out = req["out"]
+    if os.path.exists(out):
+        return 0
+    slot = lsearch._take_slot()
+    try:
+        if os.path.exists(out):
+            return 0
+        from dopt.env import Result
+        from dopt.families import make_env
+        env = make_env(req["family"])
+        env.load(req["problem"])
+        value(env, req["problem"], req["design"], Result.from_json(req["start"]), design_key=str(req["design_key"]))
+        return 0
+    except Exception:                                       # noqa: BLE001
+        import traceback
+        os.makedirs(os.path.dirname(out), exist_ok=True)       # txr1c
+        with open(out + ".fail", "w", encoding="utf-8") as f:
+            f.write(traceback.format_exc()[-4000:])
+        return 1
+    finally:
+        slot.close()
+
+
+# ── the tree's leaf returns ───────────────────────────────────────────────────────────────────────────────────────
+
+def _better(a: float, b: float, mx: bool) -> bool:
+    return a > b if mx else a < b
+
+
+def _maxdir(ep) -> bool:
+    d = str(((ep.problem.get("objective") or {}).get("direction")) or ep.direction or "max").lower()
+    return d.startswith("max")
+
+
+def incumbents(ep, n0: int, c0: int, c_end: int) -> Dict[int, Optional[int]]:
+    """{c: node id of the raw-feasible incumbent held after counted call c} for c = c0..c_end (start tree = nodes[:n0])."""
+    mx = _maxdir(ep)
+    best = None
+    for n in ep.nodes[:n0]:
+        if feasible(n) and (best is None or _better(float(n.result.objective), float(best.result.objective), mx)):
+            best = n
+    path = sorted((n for n in ep.nodes[n0:]), key=lambda n: (int(n.call), int(n.id)))
+    out: Dict[int, Optional[int]] = {}
+    k = 0
+    for c in range(c0, c_end + 1):
+        while k < len(path) and int(path[k].call) <= c:
+            n = path[k]
+            if feasible(n) and (best is None or _better(float(n.result.objective), float(best.result.objective), mx)):
+                best = n
+            k += 1
+        out[c] = None if best is None else int(best.id)
+    return out
+
+
+def violations(ep, n0: int, c0: int, c_end: int) -> Dict[int, float]:
+    """{c: least violation over the designs held after call c}."""
+    from dopt_rl.reward import design_violation
+    n_c = len(ep.problem.get("constraints") or [])
+    v = min([design_violation(n.result, n_c) for n in ep.nodes[:n0]] or [float("inf")])
+    path = sorted((n for n in ep.nodes[n0:]), key=lambda n: (int(n.call), int(n.id)))
+    out, k = {}, 0
+    for c in range(c0, c_end + 1):
+        while k < len(path) and int(path[k].call) <= c:
+            v = min(v, design_violation(path[k].result, n_c))
+            k += 1
+        out[c] = v
+    return out
+
+
+def _scale(ep, d0) -> float:
+    s = lsearch.s_table().get(ep.problem["problem_id"])
+    if s is None or not s > 0.0:
+        s = float(d0.result.objective) if d0 is not None and d0.result.objective is not None else 0.0
+    if not s > 0.0:
+        raise RuntimeError(f"T1pub {ep.problem['problem_id']}: no positive s")
+    return float(s)
+
+
+def q_table() -> dict:
+    global _QT
+    if _QT is None:
+        p = os.environ.get("DOPT_T1P_QTABLE")
+        if not p:
+            raise RuntimeError("DOPT_T1P_QTABLE unset (the stage's frozen ordinary / better record levels)")
+        with open(p, encoding="utf-8") as f:
+            _QT = json.load(f)
+    return _QT
+
+
+def q_join(problem: dict, F: float) -> float:
+    """dopt.score.q_of for a feasible design of objective F, with the record levels of q_table() in place of the private
+    witnesses; Q_FEAS for a circuit without levels."""
+    from dopt.score import q_of
+    t = q_table()
+    pid = problem["problem_id"]
+    o, b = (t.get("ordinary") or {}).get(pid), (t.get("better") or {}).get(pid)
+    if o is None or b is None:
+        return Q_FEAS
+    pseudo = {"problem_id": pid, "objective": dict(problem["objective"]),
+              "witnesses_private": {"ordinary": float(o), "better": float(b)}}
+    return float(q_of(float(F), True, pseudo))
+
+
+def needs(ep, phase0: str, n0: int, c0: int, inc0: Optional[int]) -> List[dict]:
+    """The operator runs the leaf's return and archive record need that no cache holds (requests for spawn)."""
+    c_end = int(ep.calls)
+    inc = incumbents(ep, n0, c0, c_end)
+    mx = _maxdir(ep)
+    want = []
+    if phase0 != "repair":
+        if inc0 is None:
+            return []
+        e = inc[c_end]
+        if e is not None and e != inc0 and _better(float(ep.nodes[e].result.objective),
+                                                   float(ep.nodes[inc0].result.objective), mx):
+            want.append(ep.nodes[inc0])     # txr1b: d0 only when the leaf gained (a leaf without gain returns 0)
+            want.append(ep.nodes[e])
+    elif inc[c_end] is not None:
+        want.append(ep.nodes[inc[c_end]])
+    out, seen = [], set()
+    for n in want:
+        if n.key in seen:
+            continue
+        seen.add(n.key)
+        rq = request(ep, n)
+        if rq is not None:
+            out.append(rq)
+    return out
+
+
+def leaf_return(ep, phase0: str, n0: int, c0: int, inc0: Optional[int]) -> dict:
+    """G+, D and their parts for the path held in `ep` (tree root = nodes[:n0] at absolute call c0)."""
+    c_end = int(ep.calls)
+    mx = _maxdir(ep)
+    sg = 1.0 if mx else -1.0
+    inc = incumbents(ep, n0, c0, c_end)
+    out: dict = {"c0": int(c0), "c_end": c_end, "calls": c_end - int(c0)}
+    if phase0 != "repair":
+        if inc0 is None or not feasible(ep.nodes[inc0]):
+            return {"error": "no raw-feasible start incumbent"}
+        d0 = ep.nodes[inc0]
+        r0 = float(d0.result.objective)
+        e = inc[c_end]
+        s = _scale(ep, d0)
+        if e is None or e == inc0 or not _better(float(ep.nodes[e].result.objective), r0, mx):
+            # txr1b: no strict raw gain: G+ = D = 0 without reading O(d0)
+            out.update(Gp=0.0, D=0.0, wbar=None, B0=None, B_end=None, F0=None, F_end=None, s=s, gain=False)
+            return out
+        F0 = F_of(ep, d0)
+        B0 = sg * F0 / s
+        out.update(B0=B0, F0=F0, s=s)
+        de = ep.nodes[e]
+        re_ = float(de.result.objective)
+        Fe = F_of(ep, de)
+        Be = sg * Fe / s
+        wbar, prev = 0.0, 0.0
+        for c in range(c0 + 1, c_end + 1):
+            a = (float(ep.nodes[inc[c]].result.objective) - r0) / (re_ - r0) if inc[c] is not None else 0.0
+            a = min(1.0, max(0.0, a))
+            wbar += call_weight(c) * (a - prev)
+            prev = a
+        out.update(Gp=wbar * max(0.0, Be - B0), D=-wbar * max(0.0, B0 - Be), wbar=wbar, B_end=Be, F_end=Fe,
+                   gain=True)
+        return out
+    # repair start
+    V = violations(ep, n0, c0, c_end)
+    c_feas = next((c for c in range(c0 + 1, c_end + 1) if inc[c] is not None), None)
+    G = 0.0
+    last = c_end if c_feas is None else c_feas - 1
+    for c in range(c0 + 1, last + 1):
+        G += call_weight(c) * 0.5 * max(0.0, V[c - 1] - V[c])
+    out.update(c_feas=c_feas, V0=V[c0])
+    if c_feas is None:
+        out.update(Gp=G, D=0.0, feasible_end=False)
+        return out
+    de = ep.nodes[inc[c_end]]
+    re_ = float(de.result.objective)
+    Fe = F_of(ep, de)
+    q = q_join(ep.problem, Fe)
+    if sg * re_ > 0.0:
+        wf, prev = 0.0, 0.0
+        for c in range(c_feas, c_end + 1):
+            a = min(1.0, max(0.0, float(ep.nodes[inc[c]].result.objective) / re_))
+            wf += call_weight(c) * (a - prev)
+            prev = a
+    else:
+        wf = call_weight(c_feas)
+    G += call_weight(c_feas) * (0.5 * V[c_feas - 1] + Q_FEAS) + wf * (q - Q_FEAS)
+    out.update(Gp=G, D=0.0, feasible_end=True, F_end=Fe, q_end=q, wbar_feas=wf)
+    return out
+
+
+def arch_record(ep, cls_end: Optional[str], tv: dict) -> Optional[dict]:
+    """Archive cell of the leaf's end state: ('feas', M of the end incumbent, F) or ('post', M of the current design)."""
+    pid = ep.problem["problem_id"]
+    if cls_end == "feas":
+        inc = ep.incumbent()
+        if inc is None or tv.get("F_end") is None:
+            return None
+        return {"cls": "feas", "key": f"feas|{pid}|{m_class(inc.design)}", "val": float(tv["F_end"])}
+    if cls_end == "post":
+        return {"cls": "post", "key": f"post|{pid}|{m_class(ep.nodes[ep.current].design)}", "val": None}
+    return None
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--one":
+        sys.exit(one(sys.argv[2]))
+    sys.exit("usage: python -m dopt_rl.t1tree --one REQ.json")
