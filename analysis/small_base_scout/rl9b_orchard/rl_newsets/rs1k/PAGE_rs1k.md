@@ -1665,3 +1665,21 @@ Stage `98l_txr1e_9b` md5 43505851774f89ee5998604f980b2203. Switch: `stop_watch_e
   - orchard-community-4 has 204 of 208 CPUs allocated; 68 would be free after job 189365 ends.
   - community-0 to community-3 have all 8 GPUs allocated.
 - Pending job 189796 (-c 64) is untouched.
+
+## 22. exr1 build (path stage 8, coordinator 12-19 05:45; STAGE8_GEMINI.md sections 2, 3, 5)
+
+- impl: `dopt_b1_9b/impl_exr1` (impl_txr1e + the delta in `up_p8/orchard/impl_exr1`), MD5SUMS md5 0d35289708c0, 38 files, no CR.
+  Imports clean under both pythons; `dopt_gpg_luffy` registered; KL wrapper gives 0 and zero gradient on marked tokens;
+  yaml: families T1pub T2pub T3 T4, mini-batch 288, trees for T1pub, T3, T2pub.
+- data: `pool_exr1` (14,206 prefixes; T2pub 3,448 from lab27 r5work, 50 training airfoils, none held out; share_post T2pub
+  0.051, T3 0.299, T1pub 0.271, T4 0.246); `merged_txr1g19` (txr1 step 19 adapter sha1 37afc414cd8b on merged_pkb1g18).
+- fin_t2cd on the 50 design-0 roots (16 workers): wall median 53 s, p90 94 s, max 146 s; 48/50 reach the 40-call cap;
+  CD down 34% median. Cached in `exr1/t2cd_cache`.
+- s_P T2pub: 45 from stored design-0 episodes, 5 from the pool entries' own scale (design 0 has no stored initial episode;
+  T2pub_22's design 0 does not converge on XFOIL here).
+- File vs code: T2pub is registered in harness_rs1 (the txr1 FAMILIES list was configuration); the edit menu is MOVE_CP
+  +-0.004 on u1-u3/l1-l3, SET_LE_RADIUS for u0, not "7 CST +- step"; pkval had no T2pub end class; mini-batch 2048 < the
+  ~2,290 rows of an update; no per-token entropy in bypass mode (ties by lowest mean surprisal); T3 finish cache is by
+  class; 98m deletes its merged weights (rebuilt here).
+- Gate `stages/98n_exr1_9b.sh` waits for `exr1_prep/GO`; `watch_98m.sh` runs the section-3 rule when 98m ends. 98o staged,
+  not installed.
