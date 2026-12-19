@@ -1629,3 +1629,39 @@ Stage `98l_txr1e_9b` md5 43505851774f89ee5998604f980b2203. Switch: `stop_watch_e
 - The rows kept for the actor were 1,301; 491 pad rows took rollout_log_probs.
 - The operator tail now ends inside the reference pass, so the GPUs no longer sit idle waiting for it. The step's
   remaining excess over cap1 is the reference pass on every row (1,409 s) and the actor update.
+
+### 21.5 The operator tail after generation, updates 13-15 (coordinator 12-18 20:40)
+
+**Bound: the job's CPUs.** The job's 64 CPUs are 32 physical cores (Xeon 8481C, 2 threads per core; cpuset
+0-3,8-19,88-107,112-123,192-207).
+- **Slot cap is full.** All 48 operator slots (`DOPT_LS_SLOTS`, `lsearch._take_slot`) stay taken from a few minutes
+  into generation until the queue empties: ~44 runs plus speculation extras.
+  - Update 14: queue 43-63 from 17:55 to 18:25, empty at 18:30.
+  - Update 15: queue 35-43 from 19:30 to 19:40, empty at 19:55.
+- **Solves slow with concurrency.** Seconds per solve, as a ratio of the problem's median over all 2,072 runs:
+  - x0.50-0.57 with under 10 runs at once;
+  - x0.84-1.09 with 10-19 runs;
+  - x0.98-1.37 with 20-49 runs.
+
+  48 single-threaded runs on 32 cores run each solve at about half speed. More slots would not add throughput.
+- **Work left when generation ends:**
+
+  | update | solves left | queued | running | last run ends |
+  |---|---|---|---|---|
+  | 13 | 1,551 | 42 | 47 | +1,026 s, 281 s after the reference pass |
+  | 14 | 2,264 | 51 | 43 | +1,785 s, 1,117 s after the reference pass |
+
+  No operator run is started after generation ends: every leaf's runs are requested at its end.
+- **Serial part:** only the final drain after the queue empties (update 14: 18:30-18:39), with run walls of 450-700 s.
+  Ordering or wider speculation could shorten only that part. The queue phase is CPU-bound, so no impl_txr1f was built.
+
+**CPUs for the next chain submission: 96 (48 physical cores, one per slot).**
+- At ~12 s per uncontended solve, update 14's 2,264 solves on 48 cores take ~570 s, inside the 668-745 s reference
+  pass.
+- Where it is set: `#SBATCH -c 64` in `dopt_sft/chain_v3.sh` (line 6). The chain resubmits that file itself (line 33).
+- What follows the count automatically: `DOPT_B1_CPUS` follows `SLURM_CPUS_ON_NODE` (`scripts/b1_stage_9b.sh` 127), so
+  `DOPT_AGENT_THREADS` becomes 5 (80 harness processes). `DOPT_LS_SLOTS` stays 48.
+- **No node can take 96 CPUs and 4 GPUs at once today (12-18 20:35):**
+  - orchard-community-4 has 204 of 208 CPUs allocated; 68 would be free after job 189365 ends.
+  - community-0 to community-3 have all 8 GPUs allocated.
+- Pending job 189796 (-c 64) is untouched.
