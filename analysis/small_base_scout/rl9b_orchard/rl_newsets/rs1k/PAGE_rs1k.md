@@ -1699,3 +1699,6 @@ Stage `98l_txr1e_9b` md5 43505851774f89ee5998604f980b2203. Switch: `stop_watch_e
 - Switched: STOP_REQUEST 08:20:09 after checkpoint 1; 98n_exr1b_9b resumed from step 1 at 08:30:23; aside 17 replay
   records + 29 archive entries (19 airfoils). adv_scale is an EMA (beta 0.2): the capped T2pub seed is below 10% after
   11 updates.
+- Update 2 (first exr1b, 12-19 10:14): K_T2pub 2 (p .323 of 62 fixed-pool leaves); G+>0 75 of 125 valued T2pub leaves (one
+  weight 8, more 67); 182 fin_t2cd runs, all full sweep, 0 at bound; 407 of 408 leaves valued; defer wait 1.9 s after a
+  1,237 s reference pass; step 4,643 s = gen 1,078 + ref 1,237 + actor 2,210 + 34; 1,482 rows trained (2,296 padded).
