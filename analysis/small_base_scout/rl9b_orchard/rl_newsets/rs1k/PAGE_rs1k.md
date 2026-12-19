@@ -1683,3 +1683,19 @@ Stage `98l_txr1e_9b` md5 43505851774f89ee5998604f980b2203. Switch: `stop_watch_e
   class; 98m deletes its merged weights (rebuilt here).
 - Gate `stages/98n_exr1_9b.sh` waits for `exr1_prep/GO`; `watch_98m.sh` runs the section-3 rule when 98m ends. 98o staged,
   not installed.
+
+## 22.1 exr1 start, update 1, switch to impl_exr1b (12-19)
+
+- Confirmed draw (coordinator 06:45): T3|improve 24, T3|repair 7, T2pub|improve 20, T4 8 + 5, T1pub 0; start merged_pkb1g18;
+  primary held-out target T3 (b). 98n_exr1_9b started 06:39:45.
+- Update 1: step 5,223 s = gen 1,171 + reference pass 1,544 (first forward 803) + actor 2,376 + sync/save 34; 1,470 rows
+  (1,136 trained, padded to 2,304 with 128-token zero-mask rows). K_T2pub = 1 (p 0.607 of 145 fixed-pool leaves).
+  G+ > 0: T2pub 61%, T3 improve 38%, T3 repair 100%.
+- Capped fin_t2cd: 130 of 160 runs stopped at 40 calls; 21 one-weight leaves had G+ > 0 (median +1.6% of F0).
+- impl_exr1b: fin_t2cd to a full sweep without acceptance, bound 700 calls (finn's max on cs3's 30 final designs), own
+  cache t2cd_cache_b, mode gpg_mix1_exr1b, k_table_exr1b.json, T2pub replay + archive moved to exr1/exr1b_aside.json,
+  mini-batch 287 (row bound 2,290). Pre-warm of 1,658 fixed T2pub incumbents: 72 s / 149 s / 342 s (median / p90 / max),
+  65 / 117 / 237 calls, none at the bound.
+- Switched: STOP_REQUEST 08:20:09 after checkpoint 1; 98n_exr1b_9b resumed from step 1 at 08:30:23; aside 17 replay
+  records + 29 archive entries (19 airfoils). adv_scale is an EMA (beta 0.2): the capped T2pub seed is below 10% after
+  11 updates.
