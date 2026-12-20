@@ -84,3 +84,32 @@ Update 1 values: think budget .084 (line .15); progress .080 (T1pub .054, T4 .24
 (DAPO kept 34 of 63 groups: T3|improve 12/24, T1pub|repair 7/19, T3|repair 5/7, T4|improve 7/8, T4|repair 3/5);
 G+ mean / positive share: T3|improve .008 / .12 (D mean -.146), T1pub|repair .137 / .34, T3|repair .118 / .21;
 pg loss -.0071, KL .0001, grad norm .0104.
+
+**Phase-speed fixes (coordinator 12-20 12:28, infra rule 8): `impl_fcr1d`, stage `98p_fcr1d_9b`.** Method unchanged
+(`impl_fcr1d` = `impl_fcr1c` except `dopt_rl/trainer.py`, `configs/b1_9b_fcr1.yaml`, MD5SUMS). Installed 12:34; run
+stopped by `STOP_REQUEST` at 12:41:37 after checkpoint 2, resumed from it. MD5SUMS: `fcr1_prep/MD5SUMS_fcr1d`.
+
+1. Reference pass on dropped rows. Cause: the txr1e early pass (`_balance_batch`) ran the KL reference forward on every
+   row before the advantage / DAPO drop, to overlap the deferred operator waits; those waits were 1.3 s. Update 1:
+   1,681 rows for 372 trained; update 2: 1,707 for 546. Fix: early pass off (`REF_EARLY_ALL = False`); the stock
+   reference pass runs after the drop on the kept rows plus the minimal pad rows (the cached-step path). KL and PG terms
+   of kept rows are the same forward on the same rows and weights.
+2. First forward. Cause: `timing_s/fsdp_first_forward` is not a compile or one-off: it is the adapter-on forward that
+   must be the process's first forward (FSDP2 fixes dtypes there), and it ran over the whole batch, at every trainer
+   start: 967 s in update 1, 788 s in update 2 (after the 11:23 resume). Fix: it runs on 4 rows (`FSDP_WARM_ROWS`).
+   Each resume now costs the vLLM / Ray start and the rollout lost after the checkpoint, instead of that plus ~800-970 s.
+3. Generation (update 2 session logs, `fcr1_prep/gen_profile.py`): 2,496 learner requests over 2,478 s, 9.37 M
+   generated tokens (mean 3,755 per request), prompts mean 19,926 tokens (49.7 M in all, 5.3 x the generated tokens),
+   prefix-cache hits 29.6% (`dopt/cached_tokens_mean` 6,018 of prompt 20,321). Requests in flight: median 238, mean 261
+   for 4 x 64 slots; 53% of the span has more requests than the engines can run. Decode-bandwidth floor for Qwen3.5-9B
+   bf16 on one H100 (3.35 TB/s; 18.9 GB weights per step; 32 KiB KV per token from the 8 full-attention layers; the
+   linear-attention state per sequence): the KV pool (0.75 x 80 GB - weights - ~3 GB ~ 38 GB) holds ~51 sequences at the
+   measured in-flight context of 23.5 k, so max_num_seqs 64 never binds. Saturated half: 5,738 tok/s against a floor of
+   10,449 (0.55). Unsaturated half (the tail of sequential multi-turn sessions, mean 44 in flight across 4 replicas):
+   1,535 against 4,238 (0.36). Whole span 0.50. The saturated gap is the prefill of ~35 M uncached prompt tokens per
+   update, interleaved with decode (max_num_batched_tokens 16,384); the low hit rate follows from the prompt form (the
+   k_recent window re-renders the state each turn and earlier thinking is dropped), which is the method's state
+   presentation, not infra. The tail ratio assumes even load across replicas (session-sticky routing); per-replica
+   load, KV usage and preemptions were not recorded (vLLM ran with `disable_log_stats: true`), so that part of the gap is
+   not attributed. Fix: `disable_log_stats: false`, so each replica logs running / waiting, KV usage, prefix hits and
+   preemptions every 10 s from update 3 on. No generation setting is changed.

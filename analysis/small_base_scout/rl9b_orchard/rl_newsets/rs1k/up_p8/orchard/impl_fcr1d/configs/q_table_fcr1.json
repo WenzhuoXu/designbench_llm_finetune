@@ -1,0 +1,2157 @@
+{
+ "better": {
+  "T1pub_Alfio_RAFFC": 5806.470881027677,
+  "T1pub_HoiLee_AFFC": 6703.67010446274,
+  "T1pub_Leung_DFCFC1": 1173.7723325812747,
+  "T1pub_Leung_DFCFC2": 3347.6009898449634,
+  "T1pub_Leung_NMCF": 1373.2627493393015,
+  "T1pub_Leung_NMCNR": 3361.428972577921,
+  "T1pub_Ramos_PFC": 1226.7827761851154,
+  "T1pub_Yan_AZ": 128205.92575209035,
+  "T2pub_00": 0.00642,
+  "T2pub_01": 0.00671,
+  "T2pub_02": 0.00604,
+  "T2pub_04": 0.00595,
+  "T2pub_05": 0.00606,
+  "T2pub_06": 0.00582,
+  "T2pub_07": 0.00574,
+  "T2pub_08": 0.00536,
+  "T2pub_10": 0.00528,
+  "T2pub_11": 0.00502,
+  "T2pub_12": 0.00484,
+  "T2pub_13": 0.00516,
+  "T2pub_14": 0.00476,
+  "T2pub_16": 0.00454,
+  "T2pub_17": 0.00468,
+  "T2pub_18": 0.0045,
+  "T2pub_19": 0.00459,
+  "T2pub_20": 0.00458,
+  "T2pub_22": 0.00407,
+  "T2pub_23": 0.00422,
+  "T2pub_24": 0.00414,
+  "T2pub_25": 0.00424,
+  "T2pub_26": 0.00419,
+  "T2pub_28": 0.00379,
+  "T2pub_29": 0.00408,
+  "T2pub_30": 0.00391,
+  "T2pub_31": 0.00418,
+  "T2pub_32": 0.00366,
+  "T2pub_34": 0.00429,
+  "T2pub_35": 0.00395,
+  "T2pub_36": 0.00383,
+  "T2pub_37": 0.00401,
+  "T2pub_38": 0.00359,
+  "T2pub_40": 0.00432,
+  "T2pub_41": 0.00331,
+  "T2pub_42": 0.00445,
+  "T2pub_43": 0.00359,
+  "T2pub_44": 0.00354,
+  "T2pub_46": 0.00344,
+  "T2pub_47": 0.00331,
+  "T2pub_48": 0.00351,
+  "T2pub_49": 0.00357,
+  "T2pub_50": 0.00345,
+  "T2pub_52": 0.00345,
+  "T2pub_53": 0.00378,
+  "T2pub_54": 0.0035,
+  "T2pub_55": 0.00369,
+  "T2pub_56": 0.00327,
+  "T2pub_58": 0.00346,
+  "T2pub_59": 0.00401,
+  "T3_bridge_0002": 705.545933925852,
+  "T3_bridge_0005": 1421.7099710466687,
+  "T3_bridge_0008": 799.3365867857756,
+  "T3_bridge_0017": 1765.8986175841044,
+  "T3_bridge_0020": 769.1225457282133,
+  "T3_bridge_0023": 733.7120352888421,
+  "T3_bridge_0026": 1226.7030481034237,
+  "T3_bridge_0035": 1795.4128446280108,
+  "T3_bridge_0044": 888.3540508708128,
+  "T3_bridge_0053": 1290.8174544779968,
+  "T3_bridge_0071": 1708.709407379383,
+  "T3_bridge_0089": 1640.4598913654395,
+  "T3_bridge_0092": 1050.884885132993,
+  "T3_bridge_0095": 1129.3031880327726,
+  "T3_bridge_0107": 1639.561493251789,
+  "T3_bridge_0116": 681.4865803064612,
+  "T3_bridge_0125": 1878.4229385050794,
+  "T3_bridge_0128": 1222.2994490911735,
+  "T3_bridge_0131": 525.9999341141114,
+  "T3_bridge_0134": 593.7839626010423,
+  "T3_bridge_0146": 810.7200281388236,
+  "T3_bridge_0149": 927.3275514704319,
+  "T3_bridge_0161": 1870.7491556904617,
+  "T3_bridge_0164": 1445.5713818216266,
+  "T3_bridge_0167": 1079.7135427059652,
+  "T3_bridge_0170": 901.6912081651672,
+  "T3_bridge_0179": 1939.8208428437001,
+  "T3_bridge_0182": 518.1264456916363,
+  "T3_bridge_0185": 680.9814154316689,
+  "T3_bridge_0188": 743.4995359304738,
+  "T3_bridge_0200": 984.5914193319767,
+  "T3_bridge_0203": 1070.452762661305,
+  "T3_bridge_0206": 983.2511668433473,
+  "T3_bridge_0236": 765.6037112991005,
+  "T3_bridge_0239": 673.7899284038613,
+  "T3_bridge_0251": 1550.1119509489995,
+  "T3_bridge_0254": 490.8186479935602,
+  "T3_bridge_0257": 861.0834192368067,
+  "T3_bridge_0272": 1112.2411697952439,
+  "T3_bridge_0287": 1349.8197397886622,
+  "T3_bridge_0290": 1041.513311561501,
+  "T3_bridge_0293": 1304.2310596101943,
+  "T3_bridge_0305": 1883.299307981201,
+  "T3_bridge_0308": 812.6285463678136,
+  "T3_bridge_0311": 792.6166071818789,
+  "T3_bridge_0314": 1187.2961752870963,
+  "T3_bridge_0329": 1040.4092140402074,
+  "T3_bridge_0341": 1570.3628988068726,
+  "T3_bridge_0344": 587.8923614220658,
+  "T3_bridge_0347": 780.9392144381193,
+  "T3_bridge_0359": 1219.688021195493,
+  "T3_cantilever_0001": 831.9164366985794,
+  "T3_cantilever_0016": 2863.7085755480025,
+  "T3_cantilever_0022": 1351.579128998669,
+  "T3_cantilever_0034": 1814.566239779011,
+  "T3_cantilever_0037": 668.6697018199782,
+  "T3_cantilever_0040": 1142.2549122403311,
+  "T3_cantilever_0049": 1487.6149745909042,
+  "T3_cantilever_0052": 2256.6468498183103,
+  "T3_cantilever_0055": 637.8754611360488,
+  "T3_cantilever_0058": 1205.5058330583784,
+  "T3_cantilever_0070": 3087.9362949527567,
+  "T3_cantilever_0076": 1034.1973261732276,
+  "T3_cantilever_0085": 1168.8573904792627,
+  "T3_cantilever_0091": 1071.6619264153505,
+  "T3_cantilever_0103": 1465.1335967664354,
+  "T3_cantilever_0106": 2897.0902989693614,
+  "T3_cantilever_0109": 1100.435206526967,
+  "T3_cantilever_0112": 762.8004783643539,
+  "T3_cantilever_0121": 1976.1073774866468,
+  "T3_cantilever_0130": 1144.4471238396009,
+  "T3_cantilever_0139": 2080.3389451921885,
+  "T3_cantilever_0142": 2762.777587492134,
+  "T3_cantilever_0148": 1040.6277652631961,
+  "T3_cantilever_0157": 2175.584108756555,
+  "T3_cantilever_0163": 565.3166079338108,
+  "T3_cantilever_0166": 763.363350998574,
+  "T3_cantilever_0175": 1394.5657999394168,
+  "T3_cantilever_0178": 2012.0816823296207,
+  "T3_cantilever_0184": 1002.2154772810596,
+  "T3_cantilever_0193": 1417.885329551018,
+  "T3_cantilever_0196": 1658.3504341468088,
+  "T3_cantilever_0199": 709.035897829852,
+  "T3_cantilever_0217": 743.32789134474,
+  "T3_cantilever_0220": 1149.2558456822499,
+  "T3_cantilever_0235": 949.6714877109314,
+  "T3_cantilever_0238": 921.3575257037767,
+  "T3_cantilever_0250": 1655.0414178509764,
+  "T3_cantilever_0256": 793.4804777928225,
+  "T3_cantilever_0268": 2538.7873667925305,
+  "T3_cantilever_0274": 603.934048240476,
+  "T3_cantilever_0283": 1799.0230880561255,
+  "T3_cantilever_0286": 1683.146548367329,
+  "T3_cantilever_0292": 1182.3850546133842,
+  "T3_cantilever_0301": 1159.8854595739856,
+  "T3_cantilever_0304": 1329.7142989815763,
+  "T3_cantilever_0328": 923.7363178456346,
+  "T3_cantilever_0337": 1812.1013629768372,
+  "T3_cantilever_0340": 2457.6845557876586,
+  "T3_cantilever_0343": 984.9337956022895,
+  "T3_tower_0003": 1124.8164709499065,
+  "T3_tower_0006": 1461.8380636020813,
+  "T3_tower_0012": 1973.0235035438664,
+  "T3_tower_0015": 2110.2592014356815,
+  "T3_tower_0021": 1091.8817295699769,
+  "T3_tower_0024": 801.3246096454646,
+  "T3_tower_0036": 1222.8685217758648,
+  "T3_tower_0039": 662.3926707638611,
+  "T3_tower_0057": 844.5908525791322,
+  "T3_tower_0066": 2707.991254097861,
+  "T3_tower_0069": 1912.1130271728762,
+  "T3_tower_0072": 930.7179106366198,
+  "T3_tower_0078": 1032.154218045161,
+  "T3_tower_0090": 832.1487516408807,
+  "T3_tower_0096": 1523.2381348587496,
+  "T3_tower_0108": 932.26674848157,
+  "T3_tower_0114": 984.7871598538524,
+  "T3_tower_0123": 1370.0134397548077,
+  "T3_tower_0141": 2134.7577029651557,
+  "T3_tower_0144": 524.7114904582158,
+  "T3_tower_0147": 1163.758588925143,
+  "T3_tower_0168": 994.5255968872441,
+  "T3_tower_0174": 1520.4256609532833,
+  "T3_tower_0177": 2097.4989357446552,
+  "T3_tower_0180": 811.3302391000025,
+  "T3_tower_0195": 1125.4041417693616,
+  "T3_tower_0198": 640.8034485195764,
+  "T3_tower_0201": 1128.6861599342938,
+  "T3_tower_0204": 1340.5909145847277,
+  "T3_tower_0216": 1043.9486901435284,
+  "T3_tower_0231": 2015.6539635426045,
+  "T3_tower_0234": 533.4208626623941,
+  "T3_tower_0237": 791.7169099139711,
+  "T3_tower_0240": 942.5074852704798,
+  "T3_tower_0246": 1039.923074275108,
+  "T3_tower_0252": 645.9795185830177,
+  "T3_tower_0258": 1678.2162732959487,
+  "T3_tower_0267": 2474.1620149236524,
+  "T3_tower_0273": 851.1120048907859,
+  "T3_tower_0276": 1119.8431072917924,
+  "T3_tower_0282": 1572.0189182281154,
+  "T3_tower_0285": 1325.1669090254309,
+  "T3_tower_0294": 1176.0308554257474,
+  "T3_tower_0300": 1600.190176691279,
+  "T3_tower_0306": 745.3250857388276,
+  "T3_tower_0309": 707.7642912321373,
+  "T3_tower_0312": 1546.7846314886658,
+  "T3_tower_0318": 1396.6276571437343,
+  "T3_tower_0324": 922.7320983328922,
+  "T3_tower_0327": 985.1194102947015,
+  "T3_tower_0336": 1409.3067065537386,
+  "T3_tower_0339": 2115.065736244799,
+  "T3_tower_0342": 796.6517865877147,
+  "T3_tower_0345": 820.1807551713848
+ },
+ "ordinary": {
+  "T1pub_Alfio_RAFFC": 3308.634872886706,
+  "T1pub_HoiLee_AFFC": 1836.5088065589953,
+  "T1pub_Leung_DFCFC1": 756.6707190023747,
+  "T1pub_Leung_DFCFC2": 1301.8569458922273,
+  "T1pub_Leung_NMCF": 345.3518102917714,
+  "T1pub_Leung_NMCNR": 2828.749019420686,
+  "T1pub_Ramos_PFC": 204.06805353171228,
+  "T1pub_Yan_AZ": 58065.30461904149,
+  "T2pub_00": 0.01,
+  "T2pub_01": 0.00987,
+  "T2pub_02": 0.00975,
+  "T2pub_04": 0.00951,
+  "T2pub_05": 0.0106,
+  "T2pub_06": 0.00926,
+  "T2pub_07": 0.00914,
+  "T2pub_08": 0.00902,
+  "T2pub_10": 0.0088,
+  "T2pub_11": 0.00869,
+  "T2pub_12": 0.00858,
+  "T2pub_13": 0.00847,
+  "T2pub_14": 0.008369999999999999,
+  "T2pub_16": 0.00816,
+  "T2pub_17": 0.00806,
+  "T2pub_18": 0.00796,
+  "T2pub_19": 0.00786,
+  "T2pub_20": 0.00776,
+  "T2pub_22": 0.007965,
+  "T2pub_23": 0.00748,
+  "T2pub_24": 0.0074,
+  "T2pub_25": 0.00732,
+  "T2pub_26": 0.00723,
+  "T2pub_28": 0.00709,
+  "T2pub_29": 0.00702,
+  "T2pub_30": 0.00696,
+  "T2pub_31": 0.0069,
+  "T2pub_32": 0.00683,
+  "T2pub_34": 0.00673,
+  "T2pub_35": 0.00668,
+  "T2pub_36": 0.00663,
+  "T2pub_37": 0.00659,
+  "T2pub_38": 0.00655,
+  "T2pub_40": 0.00647,
+  "T2pub_41": 0.00643,
+  "T2pub_42": 0.0064,
+  "T2pub_43": 0.005755,
+  "T2pub_44": 0.00633,
+  "T2pub_46": 0.00628,
+  "T2pub_47": 0.00625,
+  "T2pub_48": 0.00579,
+  "T2pub_49": 0.00619,
+  "T2pub_50": 0.00617,
+  "T2pub_52": 0.00612,
+  "T2pub_53": 0.0061,
+  "T2pub_54": 0.00608,
+  "T2pub_55": 0.00605,
+  "T2pub_56": 0.00603,
+  "T2pub_58": 0.006,
+  "T2pub_59": 0.00597,
+  "T3_bridge_0002": 877.5913013555694,
+  "T3_bridge_0005": 1747.6791450225455,
+  "T3_bridge_0008": 836.5508349389895,
+  "T3_bridge_0017": 2194.8730111217455,
+  "T3_bridge_0020": 858.6607787140524,
+  "T3_bridge_0023": 873.5632715269929,
+  "T3_bridge_0026": 1606.3830210756414,
+  "T3_bridge_0035": 2249.7166572635074,
+  "T3_bridge_0044": 1168.5791416316415,
+  "T3_bridge_0053": 1486.236755322552,
+  "T3_bridge_0071": 2235.897032139251,
+  "T3_bridge_0089": 1863.8999745840133,
+  "T3_bridge_0092": 1202.9285658653685,
+  "T3_bridge_0095": 1447.1080036670794,
+  "T3_bridge_0107": 1682.7078227649865,
+  "T3_bridge_0116": 798.9586172684957,
+  "T3_bridge_0125": 2149.366456213961,
+  "T3_bridge_0128": 1240.4946092920832,
+  "T3_bridge_0131": 844.5435151832772,
+  "T3_bridge_0134": 863.0606620083688,
+  "T3_bridge_0146": 1106.9725508427557,
+  "T3_bridge_0149": 1088.0554516693696,
+  "T3_bridge_0161": 3006.739525334145,
+  "T3_bridge_0164": 1445.5713818216266,
+  "T3_bridge_0167": 1290.6551943266863,
+  "T3_bridge_0170": 947.5471061854432,
+  "T3_bridge_0179": 2407.7590181898163,
+  "T3_bridge_0182": 665.2215533080689,
+  "T3_bridge_0185": 757.4866715948729,
+  "T3_bridge_0188": 853.2467919816625,
+  "T3_bridge_0200": 1090.2067266833524,
+  "T3_bridge_0203": 1253.02549721366,
+  "T3_bridge_0206": 1127.5040110995083,
+  "T3_bridge_0236": 953.7331827678904,
+  "T3_bridge_0239": 739.6942777227948,
+  "T3_bridge_0251": 1808.0733261876862,
+  "T3_bridge_0254": 629.7497848711802,
+  "T3_bridge_0257": 1178.05613336303,
+  "T3_bridge_0272": 1183.0373291973185,
+  "T3_bridge_0287": 1423.8586899719428,
+  "T3_bridge_0290": 1125.9863806453973,
+  "T3_bridge_0293": 1495.0331962519153,
+  "T3_bridge_0305": 2100.237167111112,
+  "T3_bridge_0308": 1230.9586004994287,
+  "T3_bridge_0311": 858.8859845609936,
+  "T3_bridge_0314": 1362.3254884974633,
+  "T3_bridge_0329": 1062.8376052228182,
+  "T3_bridge_0341": 1598.8778289765096,
+  "T3_bridge_0344": 640.180659615168,
+  "T3_bridge_0347": 905.3848189908783,
+  "T3_bridge_0359": 1598.0735290418597,
+  "T3_cantilever_0001": 935.3078892015754,
+  "T3_cantilever_0016": 2863.7085755480025,
+  "T3_cantilever_0022": 1698.204885792981,
+  "T3_cantilever_0034": 2374.713356258105,
+  "T3_cantilever_0037": 796.2239744415925,
+  "T3_cantilever_0040": 1254.0852609731182,
+  "T3_cantilever_0049": 1487.6149745909042,
+  "T3_cantilever_0052": 2436.782265580694,
+  "T3_cantilever_0055": 699.8899357029351,
+  "T3_cantilever_0058": 1367.2501250232012,
+  "T3_cantilever_0070": 3580.9922031166134,
+  "T3_cantilever_0076": 1341.6769340094422,
+  "T3_cantilever_0085": 1232.7828252015445,
+  "T3_cantilever_0091": 1071.6619264153505,
+  "T3_cantilever_0103": 1599.4442753747587,
+  "T3_cantilever_0106": 3035.030362042702,
+  "T3_cantilever_0109": 1100.435206526967,
+  "T3_cantilever_0112": 862.6313372745008,
+  "T3_cantilever_0121": 2239.4733310245815,
+  "T3_cantilever_0130": 1434.486846241283,
+  "T3_cantilever_0139": 2108.6971280091266,
+  "T3_cantilever_0142": 2786.4696040501904,
+  "T3_cantilever_0148": 1223.0325302268104,
+  "T3_cantilever_0157": 2668.398659806302,
+  "T3_cantilever_0163": 663.4921988670242,
+  "T3_cantilever_0166": 792.5041493378619,
+  "T3_cantilever_0175": 1448.4336765833855,
+  "T3_cantilever_0178": 2260.044605435589,
+  "T3_cantilever_0184": 1089.8353180717818,
+  "T3_cantilever_0193": 1485.5064088065787,
+  "T3_cantilever_0196": 1834.3953058362226,
+  "T3_cantilever_0199": 805.4063246227414,
+  "T3_cantilever_0217": 868.7295305621748,
+  "T3_cantilever_0220": 1208.7492037395798,
+  "T3_cantilever_0235": 1084.435344660606,
+  "T3_cantilever_0238": 1090.7847798833895,
+  "T3_cantilever_0250": 2125.5144923389557,
+  "T3_cantilever_0256": 904.5952030931263,
+  "T3_cantilever_0268": 2753.528592276125,
+  "T3_cantilever_0274": 667.7663650088217,
+  "T3_cantilever_0283": 1799.0230880561255,
+  "T3_cantilever_0286": 2227.578706189509,
+  "T3_cantilever_0292": 1214.421161893437,
+  "T3_cantilever_0301": 1316.1525395333704,
+  "T3_cantilever_0304": 1541.3307001234416,
+  "T3_cantilever_0328": 1021.31992105394,
+  "T3_cantilever_0337": 1946.5269482529145,
+  "T3_cantilever_0340": 2631.1979349911862,
+  "T3_cantilever_0343": 1106.0453590244376,
+  "T3_tower_0003": 1221.2752609865584,
+  "T3_tower_0006": 1645.0633320857696,
+  "T3_tower_0012": 1973.0235035438664,
+  "T3_tower_0015": 2110.2592014356815,
+  "T3_tower_0021": 1335.2340851996587,
+  "T3_tower_0024": 872.3393809409285,
+  "T3_tower_0036": 1355.7892011744527,
+  "T3_tower_0039": 781.0785735003211,
+  "T3_tower_0057": 1048.753704535426,
+  "T3_tower_0066": 2707.991254097861,
+  "T3_tower_0069": 2009.381849570714,
+  "T3_tower_0072": 1010.934872838827,
+  "T3_tower_0078": 1599.0129532956012,
+  "T3_tower_0090": 832.1487516408807,
+  "T3_tower_0096": 2456.0298062591187,
+  "T3_tower_0108": 985.533476161002,
+  "T3_tower_0114": 1065.1211077836867,
+  "T3_tower_0123": 1531.949715202917,
+  "T3_tower_0141": 2377.979114876171,
+  "T3_tower_0144": 614.8507627439395,
+  "T3_tower_0147": 1242.2748765816277,
+  "T3_tower_0168": 1037.2725031785862,
+  "T3_tower_0174": 1738.8339629393377,
+  "T3_tower_0177": 2225.3263515969975,
+  "T3_tower_0180": 941.6999234568608,
+  "T3_tower_0195": 1307.4131857504049,
+  "T3_tower_0198": 797.6151913751708,
+  "T3_tower_0201": 1183.6311441400069,
+  "T3_tower_0204": 1340.5909145847277,
+  "T3_tower_0216": 1146.4515683099607,
+  "T3_tower_0231": 2530.843648631141,
+  "T3_tower_0234": 601.0799006061178,
+  "T3_tower_0237": 813.2058867471909,
+  "T3_tower_0240": 1039.6904364224256,
+  "T3_tower_0246": 1177.139284210372,
+  "T3_tower_0252": 705.9608851374936,
+  "T3_tower_0258": 1678.2162732959487,
+  "T3_tower_0267": 2695.3255680076204,
+  "T3_tower_0273": 1031.1600503292436,
+  "T3_tower_0276": 1217.663326403796,
+  "T3_tower_0282": 1704.187637581861,
+  "T3_tower_0285": 1718.3199950550809,
+  "T3_tower_0294": 1372.2087989796455,
+  "T3_tower_0300": 1998.004751767347,
+  "T3_tower_0306": 880.1067090113625,
+  "T3_tower_0309": 795.287887174864,
+  "T3_tower_0312": 1685.9692394337171,
+  "T3_tower_0318": 1844.5696612207778,
+  "T3_tower_0324": 1046.5263042095955,
+  "T3_tower_0327": 1385.391819817726,
+  "T3_tower_0336": 1744.8461275868142,
+  "T3_tower_0339": 2230.8746113768,
+  "T3_tower_0342": 946.6652987601065,
+  "T3_tower_0345": 893.9560968724161
+ },
+ "report": {
+  "T1pub_Alfio_RAFFC": {
+   "better": 5806.470881027677,
+   "episodes": 47,
+   "feasible_episodes": 44,
+   "ordinary": 3308.634872886706
+  },
+  "T1pub_HoiLee_AFFC": {
+   "better": 6703.67010446274,
+   "episodes": 60,
+   "feasible_episodes": 58,
+   "ordinary": 1836.5088065589953
+  },
+  "T1pub_Leung_DFCFC1": {
+   "better": 1173.7723325812747,
+   "episodes": 43,
+   "feasible_episodes": 41,
+   "ordinary": 756.6707190023747
+  },
+  "T1pub_Leung_DFCFC2": {
+   "better": 3347.6009898449634,
+   "episodes": 136,
+   "feasible_episodes": 135,
+   "ordinary": 1301.8569458922273
+  },
+  "T1pub_Leung_NMCF": {
+   "better": 1373.2627493393015,
+   "episodes": 99,
+   "feasible_episodes": 98,
+   "ordinary": 345.3518102917714
+  },
+  "T1pub_Leung_NMCNR": {
+   "better": 3361.428972577921,
+   "episodes": 30,
+   "feasible_episodes": 27,
+   "ordinary": 2828.749019420686
+  },
+  "T1pub_Qu2017_AZC": {
+   "better": null,
+   "episodes": 7,
+   "feasible_episodes": 0,
+   "ordinary": null
+  },
+  "T1pub_Ramos_PFC": {
+   "better": 1226.7827761851154,
+   "episodes": 130,
+   "feasible_episodes": 129,
+   "ordinary": 204.06805353171228
+  },
+  "T1pub_Yan_AZ": {
+   "better": 128205.92575209035,
+   "episodes": 7,
+   "feasible_episodes": 2,
+   "ordinary": 58065.30461904149
+  },
+  "T2pub_00": {
+   "better": 0.00642,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.01,
+   "s_P": 0.01
+  },
+  "T2pub_01": {
+   "better": 0.00671,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00987,
+   "s_P": 0.00987
+  },
+  "T2pub_02": {
+   "better": 0.00604,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00975,
+   "s_P": 0.00975
+  },
+  "T2pub_04": {
+   "better": 0.00595,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00951,
+   "s_P": 0.00951
+  },
+  "T2pub_05": {
+   "better": 0.00606,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.0106,
+   "s_P": null
+  },
+  "T2pub_06": {
+   "better": 0.00582,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00926,
+   "s_P": 0.00926
+  },
+  "T2pub_07": {
+   "better": 0.00574,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00914,
+   "s_P": 0.00914
+  },
+  "T2pub_08": {
+   "better": 0.00536,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00902,
+   "s_P": 0.00902
+  },
+  "T2pub_10": {
+   "better": 0.00528,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0088,
+   "s_P": 0.0088
+  },
+  "T2pub_11": {
+   "better": 0.00502,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00869,
+   "s_P": 0.00869
+  },
+  "T2pub_12": {
+   "better": 0.00484,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00858,
+   "s_P": 0.00858
+  },
+  "T2pub_13": {
+   "better": 0.00516,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00847,
+   "s_P": 0.00847
+  },
+  "T2pub_14": {
+   "better": 0.00476,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.008369999999999999,
+   "s_P": null
+  },
+  "T2pub_16": {
+   "better": 0.00454,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00816,
+   "s_P": 0.00816
+  },
+  "T2pub_17": {
+   "better": 0.00468,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00806,
+   "s_P": 0.00806
+  },
+  "T2pub_18": {
+   "better": 0.0045,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00796,
+   "s_P": 0.00796
+  },
+  "T2pub_19": {
+   "better": 0.00459,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00786,
+   "s_P": 0.00786
+  },
+  "T2pub_20": {
+   "better": 0.00458,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00776,
+   "s_P": 0.00776
+  },
+  "T2pub_22": {
+   "better": 0.00407,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.007965,
+   "s_P": null
+  },
+  "T2pub_23": {
+   "better": 0.00422,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00748,
+   "s_P": 0.00748
+  },
+  "T2pub_24": {
+   "better": 0.00414,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0074,
+   "s_P": 0.0074
+  },
+  "T2pub_25": {
+   "better": 0.00424,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00732,
+   "s_P": 0.00732
+  },
+  "T2pub_26": {
+   "better": 0.00419,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00723,
+   "s_P": 0.00723
+  },
+  "T2pub_28": {
+   "better": 0.00379,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00709,
+   "s_P": 0.00709
+  },
+  "T2pub_29": {
+   "better": 0.00408,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00702,
+   "s_P": 0.00702
+  },
+  "T2pub_30": {
+   "better": 0.00391,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00696,
+   "s_P": 0.00696
+  },
+  "T2pub_31": {
+   "better": 0.00418,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0069,
+   "s_P": 0.0069
+  },
+  "T2pub_32": {
+   "better": 0.00366,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00683,
+   "s_P": 0.00683
+  },
+  "T2pub_34": {
+   "better": 0.00429,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00673,
+   "s_P": 0.00673
+  },
+  "T2pub_35": {
+   "better": 0.00395,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00668,
+   "s_P": 0.00668
+  },
+  "T2pub_36": {
+   "better": 0.00383,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00663,
+   "s_P": 0.00663
+  },
+  "T2pub_37": {
+   "better": 0.00401,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00659,
+   "s_P": 0.00659
+  },
+  "T2pub_38": {
+   "better": 0.00359,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00655,
+   "s_P": 0.00655
+  },
+  "T2pub_40": {
+   "better": 0.00432,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00647,
+   "s_P": 0.00647
+  },
+  "T2pub_41": {
+   "better": 0.00331,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00643,
+   "s_P": 0.00643
+  },
+  "T2pub_42": {
+   "better": 0.00445,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0064,
+   "s_P": 0.0064
+  },
+  "T2pub_43": {
+   "better": 0.00359,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.005755,
+   "s_P": null
+  },
+  "T2pub_44": {
+   "better": 0.00354,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00633,
+   "s_P": 0.00633
+  },
+  "T2pub_46": {
+   "better": 0.00344,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00628,
+   "s_P": 0.00628
+  },
+  "T2pub_47": {
+   "better": 0.00331,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00625,
+   "s_P": 0.00625
+  },
+  "T2pub_48": {
+   "better": 0.00351,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.00579,
+   "s_P": null
+  },
+  "T2pub_49": {
+   "better": 0.00357,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00619,
+   "s_P": 0.00619
+  },
+  "T2pub_50": {
+   "better": 0.00345,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00617,
+   "s_P": 0.00617
+  },
+  "T2pub_52": {
+   "better": 0.00345,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00612,
+   "s_P": 0.00612
+  },
+  "T2pub_53": {
+   "better": 0.00378,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0061,
+   "s_P": 0.0061
+  },
+  "T2pub_54": {
+   "better": 0.0035,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00608,
+   "s_P": 0.00608
+  },
+  "T2pub_55": {
+   "better": 0.00369,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00605,
+   "s_P": 0.00605
+  },
+  "T2pub_56": {
+   "better": 0.00327,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00603,
+   "s_P": 0.00603
+  },
+  "T2pub_58": {
+   "better": 0.00346,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.006,
+   "s_P": 0.006
+  },
+  "T2pub_59": {
+   "better": 0.00401,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00597,
+   "s_P": 0.00597
+  },
+  "T3_bridge_0002": {
+   "better": 705.545933925852,
+   "family": "T3",
+   "feasible_firsts": 6,
+   "logs": 68,
+   "ordinary": 877.5913013555694,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0005": {
+   "better": 1421.7099710466687,
+   "family": "T3",
+   "feasible_firsts": 19,
+   "logs": 140,
+   "ordinary": 1747.6791450225455,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0008": {
+   "better": 799.3365867857756,
+   "family": "T3",
+   "feasible_firsts": 3,
+   "logs": 64,
+   "ordinary": 836.5508349389895,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0017": {
+   "better": 1765.8986175841044,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2194.8730111217455,
+   "s_P": 1906.688779313921
+  },
+  "T3_bridge_0020": {
+   "better": 769.1225457282133,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 72,
+   "ordinary": 858.6607787140524,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0023": {
+   "better": 733.7120352888421,
+   "family": "T3",
+   "feasible_firsts": 16,
+   "logs": 88,
+   "ordinary": 873.5632715269929,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0026": {
+   "better": 1226.7030481034237,
+   "family": "T3",
+   "feasible_firsts": 35,
+   "logs": 60,
+   "ordinary": 1606.3830210756414,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0035": {
+   "better": 1795.4128446280108,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2249.7166572635074,
+   "s_P": 2249.7166572635074
+  },
+  "T3_bridge_0044": {
+   "better": 888.3540508708128,
+   "family": "T3",
+   "feasible_firsts": 26,
+   "logs": 88,
+   "ordinary": 1168.5791416316415,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0053": {
+   "better": 1290.8174544779968,
+   "family": "T3",
+   "feasible_firsts": 15,
+   "logs": 44,
+   "ordinary": 1486.236755322552,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0071": {
+   "better": 1708.709407379383,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2235.897032139251,
+   "s_P": 1880.870782146986
+  },
+  "T3_bridge_0089": {
+   "better": 1640.4598913654395,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1863.8999745840133,
+   "s_P": 1746.7961991480213
+  },
+  "T3_bridge_0092": {
+   "better": 1050.884885132993,
+   "family": "T3",
+   "feasible_firsts": 4,
+   "logs": 24,
+   "ordinary": 1202.9285658653685,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0095": {
+   "better": 1129.3031880327726,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 16,
+   "ordinary": 1447.1080036670794,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0107": {
+   "better": 1639.561493251789,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 80,
+   "ordinary": 1682.7078227649865,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0116": {
+   "better": 681.4865803064612,
+   "family": "T3",
+   "feasible_firsts": 24,
+   "logs": 40,
+   "ordinary": 798.9586172684957,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0125": {
+   "better": 1878.4229385050794,
+   "family": "T3",
+   "feasible_firsts": 2,
+   "logs": 24,
+   "ordinary": 2149.366456213961,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0128": {
+   "better": 1222.2994490911735,
+   "family": "T3",
+   "feasible_firsts": 2,
+   "logs": 8,
+   "ordinary": 1240.4946092920832,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0131": {
+   "better": 525.9999341141114,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 844.5435151832772,
+   "s_P": 638.5720192394706
+  },
+  "T3_bridge_0134": {
+   "better": 593.7839626010423,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 863.0606620083688,
+   "s_P": 819.4406011590347
+  },
+  "T3_bridge_0146": {
+   "better": 810.7200281388236,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1106.9725508427557,
+   "s_P": 937.3830504933229
+  },
+  "T3_bridge_0149": {
+   "better": 927.3275514704319,
+   "family": "T3",
+   "feasible_firsts": 11,
+   "logs": 40,
+   "ordinary": 1088.0554516693696,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0161": {
+   "better": 1870.7491556904617,
+   "family": "T3",
+   "feasible_firsts": 25,
+   "logs": 50,
+   "ordinary": 3006.739525334145,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0164": {
+   "better": 1445.5713818216266,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1445.5713818216266,
+   "s_P": 1445.5713818216266
+  },
+  "T3_bridge_0167": {
+   "better": 1079.7135427059652,
+   "family": "T3",
+   "feasible_firsts": 7,
+   "logs": 16,
+   "ordinary": 1290.6551943266863,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0170": {
+   "better": 901.6912081651672,
+   "family": "T3",
+   "feasible_firsts": 28,
+   "logs": 60,
+   "ordinary": 947.5471061854432,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0179": {
+   "better": 1939.8208428437001,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2407.7590181898163,
+   "s_P": 2071.2191142285947
+  },
+  "T3_bridge_0182": {
+   "better": 518.1264456916363,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 43,
+   "ordinary": 665.2215533080689,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0185": {
+   "better": 680.9814154316689,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 56,
+   "ordinary": 757.4866715948729,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0188": {
+   "better": 743.4995359304738,
+   "family": "T3",
+   "feasible_firsts": 12,
+   "logs": 44,
+   "ordinary": 853.2467919816625,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0200": {
+   "better": 984.5914193319767,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1090.2067266833524,
+   "s_P": 1026.3605146077857
+  },
+  "T3_bridge_0203": {
+   "better": 1070.452762661305,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1253.02549721366,
+   "s_P": 1066.541874266688
+  },
+  "T3_bridge_0206": {
+   "better": 983.2511668433473,
+   "family": "T3",
+   "feasible_firsts": 6,
+   "logs": 32,
+   "ordinary": 1127.5040110995083,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0236": {
+   "better": 765.6037112991005,
+   "family": "T3",
+   "feasible_firsts": 6,
+   "logs": 12,
+   "ordinary": 953.7331827678904,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0239": {
+   "better": 673.7899284038613,
+   "family": "T3",
+   "feasible_firsts": 16,
+   "logs": 36,
+   "ordinary": 739.6942777227948,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0251": {
+   "better": 1550.1119509489995,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1808.0733261876862,
+   "s_P": 1626.7627081354958
+  },
+  "T3_bridge_0254": {
+   "better": 490.8186479935602,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 629.7497848711802,
+   "s_P": 596.4500019322456
+  },
+  "T3_bridge_0257": {
+   "better": 861.0834192368067,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1178.05613336303,
+   "s_P": 1013.0007151464807
+  },
+  "T3_bridge_0272": {
+   "better": 1112.2411697952439,
+   "family": "T3",
+   "feasible_firsts": 41,
+   "logs": 68,
+   "ordinary": 1183.0373291973185,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0278": {
+   "better": null,
+   "family": "T3",
+   "feasible_firsts": 0,
+   "logs": 0,
+   "ordinary": null,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0287": {
+   "better": 1349.8197397886622,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 32,
+   "ordinary": 1423.8586899719428,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0290": {
+   "better": 1041.513311561501,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 44,
+   "ordinary": 1125.9863806453973,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0293": {
+   "better": 1304.2310596101943,
+   "family": "T3",
+   "feasible_firsts": 32,
+   "logs": 60,
+   "ordinary": 1495.0331962519153,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0305": {
+   "better": 1883.299307981201,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2100.237167111112,
+   "s_P": 1917.6630771933105
+  },
+  "T3_bridge_0308": {
+   "better": 812.6285463678136,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1230.9586004994287,
+   "s_P": 1230.9586004994287
+  },
+  "T3_bridge_0311": {
+   "better": 792.6166071818789,
+   "family": "T3",
+   "feasible_firsts": 37,
+   "logs": 124,
+   "ordinary": 858.8859845609936,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0314": {
+   "better": 1187.2961752870963,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 29,
+   "ordinary": 1362.3254884974633,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0329": {
+   "better": 1040.4092140402074,
+   "family": "T3",
+   "feasible_firsts": 7,
+   "logs": 28,
+   "ordinary": 1062.8376052228182,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0341": {
+   "better": 1570.3628988068726,
+   "family": "T3",
+   "feasible_firsts": 30,
+   "logs": 56,
+   "ordinary": 1598.8778289765096,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0344": {
+   "better": 587.8923614220658,
+   "family": "T3",
+   "feasible_firsts": 8,
+   "logs": 20,
+   "ordinary": 640.180659615168,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0347": {
+   "better": 780.9392144381193,
+   "family": "T3",
+   "feasible_firsts": 18,
+   "logs": 116,
+   "ordinary": 905.3848189908783,
+   "source": "fcr1 rollouts"
+  },
+  "T3_bridge_0359": {
+   "better": 1219.688021195493,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1598.0735290418597,
+   "s_P": 1598.0735290418597
+  },
+  "T3_cantilever_0001": {
+   "better": 831.9164366985794,
+   "family": "T3",
+   "feasible_firsts": 8,
+   "logs": 48,
+   "ordinary": 935.3078892015754,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0016": {
+   "better": 2863.7085755480025,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 16,
+   "ordinary": 2863.7085755480025,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0022": {
+   "better": 1351.579128998669,
+   "family": "T3",
+   "feasible_firsts": 18,
+   "logs": 80,
+   "ordinary": 1698.204885792981,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0034": {
+   "better": 1814.566239779011,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2374.713356258105,
+   "s_P": 2186.1409528401805
+  },
+  "T3_cantilever_0037": {
+   "better": 668.6697018199782,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 796.2239744415925,
+   "s_P": 715.9978510487051
+  },
+  "T3_cantilever_0040": {
+   "better": 1142.2549122403311,
+   "family": "T3",
+   "feasible_firsts": 17,
+   "logs": 32,
+   "ordinary": 1254.0852609731182,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0049": {
+   "better": 1487.6149745909042,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 40,
+   "ordinary": 1487.6149745909042,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0052": {
+   "better": 2256.6468498183103,
+   "family": "T3",
+   "feasible_firsts": 2,
+   "logs": 64,
+   "ordinary": 2436.782265580694,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0055": {
+   "better": 637.8754611360488,
+   "family": "T3",
+   "feasible_firsts": 14,
+   "logs": 64,
+   "ordinary": 699.8899357029351,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0058": {
+   "better": 1205.5058330583784,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1367.2501250232012,
+   "s_P": 1127.5550790698355
+  },
+  "T3_cantilever_0070": {
+   "better": 3087.9362949527567,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 3580.9922031166134,
+   "s_P": 3580.9922031166134
+  },
+  "T3_cantilever_0076": {
+   "better": 1034.1973261732276,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1341.6769340094422,
+   "s_P": 1104.839013245272
+  },
+  "T3_cantilever_0085": {
+   "better": 1168.8573904792627,
+   "family": "T3",
+   "feasible_firsts": 7,
+   "logs": 56,
+   "ordinary": 1232.7828252015445,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0091": {
+   "better": 1071.6619264153505,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 8,
+   "ordinary": 1071.6619264153505,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0103": {
+   "better": 1465.1335967664354,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 36,
+   "ordinary": 1599.4442753747587,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0106": {
+   "better": 2897.0902989693614,
+   "family": "T3",
+   "feasible_firsts": 6,
+   "logs": 24,
+   "ordinary": 3035.030362042702,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0109": {
+   "better": 1100.435206526967,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1100.435206526967,
+   "s_P": 1100.435206526967
+  },
+  "T3_cantilever_0112": {
+   "better": 762.8004783643539,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 68,
+   "ordinary": 862.6313372745008,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0121": {
+   "better": 1976.1073774866468,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2239.4733310245815,
+   "s_P": 2013.6172914378308
+  },
+  "T3_cantilever_0130": {
+   "better": 1144.4471238396009,
+   "family": "T3",
+   "feasible_firsts": 19,
+   "logs": 76,
+   "ordinary": 1434.486846241283,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0139": {
+   "better": 2080.3389451921885,
+   "family": "T3",
+   "feasible_firsts": 3,
+   "logs": 16,
+   "ordinary": 2108.6971280091266,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0142": {
+   "better": 2762.777587492134,
+   "family": "T3",
+   "feasible_firsts": 4,
+   "logs": 16,
+   "ordinary": 2786.4696040501904,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0148": {
+   "better": 1040.6277652631961,
+   "family": "T3",
+   "feasible_firsts": 40,
+   "logs": 168,
+   "ordinary": 1223.0325302268104,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0157": {
+   "better": 2175.584108756555,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2668.398659806302,
+   "s_P": 1882.041226016149
+  },
+  "T3_cantilever_0163": {
+   "better": 565.3166079338108,
+   "family": "T3",
+   "feasible_firsts": 31,
+   "logs": 116,
+   "ordinary": 663.4921988670242,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0166": {
+   "better": 763.363350998574,
+   "family": "T3",
+   "feasible_firsts": 6,
+   "logs": 24,
+   "ordinary": 792.5041493378619,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0175": {
+   "better": 1394.5657999394168,
+   "family": "T3",
+   "feasible_firsts": 32,
+   "logs": 88,
+   "ordinary": 1448.4336765833855,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0178": {
+   "better": 2012.0816823296207,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 2260.044605435589,
+   "s_P": 1912.1283119183322
+  },
+  "T3_cantilever_0184": {
+   "better": 1002.2154772810596,
+   "family": "T3",
+   "feasible_firsts": 3,
+   "logs": 16,
+   "ordinary": 1089.8353180717818,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0193": {
+   "better": 1417.885329551018,
+   "family": "T3",
+   "feasible_firsts": 13,
+   "logs": 40,
+   "ordinary": 1485.5064088065787,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0196": {
+   "better": 1658.3504341468088,
+   "family": "T3",
+   "feasible_firsts": 8,
+   "logs": 76,
+   "ordinary": 1834.3953058362226,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0199": {
+   "better": 709.035897829852,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 805.4063246227414,
+   "s_P": 698.8172230173464
+  },
+  "T3_cantilever_0217": {
+   "better": 743.32789134474,
+   "family": "T3",
+   "feasible_firsts": 19,
+   "logs": 52,
+   "ordinary": 868.7295305621748,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0220": {
+   "better": 1149.2558456822499,
+   "family": "T3",
+   "feasible_firsts": 15,
+   "logs": 40,
+   "ordinary": 1208.7492037395798,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0235": {
+   "better": 949.6714877109314,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 1084.435344660606,
+   "s_P": 951.8349333063007
+  },
+  "T3_cantilever_0238": {
+   "better": 921.3575257037767,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1090.7847798833895,
+   "s_P": 1090.7847798833895
+  },
+  "T3_cantilever_0247": {
+   "better": null,
+   "family": "T3",
+   "feasible_firsts": 0,
+   "logs": 8,
+   "ordinary": null,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0250": {
+   "better": 1655.0414178509764,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2125.5144923389557,
+   "s_P": 1640.142302203728
+  },
+  "T3_cantilever_0256": {
+   "better": 793.4804777928225,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 904.5952030931263,
+   "s_P": 819.6702416662159
+  },
+  "T3_cantilever_0268": {
+   "better": 2538.7873667925305,
+   "family": "T3",
+   "feasible_firsts": 4,
+   "logs": 12,
+   "ordinary": 2753.528592276125,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0274": {
+   "better": 603.934048240476,
+   "family": "T3",
+   "feasible_firsts": 29,
+   "logs": 156,
+   "ordinary": 667.7663650088217,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0283": {
+   "better": 1799.0230880561255,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1799.0230880561255,
+   "s_P": 1799.0230880561255
+  },
+  "T3_cantilever_0286": {
+   "better": 1683.146548367329,
+   "family": "T3",
+   "feasible_firsts": 12,
+   "logs": 95,
+   "ordinary": 2227.578706189509,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0292": {
+   "better": 1182.3850546133842,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 40,
+   "ordinary": 1214.421161893437,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0301": {
+   "better": 1159.8854595739856,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1316.1525395333704,
+   "s_P": 1231.7291927383415
+  },
+  "T3_cantilever_0304": {
+   "better": 1329.7142989815763,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 96,
+   "ordinary": 1541.3307001234416,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0319": {
+   "better": null,
+   "family": "T3",
+   "feasible_firsts": 0,
+   "logs": 8,
+   "ordinary": null,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0328": {
+   "better": 923.7363178456346,
+   "family": "T3",
+   "feasible_firsts": 27,
+   "logs": 84,
+   "ordinary": 1021.31992105394,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0337": {
+   "better": 1812.1013629768372,
+   "family": "T3",
+   "feasible_firsts": 19,
+   "logs": 40,
+   "ordinary": 1946.5269482529145,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0340": {
+   "better": 2457.6845557876586,
+   "family": "T3",
+   "feasible_firsts": 8,
+   "logs": 40,
+   "ordinary": 2631.1979349911862,
+   "source": "fcr1 rollouts"
+  },
+  "T3_cantilever_0343": {
+   "better": 984.9337956022895,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1106.0453590244376,
+   "s_P": 953.7776751066432
+  },
+  "T3_tower_0003": {
+   "better": 1124.8164709499065,
+   "family": "T3",
+   "feasible_firsts": 14,
+   "logs": 56,
+   "ordinary": 1221.2752609865584,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0006": {
+   "better": 1461.8380636020813,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 64,
+   "ordinary": 1645.0633320857696,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0012": {
+   "better": 1973.0235035438664,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 8,
+   "ordinary": 1973.0235035438664,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0015": {
+   "better": 2110.2592014356815,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 2110.2592014356815,
+   "s_P": 2110.2592014356815
+  },
+  "T3_tower_0021": {
+   "better": 1091.8817295699769,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 64,
+   "ordinary": 1335.2340851996587,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0024": {
+   "better": 801.3246096454646,
+   "family": "T3",
+   "feasible_firsts": 18,
+   "logs": 48,
+   "ordinary": 872.3393809409285,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0036": {
+   "better": 1222.8685217758648,
+   "family": "T3",
+   "feasible_firsts": 7,
+   "logs": 20,
+   "ordinary": 1355.7892011744527,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0039": {
+   "better": 662.3926707638611,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 781.0785735003211,
+   "s_P": 637.4250199015434
+  },
+  "T3_tower_0057": {
+   "better": 844.5908525791322,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1048.753704535426,
+   "s_P": 823.2939950715206
+  },
+  "T3_tower_0066": {
+   "better": 2707.991254097861,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 16,
+   "ordinary": 2707.991254097861,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0069": {
+   "better": 1912.1130271728762,
+   "family": "T3",
+   "feasible_firsts": 6,
+   "logs": 16,
+   "ordinary": 2009.381849570714,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0072": {
+   "better": 930.7179106366198,
+   "family": "T3",
+   "feasible_firsts": 14,
+   "logs": 38,
+   "ordinary": 1010.934872838827,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0078": {
+   "better": 1032.154218045161,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 1599.0129532956012,
+   "s_P": 821.874088413457
+  },
+  "T3_tower_0090": {
+   "better": 832.1487516408807,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 8,
+   "ordinary": 832.1487516408807,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0096": {
+   "better": 1523.2381348587496,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2456.0298062591187,
+   "s_P": 1476.3208336437385
+  },
+  "T3_tower_0102": {
+   "better": null,
+   "family": "T3",
+   "feasible_firsts": 0,
+   "logs": 0,
+   "ordinary": null,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0108": {
+   "better": 932.26674848157,
+   "family": "T3",
+   "feasible_firsts": 70,
+   "logs": 136,
+   "ordinary": 985.533476161002,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0114": {
+   "better": 984.7871598538524,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 28,
+   "ordinary": 1065.1211077836867,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0123": {
+   "better": 1370.0134397548077,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1531.949715202917,
+   "s_P": 1357.6737372602906
+  },
+  "T3_tower_0141": {
+   "better": 2134.7577029651557,
+   "family": "T3",
+   "feasible_firsts": 21,
+   "logs": 53,
+   "ordinary": 2377.979114876171,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0144": {
+   "better": 524.7114904582158,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 614.8507627439395,
+   "s_P": 525.7074758089803
+  },
+  "T3_tower_0147": {
+   "better": 1163.758588925143,
+   "family": "T3",
+   "feasible_firsts": 13,
+   "logs": 100,
+   "ordinary": 1242.2748765816277,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0168": {
+   "better": 994.5255968872441,
+   "family": "T3",
+   "feasible_firsts": 8,
+   "logs": 16,
+   "ordinary": 1037.2725031785862,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0174": {
+   "better": 1520.4256609532833,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 76,
+   "ordinary": 1738.8339629393377,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0177": {
+   "better": 2097.4989357446552,
+   "family": "T3",
+   "feasible_firsts": 7,
+   "logs": 38,
+   "ordinary": 2225.3263515969975,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0180": {
+   "better": 811.3302391000025,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 124,
+   "ordinary": 941.6999234568608,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0195": {
+   "better": 1125.4041417693616,
+   "family": "T3",
+   "feasible_firsts": 8,
+   "logs": 48,
+   "ordinary": 1307.4131857504049,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0198": {
+   "better": 640.8034485195764,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 797.6151913751708,
+   "s_P": 797.6151913751708
+  },
+  "T3_tower_0201": {
+   "better": 1128.6861599342938,
+   "family": "T3",
+   "feasible_firsts": 12,
+   "logs": 36,
+   "ordinary": 1183.6311441400069,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0204": {
+   "better": 1340.5909145847277,
+   "family": "T3",
+   "feasible_firsts": 1,
+   "logs": 16,
+   "ordinary": 1340.5909145847277,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0216": {
+   "better": 1043.9486901435284,
+   "family": "T3",
+   "feasible_firsts": 5,
+   "logs": 12,
+   "ordinary": 1146.4515683099607,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0231": {
+   "better": 2015.6539635426045,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2530.843648631141,
+   "s_P": 2353.454938136477
+  },
+  "T3_tower_0234": {
+   "better": 533.4208626623941,
+   "family": "T3",
+   "feasible_firsts": 8,
+   "logs": 60,
+   "ordinary": 601.0799006061178,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0237": {
+   "better": 791.7169099139711,
+   "family": "T3",
+   "feasible_firsts": 9,
+   "logs": 28,
+   "ordinary": 813.2058867471909,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0240": {
+   "better": 942.5074852704798,
+   "family": "T3",
+   "feasible_firsts": 20,
+   "logs": 72,
+   "ordinary": 1039.6904364224256,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0246": {
+   "better": 1039.923074275108,
+   "family": "T3",
+   "feasible_firsts": 14,
+   "logs": 72,
+   "ordinary": 1177.139284210372,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0252": {
+   "better": 645.9795185830177,
+   "family": "T3",
+   "feasible_firsts": 17,
+   "logs": 76,
+   "ordinary": 705.9608851374936,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0258": {
+   "better": 1678.2162732959487,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1678.2162732959487,
+   "s_P": 1678.2162732959487
+  },
+  "T3_tower_0267": {
+   "better": 2474.1620149236524,
+   "family": "T3",
+   "feasible_firsts": 5,
+   "logs": 40,
+   "ordinary": 2695.3255680076204,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0273": {
+   "better": 851.1120048907859,
+   "family": "T3",
+   "feasible_firsts": 19,
+   "logs": 100,
+   "ordinary": 1031.1600503292436,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0276": {
+   "better": 1119.8431072917924,
+   "family": "T3",
+   "feasible_firsts": 12,
+   "logs": 84,
+   "ordinary": 1217.663326403796,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0282": {
+   "better": 1572.0189182281154,
+   "family": "T3",
+   "feasible_firsts": 2,
+   "logs": 24,
+   "ordinary": 1704.187637581861,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0285": {
+   "better": 1325.1669090254309,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1718.3199950550809,
+   "s_P": 1281.1526531687603
+  },
+  "T3_tower_0294": {
+   "better": 1176.0308554257474,
+   "family": "T3",
+   "feasible_firsts": 16,
+   "logs": 110,
+   "ordinary": 1372.2087989796455,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0300": {
+   "better": 1600.190176691279,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1998.004751767347,
+   "s_P": 1998.004751767347
+  },
+  "T3_tower_0306": {
+   "better": 745.3250857388276,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 880.1067090113625,
+   "s_P": 601.0686582201605
+  },
+  "T3_tower_0309": {
+   "better": 707.7642912321373,
+   "family": "T3",
+   "feasible_firsts": 19,
+   "logs": 76,
+   "ordinary": 795.287887174864,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0312": {
+   "better": 1546.7846314886658,
+   "family": "T3",
+   "feasible_firsts": 13,
+   "logs": 56,
+   "ordinary": 1685.9692394337171,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0318": {
+   "better": 1396.6276571437343,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1844.5696612207778,
+   "s_P": 1548.4379455466278
+  },
+  "T3_tower_0324": {
+   "better": 922.7320983328922,
+   "family": "T3",
+   "feasible_firsts": 5,
+   "logs": 28,
+   "ordinary": 1046.5263042095955,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0327": {
+   "better": 985.1194102947015,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1385.391819817726,
+   "s_P": 880.6239695080692
+  },
+  "T3_tower_0336": {
+   "better": 1409.3067065537386,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1744.8461275868142,
+   "s_P": 1438.0105034908058
+  },
+  "T3_tower_0339": {
+   "better": 2115.065736244799,
+   "family": "T3",
+   "feasible_firsts": 6,
+   "logs": 36,
+   "ordinary": 2230.8746113768,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0342": {
+   "better": 796.6517865877147,
+   "family": "T3",
+   "feasible_firsts": 17,
+   "logs": 40,
+   "ordinary": 946.6652987601065,
+   "source": "fcr1 rollouts"
+  },
+  "T3_tower_0345": {
+   "better": 820.1807551713848,
+   "family": "T3",
+   "feasible_firsts": 10,
+   "logs": 40,
+   "ordinary": 893.9560968724161,
+   "source": "fcr1 rollouts"
+  }
+ },
+ "rule": "fcr1 (path stage 9, 12-20): q_table_fcr1.json = q_table_exr1.json unchanged + T3 record levels for the pool's T3",
+ "source_exr1": "/project/community/wxu2/dopt_b1_9b/impl_exr1b/configs/q_table_exr1.json",
+ "sources_fcr1": [
+  "/project/community/wxu2/dopt_b1_9b/pkb1/rollouts_gpg",
+  "/project/community/wxu2/dopt_b1_9b/txr1/rollouts_gpg",
+  "/project/community/wxu2/dopt_b1_9b/exr1/rollouts_gpg"
+ ]
+}
