@@ -7,7 +7,8 @@ fixes followed, each as a new impl and a new stage that resumes the same run `$R
   `adv_scale.json`, `progress.jsonl`, `exr1_replay`, `fallback`, `trigger.json` moved aside as `*.98p_fcr1`).
 - `impl_fcr1c` (replay fix, fact 10 below): update 1 under `impl_fcr1b` trained (checkpoint 1 at 11:20) but its E_c
   step raised and was skipped; stopped by `STOP_REQUEST` at 11:20:31, `98p_fcr1c_9b` resumes from checkpoint 1.
-  E_c holds nothing from update 1; replay starts filling at update 2.
+  E_c holds nothing from update 1. Update 2 (impl_fcr1c, resumed 11:23:40) ran its E_c step without error and
+  admitted 15 tau* (12:21); injection starts with the replay draws of update 3.
 Held-out stage `98q_evalfcr1_9b` is installed after them.
 
 **Method as built** (`impl_fcr1c` = `impl_exr1b` + the changes below; branch `claude/rs1k-build-f1f32f`,
