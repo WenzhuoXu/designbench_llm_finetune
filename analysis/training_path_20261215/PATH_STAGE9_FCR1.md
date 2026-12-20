@@ -112,4 +112,29 @@ stopped by `STOP_REQUEST` at 12:41:37 after checkpoint 2, resumed from it. MD5SU
    presentation, not infra. The tail ratio assumes even load across replicas (session-sticky routing); per-replica
    load, KV usage and preemptions were not recorded (vLLM ran with `disable_log_stats: true`), so that part of the gap is
    not attributed. Fix: `disable_log_stats: false`, so each replica logs running / waiting, KV usage, prefix hits and
-   preemptions every 10 s from update 3 on. No generation setting is changed.
+   preemptions from update 3 on (vLLM prints no stat lines here; the replicas' `/metrics` hold them). No generation
+   setting is changed.
+4. Update 3 engine metrics (`impl_fcr1d`, replicas' `/metrics` at 13:11, 22 min into the rollout): KV pool 1,243,384
+   tokens per replica (2,419 blocks; vLLM's own max concurrency at 131 k: 9.5). In the saturated phase every replica ran
+   60-64 sequences with 64-68 waiting and KV usage 87-96%; preemptions 253-372 per replica (1,255 in all). Prefix hits
+   25.6-31.8% of prompt tokens. Replica 0: 802 requests, 17.94 M prompt tokens (22.4 k each), 4.61 M of them cached,
+   1.48 M generated; 39,930 engine iterations processed 14.89 M tokens = uncached prompt (13.33 M) + generated, so the
+   preempted sequences were recomputed from the prefix cache and cost almost no extra prefill. An iteration carries
+   on average ~37 decode tokens and ~336 prefill tokens and takes ~33 ms; the floor of such an iteration (weights +
+   KV reads ~13 ms at 3.35 TB/s, prefill ~6-10 ms of bf16 compute) is ~20-23 ms, so the engine runs at ~0.65-0.7 of
+   its combined floor. Uncached prefill is ~9 x the generated tokens; that, the KV pool (not max_num_seqs) bounding
+   the running sequences, and the low-concurrency tail of sequential multi-turn sessions set the rollout time. Mean
+   queue time per request 63 s (512 sessions for ~240 running slots). None of these is a mis-set engine parameter; the
+   prefill volume follows from the prompt form, which is method.
+5. Update times after the resume (12:44:13; update 3 is the first under `impl_fcr1d`; `fcr1/phase_times_fcr1d.txt`):
+
+| | update 1 (fcr1b) | update 2 (fcr1c) | update 3 (fcr1d) |
+|---|---|---|---|
+| rollout | 1,704 s | 1,529 s | 1,479 s |
+| adapter-on first forward | 967 s | 788 s | 10 s |
+| reference pass | ~779 s on 1,681 rows | ~732 s on 1,707 rows | 215 s on 645 kept rows (+ pads) |
+| actor update | 744 s (372 rows) | 916 s (546 rows) | 958 s (645 rows) |
+| step | 4,318 s (72 min) | 4,103 s (68 min) | 2,754 s (46 min) |
+
+   The resume cost the ~3 min between checkpoint 2 and the stop plus the restart (12:41:37 stop, 12:44:13 start). Update 3
+   also ran the first E_c injection: 9 replay draws, 5 starts injected (14 rows), 14 admissions, 4 replacements.
