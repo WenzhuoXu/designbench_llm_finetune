@@ -1,0 +1,1948 @@
+{
+ "better": {
+  "T1pub_Alfio_RAFFC": 5806.470881027677,
+  "T1pub_HoiLee_AFFC": 6703.67010446274,
+  "T1pub_Leung_DFCFC1": 1173.7723325812747,
+  "T1pub_Leung_DFCFC2": 3347.6009898449634,
+  "T1pub_Leung_NMCF": 1373.2627493393015,
+  "T1pub_Leung_NMCNR": 3361.428972577921,
+  "T1pub_Ramos_PFC": 1226.7827761851154,
+  "T1pub_Yan_AZ": 128205.92575209035,
+  "T2pub_00": 0.00642,
+  "T2pub_01": 0.00671,
+  "T2pub_02": 0.00604,
+  "T2pub_04": 0.00595,
+  "T2pub_05": 0.00606,
+  "T2pub_06": 0.00582,
+  "T2pub_07": 0.00574,
+  "T2pub_08": 0.00536,
+  "T2pub_10": 0.00528,
+  "T2pub_11": 0.00502,
+  "T2pub_12": 0.00484,
+  "T2pub_13": 0.00516,
+  "T2pub_14": 0.00476,
+  "T2pub_16": 0.00454,
+  "T2pub_17": 0.00468,
+  "T2pub_18": 0.0045,
+  "T2pub_19": 0.00459,
+  "T2pub_20": 0.00458,
+  "T2pub_22": 0.00407,
+  "T2pub_23": 0.00422,
+  "T2pub_24": 0.00414,
+  "T2pub_25": 0.00424,
+  "T2pub_26": 0.00419,
+  "T2pub_28": 0.00379,
+  "T2pub_29": 0.00408,
+  "T2pub_30": 0.00391,
+  "T2pub_31": 0.00418,
+  "T2pub_32": 0.00366,
+  "T2pub_34": 0.00429,
+  "T2pub_35": 0.00395,
+  "T2pub_36": 0.00383,
+  "T2pub_37": 0.00401,
+  "T2pub_38": 0.00359,
+  "T2pub_40": 0.00432,
+  "T2pub_41": 0.00331,
+  "T2pub_42": 0.00445,
+  "T2pub_43": 0.00359,
+  "T2pub_44": 0.00354,
+  "T2pub_46": 0.00344,
+  "T2pub_47": 0.00331,
+  "T2pub_48": 0.00351,
+  "T2pub_49": 0.00357,
+  "T2pub_50": 0.00345,
+  "T2pub_52": 0.00345,
+  "T2pub_53": 0.00378,
+  "T2pub_54": 0.0035,
+  "T2pub_55": 0.00369,
+  "T2pub_56": 0.00327,
+  "T2pub_58": 0.00346,
+  "T2pub_59": 0.00401,
+  "T3_bridge_0017": 1765.8986175841044,
+  "T3_bridge_0035": 1795.4128446280108,
+  "T3_bridge_0071": 1708.709407379383,
+  "T3_bridge_0089": 1640.4598913654395,
+  "T3_bridge_0131": 525.9999341141114,
+  "T3_bridge_0134": 593.7839626010423,
+  "T3_bridge_0146": 810.7200281388236,
+  "T3_bridge_0164": 1445.5713818216266,
+  "T3_bridge_0179": 1939.8208428437001,
+  "T3_bridge_0200": 984.5914193319767,
+  "T3_bridge_0203": 1070.452762661305,
+  "T3_bridge_0251": 1550.1119509489995,
+  "T3_bridge_0254": 490.8186479935602,
+  "T3_bridge_0257": 861.0834192368067,
+  "T3_bridge_0305": 1883.299307981201,
+  "T3_bridge_0308": 812.6285463678136,
+  "T3_bridge_0359": 1219.688021195493,
+  "T3_cantilever_0034": 1814.566239779011,
+  "T3_cantilever_0037": 668.6697018199782,
+  "T3_cantilever_0058": 1205.5058330583784,
+  "T3_cantilever_0070": 3087.9362949527567,
+  "T3_cantilever_0076": 1034.1973261732276,
+  "T3_cantilever_0109": 1100.435206526967,
+  "T3_cantilever_0121": 1976.1073774866468,
+  "T3_cantilever_0157": 2175.584108756555,
+  "T3_cantilever_0178": 2012.0816823296207,
+  "T3_cantilever_0199": 709.035897829852,
+  "T3_cantilever_0235": 949.6714877109314,
+  "T3_cantilever_0238": 921.3575257037767,
+  "T3_cantilever_0250": 1655.0414178509764,
+  "T3_cantilever_0256": 793.4804777928225,
+  "T3_cantilever_0283": 1799.0230880561255,
+  "T3_cantilever_0301": 1159.8854595739856,
+  "T3_cantilever_0343": 984.9337956022895,
+  "T3_tower_0015": 2110.2592014356815,
+  "T3_tower_0039": 662.3926707638611,
+  "T3_tower_0057": 844.5908525791322,
+  "T3_tower_0078": 1032.154218045161,
+  "T3_tower_0096": 1523.2381348587496,
+  "T3_tower_0123": 1370.0134397548077,
+  "T3_tower_0144": 524.7114904582158,
+  "T3_tower_0198": 640.8034485195764,
+  "T3_tower_0231": 2015.6539635426045,
+  "T3_tower_0258": 1678.2162732959487,
+  "T3_tower_0285": 1325.1669090254309,
+  "T3_tower_0300": 1600.190176691279,
+  "T3_tower_0306": 745.3250857388276,
+  "T3_tower_0318": 1396.6276571437343,
+  "T3_tower_0327": 985.1194102947015,
+  "T3_tower_0336": 1409.3067065537386
+ },
+ "ordinary": {
+  "T1pub_Alfio_RAFFC": 3308.634872886706,
+  "T1pub_HoiLee_AFFC": 1836.5088065589953,
+  "T1pub_Leung_DFCFC1": 756.6707190023747,
+  "T1pub_Leung_DFCFC2": 1301.8569458922273,
+  "T1pub_Leung_NMCF": 345.3518102917714,
+  "T1pub_Leung_NMCNR": 2828.749019420686,
+  "T1pub_Ramos_PFC": 204.06805353171228,
+  "T1pub_Yan_AZ": 58065.30461904149,
+  "T2pub_00": 0.01,
+  "T2pub_01": 0.00987,
+  "T2pub_02": 0.00975,
+  "T2pub_04": 0.00951,
+  "T2pub_05": 0.0106,
+  "T2pub_06": 0.00926,
+  "T2pub_07": 0.00914,
+  "T2pub_08": 0.00902,
+  "T2pub_10": 0.0088,
+  "T2pub_11": 0.00869,
+  "T2pub_12": 0.00858,
+  "T2pub_13": 0.00847,
+  "T2pub_14": 0.008369999999999999,
+  "T2pub_16": 0.00816,
+  "T2pub_17": 0.00806,
+  "T2pub_18": 0.00796,
+  "T2pub_19": 0.00786,
+  "T2pub_20": 0.00776,
+  "T2pub_22": 0.007965,
+  "T2pub_23": 0.00748,
+  "T2pub_24": 0.0074,
+  "T2pub_25": 0.00732,
+  "T2pub_26": 0.00723,
+  "T2pub_28": 0.00709,
+  "T2pub_29": 0.00702,
+  "T2pub_30": 0.00696,
+  "T2pub_31": 0.0069,
+  "T2pub_32": 0.00683,
+  "T2pub_34": 0.00673,
+  "T2pub_35": 0.00668,
+  "T2pub_36": 0.00663,
+  "T2pub_37": 0.00659,
+  "T2pub_38": 0.00655,
+  "T2pub_40": 0.00647,
+  "T2pub_41": 0.00643,
+  "T2pub_42": 0.0064,
+  "T2pub_43": 0.005755,
+  "T2pub_44": 0.00633,
+  "T2pub_46": 0.00628,
+  "T2pub_47": 0.00625,
+  "T2pub_48": 0.00579,
+  "T2pub_49": 0.00619,
+  "T2pub_50": 0.00617,
+  "T2pub_52": 0.00612,
+  "T2pub_53": 0.0061,
+  "T2pub_54": 0.00608,
+  "T2pub_55": 0.00605,
+  "T2pub_56": 0.00603,
+  "T2pub_58": 0.006,
+  "T2pub_59": 0.00597,
+  "T3_bridge_0017": 2194.8730111217455,
+  "T3_bridge_0035": 2249.7166572635074,
+  "T3_bridge_0071": 2235.897032139251,
+  "T3_bridge_0089": 1863.8999745840133,
+  "T3_bridge_0131": 844.5435151832772,
+  "T3_bridge_0134": 863.0606620083688,
+  "T3_bridge_0146": 1106.9725508427557,
+  "T3_bridge_0164": 1445.5713818216266,
+  "T3_bridge_0179": 2407.7590181898163,
+  "T3_bridge_0200": 1090.2067266833524,
+  "T3_bridge_0203": 1253.02549721366,
+  "T3_bridge_0251": 1808.0733261876862,
+  "T3_bridge_0254": 629.7497848711802,
+  "T3_bridge_0257": 1178.05613336303,
+  "T3_bridge_0305": 2100.237167111112,
+  "T3_bridge_0308": 1230.9586004994287,
+  "T3_bridge_0359": 1598.0735290418597,
+  "T3_cantilever_0034": 2374.713356258105,
+  "T3_cantilever_0037": 796.2239744415925,
+  "T3_cantilever_0058": 1367.2501250232012,
+  "T3_cantilever_0070": 3580.9922031166134,
+  "T3_cantilever_0076": 1341.6769340094422,
+  "T3_cantilever_0109": 1100.435206526967,
+  "T3_cantilever_0121": 2239.4733310245815,
+  "T3_cantilever_0157": 2668.398659806302,
+  "T3_cantilever_0178": 2260.044605435589,
+  "T3_cantilever_0199": 805.4063246227414,
+  "T3_cantilever_0235": 1084.435344660606,
+  "T3_cantilever_0238": 1090.7847798833895,
+  "T3_cantilever_0250": 2125.5144923389557,
+  "T3_cantilever_0256": 904.5952030931263,
+  "T3_cantilever_0283": 1799.0230880561255,
+  "T3_cantilever_0301": 1316.1525395333704,
+  "T3_cantilever_0343": 1106.0453590244376,
+  "T3_tower_0015": 2110.2592014356815,
+  "T3_tower_0039": 781.0785735003211,
+  "T3_tower_0057": 1048.753704535426,
+  "T3_tower_0078": 1599.0129532956012,
+  "T3_tower_0096": 2456.0298062591187,
+  "T3_tower_0123": 1531.949715202917,
+  "T3_tower_0144": 614.8507627439395,
+  "T3_tower_0198": 797.6151913751708,
+  "T3_tower_0231": 2530.843648631141,
+  "T3_tower_0258": 1678.2162732959487,
+  "T3_tower_0285": 1718.3199950550809,
+  "T3_tower_0300": 1998.004751767347,
+  "T3_tower_0306": 880.1067090113625,
+  "T3_tower_0318": 1844.5696612207778,
+  "T3_tower_0327": 1385.391819817726,
+  "T3_tower_0336": 1744.8461275868142
+ },
+ "report": {
+  "T1pub_Alfio_RAFFC": {
+   "better": 5806.470881027677,
+   "episodes": 47,
+   "feasible_episodes": 44,
+   "ordinary": 3308.634872886706
+  },
+  "T1pub_HoiLee_AFFC": {
+   "better": 6703.67010446274,
+   "episodes": 60,
+   "feasible_episodes": 58,
+   "ordinary": 1836.5088065589953
+  },
+  "T1pub_Leung_DFCFC1": {
+   "better": 1173.7723325812747,
+   "episodes": 43,
+   "feasible_episodes": 41,
+   "ordinary": 756.6707190023747
+  },
+  "T1pub_Leung_DFCFC2": {
+   "better": 3347.6009898449634,
+   "episodes": 136,
+   "feasible_episodes": 135,
+   "ordinary": 1301.8569458922273
+  },
+  "T1pub_Leung_NMCF": {
+   "better": 1373.2627493393015,
+   "episodes": 99,
+   "feasible_episodes": 98,
+   "ordinary": 345.3518102917714
+  },
+  "T1pub_Leung_NMCNR": {
+   "better": 3361.428972577921,
+   "episodes": 30,
+   "feasible_episodes": 27,
+   "ordinary": 2828.749019420686
+  },
+  "T1pub_Qu2017_AZC": {
+   "better": null,
+   "episodes": 7,
+   "feasible_episodes": 0,
+   "ordinary": null
+  },
+  "T1pub_Ramos_PFC": {
+   "better": 1226.7827761851154,
+   "episodes": 130,
+   "feasible_episodes": 129,
+   "ordinary": 204.06805353171228
+  },
+  "T1pub_Yan_AZ": {
+   "better": 128205.92575209035,
+   "episodes": 7,
+   "feasible_episodes": 2,
+   "ordinary": 58065.30461904149
+  },
+  "T2pub_00": {
+   "better": 0.00642,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.01,
+   "s_P": 0.01
+  },
+  "T2pub_01": {
+   "better": 0.00671,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00987,
+   "s_P": 0.00987
+  },
+  "T2pub_02": {
+   "better": 0.00604,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00975,
+   "s_P": 0.00975
+  },
+  "T2pub_04": {
+   "better": 0.00595,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00951,
+   "s_P": 0.00951
+  },
+  "T2pub_05": {
+   "better": 0.00606,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.0106,
+   "s_P": null
+  },
+  "T2pub_06": {
+   "better": 0.00582,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00926,
+   "s_P": 0.00926
+  },
+  "T2pub_07": {
+   "better": 0.00574,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00914,
+   "s_P": 0.00914
+  },
+  "T2pub_08": {
+   "better": 0.00536,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00902,
+   "s_P": 0.00902
+  },
+  "T2pub_10": {
+   "better": 0.00528,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0088,
+   "s_P": 0.0088
+  },
+  "T2pub_11": {
+   "better": 0.00502,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00869,
+   "s_P": 0.00869
+  },
+  "T2pub_12": {
+   "better": 0.00484,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00858,
+   "s_P": 0.00858
+  },
+  "T2pub_13": {
+   "better": 0.00516,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00847,
+   "s_P": 0.00847
+  },
+  "T2pub_14": {
+   "better": 0.00476,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.008369999999999999,
+   "s_P": null
+  },
+  "T2pub_16": {
+   "better": 0.00454,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00816,
+   "s_P": 0.00816
+  },
+  "T2pub_17": {
+   "better": 0.00468,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00806,
+   "s_P": 0.00806
+  },
+  "T2pub_18": {
+   "better": 0.0045,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00796,
+   "s_P": 0.00796
+  },
+  "T2pub_19": {
+   "better": 0.00459,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00786,
+   "s_P": 0.00786
+  },
+  "T2pub_20": {
+   "better": 0.00458,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00776,
+   "s_P": 0.00776
+  },
+  "T2pub_22": {
+   "better": 0.00407,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.007965,
+   "s_P": null
+  },
+  "T2pub_23": {
+   "better": 0.00422,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00748,
+   "s_P": 0.00748
+  },
+  "T2pub_24": {
+   "better": 0.00414,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0074,
+   "s_P": 0.0074
+  },
+  "T2pub_25": {
+   "better": 0.00424,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00732,
+   "s_P": 0.00732
+  },
+  "T2pub_26": {
+   "better": 0.00419,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00723,
+   "s_P": 0.00723
+  },
+  "T2pub_28": {
+   "better": 0.00379,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00709,
+   "s_P": 0.00709
+  },
+  "T2pub_29": {
+   "better": 0.00408,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00702,
+   "s_P": 0.00702
+  },
+  "T2pub_30": {
+   "better": 0.00391,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00696,
+   "s_P": 0.00696
+  },
+  "T2pub_31": {
+   "better": 0.00418,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0069,
+   "s_P": 0.0069
+  },
+  "T2pub_32": {
+   "better": 0.00366,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00683,
+   "s_P": 0.00683
+  },
+  "T2pub_34": {
+   "better": 0.00429,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00673,
+   "s_P": 0.00673
+  },
+  "T2pub_35": {
+   "better": 0.00395,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00668,
+   "s_P": 0.00668
+  },
+  "T2pub_36": {
+   "better": 0.00383,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00663,
+   "s_P": 0.00663
+  },
+  "T2pub_37": {
+   "better": 0.00401,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00659,
+   "s_P": 0.00659
+  },
+  "T2pub_38": {
+   "better": 0.00359,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00655,
+   "s_P": 0.00655
+  },
+  "T2pub_40": {
+   "better": 0.00432,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00647,
+   "s_P": 0.00647
+  },
+  "T2pub_41": {
+   "better": 0.00331,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00643,
+   "s_P": 0.00643
+  },
+  "T2pub_42": {
+   "better": 0.00445,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0064,
+   "s_P": 0.0064
+  },
+  "T2pub_43": {
+   "better": 0.00359,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.005755,
+   "s_P": null
+  },
+  "T2pub_44": {
+   "better": 0.00354,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00633,
+   "s_P": 0.00633
+  },
+  "T2pub_46": {
+   "better": 0.00344,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00628,
+   "s_P": 0.00628
+  },
+  "T2pub_47": {
+   "better": 0.00331,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00625,
+   "s_P": 0.00625
+  },
+  "T2pub_48": {
+   "better": 0.00351,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 2,
+   "ordinary": 0.00579,
+   "s_P": null
+  },
+  "T2pub_49": {
+   "better": 0.00357,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00619,
+   "s_P": 0.00619
+  },
+  "T2pub_50": {
+   "better": 0.00345,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00617,
+   "s_P": 0.00617
+  },
+  "T2pub_52": {
+   "better": 0.00345,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00612,
+   "s_P": 0.00612
+  },
+  "T2pub_53": {
+   "better": 0.00378,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.0061,
+   "s_P": 0.0061
+  },
+  "T2pub_54": {
+   "better": 0.0035,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00608,
+   "s_P": 0.00608
+  },
+  "T2pub_55": {
+   "better": 0.00369,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00605,
+   "s_P": 0.00605
+  },
+  "T2pub_56": {
+   "better": 0.00327,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00603,
+   "s_P": 0.00603
+  },
+  "T2pub_58": {
+   "better": 0.00346,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.006,
+   "s_P": 0.006
+  },
+  "T2pub_59": {
+   "better": 0.00401,
+   "episodes": 3,
+   "family": "T2pub",
+   "feasible_episodes": 3,
+   "ordinary": 0.00597,
+   "s_P": 0.00597
+  },
+  "T3_bridge_0002": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 721.2947177786098
+  },
+  "T3_bridge_0005": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1433.185648676813
+  },
+  "T3_bridge_0008": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 799.4750514643404
+  },
+  "T3_bridge_0017": {
+   "better": 1765.8986175841044,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2194.8730111217455,
+   "s_P": 1906.688779313921
+  },
+  "T3_bridge_0020": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 775.7303322488445
+  },
+  "T3_bridge_0023": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 751.6628337964005
+  },
+  "T3_bridge_0026": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1168.3399725019874
+  },
+  "T3_bridge_0035": {
+   "better": 1795.4128446280108,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2249.7166572635074,
+   "s_P": 2249.7166572635074
+  },
+  "T3_bridge_0044": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 847.99207579812
+  },
+  "T3_bridge_0053": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1243.0936026351487
+  },
+  "T3_bridge_0071": {
+   "better": 1708.709407379383,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2235.897032139251,
+   "s_P": 1880.870782146986
+  },
+  "T3_bridge_0089": {
+   "better": 1640.4598913654395,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1863.8999745840133,
+   "s_P": 1746.7961991480213
+  },
+  "T3_bridge_0092": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1094.8331802854389
+  },
+  "T3_bridge_0095": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1141.0081302870083
+  },
+  "T3_bridge_0107": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1559.84470920969
+  },
+  "T3_bridge_0116": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 631.3025553940242
+  },
+  "T3_bridge_0125": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1709.245841691811
+  },
+  "T3_bridge_0128": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1009.3168104432734
+  },
+  "T3_bridge_0131": {
+   "better": 525.9999341141114,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 844.5435151832772,
+   "s_P": 638.5720192394706
+  },
+  "T3_bridge_0134": {
+   "better": 593.7839626010423,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 863.0606620083688,
+   "s_P": 819.4406011590347
+  },
+  "T3_bridge_0146": {
+   "better": 810.7200281388236,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1106.9725508427557,
+   "s_P": 937.3830504933229
+  },
+  "T3_bridge_0149": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 889.2125105863408
+  },
+  "T3_bridge_0161": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1765.0050525534648
+  },
+  "T3_bridge_0164": {
+   "better": 1445.5713818216266,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1445.5713818216266,
+   "s_P": 1445.5713818216266
+  },
+  "T3_bridge_0167": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1039.1122176100318
+  },
+  "T3_bridge_0170": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 906.1800261627554
+  },
+  "T3_bridge_0179": {
+   "better": 1939.8208428437001,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2407.7590181898163,
+   "s_P": 2071.2191142285947
+  },
+  "T3_bridge_0182": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 555.0071360998485
+  },
+  "T3_bridge_0185": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 735.9955986712393
+  },
+  "T3_bridge_0188": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 725.8343712903916
+  },
+  "T3_bridge_0200": {
+   "better": 984.5914193319767,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1090.2067266833524,
+   "s_P": 1026.3605146077857
+  },
+  "T3_bridge_0203": {
+   "better": 1070.452762661305,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1253.02549721366,
+   "s_P": 1066.541874266688
+  },
+  "T3_bridge_0206": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 988.0085054553231
+  },
+  "T3_bridge_0236": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 665.0377978143077
+  },
+  "T3_bridge_0239": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 650.5040276367723
+  },
+  "T3_bridge_0251": {
+   "better": 1550.1119509489995,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1808.0733261876862,
+   "s_P": 1626.7627081354958
+  },
+  "T3_bridge_0254": {
+   "better": 490.8186479935602,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 629.7497848711802,
+   "s_P": 596.4500019322456
+  },
+  "T3_bridge_0257": {
+   "better": 861.0834192368067,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1178.05613336303,
+   "s_P": 1013.0007151464807
+  },
+  "T3_bridge_0272": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1047.283216954104
+  },
+  "T3_bridge_0278": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 839.1692512153633
+  },
+  "T3_bridge_0287": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1293.3366465756567
+  },
+  "T3_bridge_0290": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 994.4778985705639
+  },
+  "T3_bridge_0293": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1269.9581795005233
+  },
+  "T3_bridge_0305": {
+   "better": 1883.299307981201,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2100.237167111112,
+   "s_P": 1917.6630771933105
+  },
+  "T3_bridge_0308": {
+   "better": 812.6285463678136,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1230.9586004994287,
+   "s_P": 1230.9586004994287
+  },
+  "T3_bridge_0311": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 824.022349602719
+  },
+  "T3_bridge_0314": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1179.6715957233407
+  },
+  "T3_bridge_0329": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 907.0324222373966
+  },
+  "T3_bridge_0341": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1449.0233296431604
+  },
+  "T3_bridge_0344": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 541.1278560694494
+  },
+  "T3_bridge_0347": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 781.1815621985419
+  },
+  "T3_bridge_0359": {
+   "better": 1219.688021195493,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1598.0735290418597,
+   "s_P": 1598.0735290418597
+  },
+  "T3_cantilever_0001": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 807.2365903948843
+  },
+  "T3_cantilever_0016": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 2575.9287858530174
+  },
+  "T3_cantilever_0022": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1178.9281332200612
+  },
+  "T3_cantilever_0034": {
+   "better": 1814.566239779011,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2374.713356258105,
+   "s_P": 2186.1409528401805
+  },
+  "T3_cantilever_0037": {
+   "better": 668.6697018199782,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 796.2239744415925,
+   "s_P": 715.9978510487051
+  },
+  "T3_cantilever_0040": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1036.3186174117543
+  },
+  "T3_cantilever_0049": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 986.2066843541726
+  },
+  "T3_cantilever_0052": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1886.3371040438794
+  },
+  "T3_cantilever_0055": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 587.9529924390821
+  },
+  "T3_cantilever_0058": {
+   "better": 1205.5058330583784,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1367.2501250232012,
+   "s_P": 1127.5550790698355
+  },
+  "T3_cantilever_0070": {
+   "better": 3087.9362949527567,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 3580.9922031166134,
+   "s_P": 3580.9922031166134
+  },
+  "T3_cantilever_0076": {
+   "better": 1034.1973261732276,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1341.6769340094422,
+   "s_P": 1104.839013245272
+  },
+  "T3_cantilever_0085": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1027.6911961963992
+  },
+  "T3_cantilever_0091": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 725.5391788839084
+  },
+  "T3_cantilever_0103": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1322.852545005618
+  },
+  "T3_cantilever_0106": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 2676.7724814208887
+  },
+  "T3_cantilever_0109": {
+   "better": 1100.435206526967,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1100.435206526967,
+   "s_P": 1100.435206526967
+  },
+  "T3_cantilever_0112": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 693.0861133989243
+  },
+  "T3_cantilever_0121": {
+   "better": 1976.1073774866468,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2239.4733310245815,
+   "s_P": 2013.6172914378308
+  },
+  "T3_cantilever_0130": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1010.6060205836227
+  },
+  "T3_cantilever_0139": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1515.6104726282797
+  },
+  "T3_cantilever_0142": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 2393.409298356877
+  },
+  "T3_cantilever_0148": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1029.7851400521447
+  },
+  "T3_cantilever_0157": {
+   "better": 2175.584108756555,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2668.398659806302,
+   "s_P": 1882.041226016149
+  },
+  "T3_cantilever_0163": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 549.0519699961217
+  },
+  "T3_cantilever_0166": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 685.9868035253772
+  },
+  "T3_cantilever_0175": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1307.1392367181593
+  },
+  "T3_cantilever_0178": {
+   "better": 2012.0816823296207,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 2260.044605435589,
+   "s_P": 1912.1283119183322
+  },
+  "T3_cantilever_0184": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 965.3163326649353
+  },
+  "T3_cantilever_0193": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1261.5312799503154
+  },
+  "T3_cantilever_0196": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1707.6807954333397
+  },
+  "T3_cantilever_0199": {
+   "better": 709.035897829852,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 805.4063246227414,
+   "s_P": 698.8172230173464
+  },
+  "T3_cantilever_0217": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 759.6037679709149
+  },
+  "T3_cantilever_0220": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 984.4114195377415
+  },
+  "T3_cantilever_0235": {
+   "better": 949.6714877109314,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 1084.435344660606,
+   "s_P": 951.8349333063007
+  },
+  "T3_cantilever_0238": {
+   "better": 921.3575257037767,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1090.7847798833895,
+   "s_P": 1090.7847798833895
+  },
+  "T3_cantilever_0247": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1383.4767413586042
+  },
+  "T3_cantilever_0250": {
+   "better": 1655.0414178509764,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2125.5144923389557,
+   "s_P": 1640.142302203728
+  },
+  "T3_cantilever_0256": {
+   "better": 793.4804777928225,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 904.5952030931263,
+   "s_P": 819.6702416662159
+  },
+  "T3_cantilever_0268": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 2399.8610181706576
+  },
+  "T3_cantilever_0274": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 592.8947734517191
+  },
+  "T3_cantilever_0283": {
+   "better": 1799.0230880561255,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1799.0230880561255,
+   "s_P": 1799.0230880561255
+  },
+  "T3_cantilever_0286": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1791.871221844641
+  },
+  "T3_cantilever_0292": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 950.6215159656523
+  },
+  "T3_cantilever_0301": {
+   "better": 1159.8854595739856,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1316.1525395333704,
+   "s_P": 1231.7291927383415
+  },
+  "T3_cantilever_0304": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1283.6521804274396
+  },
+  "T3_cantilever_0319": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1864.6933635478906
+  },
+  "T3_cantilever_0328": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 905.4755280875562
+  },
+  "T3_cantilever_0337": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1745.3045553094337
+  },
+  "T3_cantilever_0340": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 2091.450187940578
+  },
+  "T3_cantilever_0343": {
+   "better": 984.9337956022895,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1106.0453590244376,
+   "s_P": 953.7776751066432
+  },
+  "T3_tower_0003": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1010.712797732467
+  },
+  "T3_tower_0006": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1393.5655207051732
+  },
+  "T3_tower_0012": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1632.6938810503173
+  },
+  "T3_tower_0015": {
+   "better": 2110.2592014356815,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 2110.2592014356815,
+   "s_P": 2110.2592014356815
+  },
+  "T3_tower_0021": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 997.659541408482
+  },
+  "T3_tower_0024": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 727.0374181122502
+  },
+  "T3_tower_0036": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 841.2302637284708
+  },
+  "T3_tower_0039": {
+   "better": 662.3926707638611,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 781.0785735003211,
+   "s_P": 637.4250199015434
+  },
+  "T3_tower_0057": {
+   "better": 844.5908525791322,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1048.753704535426,
+   "s_P": 823.2939950715206
+  },
+  "T3_tower_0066": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1918.246624033818
+  },
+  "T3_tower_0069": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1728.5123963586288
+  },
+  "T3_tower_0072": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 711.3323247029082
+  },
+  "T3_tower_0078": {
+   "better": 1032.154218045161,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 2,
+   "ordinary": 1599.0129532956012,
+   "s_P": 821.874088413457
+  },
+  "T3_tower_0090": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 736.842162992554
+  },
+  "T3_tower_0096": {
+   "better": 1523.2381348587496,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2456.0298062591187,
+   "s_P": 1476.3208336437385
+  },
+  "T3_tower_0102": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1141.4267859515153
+  },
+  "T3_tower_0108": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 799.3227475973853
+  },
+  "T3_tower_0114": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 931.2174268499749
+  },
+  "T3_tower_0123": {
+   "better": 1370.0134397548077,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1531.949715202917,
+   "s_P": 1357.6737372602906
+  },
+  "T3_tower_0141": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 2167.713378237204
+  },
+  "T3_tower_0144": {
+   "better": 524.7114904582158,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 614.8507627439395,
+   "s_P": 525.7074758089803
+  },
+  "T3_tower_0147": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1005.8683252570628
+  },
+  "T3_tower_0168": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 884.7332714035291
+  },
+  "T3_tower_0174": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1374.6089582573677
+  },
+  "T3_tower_0177": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1960.713775892902
+  },
+  "T3_tower_0180": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 710.6624521891697
+  },
+  "T3_tower_0195": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1042.6272321740064
+  },
+  "T3_tower_0198": {
+   "better": 640.8034485195764,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 797.6151913751708,
+   "s_P": 797.6151913751708
+  },
+  "T3_tower_0201": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1039.701737500953
+  },
+  "T3_tower_0204": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1119.9526751343199
+  },
+  "T3_tower_0216": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 689.4637659029789
+  },
+  "T3_tower_0231": {
+   "better": 2015.6539635426045,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 2530.843648631141,
+   "s_P": 2353.454938136477
+  },
+  "T3_tower_0234": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 451.18658943981416
+  },
+  "T3_tower_0237": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 679.6934655222509
+  },
+  "T3_tower_0240": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 911.9862058076668
+  },
+  "T3_tower_0246": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 889.9493922429764
+  },
+  "T3_tower_0252": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 583.7175412081631
+  },
+  "T3_tower_0258": {
+   "better": 1678.2162732959487,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 1,
+   "ordinary": 1678.2162732959487,
+   "s_P": 1678.2162732959487
+  },
+  "T3_tower_0267": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1839.3206343777201
+  },
+  "T3_tower_0273": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 758.4358206949014
+  },
+  "T3_tower_0276": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1053.7102239987107
+  },
+  "T3_tower_0282": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1116.7956028512565
+  },
+  "T3_tower_0285": {
+   "better": 1325.1669090254309,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1718.3199950550809,
+   "s_P": 1281.1526531687603
+  },
+  "T3_tower_0294": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 942.5200916201497
+  },
+  "T3_tower_0300": {
+   "better": 1600.190176691279,
+   "episodes": 3,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1998.004751767347,
+   "s_P": 1998.004751767347
+  },
+  "T3_tower_0306": {
+   "better": 745.3250857388276,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 880.1067090113625,
+   "s_P": 601.0686582201605
+  },
+  "T3_tower_0309": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 701.4511032540893
+  },
+  "T3_tower_0312": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1121.606394822057
+  },
+  "T3_tower_0318": {
+   "better": 1396.6276571437343,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1844.5696612207778,
+   "s_P": 1548.4379455466278
+  },
+  "T3_tower_0324": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 792.8122314847581
+  },
+  "T3_tower_0327": {
+   "better": 985.1194102947015,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1385.391819817726,
+   "s_P": 880.6239695080692
+  },
+  "T3_tower_0336": {
+   "better": 1409.3067065537386,
+   "episodes": 4,
+   "family": "T3",
+   "feasible_episodes": 3,
+   "ordinary": 1744.8461275868142,
+   "s_P": 1438.0105034908058
+  },
+  "T3_tower_0339": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 1974.4031384036684
+  },
+  "T3_tower_0342": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 741.4001674022813
+  },
+  "T3_tower_0345": {
+   "better": null,
+   "episodes": 1,
+   "family": "T3",
+   "feasible_episodes": 0,
+   "ordinary": null,
+   "s_P": 634.7717455510093
+  }
+ },
+ "rule": "exr1 (stage 8, 12-19): frozen tables of the T3 / T2pub tree returns (dopt_rl/t1tree.py q_join and _scale).",
+ "source_txr1": "/project/community/wxu2/dopt_b1_9b/impl_exr1.build/configs/q_table_txr1.json",
+ "sources": [
+  "/project/community/wxu2/dopt_b1_9b/pool_pkb1:T3",
+  "/project/community/wxu2/dopt_b1_9b/lab27/r5work/pool:T2pub"
+ ]
+}

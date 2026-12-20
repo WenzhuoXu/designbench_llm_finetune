@@ -1,0 +1,4 @@
+# fcr1 (path stage 9; coordinator 12-20 09:20; STAGE9_GEMINI.md sections 3 and 5)
+primary_target: T3 (b) raw S_40 vs pkb1g18
+beside: every other family (T1pub, T4, T2pub) and T3 (a) against pkb1g18 and cs3
+draw: {T3|improve: 24, T1pub|repair: 20, T3|repair: 7, T4|improve: 8, T4|repair: 5}

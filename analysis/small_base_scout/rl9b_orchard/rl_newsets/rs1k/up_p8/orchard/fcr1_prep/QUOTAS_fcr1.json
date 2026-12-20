@@ -1,0 +1,56 @@
+{
+ "variant": "fcr1 (coordinator 12-20 09:20; STAGE9_GEMINI.md 3.4): draw T3|improve 24, T1pub|repair 20, T3|repair 7, T4|improve 8, T4|repair 5; no T1pub|improve, no T2pub. T3|improve #feas / #post 17 / 7 and T4|improve #post / #sheets / #bare 4 / 2 / 2 as exr1 (QUOTAS.json of exr1). Fixed / learner per draw key; a flat replay / archive cell's learner slots go replay (first ceil(lrn / 2)), archive, learner store (pool.py): T3|improve 12 fixed / 6 replay / 6 archive or store, T1pub|repair 10 / 5 / 5.",
+ "cells": {
+  "T3|improve": 24,
+  "T1pub|repair": 20,
+  "T3|repair": 7,
+  "T4|improve": 8,
+  "T4|repair": 5,
+  "T1pub|improve": 0,
+  "T2pub|improve": 0
+ },
+ "cell_counts": {
+  "T3|improve#feas": 17,
+  "T3|improve#post": 7,
+  "T1pub|repair": 20,
+  "T3|repair": 7,
+  "T4|improve#post": 4,
+  "T4|improve#sheets": 2,
+  "T4|improve#bare": 2,
+  "T4|repair": 5
+ },
+ "cell_fix_lrn": {
+  "T3|improve#feas": [
+   9,
+   8
+  ],
+  "T3|improve#post": [
+   3,
+   4
+  ],
+  "T1pub|repair": [
+   10,
+   10
+  ],
+  "T3|repair": [
+   4,
+   3
+  ],
+  "T4|improve#post": [
+   2,
+   2
+  ],
+  "T4|improve#sheets": [
+   1,
+   1
+  ],
+  "T4|improve#bare": [
+   1,
+   1
+  ],
+  "T4|repair": [
+   3,
+   2
+  ]
+ }
+}
