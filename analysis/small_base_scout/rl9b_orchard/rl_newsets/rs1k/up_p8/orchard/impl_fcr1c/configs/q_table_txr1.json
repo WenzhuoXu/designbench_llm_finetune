@@ -1,0 +1,80 @@
+{
+ "better": {
+  "T1pub_Alfio_RAFFC": 5806.470881027677,
+  "T1pub_HoiLee_AFFC": 6703.67010446274,
+  "T1pub_Leung_DFCFC1": 1173.7723325812747,
+  "T1pub_Leung_DFCFC2": 3347.6009898449634,
+  "T1pub_Leung_NMCF": 1373.2627493393015,
+  "T1pub_Leung_NMCNR": 3361.428972577921,
+  "T1pub_Ramos_PFC": 1226.7827761851154,
+  "T1pub_Yan_AZ": 128205.92575209035
+ },
+ "ordinary": {
+  "T1pub_Alfio_RAFFC": 3308.634872886706,
+  "T1pub_HoiLee_AFFC": 1836.5088065589953,
+  "T1pub_Leung_DFCFC1": 756.6707190023747,
+  "T1pub_Leung_DFCFC2": 1301.8569458922273,
+  "T1pub_Leung_NMCF": 345.3518102917714,
+  "T1pub_Leung_NMCNR": 2828.749019420686,
+  "T1pub_Ramos_PFC": 204.06805353171228,
+  "T1pub_Yan_AZ": 58065.30461904149
+ },
+ "report": {
+  "T1pub_Alfio_RAFFC": {
+   "better": 5806.470881027677,
+   "episodes": 47,
+   "feasible_episodes": 44,
+   "ordinary": 3308.634872886706
+  },
+  "T1pub_HoiLee_AFFC": {
+   "better": 6703.67010446274,
+   "episodes": 60,
+   "feasible_episodes": 58,
+   "ordinary": 1836.5088065589953
+  },
+  "T1pub_Leung_DFCFC1": {
+   "better": 1173.7723325812747,
+   "episodes": 43,
+   "feasible_episodes": 41,
+   "ordinary": 756.6707190023747
+  },
+  "T1pub_Leung_DFCFC2": {
+   "better": 3347.6009898449634,
+   "episodes": 136,
+   "feasible_episodes": 135,
+   "ordinary": 1301.8569458922273
+  },
+  "T1pub_Leung_NMCF": {
+   "better": 1373.2627493393015,
+   "episodes": 99,
+   "feasible_episodes": 98,
+   "ordinary": 345.3518102917714
+  },
+  "T1pub_Leung_NMCNR": {
+   "better": 3361.428972577921,
+   "episodes": 30,
+   "feasible_episodes": 27,
+   "ordinary": 2828.749019420686
+  },
+  "T1pub_Qu2017_AZC": {
+   "better": null,
+   "episodes": 7,
+   "feasible_episodes": 0,
+   "ordinary": null
+  },
+  "T1pub_Ramos_PFC": {
+   "better": 1226.7827761851154,
+   "episodes": 130,
+   "feasible_episodes": 129,
+   "ordinary": 204.06805353171228
+  },
+  "T1pub_Yan_AZ": {
+   "better": 128205.92575209035,
+   "episodes": 7,
+   "feasible_episodes": 2,
+   "ordinary": 58065.30461904149
+  }
+ },
+ "rule": "txr1 (stage 7, 12-17): the frozen record levels of the T1pub repair join (dopt_rl/t1tree.py q_join; PATH.md amendment 3).",
+ "source": "/project/community/wxu2/dopt_b1_9b/pool_pkb1"
+}
