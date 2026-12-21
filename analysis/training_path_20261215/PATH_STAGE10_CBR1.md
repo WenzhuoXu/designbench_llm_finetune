@@ -68,4 +68,25 @@ archive yet), T3|repair 7, T4|improve 8, T4|repair 5.
 6. `cbr1/START.env`'s last line (START_REASON with parentheses) prints a bash syntax error when sourced, as in exr1 and
    fcr1; START_MODEL and the other lines are set. Left as is: the run's resume check compares its sha1.
 
-**First update:** pending (phase times vs the hardware floor to be added after update 1).
+**First update** (update 1, `impl_cbr1`, 4 x H100; `cbr1/phase_times_cbr1.txt`, step-1 metrics of
+`cbr1/logs/train_gpg.log`, `fcr1_prep/gen_profile.py` on the session logs; read 12-21 04:37):
+
+| phase | time | rate | floor / yardstick |
+|---|---|---|---|
+| rollout (gen) | 1,287 s | 1,502 rows x 3,558 response tokens: 4,153 tok/s (1,038 per GPU); prompts mean 23.5 k, 33% prefix-cached (7.9 k) | decode-bandwidth floor at the measured concurrency and context: 0.53 over the span, 0.54 in the saturated half (update 2: 0.59 / 0.64; fcr1d update 3: 0.44 / 0.51) |
+| reference pass (kept rows) | 230 s (adapter-on first forward 10 s) | 13.28 M tokens, 57.8 k tok/s forward | forward ~3 x the training rate: at the floor |
+| actor update (one optimizer step) | 1,032 s | 483 trained rows, 13.28 M tokens, 12,874 tok/s (3,218 per GPU), MFU .20 | cap1 update 1 11,587 tok/s: 1.11 |
+| weights sync + checkpoint + adv | 28 s | | |
+| step | 2,646 s (44 min) | | fcr1d update 3 2,754 s |
+
+Update 2 ended 43.5 min after update 1 (progress lines 03:42:16 and 04:25:45). Deferred operator wait 1.4 s (512 files,
+0 errors). No phase is far off the floor; nothing changed. The generation gap is the one `PATH_STAGE9_FCR1.md` facts 3-4
+attribute from the engine metrics: ~42 M prompt tokens per update (5.6 x the generated tokens, 2/3 uncached) prefilled
+between decode steps, KV-pool-bound running sequences (mean 45.7 per replica at the measured context, max_num_seqs 64)
+and the low-concurrency tail of sequential multi-turn sessions. The prefill volume follows from the prompt form, which
+is part of the method; the same vLLM settings run at a higher fraction of the floor than in fcr1d.
+
+Update-1 readings: K_T3|improve = 4 (p_hat .141 over 78 valid fixed-pool members: round(1 / .141 - 1) = 6, clipped
+to 4), frozen in `cbr1/k_table_cbr1.json`. Archive cells 431 after update 1 (361 seeded). Progress (mode
+gpg_mix1_cbr1) .250 at update 1 (T4 .465, T1pub .170, T3 .055) and .188 at update 2; think-budget rate .094 / .091
+(line .15).
