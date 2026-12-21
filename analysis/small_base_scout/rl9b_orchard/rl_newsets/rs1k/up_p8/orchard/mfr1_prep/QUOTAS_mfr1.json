@@ -1,0 +1,10 @@
+{
+ "variant": "mfr1 (coordinator 12-21; STAGE11_GEMINI.md 3.4 with its gate): draw T3|improve 24, T1pub|repair 16, T3|repair 7, T4|improve 8, T4|repair 5, T2pub|anchor 4 (KL only, stored T2pub starts, pool.py dopt_anchor_pool); no T1pub|improve. T3|improve #feas / #post 17 / 7, T4|improve #post / #sheets / #bare 4 / 2 / 2. Fixed / learner per draw key; a flat replay / archive cell's learner slots go replay (first ceil(lrn / 2)), archive, learner store (pool.py): T3|improve 12 fixed / 6 replay / 6 archive (frontier-first UCB), T1pub|repair 8 / 4 / 4 (vs archive, frontier-first UCB).",
+ "cells": {"T3|improve": 24, "T1pub|repair": 16, "T3|repair": 7, "T4|improve": 8, "T4|repair": 5, "T2pub|anchor": 4,
+           "T1pub|improve": 0, "T2pub|improve": 0},
+ "cell_counts": {"T3|improve#feas": 17, "T3|improve#post": 7, "T1pub|repair": 16, "T3|repair": 7,
+                 "T4|improve#post": 4, "T4|improve#sheets": 2, "T4|improve#bare": 2, "T4|repair": 5},
+ "cell_fix_lrn": {"T3|improve#feas": [9, 8], "T3|improve#post": [3, 4], "T1pub|repair": [8, 8], "T3|repair": [4, 3],
+                  "T4|improve#post": [2, 2], "T4|improve#sheets": [1, 1], "T4|improve#bare": [1, 1], "T4|repair": [3, 2]},
+ "anchor": {"T2pub|anchor": 4}
+}
