@@ -63,3 +63,22 @@ top-p .95, top-k 20, presence 1.5, k_recent 3; the restored header's think budge
 4. T3 values every raw-feasible tree design with its own fin_t3f finish (cbr1's per-design m_cont, cached by design
    key), not only the first design of each class.
 5. Oracle caches are fresh on drc (the Orchard caches were not copied); the oracles run on drc's pinned solver bundle.
+
+**First readings (12-21 ~17:35, 2 h 13 min after vLLM ready; `s1/progress.jsonl`, branch logs):**
+- No branch or oracle error in 15 stages; the crossing, basin, tie-break and no-gain paths have all run.
+- 27B think tokens per decision, measured on the branch logs (210 distinct 27B decisions, prefix decisions counted once):
+
+  | family | decisions | median | mean | q25 / q75 | at the 8,000 budget (forced close) | latency median |
+  |---|---|---|---|---|---|---|
+  | T4 | 84 | 5,695 | 5,788 | 4,460 / 8,000 | 22 (26%) | 398 s |
+  | T3 | 72 | 8,000 | 7,149 | 8,000 / 8,000 | 58 (81%) | 574 s |
+  | T1pub | 54 | 5,227 | 5,426 | 3,205 / 8,000 | 18 (33%) | 396 s |
+  | all | 210 | 7,613 | 6,161 | | 98 (47%) | |
+- Wall time per stage (3 branches in parallel, the slowest branch closes the stage): T4 / T3 (4 calls) 1,282-2,483 s;
+  T1pub (6 calls) 3,176-3,235 s. Oracle time per branch 0-9 s.
+- Roots finished: T3_bridge_0035 and T3_bridge_0071, both stopped `no_gain` at stage 2 (8 calls), 4,663 s and
+  4,680 s. No T4 or T1pub root has finished; T4_board_0003 has gained in each of its 3 stages (F 65.79 -> 0.574 ->
+  0.0440 -> 0.0250).
+- vLLM: 18-24 running sequences, KV cache 55-95 %, generation 235-480 tok/s, prefix-cache hit 51-64 %.
+- For a root stopped `no_gain`, DONE.json `oracle` is the last winning branch's oracle (a crossing value when the last
+  win was the crossing stage); the final state's basin value is `stage_<last>.json` `start_value`.
