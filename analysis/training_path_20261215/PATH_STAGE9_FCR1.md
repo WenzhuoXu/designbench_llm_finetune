@@ -138,3 +138,33 @@ stopped by `STOP_REQUEST` at 12:41:37 after checkpoint 2, resumed from it. MD5SU
 
    The resume cost the ~3 min between checkpoint 2 and the stop plus the restart (12:41:37 stop, 12:44:13 start). Update 3
    also ran the first E_c injection: 9 replay draws, 5 starts injected (14 rows), 14 admissions, 4 replacements.
+
+**Result (12-21).**
+- **Training.** The run stopped by the flat-progress rule after 18 batches (window means .1652 / .1725 / .1702). The checkpoint is fcr1g17.
+- **Held-out target (T3 (b) raw S_40 vs pkb1g18):** +.001 (se .017 over problems; .022 over seeds); d −.001; W/L 3/7. There is no effect on the target.
+- **Other families vs pkb1g18:**
+  - T1pub d −.080 (.037; .082);
+  - T4 +.011 (.020; .011);
+  - T2pub +.031 (.015; .014).
+- **vs cs3:**
+  - T4 +.081 (.023; .031);
+  - T2pub +.058 (.027; .007);
+  - T3 +.024 (.032; .014);
+  - T1pub +.006 (.067; .074).
+
+**Cause readout (`FCR1_CAUSE.md`; records in `$R9/fcr1_cause`, MD5SUMS):**
+1. **T3|improve crossing was trained as a loss.**
+   - The start class is valued at min(raw, m_op). A new class is valued at m_op only.
+   - m_op is fin_t3f's format-written mass, which averages 1.89× its own continuous end point.
+   - 284 of the 287 sessions with D < 0 had lowered the raw mass.
+   - Gate-open minus stay was −.083 (se .016) within groups. Gate share stayed flat at .39–.41.
+   - Stage 10: value both classes on one footing.
+2. **The same D tail set T3|improve's scale.**
+   - S was 2.17 at update 1 against T1pub|repair's .146; adv_mult averaged .61 against 4.62.
+   - T3|improve had 45% zero-contrast groups and trains only the first row: 2,003 kept rows against 8,156 for T1pub|repair.
+3. **Held-out T3: fcr1 made no more post-feasibility class moves** (6.6 vs 8.2 per episode, −1.5 se 1.4).
+   - Both arms end at 1.56–1.58× the best-known level.
+   - That level is a different region: 0–28% fewer members, 10–73% Ti, 12–20 moved joints.
+4. **T1pub|repair: training changed nothing.**
+   - Crossing share (.26–.53) and verb mix were flat over 17 updates.
+   - The held-out d is seed-level: three episodes stuck on the no-settling Ts plus vos_abs pattern, with seed se .082. Those patterns were frequent in training windows on the 9 training circuits.
