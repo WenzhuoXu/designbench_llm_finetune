@@ -1,0 +1,65 @@
+## Stage 12 (cbd1), Stream 1 only: build of coordinator order 12-21 (spec SFT_GEMINI.md 3.2 Stream 1 with its "Coordinator gate (12-21)")
+
+**Running.** drc GPU 4 (RTX PRO 6000 96 GB), slurm-mcp job j3786 (pid 4143453), started 12-21 15:11:27; vLLM ready
+15:22:08 (KV cache 503,195 tokens). Streams 2-3, Gates 2-5, the CBD trainer and mfr2 are not built. Orchard was only
+read (pool_pkb1, mfr1's archive seed, the oracle kits; copies in `$R9/cbd1_xfer`, new files only); nothing there was
+written beside that directory. drc GPUs 0-3 untouched.
+
+**Files** (branch `claude/rs1k-build-f1f32f`, `analysis/small_base_scout/rl9b_orchard/rl_newsets/rs1k/up_p8/orchard/cbd1_prep/`;
+drc `/storage/wxu/cbd1/`):
+| what | local | drc |
+|---|---|---|
+| roots (stored splits, design #0 starts) | `make_roots.py`, `roots.json` (md5 1310d444) | `roots.json`, `starts/episodes/s*/*__pool_initial.jsonl` (147 logs) |
+| beam driver | `beam_collect.py` | `code/beam_collect.py` |
+| launcher | `run_s1_drc.sh` | `code/run_s1_drc.sh` (md5s `code/MD5SUMS_s1`, checked at start) |
+| oracle code | impl_mfr1 `dopt_rl`, `configs` | `impl/` (copy of impl_mfr1, MD5SUMS 79daa9f7...) |
+| oracle kits | Orchard `t4d1_prep/kit`, `t4d1_prep/site`, `pkb1_prep/kit_t3` | `kits/` (KIT.md5 / KIT_T3.md5 checked; `kit_t3/fin_bundle/harness` -> drc `harness_rs1`, commit 55159df) |
+| output | | `s1/roots/<root>/s<r>_b<k>.jsonl` (branch logs), `stage_<r>.json`, `DONE.json`; `s1/progress.jsonl`; `s1/RUN_LOG.txt`; caches `s1/cache/{fin_t4,fin_t3,op1p}` |
+
+**Roots** (`make_roots.py` on the stored records, every start log's header `split == "train"`): 165 =
+T4 88 (every `source: initial` T4 entry of pool_pkb1: 47 improve#sheets + 41 repair), T3 50 (the problems of mfr1's
+T3|improve archive warm seed `mfr1_prep/arch_seed/arch_seed.jsonl`, each from its pool_pkb1 initial entry, none
+missing), T1pub 27 (9 initial circuits x seeds 0-2). No held-out problem, no EngiBench, `witnesses_private` never read.
+
+**Generation contract** (done_c2's 27B cell unchanged): base Qwen3.8-27B snapshot 1d4bf0f2, vLLM flags of
+`done_c2/code/run_base_drc.sh` (bf16, max-model-len 131072, gpu-memory-utilization .90, max-num-seqs 64, prefix
+caching), client dopt 55159df `LLMActor` + `run_llm_episode` (think 8000 with forced close, answer cap 1024, T 1.0,
+top-p .95, top-k 20, presence 1.5, k_recent 3; the restored header's think budget and context are asserted).
+
+**Method as built** (`beam_collect.py`):
+- Root state s_0 = design #0 (the problem's pool_pkb1 initial log). Stage r: W = 3 branches, each
+  `Episode.from_log(s_{r-1}, branch=True)` (fresh episode id, so fresh decision seeds) driven for H counted calls
+  (H = 4 on T4 and T3, 6 on T1pub, capped by B = 40), written as a harness log. s_r = the winner's log, so the final
+  state is one unbroken harness_rs1 episode from design #0.
+- Oracle, basin mode (the stage's start holds a raw-feasible design):
+  - T4: F = min over the tree's classes of F_class, F_class = min(fin_t4d1 hw finish of the class's first
+    raw-feasible design, raw cost of every feasible design of the class) (t4val's caches and child). Gain when
+    F_start - F_branch exceeds the A9 residual of the branch's best-class finish.
+  - T3: F = min over the tree's raw-feasible designs with a valid unrounded fin_t3f end point (`pkval.t3_cont`) of
+    min(raw mass, m_cont). Gain when (F_start - F_branch) / s_P > 2e-4, s_P = design #0's mass.
+  - T1pub: `t1tree.value` (op1p: one deterministic pass over all continuous parameters, M fixed) on the start
+    incumbent and on the branch's end incumbent when it beats it on raw FOM. Gain when O(d_end) > O(d_start).
+- Oracle, crossing mode (no raw-feasible design in the start): w(c_feas) q_join(first feasible design), q_join on
+  `q_table_fcr1.json` (Q_FEAS .5 where no levels), 0 when the branch stays infeasible.
+- Winner: best oracle value, then the higher raw partial S_40 (per-call q from q_join's record levels), then the least
+  violation of the leader, then the lower branch index.
+- Stop: 40 calls used (or the episode ended), or a basin-mode stage with no gain on any of the 3 branches (the state
+  stays at that stage's start; its 3 branches are kept as losing branches).
+- Output per root: the winning trajectory (DONE.json `trajectory`) with its oracle values per stage, and every losing
+  branch's log with its oracle value (`stage_<r>.json`).
+- Concurrency: 8 roots at a time, 24 branch processes (spawn), round-robin over the families; a rerun resumes after
+  the last completed stage of each root.
+
+**Deviations, named:**
+1. Crossing-mode stages that cross on no branch do not stop the root; they advance on the tie-break winner. The basin
+   stop ("a full stage yields zero basin-oracle improvement across all 3 branches") applies from the first stage whose
+   start holds a feasible design. Read literally, every T1pub root (all 9 design #0 are infeasible), the 41 T4 repair
+   boards and infeasible T3 frames would end after one stage that fails to cross in H calls.
+2. T1pub's "L_full holding M fixed" is the installed one-pass operator `t1tree.value` (op1p, txr1 onward); no other
+   L_full exists in the code. It is applied to d_start and the raw-improving d_end, as Gate 2 states.
+3. T4 and T1pub have no q_join levels in `q_table_fcr1.json` (it holds T3 154, T2pub 50, T1pub 8: not
+   T1pub_Alfio_RAFFC); there q_join = Q_FEAS, so the crossing value is w(c_feas) .5 and the tie-break partial
+   S_40 measures feasibility arrival only.
+4. T3 values every raw-feasible tree design with its own fin_t3f finish (cbr1's per-design m_cont, cached by design
+   key), not only the first design of each class.
+5. Oracle caches are fresh on drc (the Orchard caches were not copied); the oracles run on drc's pinned solver bundle.

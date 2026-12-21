@@ -1,0 +1,1498 @@
+{
+ "roots": [
+  {
+   "root_id": "T1pub_Alfio_RAFFC__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Alfio_RAFFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "88deb2778e28fbc9"
+  },
+  {
+   "root_id": "T1pub_Alfio_RAFFC__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Alfio_RAFFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "88deb2778e28fbc9"
+  },
+  {
+   "root_id": "T1pub_Alfio_RAFFC__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Alfio_RAFFC",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Alfio_RAFFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "88deb2778e28fbc9"
+  },
+  {
+   "root_id": "T1pub_HoiLee_AFFC__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_HoiLee_AFFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "0a46e980d78a7d06"
+  },
+  {
+   "root_id": "T1pub_HoiLee_AFFC__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_HoiLee_AFFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "0a46e980d78a7d06"
+  },
+  {
+   "root_id": "T1pub_HoiLee_AFFC__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_HoiLee_AFFC",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_HoiLee_AFFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "0a46e980d78a7d06"
+  },
+  {
+   "root_id": "T1pub_Leung_DFCFC1__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Leung_DFCFC1__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "c7abb8a89354aa6a"
+  },
+  {
+   "root_id": "T1pub_Leung_DFCFC1__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Leung_DFCFC1__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "c7abb8a89354aa6a"
+  },
+  {
+   "root_id": "T1pub_Leung_DFCFC1__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_DFCFC1",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Leung_DFCFC1__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "c7abb8a89354aa6a"
+  },
+  {
+   "root_id": "T1pub_Leung_DFCFC2__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Leung_DFCFC2__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "592df491f26872a7"
+  },
+  {
+   "root_id": "T1pub_Leung_DFCFC2__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Leung_DFCFC2__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "592df491f26872a7"
+  },
+  {
+   "root_id": "T1pub_Leung_DFCFC2__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_DFCFC2",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Leung_DFCFC2__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "592df491f26872a7"
+  },
+  {
+   "root_id": "T1pub_Leung_NMCF__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_NMCF",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Leung_NMCF__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7bcdef29bf4f699d"
+  },
+  {
+   "root_id": "T1pub_Leung_NMCF__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_NMCF",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Leung_NMCF__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7bcdef29bf4f699d"
+  },
+  {
+   "root_id": "T1pub_Leung_NMCF__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_NMCF",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Leung_NMCF__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7bcdef29bf4f699d"
+  },
+  {
+   "root_id": "T1pub_Leung_NMCNR__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Leung_NMCNR__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "ac514f443ca8e3fc"
+  },
+  {
+   "root_id": "T1pub_Leung_NMCNR__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Leung_NMCNR__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "ac514f443ca8e3fc"
+  },
+  {
+   "root_id": "T1pub_Leung_NMCNR__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Leung_NMCNR",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Leung_NMCNR__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "ac514f443ca8e3fc"
+  },
+  {
+   "root_id": "T1pub_Qu2017_AZC__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Qu2017_AZC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "8b06ff7f363f274d"
+  },
+  {
+   "root_id": "T1pub_Qu2017_AZC__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Qu2017_AZC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "8b06ff7f363f274d"
+  },
+  {
+   "root_id": "T1pub_Qu2017_AZC__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Qu2017_AZC",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Qu2017_AZC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "8b06ff7f363f274d"
+  },
+  {
+   "root_id": "T1pub_Ramos_PFC__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Ramos_PFC",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Ramos_PFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "0cbfcc42878616ed"
+  },
+  {
+   "root_id": "T1pub_Ramos_PFC__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Ramos_PFC",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Ramos_PFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "0cbfcc42878616ed"
+  },
+  {
+   "root_id": "T1pub_Ramos_PFC__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Ramos_PFC",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Ramos_PFC__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "0cbfcc42878616ed"
+  },
+  {
+   "root_id": "T1pub_Yan_AZ__r0",
+   "family": "T1pub",
+   "problem_id": "T1pub_Yan_AZ",
+   "seed": 0,
+   "log": "episodes/s1/T1pub_Yan_AZ__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "5ab0f4a85ec18959"
+  },
+  {
+   "root_id": "T1pub_Yan_AZ__r1",
+   "family": "T1pub",
+   "problem_id": "T1pub_Yan_AZ",
+   "seed": 1,
+   "log": "episodes/s1/T1pub_Yan_AZ__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "5ab0f4a85ec18959"
+  },
+  {
+   "root_id": "T1pub_Yan_AZ__r2",
+   "family": "T1pub",
+   "problem_id": "T1pub_Yan_AZ",
+   "seed": 2,
+   "log": "episodes/s1/T1pub_Yan_AZ__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "5ab0f4a85ec18959"
+  },
+  {
+   "root_id": "T3_bridge_0017__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0017",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0017__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "18d39c0ef7b1d095"
+  },
+  {
+   "root_id": "T3_bridge_0035__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0035",
+   "seed": 0,
+   "log": "episodes/s2/T3_bridge_0035__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "54f1b2e09f43e40c"
+  },
+  {
+   "root_id": "T3_bridge_0071__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0071",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0071__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "093764daffdd36c5"
+  },
+  {
+   "root_id": "T3_bridge_0089__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0089",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0089__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "f45d5b288bc4c012"
+  },
+  {
+   "root_id": "T3_bridge_0131__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0131",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0131__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "1faec7c920ca8680"
+  },
+  {
+   "root_id": "T3_bridge_0134__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0134",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0134__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9a8032a589826c26"
+  },
+  {
+   "root_id": "T3_bridge_0146__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0146",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0146__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "b59433eeca7e101f"
+  },
+  {
+   "root_id": "T3_bridge_0164__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0164",
+   "seed": 0,
+   "log": "episodes/s2/T3_bridge_0164__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "746a59c5324ea128"
+  },
+  {
+   "root_id": "T3_bridge_0179__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0179",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0179__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "c5ebb23a44ea4528"
+  },
+  {
+   "root_id": "T3_bridge_0200__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0200",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0200__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "d961f751ea33db7e"
+  },
+  {
+   "root_id": "T3_bridge_0203__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0203",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0203__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "e9691dffbd536d72"
+  },
+  {
+   "root_id": "T3_bridge_0251__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0251",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0251__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "acb69badf622de88"
+  },
+  {
+   "root_id": "T3_bridge_0254__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0254",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0254__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "980644f89b946b6b"
+  },
+  {
+   "root_id": "T3_bridge_0257__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0257",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0257__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "d43e3a1e1fda8a3d"
+  },
+  {
+   "root_id": "T3_bridge_0305__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0305",
+   "seed": 0,
+   "log": "episodes/s1/T3_bridge_0305__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "2b8b1503efea034f"
+  },
+  {
+   "root_id": "T3_bridge_0308__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0308",
+   "seed": 0,
+   "log": "episodes/s2/T3_bridge_0308__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "dc772e6d65b00b4f"
+  },
+  {
+   "root_id": "T3_bridge_0359__r0",
+   "family": "T3",
+   "problem_id": "T3_bridge_0359",
+   "seed": 0,
+   "log": "episodes/s2/T3_bridge_0359__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "c3d3defbef9628b6"
+  },
+  {
+   "root_id": "T3_cantilever_0034__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0034",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0034__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "4cd678a3ee54f6b7"
+  },
+  {
+   "root_id": "T3_cantilever_0037__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0037",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0037__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9b2d6c50ed700a87"
+  },
+  {
+   "root_id": "T3_cantilever_0058__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0058",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0058__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7fbbfd11f7c99d8e"
+  },
+  {
+   "root_id": "T3_cantilever_0070__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0070",
+   "seed": 0,
+   "log": "episodes/s2/T3_cantilever_0070__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "3b2793bb6e1b85ed"
+  },
+  {
+   "root_id": "T3_cantilever_0076__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0076",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0076__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "4eec821db3a97cd2"
+  },
+  {
+   "root_id": "T3_cantilever_0109__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0109",
+   "seed": 0,
+   "log": "episodes/s2/T3_cantilever_0109__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "9dcbdbd89b01a227"
+  },
+  {
+   "root_id": "T3_cantilever_0121__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0121",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0121__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "1121a43bb5a29f03"
+  },
+  {
+   "root_id": "T3_cantilever_0157__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0157",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0157__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "a50a3456f66af753"
+  },
+  {
+   "root_id": "T3_cantilever_0178__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0178",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0178__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "e1ec4523a3caf6f4"
+  },
+  {
+   "root_id": "T3_cantilever_0199__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0199",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0199__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "624cc781a29b1617"
+  },
+  {
+   "root_id": "T3_cantilever_0235__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0235",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0235__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "fc5b79a6a5a5653b"
+  },
+  {
+   "root_id": "T3_cantilever_0238__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0238",
+   "seed": 0,
+   "log": "episodes/s2/T3_cantilever_0238__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "a258da07c52cc1ae"
+  },
+  {
+   "root_id": "T3_cantilever_0250__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0250",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0250__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "1ee03bea3d5fccd5"
+  },
+  {
+   "root_id": "T3_cantilever_0256__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0256",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0256__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "a350b735f687d207"
+  },
+  {
+   "root_id": "T3_cantilever_0283__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0283",
+   "seed": 0,
+   "log": "episodes/s2/T3_cantilever_0283__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "9081df86390a3530"
+  },
+  {
+   "root_id": "T3_cantilever_0301__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0301",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0301__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "b7e1dd3e884ff96e"
+  },
+  {
+   "root_id": "T3_cantilever_0343__r0",
+   "family": "T3",
+   "problem_id": "T3_cantilever_0343",
+   "seed": 0,
+   "log": "episodes/s1/T3_cantilever_0343__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "bbda104bcb0c9d4c"
+  },
+  {
+   "root_id": "T3_tower_0015__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0015",
+   "seed": 0,
+   "log": "episodes/s2/T3_tower_0015__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "8c075474e5aeeab6"
+  },
+  {
+   "root_id": "T3_tower_0039__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0039",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0039__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "38cd46edc9a47ad4"
+  },
+  {
+   "root_id": "T3_tower_0057__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0057",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0057__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "e4a550dedcd4be07"
+  },
+  {
+   "root_id": "T3_tower_0078__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0078",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0078__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "f1844afde9a4580d"
+  },
+  {
+   "root_id": "T3_tower_0096__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0096",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0096__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9f9b86e813dec27f"
+  },
+  {
+   "root_id": "T3_tower_0123__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0123",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0123__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9896ac1ab6268995"
+  },
+  {
+   "root_id": "T3_tower_0144__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0144",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0144__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "40d307eaef29dd63"
+  },
+  {
+   "root_id": "T3_tower_0198__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0198",
+   "seed": 0,
+   "log": "episodes/s2/T3_tower_0198__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "42a53e919c10ac33"
+  },
+  {
+   "root_id": "T3_tower_0231__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0231",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0231__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "a86111de6beb4ea1"
+  },
+  {
+   "root_id": "T3_tower_0258__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0258",
+   "seed": 0,
+   "log": "episodes/s2/T3_tower_0258__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "7b8cabe22a0e2223"
+  },
+  {
+   "root_id": "T3_tower_0285__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0285",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0285__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "788e08398444d177"
+  },
+  {
+   "root_id": "T3_tower_0300__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0300",
+   "seed": 0,
+   "log": "episodes/s2/T3_tower_0300__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "d3ddd505b85a8220"
+  },
+  {
+   "root_id": "T3_tower_0306__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0306",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0306__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9d705a3c9f40faf6"
+  },
+  {
+   "root_id": "T3_tower_0318__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0318",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0318__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "e3f397b4fe19dd1b"
+  },
+  {
+   "root_id": "T3_tower_0327__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0327",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0327__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "15758e8303116574"
+  },
+  {
+   "root_id": "T3_tower_0336__r0",
+   "family": "T3",
+   "problem_id": "T3_tower_0336",
+   "seed": 0,
+   "log": "episodes/s1/T3_tower_0336__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "f35cf0e32f5b57b2"
+  },
+  {
+   "root_id": "T4_board_0000__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0000",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0000__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "8db5b721de545ff7"
+  },
+  {
+   "root_id": "T4_board_0003__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0003",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0003__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "653925198d4fd74a"
+  },
+  {
+   "root_id": "T4_board_0004__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0004",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0004__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "111bb67924c1ad66"
+  },
+  {
+   "root_id": "T4_board_0005__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0005",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0005__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "4528e5b51a4f82ce"
+  },
+  {
+   "root_id": "T4_board_0006__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0006",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0006__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "12224238910d4229"
+  },
+  {
+   "root_id": "T4_board_0007__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0007",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0007__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "740fdfd30a8da237"
+  },
+  {
+   "root_id": "T4_board_0009__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0009",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0009__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "5813be51583f05f4"
+  },
+  {
+   "root_id": "T4_board_0011__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0011",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0011__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "fc9a31b550bf4241"
+  },
+  {
+   "root_id": "T4_board_0012__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0012",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0012__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "c27be25b0057d6ad"
+  },
+  {
+   "root_id": "T4_board_0013__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0013",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0013__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "f799bd33a0567956"
+  },
+  {
+   "root_id": "T4_board_0016__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0016",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0016__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "99c84a636c05ee43"
+  },
+  {
+   "root_id": "T4_board_0017__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0017",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0017__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "67886aa9e62f9d9a"
+  },
+  {
+   "root_id": "T4_board_0019__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0019",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0019__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "8fca625d46344824"
+  },
+  {
+   "root_id": "T4_board_0020__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0020",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0020__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "987852bfaaf34e2c"
+  },
+  {
+   "root_id": "T4_board_0021__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0021",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0021__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "1b62c0285c36cec5"
+  },
+  {
+   "root_id": "T4_board_0022__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0022",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0022__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "db02dc3ab8a838c2"
+  },
+  {
+   "root_id": "T4_board_0023__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0023",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0023__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "836a4f3503c4052e"
+  },
+  {
+   "root_id": "T4_board_0026__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0026",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0026__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "f57f452e867b243e"
+  },
+  {
+   "root_id": "T4_board_0027__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0027",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0027__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "1b7b6d0b579d1e79"
+  },
+  {
+   "root_id": "T4_board_0028__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0028",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0028__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7b1732f03a54bf1a"
+  },
+  {
+   "root_id": "T4_board_0029__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0029",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0029__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "cc0d948deb0603e9"
+  },
+  {
+   "root_id": "T4_board_0030__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0030",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0030__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "b54c6f137f8ba6a4"
+  },
+  {
+   "root_id": "T4_board_0032__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0032",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0032__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "d53904976798de4a"
+  },
+  {
+   "root_id": "T4_board_0033__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0033",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0033__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "4da39cad743ffd4c"
+  },
+  {
+   "root_id": "T4_board_0034__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0034",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0034__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "3710ed8d99633c62"
+  },
+  {
+   "root_id": "T4_board_0035__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0035",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0035__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "6092d8c755904e3e"
+  },
+  {
+   "root_id": "T4_board_0036__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0036",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0036__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "96f8ac652fcdb057"
+  },
+  {
+   "root_id": "T4_board_0037__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0037",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0037__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "8107a136cf659349"
+  },
+  {
+   "root_id": "T4_board_0038__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0038",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0038__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "adec228f39546a71"
+  },
+  {
+   "root_id": "T4_board_0039__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0039",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0039__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "c871f1b1fe77530a"
+  },
+  {
+   "root_id": "T4_board_0041__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0041",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0041__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "9a32cd6baa251e22"
+  },
+  {
+   "root_id": "T4_board_0042__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0042",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0042__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "21cfd9bd42a639d5"
+  },
+  {
+   "root_id": "T4_board_0043__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0043",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0043__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "6175cb39c6eb226a"
+  },
+  {
+   "root_id": "T4_board_0045__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0045",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0045__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "6c501620c61fafd6"
+  },
+  {
+   "root_id": "T4_board_0046__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0046",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0046__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "a239cc3e233ebbe6"
+  },
+  {
+   "root_id": "T4_board_0047__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0047",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0047__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "456ff6838e0cb261"
+  },
+  {
+   "root_id": "T4_board_0049__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0049",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0049__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "a971afe7a12c6a25"
+  },
+  {
+   "root_id": "T4_board_0050__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0050",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0050__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9e674cc35e8fb92a"
+  },
+  {
+   "root_id": "T4_board_0052__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0052",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0052__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "ba47a043e6e85d94"
+  },
+  {
+   "root_id": "T4_board_0053__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0053",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0053__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "4c0ae83849d4d10d"
+  },
+  {
+   "root_id": "T4_board_0054__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0054",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0054__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "13475e8646c6bbaa"
+  },
+  {
+   "root_id": "T4_board_0055__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0055",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0055__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "5f462d85d475eade"
+  },
+  {
+   "root_id": "T4_board_0056__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0056",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0056__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "025ee844e1565b1a"
+  },
+  {
+   "root_id": "T4_board_0059__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0059",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0059__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "d4b5019d8e63a46b"
+  },
+  {
+   "root_id": "T4_board_0061__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0061",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0061__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "6889682f02704814"
+  },
+  {
+   "root_id": "T4_board_0062__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0062",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0062__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9fefef47f98cbdc1"
+  },
+  {
+   "root_id": "T4_board_0063__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0063",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0063__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "3a61b176208fc8ad"
+  },
+  {
+   "root_id": "T4_board_0064__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0064",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0064__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7a0305263fd224ec"
+  },
+  {
+   "root_id": "T4_board_0065__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0065",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0065__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "47bffc4e8c579fa4"
+  },
+  {
+   "root_id": "T4_board_0066__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0066",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0066__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "a96b001e66d0e07f"
+  },
+  {
+   "root_id": "T4_board_0067__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0067",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0067__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "21732fd234b87759"
+  },
+  {
+   "root_id": "T4_board_0071__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0071",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0071__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "c648676397dcc53d"
+  },
+  {
+   "root_id": "T4_board_0072__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0072",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0072__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "91c57745b9c3f42c"
+  },
+  {
+   "root_id": "T4_board_0073__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0073",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0073__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "e6acdf507f923dcf"
+  },
+  {
+   "root_id": "T4_board_0074__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0074",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0074__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "77ba07b863516b81"
+  },
+  {
+   "root_id": "T4_board_0075__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0075",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0075__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "d0ba645f16140975"
+  },
+  {
+   "root_id": "T4_board_0076__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0076",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0076__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7a228beda043495b"
+  },
+  {
+   "root_id": "T4_board_0077__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0077",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0077__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "abe6d61982773a04"
+  },
+  {
+   "root_id": "T4_board_0078__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0078",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0078__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "9bf8f753a65259d0"
+  },
+  {
+   "root_id": "T4_board_0079__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0079",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0079__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "06ee1c8062832773"
+  },
+  {
+   "root_id": "T4_board_0080__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0080",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0080__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "4957ae5408d19518"
+  },
+  {
+   "root_id": "T4_board_0081__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0081",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0081__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "f9aedbd6b70ffd5a"
+  },
+  {
+   "root_id": "T4_board_0082__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0082",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0082__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "6cce47a9edc63704"
+  },
+  {
+   "root_id": "T4_board_0083__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0083",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0083__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "61c9bc0accf95d7f"
+  },
+  {
+   "root_id": "T4_board_0085__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0085",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0085__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "cb77067d205e073b"
+  },
+  {
+   "root_id": "T4_board_0086__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0086",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0086__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "3fd7f03f470c3030"
+  },
+  {
+   "root_id": "T4_board_0088__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0088",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0088__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "c3bcea8353a62609"
+  },
+  {
+   "root_id": "T4_board_0090__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0090",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0090__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "77126fc485a5c35a"
+  },
+  {
+   "root_id": "T4_board_0093__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0093",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0093__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "23b855a0b58e2f52"
+  },
+  {
+   "root_id": "T4_board_0094__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0094",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0094__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "d0613d57b4007044"
+  },
+  {
+   "root_id": "T4_board_0096__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0096",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0096__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "0f6560104951a537"
+  },
+  {
+   "root_id": "T4_board_0098__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0098",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0098__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "773d8bbdba4ecdd5"
+  },
+  {
+   "root_id": "T4_board_0099__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0099",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0099__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "221fd1721542cbaa"
+  },
+  {
+   "root_id": "T4_board_0100__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0100",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0100__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "2c5f6baae33134aa"
+  },
+  {
+   "root_id": "T4_board_0101__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0101",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0101__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "330aeaa54e43d116"
+  },
+  {
+   "root_id": "T4_board_0102__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0102",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0102__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "d2e78c5b2f805586"
+  },
+  {
+   "root_id": "T4_board_0103__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0103",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0103__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "d26226827d21fe37"
+  },
+  {
+   "root_id": "T4_board_0104__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0104",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0104__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "7a37bef6d34dbd73"
+  },
+  {
+   "root_id": "T4_board_0105__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0105",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0105__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "4ae57173ecb9adaf"
+  },
+  {
+   "root_id": "T4_board_0106__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0106",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0106__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "90af7db79f08b5e4"
+  },
+  {
+   "root_id": "T4_board_0107__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0107",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0107__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "3bc12cbc307d1542"
+  },
+  {
+   "root_id": "T4_board_0109__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0109",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0109__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "f3cc029b87994712"
+  },
+  {
+   "root_id": "T4_board_0110__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0110",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0110__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "8f7327a1293eb387"
+  },
+  {
+   "root_id": "T4_board_0111__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0111",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0111__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "577b01e3c8a51096"
+  },
+  {
+   "root_id": "T4_board_0112__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0112",
+   "seed": 0,
+   "log": "episodes/s0/T4_board_0112__pool_initial.jsonl",
+   "phase": "repair",
+   "prefix_id": "c8a54bd218153921"
+  },
+  {
+   "root_id": "T4_board_0113__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0113",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0113__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "dcbf99285bc809e3"
+  },
+  {
+   "root_id": "T4_board_0115__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0115",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0115__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "058cb31225f791e4"
+  },
+  {
+   "root_id": "T4_board_0119__r0",
+   "family": "T4",
+   "problem_id": "T4_board_0119",
+   "seed": 0,
+   "log": "episodes/s2/T4_board_0119__pool_initial.jsonl",
+   "phase": "improve",
+   "prefix_id": "7e752a79bb137c3d"
+  }
+ ],
+ "counts": {
+  "T1pub": 27,
+  "T3": 50,
+  "T4": 88
+ },
+ "t3_archive_problems": 50,
+ "t3_without_initial": [],
+ "pool": "/project/community/wxu2/dopt_b1_9b/pool_pkb1",
+ "arch_seed": "/project/community/wxu2/dopt_b1_9b/mfr1_prep/arch_seed/arch_seed.jsonl"
+}
