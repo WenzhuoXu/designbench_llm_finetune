@@ -1,0 +1,4 @@
+# cbr1 (path stage 10; coordinator 12-21; STAGE10_GEMINI.md sections 3 and 5 with its "Coordinator gate (12-21)")
+primary_target: T3 (b) raw S_40 vs fcr1g17
+beside: every family (T4, T2pub, T3 (a), T1pub per circuit) against fcr1g17, pkb1g18 and cs3; held-out think-budget rates
+draw: {T3|improve: 24, T1pub|repair: 20, T3|repair: 7, T4|improve: 8, T4|repair: 5}
