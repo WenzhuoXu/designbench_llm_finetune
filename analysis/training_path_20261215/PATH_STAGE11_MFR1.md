@@ -93,3 +93,29 @@ fixed + 12 archive (8 feas, 4 post; frontier-first), T1pub|repair 16, T3|repair 
 T2pub anchor 4. `check_anchor.py`: 4 anchor draws opened by `dopt_rl.harness_worker` under the bundle python with the
 merged_fcr1g17 tokenizer as `agent_loop` opens them: 4 / 4 open without error or mismatch, think budget 8,000,
 prompts 7,253-15,397 tokens.
+
+**First update** (update 1, `impl_mfr1`, 4 x H100; `mfr1/phase_times_mfr1.txt`, step-1 metrics of
+`mfr1/logs/train_gpg.log`, `fcr1_prep/gen_profile.py` on `mfr1/rollouts_gpg/step00001`; read 12-21 13:04):
+
+| phase | time | rate | floor / yardstick |
+|---|---|---|---|
+| rollout (gen) | 1,511 s | 1,479 rows x 3,784 response tokens: 3,704 tok/s (926 per GPU); 1,959 learner requests, prompts mean 23.6 k, 4.63e7 prompt tokens (5.5 x generated) | decode-bandwidth floor at the measured concurrency and context: 0.49 over the span (10 s slices), 0.55 whole-span, 0.60 in the saturated half (cbr1 update 1: 0.53 / 0.54) |
+| reference pass (kept rows) | 247 s (adapter-on first forward 10 s) | 13.79 M tokens, 55.9 k tok/s forward | forward ~3 x the training rate or more: at the floor (cbr1 57.8 k) |
+| actor update (one optimizer step) | 1,240 s | 459 trained rows, 13.79 M tokens, 11,117 tok/s (2,779 per GPU) | cap1 update 1 11,587 tok/s: 0.96 (cbr1 12,874) |
+| weights sync + checkpoint + adv | 28 s | | |
+| step | 3,096 s (52 min) | | cbr1 update 1 2,646 s |
+
+No phase is far off its floor or yardstick; nothing changed. The step is 450 s longer than cbr1's update 1: generation
++224 s (full H = 4 on gate-open T3|improve windows, longer replies: 3,784 vs 3,558 tokens mean) and the actor +208 s
+(13.79 M vs 13.28 M tokens at a lower rate, 0.96 of cap1). The generation gap to the floor is the one
+`PATH_STAGE9_FCR1.md` facts 3-4 attribute (prefill of ~46 M prompt tokens between decode steps, KV-bound running
+sequences: mean 45.6 per replica at the measured context, max_num_seqs 64, and the low-concurrency tail).
+
+Update-1 readings:
+- K_T3|improve = 4 (p_hat .115 over 96 valid fixed-pool members), frozen in `mfr1/k_table_mfr1.json`.
+- sigma_cell (`mfr1/adv_scale.json`, self-seeded): T3|improve .0157, T1pub|repair .218, T3|repair .220,
+  T4|improve .481, T4|repair .521; sigma_ref .220 (T3|improve multiplier 14.0).
+- Members per cell (failed / infra-excluded): T3|improve 192 (33 / 0), T1pub|repair 128 (52 / 0), T3|repair 56
+  (19 / 0), T4|improve 64 (16 / 0), T4|repair 40 (17 / 0). Anchor rows 32 (KL only). E_c records 14.
+- Progress (mode gpg_mix1_mfr1) .122 (T1pub .122, T3 .007, T4 .219); think-budget rate .085 (line .15); 171 of
+  1,959 learner requests ended at the think budget.
