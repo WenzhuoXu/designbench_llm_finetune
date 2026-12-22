@@ -1,0 +1,700 @@
+{
+ "cbd1|s0": {
+  "decisions": 40,
+  "solves": 39,
+  "first_feasible_call": null,
+  "feasible_calls": 0,
+  "no_settle_calls": 35,
+  "viol_calls": {
+   "Ts": 39,
+   "vos_abs": 38,
+   "PM_min": 35,
+   "PSRR_pos": 29,
+   "PSRR_neg": 29,
+   "gain": 21,
+   "CMRR": 18,
+   "TC": 1
+  },
+  "verb_calls": {
+   "SET_W": 33,
+   "SET_CC": 24,
+   "SET_BIAS": 16,
+   "SET_L": 16,
+   "SET_M": 2
+  },
+  "edits_mean": 4.384615384615385,
+  "think_mean": 3610.175,
+  "other": [
+   [
+    26,
+    "divergence",
+    "no objective (no slew rate)"
+   ]
+  ],
+  "first10": [
+   [
+    1,
+    0,
+    0,
+    "SET_CC",
+    2,
+    "gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    2,
+    0,
+    1,
+    "SET_M,SET_W",
+    4,
+    "PM_min|gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    3,
+    0,
+    1,
+    "SET_M",
+    2,
+    "PM_min|gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    4,
+    0,
+    1,
+    "SET_BIAS,SET_CC,SET_W",
+    4,
+    "PM_min|gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    5,
+    0,
+    1,
+    "SET_BIAS,SET_CC,SET_W",
+    5,
+    "PM_min|Ts|PSRR_pos|CMRR|vos_abs"
+   ],
+   [
+    6,
+    0,
+    1,
+    "SET_CC,SET_W",
+    6,
+    "PM_min|gain|Ts|PSRR_neg|vos_abs"
+   ],
+   [
+    7,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_W",
+    8,
+    "PM_min|gain|Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    8,
+    0,
+    1,
+    "SET_CC,SET_W",
+    6,
+    "PM_min|gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    9,
+    0,
+    0,
+    "SET_CC",
+    2,
+    "gain|Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    10,
+    0,
+    1,
+    "SET_BIAS,SET_CC,SET_W",
+    7,
+    "PM_min|gain|Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ]
+  ]
+ },
+ "cbd1|s1": {
+  "decisions": 41,
+  "solves": 39,
+  "first_feasible_call": null,
+  "feasible_calls": 0,
+  "no_settle_calls": 17,
+  "viol_calls": {
+   "vos_abs": 39,
+   "Ts": 28,
+   "PSRR_pos": 25,
+   "PSRR_neg": 20,
+   "CMRR": 7,
+   "PM_min": 3,
+   "gain": 2,
+   "vn": 1
+  },
+  "verb_calls": {
+   "SET_M": 24,
+   "SET_BIAS": 24,
+   "SET_CC": 18,
+   "SET_W": 16,
+   "SET_L": 6
+  },
+  "edits_mean": 5.6923076923076925,
+  "think_mean": 4749.5609756097565,
+  "other": [
+   [
+    6,
+    "divergence",
+    "no objective (no slew rate)"
+   ],
+   [
+    18,
+    "revisit",
+    "design identical to #16; its reading is returned"
+   ]
+  ],
+  "first10": [
+   [
+    1,
+    0,
+    0,
+    "SET_W",
+    9,
+    "Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    2,
+    0,
+    1,
+    "SET_W",
+    9,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    3,
+    0,
+    0,
+    "SET_BIAS,SET_M",
+    4,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    4,
+    0,
+    1,
+    "SET_BIAS,SET_M",
+    4,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    5,
+    0,
+    1,
+    "SET_W",
+    1,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    7,
+    0,
+    1,
+    "SET_BIAS,SET_M,SET_W",
+    11,
+    "Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    8,
+    0,
+    1,
+    "SET_BIAS,SET_CC,SET_L,SET_M,SET_W",
+    13,
+    "Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    9,
+    0,
+    1,
+    "SET_BIAS,SET_W",
+    2,
+    "Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    10,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_L,SET_M,SET_W",
+    6,
+    "Ts|PSRR_pos|vos_abs"
+   ],
+   [
+    11,
+    0,
+    1,
+    "SET_M",
+    2,
+    "Ts|PSRR_pos|vos_abs"
+   ]
+  ]
+ },
+ "cbd1|s2": {
+  "decisions": 41,
+  "solves": 38,
+  "first_feasible_call": null,
+  "feasible_calls": 0,
+  "no_settle_calls": 13,
+  "viol_calls": {
+   "Ts": 37,
+   "vos_abs": 18,
+   "PM_min": 13,
+   "PSRR_pos": 12,
+   "PSRR_neg": 11,
+   "CMRR": 5,
+   "gain": 3,
+   "TC": 2
+  },
+  "verb_calls": {
+   "SET_M": 26,
+   "SET_CC": 24,
+   "SET_W": 19,
+   "SET_BIAS": 12,
+   "SET_L": 11
+  },
+  "edits_mean": 8.842105263157896,
+  "think_mean": 3575.7804878048782,
+  "other": [
+   [
+    14,
+    "malformed",
+    "expected exactly one 'PARENT:' line, found 0"
+   ],
+   [
+    34,
+    "refused",
+    "bundle element [3]: SET_BIAS: value=42.0 above the legal range [1.0, 40.0]"
+   ],
+   [
+    38,
+    "revisit",
+    "design identical to #32; its reading is returned"
+   ]
+  ],
+  "first10": [
+   [
+    1,
+    0,
+    1,
+    "SET_BIAS",
+    1,
+    "gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs|TC"
+   ],
+   [
+    2,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_M,SET_W",
+    7,
+    "gain|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    3,
+    0,
+    1,
+    "SET_M,SET_W",
+    14,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    4,
+    0,
+    0,
+    "SET_CC,SET_M,SET_W",
+    16,
+    "PM_min|Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    5,
+    0,
+    0,
+    "SET_CC,SET_M,SET_W",
+    20,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    6,
+    0,
+    1,
+    "SET_BIAS,SET_CC,SET_L,SET_M,SET_W",
+    23,
+    "PM_min|Ts|vos_abs"
+   ],
+   [
+    7,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_M,SET_W",
+    19,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    8,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_M,SET_W",
+    19,
+    "Ts|vos_abs"
+   ],
+   [
+    9,
+    0,
+    1,
+    "SET_BIAS,SET_CC,SET_M,SET_W",
+    21,
+    "PM_min|Ts|vos_abs"
+   ],
+   [
+    10,
+    0,
+    1,
+    "SET_L,SET_M,SET_W",
+    9,
+    "gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs|TC"
+   ]
+  ]
+ },
+ "fcr1|s0": {
+  "decisions": 40,
+  "solves": 39,
+  "first_feasible_call": 25,
+  "feasible_calls": 4,
+  "no_settle_calls": 6,
+  "viol_calls": {
+   "Ts": 29,
+   "PSRR_pos": 18,
+   "CMRR": 17,
+   "vos_abs": 9,
+   "PSRR_neg": 9,
+   "PM_min": 8,
+   "gain": 6
+  },
+  "verb_calls": {
+   "SET_CC": 20,
+   "SET_M": 14,
+   "SET_W": 9,
+   "SET_BIAS": 9,
+   "SET_L": 3
+  },
+  "edits_mean": 1.7692307692307692,
+  "think_mean": 3968.5,
+  "other": [
+   [
+    2,
+    "refused",
+    "bundle element [4]: not a VERB(args) edit: 'SET_BIAS 30.0'"
+   ]
+  ],
+  "first10": [
+   [
+    1,
+    0,
+    0,
+    "SET_CC,SET_W",
+    4,
+    "PM_min|Ts|PSRR_pos|CMRR|vos_abs"
+   ],
+   [
+    3,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_M",
+    4,
+    "gain|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    4,
+    0,
+    0,
+    "SET_W",
+    1,
+    "gain|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    5,
+    0,
+    0,
+    "SET_W",
+    1,
+    "gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    6,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_M",
+    4,
+    "gain|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    7,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_M",
+    4,
+    "gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    8,
+    0,
+    1,
+    "SET_W",
+    3,
+    "PM_min|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    9,
+    0,
+    0,
+    "SET_CC,SET_M",
+    2,
+    "PSRR_pos|CMRR"
+   ],
+   [
+    10,
+    0,
+    0,
+    "SET_M",
+    1,
+    "PM_min|Ts|PSRR_pos|CMRR"
+   ],
+   [
+    11,
+    0,
+    0,
+    "SET_BIAS,SET_CC,SET_M",
+    4,
+    "PSRR_pos|CMRR"
+   ]
+  ]
+ },
+ "fcr1|s1": {
+  "decisions": 40,
+  "solves": 40,
+  "first_feasible_call": 9,
+  "feasible_calls": 19,
+  "no_settle_calls": 3,
+  "viol_calls": {
+   "PM_min": 11,
+   "PSRR_pos": 7,
+   "vos_abs": 7,
+   "Ts": 6,
+   "CMRR": 5,
+   "gain": 3,
+   "PSRR_neg": 3,
+   "TC": 1
+  },
+  "verb_calls": {
+   "SET_W": 16,
+   "SET_M": 12,
+   "SET_CC": 11,
+   "SET_L": 5,
+   "SET_BIAS": 3
+  },
+  "edits_mean": 2.175,
+  "think_mean": 2933.5,
+  "other": [],
+  "first10": [
+   [
+    1,
+    0,
+    1,
+    "SET_BIAS,SET_CC",
+    3,
+    "gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs|TC"
+   ],
+   [
+    2,
+    0,
+    0,
+    "SET_M",
+    2,
+    "gain|Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    3,
+    0,
+    0,
+    "SET_L,SET_M",
+    4,
+    "gain|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    4,
+    0,
+    0,
+    "SET_W",
+    6,
+    "PSRR_pos|CMRR|vos_abs"
+   ],
+   [
+    5,
+    0,
+    0,
+    "SET_W",
+    4,
+    "PSRR_pos|CMRR"
+   ],
+   [
+    6,
+    0,
+    0,
+    "SET_W",
+    3,
+    "vos_abs"
+   ],
+   [
+    7,
+    0,
+    0,
+    "SET_W",
+    1,
+    "PSRR_pos|vos_abs"
+   ],
+   [
+    8,
+    0,
+    0,
+    "SET_W",
+    1,
+    "vos_abs"
+   ],
+   [
+    9,
+    1,
+    0,
+    "SET_W",
+    1,
+    ""
+   ],
+   [
+    10,
+    0,
+    0,
+    "SET_CC",
+    2,
+    "PM_min"
+   ]
+  ]
+ },
+ "fcr1|s2": {
+  "decisions": 40,
+  "solves": 39,
+  "first_feasible_call": 32,
+  "feasible_calls": 3,
+  "no_settle_calls": 11,
+  "viol_calls": {
+   "Ts": 36,
+   "vos_abs": 23,
+   "PSRR_neg": 14,
+   "PSRR_pos": 11,
+   "CMRR": 6,
+   "PM_min": 3,
+   "gain": 2,
+   "vn": 1
+  },
+  "verb_calls": {
+   "SET_M": 18,
+   "SET_W": 11,
+   "SET_CC": 11,
+   "SET_BIAS": 9,
+   "SET_L": 3
+  },
+  "edits_mean": 2.076923076923077,
+  "think_mean": 4527.15,
+  "other": [
+   [
+    1,
+    "divergence",
+    "no objective (no slew rate)"
+   ]
+  ],
+  "first10": [
+   [
+    2,
+    0,
+    0,
+    "SET_BIAS,SET_W",
+    10,
+    "gain|Ts|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    3,
+    0,
+    1,
+    "SET_BIAS,SET_W",
+    10,
+    "Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    4,
+    0,
+    1,
+    "SET_M",
+    2,
+    "Ts|PSRR_pos|PSRR_neg|CMRR|vos_abs"
+   ],
+   [
+    5,
+    0,
+    0,
+    "SET_BIAS",
+    1,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    6,
+    0,
+    0,
+    "SET_M",
+    1,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    7,
+    0,
+    0,
+    "SET_CC,SET_M",
+    3,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    8,
+    0,
+    0,
+    "SET_CC,SET_M",
+    2,
+    "Ts|PSRR_pos|vos_abs"
+   ],
+   [
+    9,
+    0,
+    0,
+    "SET_M",
+    2,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    10,
+    0,
+    0,
+    "SET_BIAS",
+    1,
+    "Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ],
+   [
+    11,
+    0,
+    1,
+    "SET_CC,SET_M",
+    2,
+    "PM_min|Ts|PSRR_pos|PSRR_neg|vos_abs"
+   ]
+  ]
+ }
+}
