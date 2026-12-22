@@ -109,3 +109,13 @@ those roots. When the two outputs are joined, drc roots with that stop are the O
 
 Output: `dopt_b1_9b/cbd1_s1/s1/roots/<root>/` in the same format as drc; `s1/progress.jsonl`, `s1/RUN_LOG.txt`,
 `s1/logs/{vllm_<s>.<job>,collect_<s>,import_check}.log`.
+
+**v1 start failed, v2 runs.** 98v's vLLM workers aborted at 20:16 in FlashInfer's JIT build (`'ninja'` not found: the
+server ran without the build environment the installed RL stages set). The body wrote `cbd1_s1/ABORTED` and exited 0,
+so the stage is `.done`, no `.failed` marker. No root had started. v2 = stage `98v2_cbd1s1_27b` (gate md5 85a57e59,
+body `cbd1_s1/run_s1_orch2.sh` md5 cccb4042, `cbd1_prep/run_s1_orch2.sh`, `cbd1_prep/install_s1o2.sh`,
+`code/MD5SUMS_s1o2`): same roots, code and flags; the servers get `envs/kshot/bin` (ninja), CUDA 13.0 and drop the
+ROCR/HIP variables, as `impl_mfr1/scripts/b1_stage_9b.sh` does; weights copied to node-local `/tmp/cbd1_s1_27b`
+(sizes checked against the verified copy, 20 s); rendezvous and compile caches node-local; ready limit 60 min.
+Stage START 20:19:53; both servers ready 20:24:14 (240 s), KV cache 1,397,348 tokens each; 32 roots started at once
+(16 per server); first reading: 48 running requests and 2,059 generated tok/s per server, KV 39%, prefix-cache hit 65%.
