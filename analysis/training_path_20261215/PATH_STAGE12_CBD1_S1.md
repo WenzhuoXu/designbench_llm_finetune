@@ -82,3 +82,30 @@ top-p .95, top-k 20, presence 1.5, k_recent 3; the restored header's think budge
 - vLLM: 18-24 running sequences, KV cache 55-95 %, generation 235-480 tok/s, prefix-cache hit 51-64 %.
 - For a root stopped `no_gain`, DONE.json `oracle` is the last winning branch's oracle (a crossing value when the last
   win was the crossing stage); the final state's basin value is `stage_<last>.json` `start_value`.
+
+## Orchard part (coordinator 12-21, second order): stage `98v_cbd1s1_27b`
+
+**Split.** drc keeps the first 36 roots of its collector's own order (T4 12, T3 12, T1pub 12; the 14 it had started are
+among them); Orchard runs the other 129 (T4 76, T3 38, T1pub 15), split alternately over two collectors (65 / 64).
+`cbd1_prep/split_roots.py` writes the lists; `cbd1_prep/write_markers.py` wrote, on drc, a `DONE.json` with
+`"stop": "assigned_orchard"` into a new `s1/roots/<root>/` directory for each Orchard root (129 new directories; no file
+j3786 had read was touched; the call refuses if a root directory already exists). drc's `run_root` returns at once on
+those roots. When the two outputs are joined, drc roots with that stop are the Orchard ones.
+
+**Install** (12-21 19:56–19:59, temp name + mv, no CR):
+- Gate `dopt_sft/stages/98v_cbd1s1_27b.sh` (md5 9687e894): waits for `cbd1_s1/GO`, then runs the body; chain USR1
+  -> exit 75 (resumable), `cbd1_s1/STOP` -> exit 0.
+- Body `dopt_b1_9b/cbd1_s1/run_s1_orch.sh` (md5 efd1b760, `cbd1_prep/run_s1_orch.sh`); `cbd1_prep/install_s1o.sh`;
+  code `cbd1_s1/code/beam_collect.py` = drc's (md5 61c8e824); `roots.json` = drc's (md5 1310d444); starts = the same
+  `starts.tgz` (147 of 147 logs present); `code/MD5SUMS_s1o`.
+- Weights: Qwen/Qwen3.8-27B rev 1d4bf0f2 fetched into `cbd1_s1/hf` (the 12-01 Orchard copy had been wiped);
+  sha256 of all 32 files against the hub's LFS metadata: 32 OK (`cbd1_s1/logs/verify_27b.txt`).
+- Kits in place on Orchard: `t4d1_prep/kit` + `site`, `pkb1_prep/kit_t3`, `impl_mfr1` (dopt_rl, q_table_fcr1.json,
+  s_table_imp1.json), `lab27/t1c/stack/agfeas`, `harness_rs1` (55159df), bundle python `dopt/solvers`. Import check
+  passed. Oracle caches are fresh under `cbd1_s1/s1/cache`.
+- Server: two vLLM 0.29.0 servers (verl env), tensor parallel 2 on GPUs {0,1} and {2,3}, done_c2's flags otherwise;
+  16 roots per collector. A start failure writes `cbd1_s1/ABORTED` and exits 0 (no `.failed` marker).
+- GO 19:59:02; body start 19:59:30 in chain job 191888 (24 h limit 12-22 08:46; successor chain 192776 queued).
+
+Output: `dopt_b1_9b/cbd1_s1/s1/roots/<root>/` in the same format as drc; `s1/progress.jsonl`, `s1/RUN_LOG.txt`,
+`s1/logs/{vllm_<s>.<job>,collect_<s>,import_check}.log`.
