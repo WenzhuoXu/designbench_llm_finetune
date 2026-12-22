@@ -27,8 +27,8 @@ Same S_B and SE-over-problems as the harness score files meas_*/runs/score_<FAM>
 | base9b | T2pub | 30/30 | .653 (.022/.019) | .870 (.020/.023) | 518 | trace done_c2/tables/T2pub_9b.json |
 | base9b | T3 | 28/30 | .485 (.026/.036) | .864 (.047/.060) | 3,261 | drc done_c2/tables/T3_9b.json |
 | base9b | T4 | 21/30 | .385 (.079/.036) | .395 (.081/.036) | 78 | drc done_c2/tables/T4_9b.json |
-| base27b | T1pub | 11/12 | | running (trace j3785) | | |
-| base27b | T2pub | 30/30 | | running (trace j3785) | | |
+| base27b | T1pub | 11/12 | .670 (.109/.082) | .695 (.104/.084) | 2,188 | trace done_c2/tables/T1pub_27b.json |
+| base27b | T2pub | 30/30 | .747 (.026/.015) | .923 (.013/.013) | 437 | trace done_c2/tables/T2pub_27b.json |
 | base27b | T3 | 29/30 | .734 (.030/.028) | .950 (.032/.032) | 1,653 | drc done_c2/tables/T3_27b.json |
 | base27b | T4 | 30/30 | .868 (.024/.008) | .876 (.023/.008) | 29 | drc done_c2/tables/T4_27b.json |
 | fcr1g17 | T1pub | 9/12 | | running (trace j3788) | | |
