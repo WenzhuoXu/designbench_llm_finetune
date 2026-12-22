@@ -31,6 +31,14 @@ Same S_B and SE-over-problems as the harness score files meas_*/runs/score_<FAM>
 | base27b | T2pub | 30/30 | | running (trace j3785) | | |
 | base27b | T3 | 29/30 | .734 (.030/.028) | .950 (.032/.032) | 1,653 | drc done_c2/tables/T3_27b.json |
 | base27b | T4 | 30/30 | .868 (.024/.008) | .876 (.023/.008) | 29 | drc done_c2/tables/T4_27b.json |
+| fcr1g17 | T1pub | 9/12 | | running (trace j3788) | | |
+| fcr1g17 | T2pub | 30/30 | | running (trace j3788) | | |
+| fcr1g17 | T3 | 30/30 | .718 (.027/.003) | .957 (.013/.005) | 1,735 | drc done_c2/tables/T3_fcr1g17.json |
+| fcr1g17 | T4 | 30/30 | .782 (.026/.001) | .794 (.025/.003) | 43 | drc done_c2/tables/T4_fcr1g17.json |
+| cs3 | T1pub | 9/12 | | running (trace j3789) | | |
+| cs3 | T2pub | 30/30 | | running (trace j3789) | | |
+| cs3 | T3 | 29/30 | .697 (.041/.022) | .931 (.033/.036) | 3,614 | drc done_c2/tables/T3_cs3.json |
+| cs3 | T4 | 29/30 | .700 (.039/.040) | .711 (.039/.040) | 47 | drc done_c2/tables/T4_cs3.json |
 | teacher | T1pub | 9/12 | .556 (.153/.035) | .566 (.149/.030) | 2,177 | trace done_c2/tables/T1pub_teacher.json |
 | teacher | T2pub | 30/30 | .878 (.016/.005) | .947 (.012/.005) | 343 | trace done_c2/tables/T2pub_teacher.json |
 | teacher | T3 | 30/30 | .764 (.020/.016) | .973 (.008/.005) | 2,082 | drc done_c2/tables/T3_teacher.json |
@@ -40,3 +48,34 @@ T3 level (a): base27b .733 -> .949, teacher .763 -> .970.
 Objective medians raw -> finished: base27b T3 1036.3 -> 785.9, T4 .270 -> .237; teacher T3 1050.2 -> 803.5.
 Stop codes: base27b T3 trust-region stop 29 (ratio 26, restore_stall 3); T4 converged 27, converged+worse_than_start 3.
 Teacher spend 8.36 USD in total.
+
+fcr1g17 = fcr1 step 17 (start checkpoint of cbd1), stored held-out episodes Orchard
+dopt_b1_9b/fcr1_eval/meas/runs/sft/episodes_*/fcr1_qwen35_9b_g17; cs3 = Orchard dopt_b1_9b/rs1_prep/start_ref/cs3/{T1pub,T3,T4}
+and lab27/step5/cs3_ref/T2pub. Copies on drc /storage/wxu/done_c2/meas_{fcr1g17,cs3}; finishes by `fin_drc_ext.sh` (T3/T4)
+and `run_c2_fd.sh` (T1pub/T2pub). T3 level (a): fcr1g17 .717 -> .954, cs3 .696 -> .928.
+Stop codes: fcr1g17 T3 trust-region 27, converged 3; T4 converged 26, ratio 2, end_not_feasible_in_format 2.
+
+## Paired differences on q_40 (A - B per problem and seed, missing feasible = 0; SE problems / seeds)
+
+`paired_c2.py`, drc done_c2/tables/paired_{T3,T4}.json.
+
+| pair | family | raw | finished |
+|---|---|---|---|
+| fcr1g17 - cs3 | T3 | +.021 (.030/.020) | +.026 (.034/.041) |
+| 27B - fcr1g17 | T3 | +.016 (.019/.025) | -.006 (.036/.037) |
+| teacher - fcr1g17 | T3 | +.046 (.013/.013) | +.016 (.010/.007) |
+| fcr1g17 - cs3 | T4 | +.082 (.029/.039) | +.083 (.031/.037) |
+| 27B - fcr1g17 | T4 | +.086 (.029/.008) | +.081 (.029/.011) |
+| teacher - fcr1g17 | T4 | +.086 (.022/.003) | +.080 (.021/.004) |
+
+## T3 end mass over the reference mass
+
+Reference = the problem file's `witnesses_private.better` objective ("best known (stored designs + finisher, no search),
+2026-12-13"). Episodes with a feasible design.
+
+| line | n | raw median (mean) | finished median (mean) |
+|---|---|---|---|
+| fcr1g17 | 30 | 1.534 (1.562) | 1.043 (1.097) |
+| cs3 | 29 | 1.490 (1.563) | 1.057 (1.083) |
+| base27b | 29 | 1.443 (1.497) | 1.020 (1.033) |
+| teacher | 30 | 1.425 (1.477) | 1.032 (1.057) |
