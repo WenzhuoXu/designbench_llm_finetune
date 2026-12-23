@@ -118,3 +118,13 @@ rollout cache is copied and written in a thread during the early GPU passes (sam
 advantages. Body gpk1_s7, stage entry 98ze1_gpk1e_9b installed at the job boundary 193954 -> 194452
 (orchard_copies/v4/install_gpk1e.sh UPLOAD_DIR entries). readouts/guided_table.py: per cell over updates S1..S2, guided rows
 executed / admitted / tied / below the best unguided G+, and the 27B's stored R_T against it.
+
+## update-2 tail and impl_gpk1f (12-23)
+
+The last 17 prompts of update 2 (all T1pub, 136 sessions, 11:21:49-11:34:47) spent gen 39 %, simulator 10 % (21.6 s per
+call), waiting between turns 51 %, plus 66 s per session from open to the first request; the first 56 prompts gen 96 %.
+Cause: veRL's contiguous 6-prompt chunks per agent-loop worker with pool_gpk1's cell-ordered slots put the 24 T1pub starts on
+workers 6-10 (about 15 of 48 sequential harness processes); T1pub calls 17-18 s before the op1p runs, 23-30 s during them.
+impl_gpk1f = impl_gpk1d + trainer_gpk1.py (gpk1e cache thread) + pool_gpk1.py (cells interleaved over the 16 blocks, T1pub
+first, each cell's slot order unchanged) + sgo_defer.py (value runs at nice 10). Body gpk1_s8, entry 98ze1_gpk1f_9b at the job
+boundary (install_gpk1f.sh UPLOAD_DIR entries); impl_gpk1e / gpk1_s7 unused. Readouts: readouts/tail_split2.py, simtrend.py.
