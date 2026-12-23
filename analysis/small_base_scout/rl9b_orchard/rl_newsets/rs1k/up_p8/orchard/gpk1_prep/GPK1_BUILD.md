@@ -64,3 +64,24 @@ Orchard paths: `R9=/project/community/wxu2/dopt_b1_9b`.
     - n = 8.
     - Fixed slots alternate between pool_pkb1 and `fixed_27b`. A bridge cell with no unretired state gives its slot to the fixed half (amendment 5).
 11. **Progress.** `progress.jsonl` mode `gpg_gpk1`. It holds pkb1's stratum-balanced v_hat = (n/K²) s_i + D_i over the fixed starts' unguided siblings (strata with ≥ 4 values), and one pooled think-budget rate over target turns and anchor replies (amendment 6). The rule is W 6, first decision at 18.
+
+## Run record 12-23
+
+- **Extraction:** 03:15-07:12, 24 workers. The time went into re-valuing the 84 T1pub|improve windows of the drc trees, which had no cached L_20 values.
+  - 1,203 windows gave 737 admitted turns: T4|imp 422 (87 problems), T4|rep 112 (38), T1|imp 137 (9), T1|rep 66 (9).
+  - enrich_missing is empty. The T1|imp gate is true on 64 of 137.
+  - Reports: `orchard_copies/turns_report.json`, `pool_report.json`.
+- **Stage 98y4b (07:21):** aborted in phase A, because `source $SOLV/env.sh` sets `B` to the solver dir. 98z1 and 98z2 then aborted on the missing DONE markers.
+  - Reinstalled under new names, new files only (`orchard_copies/install_gpk1r.sh`):
+    - `gpk1_bcode2` with `run_gpk1b2_orch.sh`, which resets B after env.sh;
+    - `gpk1_s2` with ME 98z4;
+    - stages 98z3_gpk1b_9b, 98z4_gpk1_9b and 98z5_evalgpk1_9b.
+- **98z3 (07:27-07:46):** rendered 737 of 737 turns and generated on 594 states (1 skipped: prompt too long), giving 29 bridge states.
+  - Reading the admitted texts: 9 of 32 named the guidance, as "the suggested action", "The proposed action is ...", "the planned call", "The given next call is" or "pre-decided". The phase-B leak regex lacked these phrasings.
+  - 98z4 had started training on that pool at 07:46. It was stopped at step 0 by `gpk1/STOP_REQUEST` (no checkpoint), with `gpk1_eval/STOP` written first so that 98z5 did nothing.
+- **bridge2:** `bridge_select2.py` re-ran phase C on the stored generations, with a wider leak rule (LEAK2) on the thinking and on the greedy rationale. Output in `gpk1_build/bridge2`.
+  - Bridge states: T4|imp 12 (14 texts, 11 problems), T4|rep 7, T1|imp 0, T1|rep 2.
+  - Report: `orchard_copies/bridge_report.json`.
+  - T1|imp has no bridges. The coordinator was asked how training should start.
+- **Filler again:** 98z6_gpk1coll2_27b from 07:56; its stop file is `gpk1_coll2/STOP`. It writes into the same `sgo1_coll/s13`; 517 of 3,594 starts were done before it began.
+- **Point open with the coordinator:** the greedy check is PARENT + verb only. One admitted text (bridge2 line 1) argues for k = 180 while a_k* sets 109.05.

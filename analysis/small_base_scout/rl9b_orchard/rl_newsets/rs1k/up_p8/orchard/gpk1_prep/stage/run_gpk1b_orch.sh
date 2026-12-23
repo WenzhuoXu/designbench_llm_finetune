@@ -58,7 +58,8 @@ if [ ! -s $O/render.jsonl ]; then
   log "A: rendering prompts ($(wc -l < $B/x1/turns.jsonl) turns)"
   ( export DOPT_CODE=$H; source $SOLV/env.sh; [ -f $SOLV/env_pinned.sh ] && source $SOLV/env_pinned.sh
     export PYTHONPATH=$H:$I PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1
-    exec setsid $DPY $C/render_gpk1.py $BASE $B/x1/turns.jsonl $O/render.jsonl 24 ) > $O/logs/render.log 2>&1 &
+    export DOPT_AGFEAS=$R9/lab27/t1c/stack/agfeas AGF_TMP=/tmp/gpk1b_agf_$$; mkdir -p $AGF_TMP
+    exec setsid $DPY $C/render_gpk1.py $MODEL $B/x1/turns.jsonl $O/render.jsonl 24 ) > $O/logs/render.log 2>&1 &
   KIDS=($!); watch
   [ -s $O/render.jsonl ] || abort "render failed ($(tail -2 $O/logs/render.log | cut -c1-300))"
   log "A: $(tail -1 $O/logs/render.log)"
@@ -79,6 +80,7 @@ log "B: $n states written ($(grep -h 'all done' $O/logs/gen_*.log | tail -4 | tr
 # C: filters and pools (CPU)
 ( export DOPT_CODE=$H; source $SOLV/env.sh; [ -f $SOLV/env_pinned.sh ] && source $SOLV/env_pinned.sh
   export PYTHONPATH=$H:$I PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+  export DOPT_AGFEAS=$R9/lab27/t1c/stack/agfeas AGF_TMP=/tmp/gpk1b_agf_$$; mkdir -p $AGF_TMP
   exec $DPY $C/bridge_select.py $B/x1/turns.jsonl $O/render.jsonl $O/gen $O ) > $O/logs/select.log 2>&1 \
   || abort "select failed ($(tail -2 $O/logs/select.log | cut -c1-300))"
 log "C: $(tail -1 $O/logs/select.log | cut -c1-600)"

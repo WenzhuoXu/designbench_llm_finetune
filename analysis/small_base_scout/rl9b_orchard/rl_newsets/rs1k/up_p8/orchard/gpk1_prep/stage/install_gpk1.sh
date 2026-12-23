@@ -14,7 +14,7 @@ rm -rf $R9/impl_gpk1.tmp
 cp -a $R9/impl_sgo1L2 $R9/impl_gpk1.tmp
 find $R9/impl_gpk1.tmp -name __pycache__ -prune -exec rm -rf {} +
 cp -r $U/impl_gpk1/. $R9/impl_gpk1.tmp/
-(cd $R9/impl_gpk1.tmp && rm -f MD5SUMS && find . -type f ! -name MD5SUMS -printf '%P\n' | sort | xargs md5sum > MD5SUMS.tmp && mv MD5SUMS.tmp MD5SUMS)
+(cd $R9/impl_gpk1.tmp && rm -f MD5SUMS && find . -type f ! -name 'MD5SUMS*' -printf '%P\n' | sort | xargs md5sum > MD5SUMS.tmp && mv MD5SUMS.tmp MD5SUMS)
 $W/envs/verl/bin/python -m py_compile $R9/impl_gpk1.tmp/dopt_rl/{trainer_gpk1,pool_gpk1,agent_loop,harness_worker,sgo_value}.py
 find $R9/impl_gpk1.tmp -name __pycache__ -prune -exec rm -rf {} +
 (cd $R9/impl_gpk1.tmp && md5sum -c --quiet MD5SUMS)

@@ -1,0 +1,203 @@
+{
+ "native_q25": {
+  "T1pub": -0.9178033802533376,
+  "T4": -0.952279551084684
+ },
+ "native_ref_n": {
+  "T1pub": 171,
+  "T4": 422
+ },
+ "turns": {
+  "T1pub|improve": 137,
+  "T1pub|repair": 66,
+  "T4|improve": 422,
+  "T4|repair": 112
+ },
+ "render_errors": {},
+ "held_aside": {
+  "T1pub|improve": 24,
+  "T1pub|repair": 8,
+  "T4|improve": 86,
+  "T4|repair": 25
+ },
+ "filters": {
+  "T1pub|improve": {
+   "states": 113,
+   "z_u_closed": 107,
+   "candidates": 452,
+   "fail_length": 373,
+   "fail_forecast": 230,
+   "fail_leak": 212,
+   "fail_bullets": 119,
+   "fail_moves": 204,
+   "fail_repeats": 128,
+   "fail_not_closed": 58,
+   "pass_text": 4,
+   "fail_native": 0,
+   "fail_lift": 0,
+   "fail_greedy": 3,
+   "fail_rationale": 0,
+   "fail_leak2": 1
+  },
+  "T1pub|repair": {
+   "states": 58,
+   "z_u_closed": 55,
+   "candidates": 232,
+   "fail_length": 182,
+   "fail_bullets": 98,
+   "fail_forecast": 92,
+   "fail_leak": 91,
+   "fail_not_closed": 88,
+   "fail_moves": 105,
+   "fail_repeats": 62,
+   "pass_text": 3,
+   "fail_native": 0,
+   "fail_lift": 1,
+   "fail_greedy": 0,
+   "fail_rationale": 0,
+   "fail_leak2": 0,
+   "pass_all": 2,
+   "states_with_bridge": 2,
+   "bridges": 2
+  },
+  "T4|improve": {
+   "states": 335,
+   "z_u_closed": 319,
+   "candidates": 1340,
+   "fail_length": 1003,
+   "fail_forecast": 612,
+   "fail_leak": 662,
+   "fail_repeats": 353,
+   "fail_bullets": 542,
+   "fail_not_closed": 504,
+   "pass_text": 38,
+   "fail_native": 0,
+   "fail_lift": 13,
+   "fail_greedy": 12,
+   "fail_rationale": 0,
+   "fail_leak2": 5,
+   "pass_all": 14,
+   "states_with_bridge": 12,
+   "bridges": 14
+  },
+  "T4|repair": {
+   "states": 87,
+   "z_u_closed": 75,
+   "candidates": 348,
+   "fail_length": 274,
+   "fail_leak": 185,
+   "fail_not_closed": 121,
+   "fail_bullets": 145,
+   "fail_forecast": 56,
+   "fail_repeats": 44,
+   "pass_text": 13,
+   "fail_native": 0,
+   "fail_lift": 2,
+   "fail_greedy": 1,
+   "fail_rationale": 0,
+   "fail_leak2": 3,
+   "pass_all": 7,
+   "states_with_bridge": 7,
+   "bridges": 7
+  }
+ },
+ "skipped": {
+  "T4|improve|prompt_too_long": 1
+ },
+ "pass_rate": {
+  "T1pub|improve": {
+   "length": 0.1748,
+   "forecast": 0.4912,
+   "leak": 0.531,
+   "bullets": 0.7367,
+   "moves": 0.5487,
+   "repeats": 0.7168,
+   "not_closed": 0.8717,
+   "native": 1.0,
+   "lift": 1.0,
+   "greedy": 0.25,
+   "rationale": 1.0,
+   "leak2": 0.75
+  },
+  "T1pub|repair": {
+   "length": 0.2155,
+   "bullets": 0.5776,
+   "forecast": 0.6034,
+   "leak": 0.6078,
+   "not_closed": 0.6207,
+   "moves": 0.5474,
+   "repeats": 0.7328,
+   "native": 1.0,
+   "lift": 0.6667,
+   "greedy": 1.0,
+   "rationale": 1.0,
+   "leak2": 1.0
+  },
+  "T4|improve": {
+   "length": 0.2515,
+   "forecast": 0.5433,
+   "leak": 0.506,
+   "repeats": 0.7366,
+   "bullets": 0.5955,
+   "not_closed": 0.6239,
+   "native": 1.0,
+   "lift": 0.6579,
+   "greedy": 0.6842,
+   "rationale": 1.0,
+   "leak2": 0.8684
+  },
+  "T4|repair": {
+   "length": 0.2126,
+   "leak": 0.4684,
+   "not_closed": 0.6523,
+   "bullets": 0.5833,
+   "forecast": 0.8391,
+   "repeats": 0.8736,
+   "native": 1.0,
+   "lift": 0.8462,
+   "greedy": 0.9231,
+   "rationale": 1.0,
+   "leak2": 0.7692
+  }
+ },
+ "bridge_states": {
+  "T4|improve": 12,
+  "T4|repair": 7,
+  "T1pub|repair": 2
+ },
+ "bridge_problems": {
+  "T1pub|improve": 0,
+  "T1pub|repair": 2,
+  "T4|improve": 11,
+  "T4|repair": 7
+ },
+ "bridges_per_problem": {
+  "T1pub|improve": {},
+  "T1pub|repair": {
+   "T1pub_Leung_DFCFC2": 1,
+   "T1pub_Ramos_PFC": 1
+  },
+  "T4|improve": {
+   "T4_board_0012": 1,
+   "T4_board_0028": 1,
+   "T4_board_0030": 1,
+   "T4_board_0050": 1,
+   "T4_board_0067": 1,
+   "T4_board_0071": 1,
+   "T4_board_0094": 2,
+   "T4_board_0099": 1,
+   "T4_board_0102": 1,
+   "T4_board_0105": 1,
+   "T4_board_0106": 1
+  },
+  "T4|repair": {
+   "T4_board_0030": 1,
+   "T4_board_0062": 1,
+   "T4_board_0064": 1,
+   "T4_board_0072": 1,
+   "T4_board_0086": 1,
+   "T4_board_0098": 1,
+   "T4_board_0112": 1
+  }
+ }
+}

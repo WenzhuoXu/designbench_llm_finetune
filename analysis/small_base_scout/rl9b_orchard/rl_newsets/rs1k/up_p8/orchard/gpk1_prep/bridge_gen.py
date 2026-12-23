@@ -36,6 +36,8 @@ THINK_END = 248069
 M_GUIDED = 4
 ANSWER_CAP = 1024
 CLOSE_TEXT = "\n</think>\n\n"
+MAX_LEN = 65536                                                  # engine length; a state whose prompt + think budget + answer
+                                                                 # cap does not fit is written with skip = "prompt_too_long"
 LEAK = re.compile(r"given action|target action|\bhint\b|instructed|\bspecified\b|verified move|as requested|I commit to|"
                   r"training note|the note|already decided|decided call|told to|was asked", re.I)
 
@@ -56,11 +58,21 @@ def main():
     if os.path.exists(out_path):
         done = {json.loads(l)["prefix_id"] for l in open(out_path, encoding="utf-8")}
     rows = [r for r in rows if r["prefix_id"] not in done]
+    fit = 8000 + ANSWER_CAP + 256                                   # think budget + answer cap + close / a_star margin
+    long_ = [r for r in rows if max(len(r["P"]), len(r["P_g"])) + fit > MAX_LEN]
+    if long_:
+        with open(out_path, "a", encoding="utf-8") as f:
+            for r in long_:
+                f.write(json.dumps({"prefix_id": r["prefix_id"], "cell": r["cell"], "problem_id": r["problem_id"],
+                                    "skip": "prompt_too_long", "prompt_len": len(r["P"])}) + "\n")
+        rows = [r for r in rows if max(len(r["P"]), len(r["P_g"])) + fit <= MAX_LEN]
     t0 = time.time()
     print(f"[gen {shard}] {len(rows)} states ({len(done)} done before)", flush=True)
     if not rows:
         return
-    llm = LLM(model=model, dtype="bfloat16", max_model_len=32768, gpu_memory_utilization=0.88, enable_prefix_caching=True,
+    # gpu_memory_utilization .72: the scoring pass (prompt_logprobs) holds full-vocabulary float32 logits of up to
+    # max_num_batched_tokens positions (8,192 x 248,320 x 4 B = 8.1 GB, twice with the log-softmax) outside the KV pool
+    llm = LLM(model=model, dtype="bfloat16", max_model_len=MAX_LEN, gpu_memory_utilization=0.72, enable_prefix_caching=True,
               max_num_batched_tokens=8192, max_num_seqs=128, seed=1234 + shard,
               limit_mm_per_prompt={"image": 0, "video": 0})
     tok = llm.get_tokenizer()
@@ -77,9 +89,9 @@ def main():
         closed = bool(ids) and ids[-1] == THINK_END
         if closed:
             ids = ids[:-1]
-        elif len(ids) < budget and c.finish_reason == "stop":
-            closed = False                                          # an EOS before '</think>'
-        return ids, closed
+        elif ids and ids[-1] in eos:
+            ids = ids[:-1]                                          # an EOS before '</think>': dropped, as dopt/llm.py
+        return ids[:budget], closed
 
     def run_chunk(rows):
         # 1. unguided z_u (two requests, presence penalty 1.5)
