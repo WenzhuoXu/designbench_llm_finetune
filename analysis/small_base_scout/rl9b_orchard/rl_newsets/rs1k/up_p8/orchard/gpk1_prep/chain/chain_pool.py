@@ -49,7 +49,7 @@ def main():
     CH = {c["prefix_id"]: c for c in map(json.loads, open(chains_f, encoding="utf-8"))}
     E = {e["prefix_id"]: e for e in map(json.loads, open(turns_f, encoding="utf-8")) if e["cell"] == "T4|improve"}
     T, runs, target, stat = {}, {}, {}, collections.defaultdict(collections.Counter)
-    for f in sorted(glob.glob(f"{gen}/chain_*.json")):
+    for f in sorted(glob.glob(f"{gen}/chain_[0-9]*.json")):
         s = json.load(open(f))
         T.update(s["turns"])
         runs.update(s["runs"])
@@ -87,7 +87,8 @@ def main():
         c, s = CH[r["root"]], r["start"]
         roots.append((r["root"], r["k0"], ps))
         e = entry(f"c{r['k0']}:{r['root']}", r["root"], s["log"], s["upto"], s["calls"], s["remaining"], s["sv"],
-                  c["R_T"], r["k0"], "s0" if r["k0"] == 0 else "27B state")
+                  c["R_T"] if r["k0"] == 0 else max(0.0, float(s["sv"]) - float(c["v_star"])), r["k0"],      # the 27B's own return from this start
+                  "s0" if r["k0"] == 0 else "27B state")
         ents[e["prefix_id"]] = e
         for p in ps:
             v = T[p[-1]]["env"]
