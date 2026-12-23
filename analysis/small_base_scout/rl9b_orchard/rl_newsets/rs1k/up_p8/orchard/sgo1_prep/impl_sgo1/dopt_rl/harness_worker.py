@@ -343,6 +343,8 @@ def _spawn_t1(S: _Session) -> List[str]:
     """pkb1: start the L_20 searches a T1pub improve-origin session's basin values need (none cached); their paths."""
     if not (ASYNC and S.fam == "T1pub" and S.phase0 != "repair") or S.tree:   # txr1: a tree segment runs no L_20
         return []
+    if S.sgo is not None:                   # sgo1b: the sgo1 value (sgo_value.window_value) reads no L_20 search
+        return []
     from dopt_rl import lsearch
     out: List[str] = []
     try:
@@ -458,6 +460,40 @@ def op_rewards(req: dict) -> dict:
     return {"r": r, "u": u}
 
 
+def _sgo_t1_prerun(ep, S: _Session) -> None:
+    """sgo1b (coordinator 12-22 20:35): the T1pub basin value's operator runs, O(d_s) and O(d_end) exactly as
+    beam_collect.oracle reads them, run in their own processes (t1tree.one: txr1d's parallel rounds over the free node
+    slots, same accepted path, best design and calls as the sequential pass) instead of sequentially in this process;
+    window_value then reads them from the op1p cache. A run that fails (.fail) or is not done in DOPT_LS_WAIT_S is run
+    here by window_value as before. Same operator, same cache, same R."""
+    if S.fam != "T1pub" or S.inc0 is None:
+        return
+    import time as _t
+    from dopt_rl import t1tree
+    from dopt_rl.sgo_value import BC        # beam_collect, read only: its _better_raw is the oracle's own test
+    ds = ep.nodes[S.inc0]
+    nodes = [ds]
+    inc = ep.incumbent()
+    if inc is not None and inc.id != ds.id and BC._better_raw(ep, float(inc.result.objective),
+                                                              float(ds.result.objective)):
+        nodes.append(inc)
+    paths = []
+    for nd in nodes:
+        rq = t1tree.request(ep, nd)         # None: the cache holds O(nd)
+        if rq is None:
+            continue
+        p = SPAWNED.get(rq["out"])
+        if p is None or p.poll() is not None:
+            SPAWNED[rq["out"]] = t1tree.spawn(rq, os.environ.get("DOPT_LS_SPAWN_LOG"))
+        paths.append(rq["out"])
+    t_end = _t.time() + float(os.environ.get("DOPT_LS_WAIT_S", "3600"))
+    left = set(paths)
+    while left and _t.time() < t_end:
+        left = {p for p in left if not (os.path.exists(p) or os.path.exists(p + ".fail"))}
+        if left:
+            _t.sleep(2.0)
+
+
 def op_end(req: dict) -> dict:
     S = SESS.pop(req["key"])
     ep = S.ep
@@ -492,6 +528,7 @@ def op_end(req: dict) -> dict:
         # sgo1: R, D of the window (dopt_rl/sgo_value.py); a failure leaves the session unvalued
         try:
             from dopt_rl.sgo_value import window_value
+            _sgo_t1_prerun(ep, S)
             out["sgo"] = window_value(ep, S.n0, S.inc0, S.sgo.get("sv"))
         except Exception:                   # noqa: BLE001
             out["sgo"] = {"error": traceback.format_exc()[-1500:]}

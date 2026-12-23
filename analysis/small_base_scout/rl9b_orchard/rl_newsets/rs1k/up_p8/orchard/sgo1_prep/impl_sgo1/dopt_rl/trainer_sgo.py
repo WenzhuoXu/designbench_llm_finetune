@@ -33,8 +33,9 @@ DoptTrainerSync (trainer.py, impl_mfr1) with these steps replaced (V1 sync step,
        clamped; KL per family and per anchor family; p_stop shift; g per cell; think length per family; teacher pass
        counts and times); <run>/anchor_texts/step<k>.jsonl (the anchor replies).
 Stops: progress.jsonl (mode gpg_sgo1) carries "progress" = the stratum-balanced mean over T4 and T1pub of
-v = (R_i + D_i) / R_T on the fixed-half starts, and "think_budget" = the larger of the target rate (all executed turns)
-and the anchor rate; scripts/sgo_stage_9b.sh runs progress_rule.py (window 16) and the .15 rule on them.
+v = (R_i + D_i) / R_T on the fixed-half starts, and "think_budget" = one rate over all replies of the update (every
+executed target turn plus every anchor reply; sgo1b, coordinator 12-22 20:35), with the target, anchor and per-cell rates
+beside it; scripts/sgo_stage_9b.sh runs progress_rule.py (window 16) and the .15 rule on them.
 """
 from __future__ import annotations
 
@@ -302,15 +303,33 @@ class SgoTrainerSync(DoptTrainerSync):
             tgt_rows = [r for r in rows if r.get("sgo") and not str(r["uid"]).startswith("pad")]
             rate_t = (sum(1 for r in tgt_rows if str(r["think_end"]) == "budget") / len(tgt_rows)) if tgt_rows else 0.0
             rate_a = (sum(1 for i in anchors if str(rows[i]["think_end"]) == "budget") / len(anchors)) if anchors else 0.0
+            # sgo1b (coordinator 12-22 20:35, over spec 3.6 rule 2): the stop rate is ONE rate over all replies of the
+            # update, every executed target turn plus every anchor reply; target, anchor and per-cell rates beside it
+            n_all = len(tgt_rows) + len(anchors)
+            n_bud = (sum(1 for r in tgt_rows if str(r["think_end"]) == "budget")
+                     + sum(1 for i in anchors if str(rows[i]["think_end"]) == "budget"))
+            rate_all = n_bud / n_all if n_all else 0.0
+            cells = defaultdict(lambda: [0, 0])
+            for r in tgt_rows:
+                c = cells[str((r.get("sgo") or {}).get("cell"))]
+                c[0] += int(str(r["think_end"]) == "budget")
+                c[1] += 1
+            for i in anchors:
+                c = cells["anchor|" + str(rows[i].get("anchor_fam"))]
+                c[0] += int(str(rows[i]["think_end"]) == "budget")
+                c[1] += 1
             rec = {"time": time.time(), "mode": "gpg_sgo1", "step": int(getattr(self, "global_steps", 0)),
                    "rows": len(rows), "fixed_trajectories": int(sum(len(v) for v in by.values())),
                    "progress": float(np.mean(list(fam_means.values()))) if fam_means else None,
                    "by_family": fam_means, "strata": len(fam_means),
-                   "think_budget": max(rate_t, rate_a), "think_budget_target": rate_t, "think_budget_anchor": rate_a}
+                   "think_budget": rate_all, "think_budget_n": [n_bud, n_all],
+                   "think_budget_target": rate_t, "think_budget_anchor": rate_a,
+                   "think_budget_by_cell": {k: [v[0], v[1], v[0] / v[1]] for k, v in sorted(cells.items())}}
             metrics["dopt/progress_fixed"] = rec["progress"] if rec["progress"] is not None else float("nan")
             metrics["sgo/think_budget_target"] = rate_t
             metrics["sgo/think_budget_anchor"] = rate_a
-            run = os.environ.get("DOPT_B1_RUN")
+            metrics["sgo/think_budget_all"] = rate_all
+            run =os.environ.get("DOPT_B1_RUN")
             if run:
                 with open(os.path.join(run, "progress.jsonl"), "a") as fh:
                     fh.write(json.dumps(rec) + "\n")

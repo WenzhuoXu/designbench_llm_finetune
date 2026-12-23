@@ -96,3 +96,26 @@ no clean branch 14, fewer calls left than H 1; no errors.
 | T1pub\|improve | 52 | 29 | 23 | 8 | 2 / 5 / 16 |
 
 Sources: Stream 1 357, Stream 2 6, Orchard s13 94, drc s13 10. Per-problem counts: pool_sgo1/pool_report.json.
+
+## sgo1b (coordinator 12-22 20:35): CPU tail and think rule
+
+Update 1 of sgo1, measured (logs/train_sgo.log step:1, rollouts_sgo/step00001/defer file times): step 3,897 s =
+generation 919 + value wait after generation 2,091 + teacher pass 89 + old log-probs 189 + ref 84 + adv 18 +
+update_actor 429 + weight sync 23 + checkpoint 16 + first FSDP forward 24 (+ ~15 s other). Values: T4 basin (80) done
+19:32, T4 crossing (48) 19:33, T1pub crossing (48) 19:41, T1pub basin (16) 19:44-20:15. The whole wait is the 16
+T1pub|improve sessions: O(d_end) (and O(d_s) where not cached) of beam_collect.oracle ran as t1tree's sequential pass
+inside the harness process; 31 L_20 searches (lsearch_cache) started for the same sessions were never read by the sgo1
+value.
+
+Changes (impl_sgo1b = impl_sgo1 with two files replaced; run dir sgo1b resumes sgo1's newest checkpoint):
+- harness_worker.py: `_sgo_t1_prerun` runs O(d_s) and O(d_end) (the oracle's own selection, beam_collect._better_raw) as
+  `t1tree.one` processes (txr1d parallel rounds over the free node slots: same accepted path, best design and calls as
+  the sequential pass) and waits for their cache files; window_value then reads the cache. Same operator, same cache,
+  same R as R_T. `_spawn_t1` starts no L_20 search for sgo1 sessions.
+- trainer_sgo.py: progress.jsonl "think_budget" = one rate over all replies of the update (executed target turns +
+  anchor replies); target, anchor, per-cell counts beside it ("think_budget_by_cell"). Update 1 by this rule: 61 / 740 =
+  .082 (sgo1 logged max(.079, .156) = .156).
+- seed_sgo1b.py: copies checkpoint K, tracker, caches, rollout cache (a cached generation of update K+1 is reused by the
+  trainer's resume), records <= K with the think rate recomputed.
+Stages: 98x3_sgo1b_9b (body sgo1b_s/run_98x_sgo1b.sh, needs sgo1/DONE) and 98y3_evalsgo1b_9b (output sgo1b_eval);
+98y2_evalsgo1_9b is held by sgo1_eval/STOP. Walk passed 20:43 (WALK_OK3).
