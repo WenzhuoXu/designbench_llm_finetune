@@ -98,3 +98,14 @@ T1r .241, T4i .271, T4r .273. 1,176 replies; verb set = 27B: .621 / .313 / .620 
 Release (coordinator, 12-23 after the hold): bridge4 as it is, no filter loosened. gpk1_s5 = gpk1_s4 without the release check,
 run dir gpk1c2, eval gpk1c2_eval; stages 98ze_gpk1c2_9b (START 09:15:48; pool_gpk1c frozen: 396 bridge states + 143 fixed 27B)
 and 98zf_evalgpk1c2_9b (reference fcr1g17).
+
+## gpk1c2 update 1 and the gpk1d switch (12-23)
+
+Update 1 (98ze, 09:15-10:58): step 5,642 s, gen 4,476 s (28x its floor; GPUs at 0 % from about 10:03 while T1pub op1p runs
+finished); early old 236 s, ref 136 s, balance head 434 s, update_actor 681 s. Cause: harness_worker is one sequential process
+per handle; op end of an sgo1 window waited for its op1p runs (_sgo_t1_prerun) and ran T4 class finishes inline, so every
+session on that worker waited. Searches: 49 op1p runs (47 O(d_end), 2 O(d_0)), 36,500 solver s; T4 188 finishes, 755 s.
+Guided rows executed / admitted: T1i 7/0, T1r 11/1, T4i 20/3, T4r 12/0; r_t mean .9992, clipped .0151; think budget .0625.
+impl_gpk1d (sgo_defer.py; harness_worker op end returns "sgo_pending" + op sgo_value; agent_loop awaits after release;
+DOPT_GPK_SGO_DEFER=1): same window_value, same caches. Switch: STOP_REQUEST "gpk1d switch" after checkpoint 1; stage
+98ze2_gpk1d_9b (gpk1_s6) moved DONE / STOP_REQUEST aside and resumed gpk1c2 from step 1 at 11:00. Update 2: GPUs 100 %.
