@@ -166,3 +166,29 @@ Readings where the spec and the code meet (chosen closest to the gate):
 6. Share of the length term: |coef| summed over tokens. Reported twice: over the log pi coefficients (OPD + u + length),
    and with the KL term's coefficient on log pi, W_t |1 - pi_ref/pi| at the old pass, added; the stop-Bernoulli terms are
    not in either.
+
+## sgo1L2: value-wait overlap (coordinator 12-23 00:30)
+
+Readout (sgo1L train_sgo.log step lines, rollouts_sgo/step0000k/defer mtimes, op1p_cache mtimes):
+- Update 1 (2,245 s): `txr1/defer_wait_s` 606 s over 192 value files. The whole wait is one T1pub|improve basin
+  operator run O(d_end) (T1pub_Qu2017_AZC, spawned 23:49:50 at its window's end, done 23:56:24); every other value was in
+  before generation ended. Each session spawned one operator run (O(d_s) was cached), so starting O(d_s) at the window's
+  start would not shorten it.
+- Update 2 (1,946 s): `txr1/defer_wait_s` 0.5 s; gen 1,383, teacher 100, old-logp 67, ref 61, adv 17, update_actor 274,
+  save 12, weight sync 15: the parts add up to 1,929 s (17 s rest). The last value file came with the last session's end
+  (00:28:31, a T1pub repair crossing value); generation itself ran to 00:28:31. No value wait in update 2.
+
+Change (`$R9/impl_sgo1L2` = impl_sgo1L with `dopt_rl/trainer_sgo.py` replaced, md5 4768511d…, MD5SUMS fd47f758…): when
+value files are still pending, `_sgo_early` runs before `_patch_deferred`: the rollout cache (as handed back; a resume
+re-reads the value files, which stay on disk), the balance of the kept rows (j = 0 of every target trajectory + every
+anchor reply; the set does not read R), the 27B pass on every j = 0 target row without a budget turn (a superset of
+g_eff > 0, since g_eff = 0 on budget_any whatever R is), then the old-logp and reference passes. After the values the
+teacher outputs of the g_eff > 0 rows are used (any row not scored early is scored then); the stock old-logp / ref
+calls return at once. A failure in the early passes falls back to the stock order. Metrics sgo/early_{cache,teacher,
+old,ref,total}_s, sgo/early_used, teacher/rows_scored.
+
+Install at the chain's next start of the stage (job 193954's limit, ~17:19): stage dir `$R9/sgo1L2_s` (stage5 0d7e798e…),
+walk WALK_OK5 00:39:47, entry `98x3_sgo1L0_9b.sh` (bc76dcee…) sorts before `98x3_sgo1L_9b.sh` (checked under the
+login, C, en_US.UTF-8 and C.UTF-8 collations). It resumes `$R9/sgo1L` from its last checkpoint (rollout cache reused),
+never seeds (aborts without sgo1L/SEEDED.json), writes `sgo1L/phase_times_L2.txt` for its first update; when sgo1L ends,
+98x3_sgo1L_9b finds sgo1L/DONE and exits. Nothing the running stage reads was changed.

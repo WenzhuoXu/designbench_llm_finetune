@@ -9,6 +9,9 @@ rule; readings in sgo1_prep/SGO1_BUILD.md):
   Part C  think Delta of rows without bad_0 minus b_f = its mean over those scored tokens, per family and update;
           bad_0 rows keep min(0, Delta); answer tokens unchanged. sigma_OPD's EMA is fed the RMS of the Delta used.
   Part A  is in harness_worker (the 27B's render x_T); its sentence is written into every sgo_records line.
+sgo1L2 (coordinator 12-23 00:30): while the deferred value files arrive, _sgo_early writes the rollout cache and runs
+  the 27B pass on every j = 0 target row without a budget turn (a superset of g_eff > 0), then the old-logp and reference
+  passes of the kept rows (their set does not depend on R); the stock calls then return at once. Same rows, same calls.
 
 Scope: method and data only. Readings of the spec against the code: sgo1_prep/SGO1_BUILD.md.
 Launch (one Orchard node, 4 H100; scripts/sgo_stage_9b.sh starts the two 27B teacher servers first):
@@ -82,6 +85,7 @@ THINK_BUDGET = 8000
 VOCAB_SHARED = 248044              # ids >= this are not scored (3.2 item 3)
 U_BAD = 0.20                       # |U_bad| = 0.20 sigma_OPD
 SIGMA_BETA = 0.2
+EARLY_PASSES = True               # sgo1L2: teacher / old-logp / reference passes during the value wait (_sgo_early)
 BETA_KL = 0.05
 BETA_ANC = 0.50
 STEP_MARK = "sgo1"
@@ -155,7 +159,17 @@ class SgoTrainerSync(DoptTrainerSync):
             raise RuntimeError("no rows in this update: every session returned no decision")
         pid = batch.partition_id
         efs = _extra_fields(pid, keys)
-        if any((e.get("dopt") or {}).get("defer") for e in efs):
+        pending = any((e.get("dopt") or {}).get("defer") for e in efs)
+        self._early = None
+        cache_saved = False
+        if pending and EARLY_PASSES and not getattr(self, "_cached_step", False):
+            # sgo1L2: the passes that do not read the values run while the value files arrive
+            try:
+                cache_saved = self._sgo_early(pid, keys, tags, efs, batch, metrics)
+            except Exception:                               # noqa: BLE001  the stock order runs instead
+                logger.exception("sgo1L2: early passes failed; the old-logp / ref / teacher passes run after the values")
+                self._early = None
+        if pending:
             _patch_deferred(efs, metrics)
         rows = _row_table(keys, efs)
         for r, e in zip(rows, efs):
@@ -163,7 +177,7 @@ class SgoTrainerSync(DoptTrainerSync):
             r.update({"sgo": d.get("sgo"), "sgo_val": d.get("sgo_val"), "x_T": d.get("x_T"),
                       "kind": d.get("kind"), "think_tokens": int(d.get("think_tokens") or 0),
                       "anchor_key": None})
-        if not getattr(self, "_cached_step", False):
+        if not getattr(self, "_cached_step", False) and not cache_saved:
             self._save_rollout_cache(pid, keys, tags)       # a crash after this point reuses the rollout
 
         # trajectories of the target starts; anchors
@@ -229,28 +243,19 @@ class SgoTrainerSync(DoptTrainerSync):
             self._sgo_T = torch.load(cpath, weights_only=False)
             tm["teacher/cached"] = 1.0
         elif score:
-            sk = [t["key"] for t in score]
-            data = tq.kv_batch_get(keys=sk, partition_id=pid, select_fields=["prompts", "responses"])
-            P = [x.tolist() for x in data["prompts"].unbind()]
-            Y = [x.tolist() for x in data["responses"].unbind()]
-            req = []
-            for t, p, y in zip(score, P, Y):
-                req.append({"x_S": p, "x_T": list(t["x_T"] or []), "y": y})
-            t1 = time.time()
-            tm["teacher/wake_s"] = self.teacher.wake()
-            t2 = time.time()
-            try:
-                out = self.teacher.score(req)
-            finally:
-                tm["teacher/sleep_s"] = self.teacher.sleep()
-            tm["teacher/score_s"] = time.time() - t2
-            tm["teacher/total_s"] = time.time() - t1
-            tm["teacher/failed"] = float(sum(1 for o in out if not o["ok"]))
-            tm["teacher/tokens"] = float(sum(len(r["x_T"]) + len(r["y"]) for r in req))
-            for t, o in zip(score, out):
-                self._sgo_T[t["key"]] = o
-                if not o["ok"]:
-                    logger.warning("sgo1 teacher: row %s not scored: %s", t["key"], o.get("error"))
+            # sgo1L2: the early pass scored every j = 0 target row without a budget turn (a superset of g_eff > 0:
+            # g_eff = 0 on budget_any whatever R is); the rows used are the g_eff > 0 ones, as before
+            early_T = (self._early or {}).get("T") or {}
+            if self._early is not None:
+                tm.update(self._early.get("tm") or {})
+                tm["teacher/rows_scored"] = float(len(early_T))
+            miss = [t for t in score if t["key"] not in early_T]
+            self._sgo_T = {t["key"]: early_T[t["key"]] for t in score if t["key"] in early_T}
+            if miss:
+                res, tm2 = self._teacher_score(pid, [t["key"] for t in miss], [t["x_T"] for t in miss])
+                self._sgo_T.update(res)
+                tm.update({(k + "_late" if self._early is not None else k): v for k, v in tm2.items()})
+            tm["teacher/failed"] = float(sum(1 for t in score if not (self._sgo_T.get(t["key"]) or {}).get("ok")))
             try:
                 os.makedirs(os.path.dirname(cpath), exist_ok=True)
                 torch.save(self._sgo_T, cpath + ".tmp")
@@ -313,8 +318,89 @@ class SgoTrainerSync(DoptTrainerSync):
         metrics.update({"dopt/rows_trained": 0 if self._dopt_skip_update else len(keep),
                         "sgo/target_rows": float(len(T)), "sgo/anchor_rows": float(len(anchors))})
         self._dopt_contrast = len(T)
+        if self._early is not None:
+            if set(new.keys) == self._early["keys"] and not self._dopt_skip_update:
+                metrics["sgo/early_used"] = 1.0
+                return self._early["batch"]                 # balanced, old-logp and reference passes done
+            logger.error("sgo1L2: kept rows differ from the early passes' rows; the passes run again on the kept rows")
+            self._early = None
         return PPOTrainerSync._balance_batch(self, new, metrics, logging_prefix=logging_prefix,
                                              keep_minibatch=keep_minibatch)
+
+    # ── sgo1L2: the passes that do not read the values, run during the value wait ──────────────────────────────
+    def _teacher_score(self, pid: str, sk: List[str], xts: List) -> tuple:
+        """The 27B pass on rows sk with their x_T (unchanged scoring call); ({key: output}, timing metrics)."""
+        tm, res = {}, {}
+        if not sk:
+            return res, tm
+        data = tq.kv_batch_get(keys=sk, partition_id=pid, select_fields=["prompts", "responses"])
+        P = [x.tolist() for x in data["prompts"].unbind()]
+        Y = [x.tolist() for x in data["responses"].unbind()]
+        req = [{"x_S": p, "x_T": list(x or []), "y": y} for p, y, x in zip(P, Y, xts)]
+        t1 = time.time()
+        tm["teacher/wake_s"] = self.teacher.wake()
+        t2 = time.time()
+        try:
+            out = self.teacher.score(req)
+        finally:
+            tm["teacher/sleep_s"] = self.teacher.sleep()
+        tm["teacher/score_s"] = time.time() - t2
+        tm["teacher/total_s"] = time.time() - t1
+        tm["teacher/tokens"] = float(sum(len(r["x_T"]) + len(r["y"]) for r in req))
+        for k, o in zip(sk, out):
+            res[k] = o
+            if not o["ok"]:
+                logger.warning("sgo1 teacher: row %s not scored: %s", k, o.get("error"))
+        return res, tm
+
+    def _sgo_early(self, pid: str, keys: List[str], tags: List[dict], efs: List[dict], batch: KVBatchMeta,
+                   metrics: dict) -> bool:
+        """sgo1L2 (coordinator 12-23 00:30): while the deferred value files arrive (_patch_deferred), run what does not
+        read them: the rollout cache, the balance of the kept rows (j = 0 of every target trajectory and every anchor
+        reply: the kept set does not depend on R), the 27B pass on every j = 0 target row without a budget turn, the
+        old-logp pass and the reference pass of the kept rows. Same calls, same rows, same order (teacher, old, ref) as
+        after the wait; the stock calls then return at once. Returns whether the rollout cache was written."""
+        t0 = time.time()
+        self._save_rollout_cache(pid, keys, tags)           # the extra fields as handed back; a resume re-reads the
+        metrics["sgo/early_cache_s"] = time.time() - t0     # value files (_patch_deferred), which stay on disk
+        rows = _row_table(keys, efs)
+        traj: Dict[tuple, List[int]] = defaultdict(list)
+        anc: List[int] = []
+        for i, (r, e) in enumerate(zip(rows, efs)):
+            if str(r["uid"]).startswith("pad"):
+                continue
+            if r.get("kl_anchor"):
+                anc.append(i)
+            elif (e.get("dopt") or {}).get("sgo"):
+                traj[(r["uid"], r["sess"])].append(i)
+        j0, tsc = [], []
+        for k, ix in traj.items():
+            ix.sort(key=lambda i: int(rows[i]["j"]))
+            if int(rows[ix[0]]["j"]) != 0:
+                continue
+            j0.append(ix[0])
+            if not any(str(rows[i]["think_end"]) == "budget" for i in ix):
+                tsc.append(ix[0])
+        keep = sorted(set(j0) | set(anc))
+        if not keep:
+            return True
+        new = KVBatchMeta(partition_id=pid, keys=[keys[i] for i in keep], tags=[tags[i] for i in keep],
+                          extra_info=dict(getattr(batch, "extra_info", None) or {}))
+        bal = PPOTrainerSync._balance_batch(self, new, metrics, logging_prefix="global_seqlen")
+        t1 = time.time()
+        res, tm = self._teacher_score(pid, [keys[i] for i in tsc], [(efs[i].get("dopt") or {}).get("x_T") for i in tsc])
+        metrics["sgo/early_teacher_s"] = time.time() - t1
+        t2 = time.time()
+        b = self._compute_old_log_prob(bal, metrics)
+        metrics["sgo/early_old_s"] = time.time() - t2
+        t3 = time.time()
+        if self.use_reference_policy:
+            b = self._compute_ref_log_prob(b, metrics)
+        metrics["sgo/early_ref_s"] = time.time() - t3
+        metrics["sgo/early_total_s"] = time.time() - t0
+        self._early = {"batch": b, "keys": set(new.keys), "T": res, "tm": tm, "old": True,
+                       "ref": bool(self.use_reference_policy)}
+        return True
 
     @staticmethod
     def _pooled_rate(rows: List[dict], anchors: List[int]) -> tuple:
@@ -419,11 +505,19 @@ class SgoTrainerSync(DoptTrainerSync):
         tq.kv_batch_put(keys=list(batch.keys), partition_id=batch.partition_id, fields=data.select(dst))
 
     def _compute_old_log_prob(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
+        e = getattr(self, "_early", None)
+        if e is not None and e.get("old"):                 # sgo1L2: done in _sgo_early on these rows
+            e["old"] = False
+            return batch
         out = super()._compute_old_log_prob(batch, metrics)
         self._stop_copy(batch, "old_stop_lp")
         return out
 
     def _compute_ref_log_prob(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
+        e = getattr(self, "_early", None)
+        if e is not None and e.get("ref"):                 # sgo1L2: done in _sgo_early on these rows
+            e["ref"] = False
+            return batch
         out = super()._compute_ref_log_prob(batch, metrics)
         self._stop_copy(batch, "ref_stop_lp")
         return out
