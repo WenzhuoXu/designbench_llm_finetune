@@ -301,7 +301,7 @@ def op_open(req: dict) -> dict:
         global TOK_T
         if TOK_T is None:
             TOK_T = load_tokenizer(os.environ["DOPT_SGO_TEACHER_TOK"])
-        res["x_T"] = [int(x) for x in render_ids(TOK_T, S.msgs)]
+        res["x_T"] = [int(x) for x in render_ids(TOK_T, _teacher_msgs(S.msgs))]
     pend = _spawn_t1(S)
     if pend:
         res["pk_pending"] = pend
@@ -458,6 +458,18 @@ def op_rewards(req: dict) -> dict:
         r.append(float(a))
         u.append(float(b))
     return {"r": r, "u": u}
+
+
+def _teacher_msgs(msgs: List[dict]) -> List[dict]:
+    """sgo1L Part A (STAGE13_LENGTH_GEMINI.md 3.1, gate 2): the messages of the 27B's render x_T = the student's messages
+    with dopt_rl.sgo_len.TEACHER_SUFFIX appended to the system message as its own last paragraph. The student's messages
+    (S.msgs, its prompt x_S) are not changed: a copy is returned."""
+    from dopt_rl.sgo_len import TEACHER_SUFFIX
+    out = [dict(m) for m in msgs]
+    if not out or out[0].get("role") != "system" or not isinstance(out[0].get("content"), str):
+        raise RuntimeError("sgo1L: the first message is not a system message with text content")
+    out[0]["content"] = out[0]["content"].rstrip() + "\n\n" + TEACHER_SUFFIX
+    return out
 
 
 def _sgo_t1_prerun(ep, S: _Session) -> None:

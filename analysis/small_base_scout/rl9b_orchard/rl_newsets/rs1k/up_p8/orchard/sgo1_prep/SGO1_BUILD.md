@@ -126,3 +126,43 @@ on top of sgo1b. seed_sgo1b.py now takes --step N (any saved step: local checkpo
 0 = merged_fcr1g17 + fresh LoRA, caches only) and opt-in --reuse-gen / --reuse-teacher for update N+1's cached
 generation / teacher pass (off by default: a repair to x_T or the loss may make them stale); the body reads SEED_ARGS
 from the stage dir's SEED.env. Dry runs on sgo1 for N = newest (3), 2, 1, 0 resolve; Drive holds global_step_1-3.
+
+## sgo1L: length repair (coordinator 12-22 23:2x; spec analysis/training_path_20261215/STAGE13_LENGTH_GEMINI.md)
+
+Code: `$R9/impl_sgo1L` = impl_sgo1b + `dopt_rl/{harness_worker, trainer_sgo}.py` replaced + `dopt_rl/sgo_len.py` (constants,
+PI step, hinge). MD5SUMS f96fa887…; harness_worker c0bbfbce…, trainer_sgo dc972d2c…, sgo_len d79d9e37….
+Stage dir `$R9/sgo1L_s` (stage4 817e2150…; SEED.env `SEED_ARGS="--step 0"`), run dir `$R9/sgo1L`, eval `$R9/sgo1L_eval`.
+Walk WALK_OK4 22:54:02 (pool 467 states, token ids, stage checks, walk_sgo.py: all passed). Chain entries
+`98x3_sgo1L_9b.sh` (ca892dac…) and `98y3_evalsgo1L_9b.sh` (2cb6f46f…) installed 22:55; they sort after the running
+98x2_sgo1_9b, and the body aborts unless `$R9/sgo1/DONE` exists. The held sgo1b entries stay `.sh.held`.
+
+Implementation:
+- A: `harness_worker._teacher_msgs` renders x_T from a copy of the messages with `sgo_len.TEACHER_SUFFIX` appended to the
+  first (system) message after a blank line; S.msgs and the student's prompt are unchanged. The sentence is written into
+  every `sgo_records.jsonl` line (`sgo_len.teacher_suffix`).
+- B: the ramp `(tmax-6400)/1600` is removed from u_i (ufrac = 1 on budget_any / failed turn / D<0, else 0); g_eff = 0 on
+  budget_any unchanged. lambda_k from `sgo_len.lambda_step(I_{k-1}, r_k)` with r_k = the pooled all-reply rate of the
+  stop rule, computed in `_balance_batch` after the rollout, before the old-logp pass. The length coefficient
+  lambda_k sigma_OPD l~_i / (|G| |T_i|) is added to A_t on T_i (so it acts through log pi, the full policy log-prob, like
+  the OPD think term), times N like every other coefficient.
+- C: two passes over the teacher-scored tokens: raw Delta first, then b_f per family and the coefficients.
+- I_k: `global_step_k/sgo_lambda.json` (written before the weights in `_save_checkpoint`) and the history
+  `<run>/sgo_lambda.json`; update k reads I_{k-1} from checkpoint k-1, else from the history, else I_0 = 0 at k = 1; a
+  missing I_{k-1} at k > 1 stops the trainer.
+- Records (`sgo_records.jsonl` key `sgo_len`, `progress.jsonl` key `sgo_len`): r_k, I_{k-1}, I_k, lambda_k; b_f per family;
+  |coefficient| sums of the OPD, u and length terms and their shares; think lengths of j=0 and j>=1 turns per family (n,
+  mean, median, budget count); mean raw think Delta by position 0-2k, 2-4k, 4-6.4k per family. Metrics sgo/len_*,
+  sgo/b_f/*, sgo/len_share.
+
+Readings where the spec and the code meet (chosen closest to the gate):
+1. z_i = the index of `</think>` in the j=0 response (= its think token count); an unclosed think is budget_any, e_i = 1.
+2. T_i = every response token up to and including `</think>` (not cut at 6,400 and not limited to the fc-masked scored
+   positions): the gate's "think tokens plus </think>".
+3. |G_tgt| = the number of target rows of the update (the same G that normalises u_i).
+4. b_f is the mean over the scored think tokens of non-bad_0 rows that have a teacher pass (g_eff > 0, teacher ok): rows
+   with g_eff = 0 have no Delta. Per family (T4, T1pub), not per cell.
+5. sigma_OPD keeps sgo1's EMA (.2) of the RMS; its input is now the Delta actually used (centred think Delta, clamped
+   bad_0 / win_clean values), which is the gate's "RMS of the coefficients actually used".
+6. Share of the length term: |coef| summed over tokens. Reported twice: over the log pi coefficients (OPD + u + length),
+   and with the KL term's coefficient on log pi, W_t |1 - pi_ref/pi| at the old pass, added; the stop-Bernoulli terms are
+   not in either.

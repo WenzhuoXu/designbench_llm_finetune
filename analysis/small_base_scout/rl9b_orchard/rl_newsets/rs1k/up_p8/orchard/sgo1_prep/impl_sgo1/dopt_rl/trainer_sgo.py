@@ -1,5 +1,15 @@
 """sgo1 trainer (path stage 13, 12-22; STAGE13_GEMINI_v2.md 3.2-3.6 with the coordinator gate, amendments 1-10).
 
+sgo1L (length repair, STAGE13_LENGTH_GEMINI.md with its coordinator gate of 12-22 23:2x; on top of sgo1b's pooled think
+rule; readings in sgo1_prep/SGO1_BUILD.md):
+  Part B  u_i keeps only its discrete terms (-0.20 sigma_OPD on budget_any / failed turn / D < 0; the 6,400 -> 8,000 ramp
+          is gone). L_len on the think tokens and </think> of the j = 0 target rows, sibling-centred, weight lambda_k from
+          the PI rule on the update's pooled budget rate r_k (dopt_rl/sgo_len.py); I_k is saved with each checkpoint
+          (global_step_k/sgo_lambda.json) and in <run>/sgo_lambda.json.
+  Part C  think Delta of rows without bad_0 minus b_f = its mean over those scored tokens, per family and update;
+          bad_0 rows keep min(0, Delta); answer tokens unchanged. sigma_OPD's EMA is fed the RMS of the Delta used.
+  Part A  is in harness_worker (the 27B's render x_T); its sentence is written into every sgo_records line.
+
 Scope: method and data only. Readings of the spec against the code: sgo1_prep/SGO1_BUILD.md.
 Launch (one Orchard node, 4 H100; scripts/sgo_stage_9b.sh starts the two 27B teacher servers first):
   python -m dopt_rl.trainer_sgo --config-path=<impl>/configs --config-name=b1_9b_sgo1
@@ -188,8 +198,8 @@ class SgoTrainerSync(DoptTrainerSync):
                     "pv": pv, "budget_any": budget_any, "fail_any": fail_any, "turns": len(ix), "tmax": tmax,
                     "bad0": str(f["kind"]) in INVALID or D < 0.0,
                     "win_clean": pv and R >= RT and D == 0.0 and not fail_any and not budget_any and tmax <= THINK_CAP,
-                    "ufrac": 1.0 if (budget_any or fail_any or D < 0.0) else
-                    min(1.0, max(0.0, (tmax - THINK_CAP) / float(THINK_BUDGET - THINK_CAP))),
+                    # sgo1L Part B: the 6,400 -> 8,000 overlong ramp leaves u_i; the discrete terms stay
+                    "ufrac": 1.0 if (budget_any or fail_any or D < 0.0) else 0.0,
                     "x_T": f.get("x_T"), "sgo_val": f.get("sgo_val")}
         by_uid: Dict[str, List[tuple]] = defaultdict(list)
         for k in T:
@@ -265,6 +275,20 @@ class SgoTrainerSync(DoptTrainerSync):
             self._sgo_rows[rows[i]["key"]] = {"kind": "anchor", "fam": rows[i]["anchor_fam"],
                                               "think_end": rows[i]["think_end"], "uid": rows[i]["uid"],
                                               "prefix_id": rows[i]["prefix_id"]}
+        # sgo1L: think lengths of j = 0 and j >= 1 turns of the target trajectories (gate 5), per family
+        lens = defaultdict(list)
+        for k, ix in traj.items():
+            if k not in T:
+                continue
+            for i in ix:
+                lens[(T[k]["fam"], "j0" if int(rows[i]["j"]) == 0 else "j1+")].append(
+                    (int(rows[i]["think_tokens"]), str(rows[i]["think_end"]) == "budget"))
+        self._sgo_lenrec = {f"{f}|{j}": {"n": len(v), "mean": float(np.mean([z for z, _ in v])),
+                                         "median": float(np.median([z for z, _ in v])),
+                                         "budget": int(sum(1 for _, b in v if b))}
+                            for (f, j), v in sorted(lens.items())}
+        # sgo1L Part B: r_k (the stop rule's pooled rate) and lambda_k, before the backward pass of this update
+        self._sgo_lambda_update(self._pooled_rate(rows, anchors)[0], metrics)
         self._sgo_progress(T, rows, anchors, metrics)
         try:                                                # token counts of the phases (scripts/phase_times_sgo.py)
             rm = tq.kv_batch_get(keys=keys, partition_id=pid, select_fields=["response_mask"])["response_mask"]
@@ -292,6 +316,69 @@ class SgoTrainerSync(DoptTrainerSync):
         return PPOTrainerSync._balance_batch(self, new, metrics, logging_prefix=logging_prefix,
                                              keep_minibatch=keep_minibatch)
 
+    @staticmethod
+    def _pooled_rate(rows: List[dict], anchors: List[int]) -> tuple:
+        """sgo1b (coordinator 12-22 20:35, over spec 3.6 rule 2): ONE rate over all replies of the update, every executed
+        target turn plus every anchor reply; (rate, budget replies, replies, per-cell [budget, n])."""
+        tgt_rows = [r for r in rows if r.get("sgo") and not str(r["uid"]).startswith("pad")]
+        n_all = len(tgt_rows) + len(anchors)
+        n_bud = (sum(1 for r in tgt_rows if str(r["think_end"]) == "budget")
+                 + sum(1 for i in anchors if str(rows[i]["think_end"]) == "budget"))
+        cells = defaultdict(lambda: [0, 0])
+        for r in tgt_rows:
+            c = cells[str((r.get("sgo") or {}).get("cell"))]
+            c[0] += int(str(r["think_end"]) == "budget")
+            c[1] += 1
+        for i in anchors:
+            c = cells["anchor|" + str(rows[i].get("anchor_fam"))]
+            c[0] += int(str(rows[i]["think_end"]) == "budget")
+            c[1] += 1
+        return (n_bud / n_all if n_all else 0.0), n_bud, n_all, cells
+
+    # ── sgo1L Part B: the dual state I_k, lambda_k (STAGE13_LENGTH_GEMINI.md 3.2 item 1) ─────────────────────────
+    def _ckpt_dir(self, step: int) -> str:
+        return os.path.join(str(self.config.trainer.default_local_dir), f"global_step_{int(step)}")
+
+    def _sgo_lambda_update(self, r_k: float, metrics: dict) -> None:
+        """I_k, lambda_k of this update from I_{k-1}: global_step_{k-1}/sgo_lambda.json (saved with that checkpoint, so
+        a resume keeps it), else the run's sgo_lambda.json history, else I_0 at k = 1. Recomputing a step (a resumed
+        or cached update) gives the same values."""
+        from dopt_rl import sgo_len as SL
+        k = int(self.global_steps)
+        hist_path = os.path.join(self.dopt_run, "sgo_lambda.json")
+        hist = {}
+        if os.path.exists(hist_path):
+            with open(hist_path, encoding="utf-8") as f:
+                hist = json.load(f)
+        prev, src = None, None
+        if k <= 1:
+            prev, src = SL.I_0, "I_0"
+        else:
+            p = os.path.join(self._ckpt_dir(k - 1), "sgo_lambda.json")
+            if os.path.exists(p):
+                with open(p, encoding="utf-8") as f:
+                    prev, src = float(json.load(f)["I"]), p
+            elif str(k - 1) in hist:
+                prev, src = float(hist[str(k - 1)]["I"]), hist_path
+        if prev is None:
+            raise RuntimeError(f"sgo1L: I_{k - 1} not found (checkpoint {self._ckpt_dir(k - 1)} or {hist_path})")
+        i_k, lam = SL.lambda_step(prev, r_k)
+        self._lam = {"step": k, "r_k": float(r_k), "I_prev": float(prev), "I": i_k, "lambda": lam, "I_prev_from": src,
+                     "r_star": SL.R_STAR, "K_p": SL.K_P, "eta_I": SL.ETA_I, "lambda_max": SL.LAMBDA_MAX, "z0": SL.Z0}
+        hist[str(k)] = self._lam
+        _atomic_json(hist_path, hist)
+        metrics.update({"sgo/len_r_k": float(r_k), "sgo/len_I": i_k, "sgo/len_lambda": lam})
+
+    def _save_checkpoint(self):
+        """sgo1L: the dual state of this update goes into global_step_k (written before the weights, so the run's Drive
+        copy of the step, which starts when the tracker moves, holds it)."""
+        lam = getattr(self, "_lam", None)
+        if lam and int(lam.get("step", -1)) == int(self.global_steps):
+            d = self._ckpt_dir(self.global_steps)
+            os.makedirs(d, exist_ok=True)
+            _atomic_json(os.path.join(d, "sgo_lambda.json"), lam)
+        super()._save_checkpoint()
+
     def _sgo_progress(self, T: Dict[tuple, dict], rows: List[dict], anchors: List[int], metrics: dict) -> None:
         """progress.jsonl: v on the fixed-half starts (stratum-balanced over T4 / T1pub) and the think-budget rate."""
         try:
@@ -303,28 +390,15 @@ class SgoTrainerSync(DoptTrainerSync):
             tgt_rows = [r for r in rows if r.get("sgo") and not str(r["uid"]).startswith("pad")]
             rate_t = (sum(1 for r in tgt_rows if str(r["think_end"]) == "budget") / len(tgt_rows)) if tgt_rows else 0.0
             rate_a = (sum(1 for i in anchors if str(rows[i]["think_end"]) == "budget") / len(anchors)) if anchors else 0.0
-            # sgo1b (coordinator 12-22 20:35, over spec 3.6 rule 2): the stop rate is ONE rate over all replies of the
-            # update, every executed target turn plus every anchor reply; target, anchor and per-cell rates beside it
-            n_all = len(tgt_rows) + len(anchors)
-            n_bud = (sum(1 for r in tgt_rows if str(r["think_end"]) == "budget")
-                     + sum(1 for i in anchors if str(rows[i]["think_end"]) == "budget"))
-            rate_all = n_bud / n_all if n_all else 0.0
-            cells = defaultdict(lambda: [0, 0])
-            for r in tgt_rows:
-                c = cells[str((r.get("sgo") or {}).get("cell"))]
-                c[0] += int(str(r["think_end"]) == "budget")
-                c[1] += 1
-            for i in anchors:
-                c = cells["anchor|" + str(rows[i].get("anchor_fam"))]
-                c[0] += int(str(rows[i]["think_end"]) == "budget")
-                c[1] += 1
+            rate_all, n_bud, n_all, cells = self._pooled_rate(rows, anchors)
             rec = {"time": time.time(), "mode": "gpg_sgo1", "step": int(getattr(self, "global_steps", 0)),
                    "rows": len(rows), "fixed_trajectories": int(sum(len(v) for v in by.values())),
                    "progress": float(np.mean(list(fam_means.values()))) if fam_means else None,
                    "by_family": fam_means, "strata": len(fam_means),
                    "think_budget": rate_all, "think_budget_n": [n_bud, n_all],
                    "think_budget_target": rate_t, "think_budget_anchor": rate_a,
-                   "think_budget_by_cell": {k: [v[0], v[1], v[0] / v[1]] for k, v in sorted(cells.items())}}
+                   "think_budget_by_cell": {k: [v[0], v[1], v[0] / v[1]] for k, v in sorted(cells.items())},
+                   "sgo_len": dict(getattr(self, "_lam", None) or {})}
             metrics["dopt/progress_fixed"] = rec["progress"] if rec["progress"] is not None else float("nan")
             metrics["sgo/think_budget_target"] = rate_t
             metrics["sgo/think_budget_anchor"] = rate_a
@@ -405,11 +479,15 @@ class SgoTrainerSync(DoptTrainerSync):
                 Z += len(th) + len(an)
         Z = max(Z, 1.0)
 
-        # Delta and the OPD coefficients
+        # Delta of every scored token (pass 1)
+        from dopt_rl import sgo_len as SL
         d_raw = defaultdict(list)
         d_clp = defaultdict(list)
+        d_pos = defaultdict(list)                           # gate 5: raw think Delta by think position, per family
         sc_all = []
         opd_rows = 0
+        dth: Dict[int, list] = {}
+        dan: Dict[int, list] = {}
         for i in tgt:
             x = info[i]
             o = self._sgo_T.get(keys[i])
@@ -419,33 +497,57 @@ class SgoTrainerSync(DoptTrainerSync):
             lpT = o["lp"]
             psT = o["pstop"]
             sp_i = span[i]
+            dth[i], dan[i] = [], []
             for p in sp_i["th"]:
                 if p >= len(lpT) or not math.isfinite(lpT[p]):
                     continue
                 pt = min(float(psT[p]), 1.0 - 1e-6)
                 dl = (lpT[p] - math.log1p(-pt)) - (float(lp[i, p]) - float(log1m(sp[i, p])))
                 d_raw[(x["fam"], "think")].append(dl)
-                if x["bad0"]:
-                    dl = min(0.0, dl)
-                d_clp[(x["fam"], "think")].append(dl)
-                sc_all.append(dl)
-                c = x["g_eff"] * dl / Z
-                A[i, p] += c
-                Bc[i, p] -= c
+                for lo, hi in SL.POS_BINS:
+                    if lo <= p < hi:
+                        d_pos[f"{x['fam']}|{lo}-{hi}"].append(dl)
+                dth[i].append((p, dl))
             for p in sp_i["an"]:
                 if p >= len(lpT) or not math.isfinite(lpT[p]):
                     continue
                 dl = lpT[p] - float(lp[i, p])
                 d_raw[(x["fam"], "answer")].append(dl)
+                dan[i].append((p, dl))
+        # sgo1L Part C (gate 1): b_f = mean Delta over the scored think tokens of the rows without bad_0, per family and
+        # update (a constant: no gradient); those tokens get Delta - b_f; bad_0 rows keep min(0, Delta) uncentred; answer
+        # tokens are not centred and keep their clamps
+        bsum = defaultdict(lambda: [0.0, 0])
+        for i, v in dth.items():
+            if not info[i]["bad0"]:
+                bs = bsum[info[i]["fam"]]
+                bs[0] += sum(dl for _, dl in v)
+                bs[1] += len(v)
+        b_f = {f: (s / n if n else 0.0) for f, (s, n) in bsum.items()}
+        # the OPD coefficients (pass 2)
+        A_opd = torch.zeros_like(m)
+        for i, v in dth.items():
+            x = info[i]
+            for p, dl in v:
+                dl = min(0.0, dl) if x["bad0"] else dl - b_f.get(x["fam"], 0.0)
+                d_clp[(x["fam"], "think")].append(dl)
+                sc_all.append(dl)
+                c = x["g_eff"] * dl / Z
+                A_opd[i, p] += c
+                Bc[i, p] -= c
+        for i, v in dan.items():
+            x = info[i]
+            for p, dl in v:
                 if x["bad0"]:
                     dl = min(0.0, dl)
                 elif x["win_clean"]:
                     dl = max(0.0, dl)
                 d_clp[(x["fam"], "answer")].append(dl)
                 sc_all.append(dl)
-                A[i, p] += x["g_eff"] * dl / Z
+                A_opd[i, p] += x["g_eff"] * dl / Z
+        A += A_opd
 
-        # sigma_OPD (EMA .2 of the RMS of the scored Delta; the first update starts it)
+        # sigma_OPD (EMA .2 of the RMS of the Delta actually used: centred / clamped; the first update starts it)
         rms = float(np.sqrt(np.mean(np.square(sc_all)))) if sc_all else None
         if rms is not None:
             self.sigma = rms if self.sigma is None else (1.0 - SIGMA_BETA) * float(self.sigma) + SIGMA_BETA * rms
@@ -461,12 +563,44 @@ class SgoTrainerSync(DoptTrainerSync):
         for i in tgt:
             grp[info[i]["uid"]].append(i)
         ut = {}
+        A_val = torch.zeros_like(m)
         for g_, ix in grp.items():
             mu = float(np.mean([u[i] for i in ix]))
             for i in ix:
                 ut[i] = u[i] - mu
                 if float(Ltok[i]) > 0:
-                    A[i] += m[i] * (ut[i] / (G * float(Ltok[i])))
+                    A_val[i] += m[i] * (ut[i] / (G * float(Ltok[i])))
+        A += A_val
+
+        # sgo1L Part B: L_len = -(lambda_k sigma_OPD / |G|) sum_i (l~_i / max(|T_i|, 1)) sum_{t in T_i} log pi(y_t), T_i = the
+        # j = 0 row's think positions and its </think> when closed; e_i = 1 on budget_any or bad_0, else
+        # max(0, z_i - z_0) / (L_max - z_0) with z_i the row's think length; l~_i = -(e_i - mean of e over its group)
+        lam = float((getattr(self, "_lam", None) or {}).get("lambda", 0.0))
+        if int((getattr(self, "_lam", None) or {}).get("step", -1)) != int(self.global_steps):
+            raise RuntimeError("sgo1L: lambda_k of this update was not computed")
+        A_len = torch.zeros_like(m)
+        e = {}
+        for i in tgt:
+            x = info[i]
+            z = int(span[i]["tc"])
+            e[i] = 1.0 if (x["budget_any"] or x["bad0"]) else SL.hinge(z)
+        lt = {}
+        for g_, ix in grp.items():
+            me = float(np.mean([e[i] for i in ix]))
+            for i in ix:
+                lt[i] = -(e[i] - me)
+                tc, n = int(span[i]["tc"]), int(span[i]["n"])
+                hi = min(tc + 1, n, L) if tc < n else min(n, L)        # </think> at tc when closed
+                Ti = m[i, :hi]
+                nT = float(Ti.sum())
+                if lam > 0.0 and nT > 0:
+                    A_len[i, :hi] += Ti * (lam * sig * lt[i] / (G * max(nT, 1.0)))
+        A += A_len
+        # |coefficient| of each term over the batch (the coefficients on log pi / log(1 - p) / the KL terms, x N later)
+        self._sgo_coef = {"b_f": b_f, "e_mean": float(np.mean(list(e.values()))) if e else None,
+                          "l_abs_mean": float(np.mean([abs(v) for v in lt.values()])) if lt else None,
+                          "opd": float(A_opd.abs().sum()), "val": float(A_val.abs().sum()),
+                          "len": float(A_len.abs().sum())}
 
         # KL weights and the stop-KL weight
         Z_tgt = float(sum(float(Ltok[i]) for i in tgt)) or 1.0
@@ -479,6 +613,22 @@ class SgoTrainerSync(DoptTrainerSync):
             zf[info[i]["fam"]] += float(Ltok[i])
         for i in anc:
             W[i] = m[i] * (self.beta_anc / max(zf[info[i]["fam"]], 1.0))
+        # sgo1L (gate 5): share of |coefficient| of the length term. The KL term's coefficient on log pi(y_t) is
+        # W_t |1 - pi_ref / pi| (low_var_kl's derivative at the old pass); the stop-Bernoulli KL term is not included.
+        try:
+            r_ = (rlp - lp).clamp(-20, 20)
+            kl_eff = float((W * (1.0 - torch.exp(r_)).abs() * m).sum())
+            c = self._sgo_coef
+            c["kl_eff"] = kl_eff
+            tot_lp = c["opd"] + c["val"] + c["len"]
+            c["share_len_logpi"] = c["len"] / tot_lp if tot_lp > 0 else 0.0
+            c["share_len_all"] = c["len"] / (tot_lp + kl_eff) if (tot_lp + kl_eff) > 0 else 0.0
+            c["share_opd_all"] = c["opd"] / (tot_lp + kl_eff) if (tot_lp + kl_eff) > 0 else 0.0
+            metrics["sgo/len_share"] = c["share_len_all"]
+            for f_, v in c["b_f"].items():
+                metrics[f"sgo/b_f/{f_}"] = v
+        except Exception:                                   # noqa: BLE001  a record must never stop the step
+            logger.exception("sgo1L: coefficient shares failed")
 
         out = TensorDict({"advantages": response_to_nested((A * N).float(), nested_mask),
                           "returns": response_to_nested((A * N).float(), nested_mask),
@@ -490,7 +640,7 @@ class SgoTrainerSync(DoptTrainerSync):
         # records (amendment 7)
         try:
             self._sgo_records(keys, info, tgt, anc, span, m, lp, sp, rlp, rsp, resp, d_raw, d_clp, Z, Z_tgt, zf, N,
-                              rms, sig, opd_rows, metrics)
+                              rms, sig, opd_rows, metrics, d_pos)
         except Exception:                                   # noqa: BLE001  a record must never stop the step
             logger.exception("sgo1: records failed")
         fields = list(put.fields) if getattr(put, "fields", None) is not None else None
@@ -498,16 +648,22 @@ class SgoTrainerSync(DoptTrainerSync):
                            extra_info=dict(getattr(batch, "extra_info", None) or {}))
 
     def _sgo_records(self, keys, info, tgt, anc, span, m, lp, sp, rlp, rsp, resp, d_raw, d_clp, Z, Z_tgt, zf, N, rms,
-                     sig, opd_rows, metrics):
+                     sig, opd_rows, metrics, d_pos=None):
         def st(v):
             return {"n": len(v), "mean": float(np.mean(v)) if v else None,
                     "rms": float(np.sqrt(np.mean(np.square(v)))) if v else None}
+        from dopt_rl import sgo_len as SL
+        # sgo1L (gate 5): b_f, lambda_k, I_k, r_k, |coefficient| shares, think lengths j = 0 / j >= 1, Delta by position
+        len_rec = {"lambda": dict(getattr(self, "_lam", None) or {}), "coef": dict(getattr(self, "_sgo_coef", None) or {}),
+                   "think_len": dict(getattr(self, "_sgo_lenrec", None) or {}),
+                   "delta_by_pos": {k: st(v) for k, v in sorted((d_pos or {}).items())},
+                   "teacher_suffix": SL.TEACHER_SUFFIX}
 
         rec = {"step": int(self.global_steps), "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "N": N, "Z_OPD": Z,
                "Z_tgt": Z_tgt, "Z_anchor": dict(zf), "sigma_OPD": sig, "rms_delta": rms, "opd_rows": opd_rows,
                "target_rows": len(tgt), "anchor_rows": len(anc),
                "delta_raw": {f"{f}|{s}": st(v) for (f, s), v in d_raw.items()},
-               "delta_clamped": {f"{f}|{s}": st(v) for (f, s), v in d_clp.items()}}
+               "delta_clamped": {f"{f}|{s}": st(v) for (f, s), v in d_clp.items()}, "sgo_len": len_rec}
         # KL (low_var_kl of the old pass against the reference) per family; anchors per anchor family
         kl = defaultdict(list)
         stop_shift = defaultdict(list)
