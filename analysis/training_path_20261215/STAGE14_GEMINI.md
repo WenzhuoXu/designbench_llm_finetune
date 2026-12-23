@@ -335,3 +335,61 @@ Because Stage 14 (`gpk1`) uses `27B`-discovered actions inside its guided bridge
     used. The expected effect is not a result.
 
 **Own target:** T4 finished S_40, paired, against fcr1g17. T1pub is the second target. Stage 15 as in section 6 follows it.
+
+---
+
+# Coordinator's change to the guided replies (12-23, 08:10); it wins over section 3.2 B and gate amendments 1, 3 and 4 where they differ
+
+**What the first bridge build showed** (593 states, 4 candidates each, `gpk1_build/bridge`, `bridge2`).
+- Asked to explain a fixed move, the 9B often argues for another one. T4_board_0038, passed every filter: the text works out
+  that copper fill is the effective choice and that PGS sheets are poor; the attached action adds eight PGS sheets. T4_board_0005:
+  the text settles on 1.0 mm, the attached action is 0.6 mm. Such a row trains a reply whose action contradicts its reasoning.
+- About half of the texts mention the given move as given ("the first suggested edit").
+- Closed texts are short (median 1,300 to 1,660 tokens), so a length floor at the family's q25 removes three quarters of them.
+- 21 states were left, none in T1pub|improve.
+
+**New form: the guided sibling decides for itself.**
+1. **Hint, in the generation prompt only.** From the 27B's verified move take the parent design and what it touches: verbs and
+   their targets (component, region, member, device), with every value removed. Example: "From design #3 it is worth looking at:
+   ADD_SPREADER on C2, D2." No value, no statement that anything is decided, no request to justify. The model reasons and chooses.
+2. **The reply is kept whole:** thinking, rationale and its own ACTION and PARENT, exactly as generated. Nothing is attached or
+   replaced. The harness executes that action; the current policy continues (amendment 1); the simulator's return decides.
+   A_g > 0 against the unguided siblings (amendment 2) is what admits it to training, on the unmodified prompt.
+3. **Sampler:** the same as the RL rollouts (T 1, top-p .95, top-k 20, presence 1.5, two requests), so the style is the 9B's own.
+   Thinking capped at the family's median unguided length; a reply not closed by then is dropped.
+4. **Filters:** closed; parses as a valid answer; no mention of a hint (both leak rules, on thinking and rationale). The length floor,
+   the repeat, bullet, forecast-share, move-count, native, lift and greedy rules are removed: the first four came from a style the
+   sampler no longer produces, the last three only made sense for an attached action. The forecast mask in the loss stays.
+5. **8 candidates per state**, all that pass are stored; each draw of a state takes 2 at random without replacement.
+6. **rho_g = 1.** The length parity belonged to the paired contrast that amendment 2 removed.
+Unchanged: turns, held-aside 20 %, cells, quotas, retirement, KL, anchors, stopping, start weights, own target.
+
+Published form: privileged information in the rollout prompt only, training on the plain prompt (Off-Context GRPO 2607.19313, HINT
+2510.09388, which prefers short pointers to answers for the same reason). The taper 4pi/(pi+.1) bounds the weight of tokens the plain
+prompt finds unlikely, which is the failure that paper reports without its correction.
+
+---
+
+# Final form of the guided replies (12-23, after `STAGE14_ATTACK.md`); wins over the section above where they differ
+
+1. **Hint content.** Parent, verbs and targets, plus what makes the move what it is, computed from the stored move against its parent
+   design: material and sheet type verbatim; rotation angle verbatim; for every numeric edit its direction (increase / decrease) and a
+   range of the ratio, the ranges being the tertiles of the ratios of all admitted 27B moves of that family, written as numbers
+   ("by a factor of 1.4 to 2.6"); for a placement or sink move the named board cell the part goes to, and the direction when it stays in
+   its cell. No exact value or coordinate.
+2. **Weight of a guided token:** the importance ratio r_t = pi_theta(y_t | plain prompt) / pi_ref(y_t | hinted prompt), with the PPO clip:
+   gradient weight r_t where r_t <= 1.2, zero above. pi_ref(y_t | hinted prompt) is stored at build time without the presence penalty.
+   This replaces the taper 4 pi/(pi + .1), which gives .33 to 1.0 to tokens the plain prompt finds unlikely (p .01 to .20).
+   Forecast mask unchanged. (Off-Context GRPO's own correction.)
+3. **Admission and advantage.** A guided row trains only if its first decision is clean, D_g = 0, G_g > 0 and G_g is larger than every
+   unguided G+ of the group. A_g = (G_g - J_K(unguided G+)) x the cell's multiplier, J_K the pass@K value of the unguided siblings with
+   the cell's K. Two admitted rows of one state count one half each. Reason: with a negative mean of D the earlier rule trained refused
+   or useless guided rows, and it kept paying on states the model already solves.
+4. **Retirement** counts only on updates where a guided sibling has G_g > 0 and D_g = 0.
+5. **Text filters on the plain prompt:** closed; valid parse; both leak rules; distinct moves >= q25 of the cell; mean likelihood of the
+   thinking >= q25 of the unguided replies; and the greedy answer after this thinking, on the plain prompt, names the reply's OWN parent
+   and verb set. The last one removes replies whose action came from the hint and not from the thinking.
+6. **First decision checked at build time** on CPU: accepted by the environment (not refused, not a revisit), and for T1pub|improve the
+   structural gate holds.
+7. **Thinking cap = the median unguided length of the cell**, not of the family. Gemini's q75 is not taken: after stage 13 the guided rows
+   must not be a source of longer replies.
