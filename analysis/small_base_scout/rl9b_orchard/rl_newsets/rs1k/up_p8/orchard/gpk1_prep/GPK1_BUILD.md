@@ -1,0 +1,66 @@
+# gpk1 build (path stage 14, 12-23): readings of STAGE14_GEMINI.md against the code
+
+Spec: `analysis/training_path_20261215/STAGE14_GEMINI.md`. The coordinator's gate (amendments 1-10) wins over the text above it.
+Orchard paths: `R9=/project/community/wxu2/dopt_b1_9b`.
+
+## Chain stages (sorted order)
+
+| stage | body | what it does |
+|---|---|---|
+| `98y4a_gpk1coll_27b` | `gpk1_coll/run_gpk1c_orch.sh` | Filler: the 27B Stream 2 collection (98wf form). It holds the GPUs until `gpk1_coll/STOP` (written by `install_gpk1b.sh`) or a 10 h ceiling. |
+| `98y4b_gpk1bridge_9b` | `gpk1_bcode/run_gpk1b_orch.sh` | Bridge generation with merged_fcr1g17. A: render on CPU; B: 4 vLLM shards, one per GPU; C: filters and pools. Output: `gpk1_build/bridge`. |
+| `98z1_gpk1_9b` | `gpk1_s/run_98z_gpk1.sh` | Training with `impl_gpk1`; run dir `gpk1`. |
+| `98z2_evalgpk1_9b` | `gpk1_s/eval_gpk1.sh` | Held-out evaluation in the 98q form. Reference: fcr1g17, stored. Own target: T4 finished S_40, paired. |
+
+## Data
+
+- **Turns** (`extract_gpk1.py`): `build_sgo_pools.main` (sgo1's admission rule, unchanged; this copy is identical to `sgo1_build`'s) runs over every finished Stream 1 / Stream 2 root:
+  - Orchard: `cbd1_s1/s1/roots`, `cbd1_s2/s2/roots`, `sgo1_coll/s13/roots`;
+  - drc: `cbd1/s1/roots` (36 roots with stage files) and `sgo1c/s13/roots` (137 DONE roots), copied to `gpk1_build/drc_s1`, `drc_s13`.
+
+  Each admitted state gets the 27B's winning first move a_k*, read from the stored stage json: `a_star = "ACTION: ...\nPARENT: #p"`, plus its verb, parameter count and the T1pub|improve gate flag.
+- **Quartiles** (`quartiles_gpk1.py`): fcr1g17's own j = 0 unguided replies on the train split, from sgo1 / sgo1L rollouts step 1. Per family: token length, repeats, bullets, forecast share, distinct moves. Output: `gpk1_build/quartiles_fcr1g17.json`.
+  - Native log-likelihood q25 is taken from the bridge stage's own unguided reply z_u on the same states. Reason: the stored rollout log-probs carry presence 1.5.
+- **Bridges** (`bridge_gen.py`, `bridge_select.py`):
+  - Per state, 4 guided traces at T .8 / top-p .95 / presence 0, max tokens = family median + 1. The prompt is the unmodified render plus a training-only suffix that states the decided call.
+  - One unguided z_u per state, with the RL sampler: T 1 / top-p .95 / top-k 20 / presence 1.5.
+  - Filters (amendment 4):
+    - text inside fcr1g17's range: length in [q25, median]; repeats, bullets and forecast share ≤ q75; distinct moves ≥ q25;
+    - native log-likelihood ≥ q25;
+    - leakage regex;
+    - lift = act(z) − act(z_u) > 0;
+    - the greedy answer after z on the unmodified prompt names PARENT = a_k*'s parent and the same verb.
+  - Keep the top ≤ 2 by J = ½ native + ½ act.
+- **Held aside:** 20 % of the admitted states, chosen by `md5(prefix_id) % 5 == 0` and never used as bridges. They form `fixed_27b.jsonl`.
+
+## Readings (spec text that does not fit the code as written)
+
+1. **Answer format.** The harness parser (format v2, `dopt/parse.py parse_answer`) requires a non-empty rationale, then `ACTION:`, then `PARENT: #id`. A bare `PARENT/ACTION` answer is rejected as malformed.
+   - The guided answer y_g's answer part is therefore fcr1g17's own greedy rationale (generated after z on the unmodified prompt) followed by a_k*'s ACTION and PARENT, built with `dopt.parse.canonical_answer`.
+   - y_g = z + CLOSE + that answer + `<|im_end|>`, every token trained.
+2. **bypass_mode.** The spec says `bypass_mode: true`. The sampler's log-probs are penalised (presence 1.5), so old log-probs are recomputed at T = 1 without penalty (bypass false). This is sgo1's reading (its amendment 3) and is unchanged.
+3. **LUFFY term.** The update takes exactly one optimizer step on the full batch (ppo_mini_batch_size 68 × n 8 = 544 rows ≥ the kept rows, ppo_epochs 1). At that step the actor equals the old pass, so the gradient of ρ_g m_fc 4π/(π+γ) A_g / Z_PG equals the coefficient ρ_g m_fc A_g 4γπ_old/(π_old+γ)² / Z_PG on log π.
+   - That coefficient is written into the advantages tensor of the existing `dopt_sgo` loss, with sgo_b = sgo_stopw = 0.
+4. **Valuer.** `sgo_value.window_value` (beam_collect.oracle, as sgo1b; amendment 8) values every target window.
+   - pool_pkb1 fixed states have no stored start value sv. For T4 they get `beam_collect.start_value`'s own value: `_t4_value` over the episode's start tree `ep.nodes[:n0]`, computed in the harness at op_end.
+   - The T1pub|improve gate (SET_M or ≥ 2 distinct parameters at j = 0) is applied in the trainer from the j = 0 action. It zeroes G and leaves D.
+5. **Guided sessions (amendment 1).** The guided first reply is executed in the simulator by the harness like any reply. The current policy continues for the cell's remaining calls, valued by the same window value.
+   - With one admitted trace, sessions 6 and 7 both carry it. Their returns are averaged and only session 6's row trains.
+6. **Baselines (amendment 2).**
+   - Unguided: `adv._ret_terms(G, D, K_cell)` over the valued unguided siblings. The cell's σ is an EMA .2 of RMS(A_ret) over contrasting groups, saved per step in `gpk_sigma.json`, so a repeated step reads the state of the step before it.
+   - x = β/max(σ, β) A_ret, re-centred to zero sum. u is group-centred: ramp 6,400 → 8,000 to −.010, and −.010 on a model failure.
+   - Guided: A_g = (G_g + D_g − mean unguided (G + D)) × the same multiplier. Trained only if A_g > 0.
+   - Retirement: n_match ≥ 2. Improve cells: valid and G + D ≥ the mean of the valued guided sessions. Repair cells: valid and G > 0.
+7. **ρ_g (amendment 3)** = mean response length of the group's unguided j = 0 rows / |y_g|, no clip.
+8. **Sampler (amendment 7).** RL rollouts use `agent_loops_9b_pkb1.yaml` (T 1, top-p .95, top-k 20, presence 1.5, two-request decisions), as pkb1's rollouts. Presence penalty found:
+   - pkb1: 1.5 (`impl_pkb1/configs/agent_loops_9b_pkb1.yaml`);
+   - fcr1: 1.5 (`impl_mfr1/configs/b1_9b_fcr1.yaml:406` points to the same loop config);
+   - sgo1: 1.5 (`impl_sgo1L/configs/b1_9b_sgo1.yaml:173`, same loop config).
+   - The bridges' own sampler (T .8, presence 0) is the spec's 3.2 B text.
+9. **Overlap (amendment 8).** sgo1L2's early passes run without the teacher: the rollout cache, balance, old-logp and reference passes on the kept rows run while the deferred value files arrive. The kept rows do not depend on the values: all j = 0 rows, guided rows included (coefficient 0 when A_g ≤ 0).
+10. **Batch.** 96 slots per update:
+    - T4|imp 12 fixed + 12 bridge, T4|rep 8 + 8, T1|rep 8 + 8, T1|imp 4 + 4;
+    - 16 T2pub anchors, and 16 T3 anchors (12 improve + 4 repair, as sgo1);
+    - n = 8.
+    - Fixed slots alternate between pool_pkb1 and `fixed_27b`. A bridge cell with no unretired state gives its slot to the fixed half (amendment 5).
+11. **Progress.** `progress.jsonl` mode `gpg_gpk1`. It holds pkb1's stratum-balanced v_hat = (n/K²) s_i + D_i over the fixed starts' unguided siblings (strata with ≥ 4 values), and one pooled think-budget rate over target turns and anchor replies (amendment 6). The rule is W 6, first decision at 18.

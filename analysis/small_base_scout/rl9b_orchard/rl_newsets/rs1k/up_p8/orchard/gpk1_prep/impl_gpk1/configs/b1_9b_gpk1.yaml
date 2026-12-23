@@ -1,0 +1,262 @@
+# gpk1 (path stage 14, 12-23): STAGE14_GEMINI.md with the coordinator gate and amendments 1-10. impl_sgo1L2's b1_9b_sgo1.yaml
+# with these changes (gpk1_prep/GPK1_BUILD.md):
+#   entry point                dopt_rl.trainer_gpk1 (GpkTrainerSync: returns, guided rows, per-token coefficients; no teacher)
+#   dopt                       dopt.gpk (beta_kl .05, beta_anc .05, u_bad .010, gamma .1)
+#   data                       pool_gpk1.GpkPoolDataset, train_batch_size 96 (64 targets: 32 fixed + 32 bridge; 16 T2pub + 16 T3
+#                              anchors); dopt_bridge_pool / dopt_fixed_pkb1 / dopt_fixed_27b
+#   rollout.n                  8 (bridge starts: sessions 6-7 guided); ppo_mini_batch_size 68 (544 rows >= the kept rows of an
+#                              update: 64 x 8 + 32; one optimizer step per update)
+#   env                        no teacher variables (DOPT_SGO_TEACHER_TOK / URLS / THINK_OPEN removed: harness_worker renders no x_T)
+#   loss dopt_sgo with sgo_b = sgo_stopw = 0 (the trainer writes only A and the KL weights), bypass_mode false, kl 1.0, lr 1e-5,
+#   betas [.9, .95], r64 / a128, sampler T 1 / top-p .95 / top-k 20 / presence 1.5 (agent_loops_9b_pkb1.yaml): unchanged
+# ---- sgo1 header (kept) ----
+# sgo1 (path stage 13, 12-22): STAGE13_GEMINI_v2.md with the coordinator gate and amendments 1-10. impl_mfr1's
+# b1_9b_mfr1.yaml with these changes (sgo1_prep/SGO1_BUILD.md):
+#   entry point                dopt_rl.trainer_sgo (SgoTrainerSync: gate, teacher pass, per-token coefficients)
+#   model.path                 merged_fcr1g17 (= pi_ref: the KL reference is the adapter-off pass); fresh LoRA r64 / alpha 128
+#   dopt                       exr1 / cbr1 / fcr1 / pkpo keys removed; dopt.sgo (beta_kl .05, beta_anc .50, u_bad .20)
+#   bypass_mode                false: old log-probs recomputed at T = 1 without penalties (amendment 3)
+#   data                       pool_sgo.SgoPoolDataset, train_batch_size 80 (48 targets, 16 T2pub + 16 T3 anchors)
+#   rollout.n                  4; ppo_mini_batch_size 56 (224 rows, one optimizer step per update)
+#   loss                       dopt_sgo (losses_sgo.py), kl_loss_coef 1 (weights per token in rollout_is_weights)
+#   lr 1e-5, betas [.9, .95], clip 1.0, constant schedule: unchanged
+hydra:
+  searchpath:
+    - pkg://verl.trainer.config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+# ── dopt_rl's own keys (NEW, read by dopt_rl.trainer.DoptTrainerSync) ────────────────────────────
+dopt:
+  mode: gpg                           # the V1 sync GPG path of DoptTrainerSync (trainer_gpk1.py replaces its gate and coefficients)
+  run_dir: ${oc.env:DOPT_B1_RUN}
+  trigger_step: 1
+  trigger_line_per_day: 0             # owner 12-03: GPG whatever its rate (no pair-mode switch); the rate is still logged
+  adv_version: b1                     # unused by trainer_sgo.py (it writes its own coefficients); b1 needs no pkpo_K
+  keep_branch_rows: false
+  gpk:                                # STAGE14_GEMINI.md 3.3-3.4 with the coordinator gate (trainer_gpk1.py module docstring)
+    beta_kl: 0.05                     # L_KL-tgt on B_on and the trust-region multiplier beta / max(sigma_cell, beta)
+    beta_anc: 0.05                    # L_KL-anc per anchor family (T2pub, T3), un-diluted
+    u_bad: 0.010                      # 0.20 beta_KL (DAPO overlong ramp 6,400 -> 8,000 and model failures)
+    gamma: 0.1                        # LUFFY taper 4 pi / (pi + gamma)
+
+algorithm:
+  adv_estimator: dopt_b1          # free string (trainer/config/algorithm.py); not "gae", so no critic (trainer/ppo/utils.py need_critic)
+  gamma: 0.95                     # GiGPO App. E.1; read by DoptTrainerSync (discount per counted call)
+  norm_adv_by_std_in_grpo: false  # no per-group std scaling (spec_v1 section 7)
+  use_kl_in_reward: false
+  rollout_correction:
+    bypass_mode: false            # sgo1 (amendment 3): old_log_probs recomputed by the trainer at T = 1 without penalties; was
+                                  # cap1 (12-08 20:35): old_log_probs = rollout log-probs, no recompute pass (run2: 301 s of 2,268 s
+                                  # per update). Loss and gradient unchanged: dopt_gpg is -log_prob * A, old_log_prob enters only
+                                  # its no-grad metrics (ppo_kl, clipfrac: now rollout vs trainer); no IS weights (rollout_is null);
+                                  # v1 trainer_base.py:1643-1649 only copies rollout_log_probs (no loss_mode override, unlike the
+                                  # legacy apply_bypass_mode); LoRA dropout 0. Lost: the actor/entropy metric of that pass.
+                                  # run2: false (12-05 evening; 27B: true): presence_penalty 1.5 makes the sampler's log-probs penalised
+                                  # ones, so old_log_probs are recomputed by the trainer (v1/trainer_base.py:1652-) and
+                                  # ppo_kl / clipfrac_mb* (dopt_rl/losses.py), which the lr rule reads, compare trainer with
+                                  # trainer. The dopt_gpg gradient does not use old_log_probs. The stock IS step (1766-1772) is
+                                  # in trainer_base._compute_advantage, which DoptTrainerSync replaces, so no IS weights either way.
+    rollout_is: null              # no IS weights: the gpg loss ignores old_log_probs (core_algos.py:1707-1740)
+  filter_groups:
+    enable: false                 # zero-advantage rows are dropped in DoptTrainerSync._balance_batch instead
+
+data:
+  train_files: ${oc.env:DOPT_B1_POOL}/pool.jsonl
+  val_files: ${oc.env:DOPT_B1_POOL}/pool.jsonl
+  train_batch_size: 96            # gpk1: 64 target starts x 8 sessions + 32 anchor starts x 1 reply (pool_gpk1.py SCHED)
+  val_batch_size: 4               # the val loader is built but never iterated (test_freq -1, val_before_train false)
+  dataloader_num_workers: 0       # sampler state stays in the trainer process (v1/trainer_base.py:744-751)
+  shuffle: false                  # SequentialSampler: item % 96 is the slot of the update (pool_gpk1.py)
+  max_prompt_length: 121856
+  max_response_length: 9216
+  filter_overlong_prompts: false
+  custom_cls:
+    path: pkg://dopt_rl.pool_gpk1
+    name: GpkPoolDataset
+  dopt_virtual_len: 10000000      # read by GpkPoolDataset
+  dopt_bridge_pool: ${oc.env:DOPT_GPK_BRIDGES}       # gpk1_build/bridge/bridges.jsonl (bridge starts with their guided traces)
+  dopt_fixed_pkb1: ${oc.env:DOPT_GPK_FIXED_PKB1}     # pool_pkb1/pool.jsonl (fixed starts, T4 / T1pub entries)
+  dopt_fixed_27b: ${oc.env:DOPT_GPK_FIXED_27B}       # gpk1_build/bridge/fixed_27b.jsonl (the 20 % of admitted 27B states held aside)
+  dopt_anchor_pool: ${oc.env:DOPT_SGO_T2PUB_ANCHORS}   # mfr1_prep/anchor_t2pub/pool.jsonl (T2pub anchors)
+  dopt_t3_anchor_pool: ${oc.env:DOPT_SGO_T3_ANCHORS}   # pool_pkb1/pool.jsonl (T3 entries: anchors)
+
+actor_rollout_ref:
+  hybrid_engine: true             # colocated actor + rollout (ppo_trainer.yaml:60)
+  model:
+    path: ${oc.env:QWEN38_27B}
+    lora_rank: 64                 # FSDP engine keys off the top-level lora_rank (workers/engine/fsdp/transformer_impl.py:162)
+    lora_alpha: 128               # 12-03 22:35 (owner: lr too low for ~36 steps/day): alpha/r = 2 as pref1; fresh LoRA, B = 0
+    target_modules: [in_proj_qkv, in_proj_z, in_proj_a, in_proj_b, out_proj, q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+    lora_adapter_path: null       # v3: fresh adapter (PEFT default init, B = 0): the update-0 policy is the base
+    external_lib: dopt_rl.losses_sgo   # sgo1: imports dopt_rl.losses (KL row weights) and registers dopt_sgo + the </think> outputs; was
+                                  # dopt_rl.losses # registers dopt_gpg in every trainer worker (transformer_impl.py:214)
+    use_remove_padding: true
+    use_fused_kernels: true       # 12-03: log-probs without materialising [tokens x 248k vocab] logits (OOM in update 1: 12.6 GiB
+    fused_kernel_options:         #   for logits/temperature at 32k tokens/GPU); qwen3_5 has torch/triton backends (monkey_patch.py)
+      impl_backend: triton
+    enable_gradient_checkpointing: true
+    lora:
+      merge: true                 # merged bf16 sync, vLLM without LoRA (vllm_async_server.py:448-466); issue #6782 / PR #7014.
+                                  # The first sync streams the base (+ zero-effect fresh adapter) before the first rollout
+                                  # (trainer_sync.py:31-33; transformer_impl.py:1014-1019, 1067-1096)
+  actor:
+    strategy: fsdp2
+    ppo_mini_batch_size: 68       # gpk1: x n 8 = 544 rows >= the kept rows of an update (64 x 8 + 32 anchors) = one optimizer step
+                                  # 1,536 by upsample_batch_to_divisible_size, padding_utils.py:153; ~750 padding rows of 128 tokens,
+                                  # zero advantage). Memory per micro-batch is unchanged (use_dynamic_bsz, 32,768 tokens per GPU;
+                                  # forward_backward_batch drops each micro-batch's model output, transformer_impl.py:772-776).
+                                  # run1: 96 (384 rows, 3 steps per update)
+    ppo_epochs: 1
+    shuffle: true                 # 12-04: the 260 padding rows sat in the last mini-batch (124 real rows of 384); a seeded shuffle spreads them over the 3 steps
+    use_dynamic_bsz: true
+    ppo_max_token_len_per_gpu: 32768   # x SP 4 = 131072 >= longest row (workers/engine/utils.py:108-111); MAX_MODEL_LEN 131072 since 12-03 05:30
+    loss_agg_mode: token-mean     # pkb1 (STAGE6_GEMINI.md 2.2 C; impl_t4d1's value)
+    policy_loss:
+      loss_mode: dopt_sgo         # sgo1: losses_sgo.py (OPD + L_val on log pi, think on log pi^cont, stop Bern-KL); was dopt_gpg_fcr1 # fcr1: luffy's terms x row weight, KL x row weight; exr1: LUFFY on replayed tokens, gpg elsewhere; = veRL gpg (-A * log pi) + policy-change metrics (dopt_rl/losses.py); pair mode uses it too
+    use_kl_loss: true             # rs1k: KL to the start; reference under LoRA = model.path without the adapter (v1/trainer_base.py:235-238) = cs3 (merged_run3)
+    kl_loss_coef: 1.0             # sgo1: beta / Z per token rides in rollout_is_weights (trainer_sgo.py); was 0.05 # rs1k (decision 12-14): t4d1c's value (run2k's)
+    kl_loss_type: low_var_kl
+    entropy_coeff: 0
+    calculate_entropy: false
+    grad_clip: 1.0
+    use_torch_compile: false
+    optim:
+      lr: 1.0e-5                  # run2 (coordinator 12-06 20:35): one step per update at 1e-5; alpha x lr = 2x Tinker's Qwen3.5-9B
+                                  # RL recipe (alpha 32, lr 2e-5, one step per 1,024 rollouts; analysis/dopt_b1/lr_lit.md:34, :105-107).
+                                  # run1 text follows: GPG. (alpha/r) x lr = 4e-5 per step: 8x the first setting (5e-6); between pref1's run mean (3e-5) and
+                                  # its peak (6e-5), because GPG has no reference anchor and holds lr constant. pref1's total LoRA movement
+                                  # is reached in ~160 steps (~4.5 days at 36 steps/day). Pair mode overrides lr 3e-5.
+      lr_warmup_steps: -1         # no warm-up. veRL steps the scheduler once per UPDATE and lr_lambda(0) = 0
+                                  # (torch_functional.py:782-785), so N warm-up steps = update 1 at lr 0 and N updates of ramp
+      lr_warmup_steps_ratio: 0.0
+      lr_scheduler_type: constant
+      betas: [0.9, 0.95]          # 9B (12-05 evening; 27B: veRL default [0.9, 0.999]): Tinker's Qwen3.5-9B RL recipe
+                                  # (analysis/dopt_b1/lr_lit.md L10: Adam b1 0.9, b2 0.95). FSDPOptimizerConfig.betas
+                                  # (workers/config/optimizer.py:52) -> build_optimizer (:333) -> torch AdamW
+      weight_decay: 0.0
+      clip_grad: 1.0              # the engine clips with optimizer_config.clip_grad (transformer_impl.py:810-815)
+    fsdp_config:
+      model_dtype: fp32           # fp32 LoRA master weights; bf16 would round away 1e-5 steps
+      ulysses_sequence_parallel_size: 4   # dp = 1, 16k tokens per GPU, the SFT layout (vet_infra.md 1c)
+      param_offload: true
+      optimizer_offload: true
+      use_torch_compile: false
+    checkpoint:
+      save_contents: [model, optimizer, extra]
+      save_lora_only: true        # NEW in yaml, CheckpointConfig field (trainer/config/config.py:37-49): adapter only,
+                                  # ~5.6 GB per save with the optimizer state instead of ~113 GB with the fp32 base
+                                  # (utils/checkpoint/fsdp_checkpoint_manager.py:408-434)
+  rollout:
+    name: vllm
+    mode: async
+    tensor_model_parallel_size: 1 # 9B: four TP1 replicas (rollout world 4 / TP 1); 27B: one TP4 engine (kshot3_infra_vet L223)
+    gpu_memory_utilization: 0.75  # 12-03: at 0.9 the kv_cache wake-up after update 1's training step ran out of memory
+                                  # (the trainer leaves a few GB on each GPU after its step); 0.75 leaves ~12 GB per GPU
+    free_cache_engine: true
+    enable_sleep_mode: true       # NEW in yaml, dataclass field (workers/config/rollout.py:308)
+    enforce_eager: false
+    disable_log_stats: false      # fcr1d: vLLM's 10 s engine stats (running / waiting, KV usage, prefix hits, preemptions)
+    max_model_len: 131072         # = dopt.context.MAX_MODEL_LEN (raised from 65536 on 12-03 for T3 128-member frames), which the harness worker fits against
+    max_num_seqs: 64              # 9B, per replica: 0.75 x 80 GB - ~19 GB bf16 weights - ~3 GB graphs ~ 38 GB KV ~ 1.2 M tokens
+                                  # (drc: 2,090,983 tokens in ~64 GiB) ~ 50 sequences at ~23k; 512 sessions / 4 replicas = 128 each
+                                  # (27B: 128 on one TP4 engine, ~115 fit its ~54 GB pool at ctx ~26.5k)
+    max_num_batched_tokens: 16384
+    enable_prefix_caching: true   # rollout.yaml:98 default; siblings share the branch prompt; hits logged per decision
+    load_format: safetensors      # docs/advance/ppo_lora.rst:37
+    temperature: 1.0              # = the 9B measurement sampler (dopt9b_measure.sh: T 1.0 / top-p .95 / top-k 20 / presence 1.5)
+    top_p: 0.95
+    top_k: 20
+    n: 8                          # gpk1: N = 8 sessions per start (bridge starts: 6 unguided + 2 guided; anchors: session 0 only)
+    calculate_log_probs: true     # fills rollout_log_probs (copied into old_log_probs only in bypass mode, off for the 9B)
+    log_prob_use_dynamic_bsz: true
+    log_prob_max_token_len_per_gpu: 32768   # = actor.ppo_max_token_len_per_gpu; x SP 4 = 131072. The actor's infer budget
+                                  # (engine_workers.py:659-661 infer_max_token_len_per_gpu), used by every compute_log_prob
+                                  # pass of pair mode; seqlen_balancing.rearrange_micro_batches asserts max_token_len >= longest row
+    checkpoint_engine:
+      update_weights_bucket_megabytes: 6144
+    engine_kwargs:
+      vllm:
+        compilation_config:       # kshot3 fix for the FlashInfer JIT failure at TP>1 (kshot3_infra_vet L192)
+          pass_config:
+            fuse_allreduce_rms: false
+            enable_sp: false
+            fuse_gemm_comms: false
+    agent:
+      num_workers: 16
+      agent_loop_config_path: ${oc.env:DOPT_B1_CONFIGS}/agent_loops_9b_pkb1.yaml   # sgo1: same loop config (dopt_rl.agent_loop of impl_sgo1)   # presence_penalty 1.5: two-request decisions
+      default_agent_loop: dopt_b1
+
+reward:
+  num_workers: 1                  # reward is set inside the agent loop; the reward loop never runs (agent_loop.py _compute_score)
+
+trainer:
+  use_v1: true
+  v1:
+    trainer_mode: sync            # V1 branches on this string (trainer_base.py:154, 732, 1005, 1500); DoptTaskRunner
+                                  # runs DoptTrainerSync directly
+  n_gpus_per_node: 4
+  nnodes: 1
+  val_before_train: false
+  test_freq: -1
+  total_epochs: 1000
+  total_training_steps: 100000    # rs1: no fixed length (the progress rule ends the stage; b1_stage_9b.sh raises it if reached). cap1: hard cap 20 updates (coordinator 12-08 20:35); constant lr, no warm-up, so the cap
+                                  # does not change the schedule; the progress rule (W 24) cannot stop before 72. run2: 100000
+  save_freq: 1
+  max_actor_ckpt_to_keep: 2       # rotation (ppo_trainer.yaml:220; trainer_base.py _save_checkpoint)
+  resume_mode: auto
+  logger: [console]
+  project_name: dopt
+  experiment_name: ${oc.env:DOPT_B1_EXP,b1_gpg}
+  default_local_dir: ${oc.env:DOPT_B1_CKPT}
+
+ray_kwargs:
+  ray_init:
+    num_cpus: ${oc.decode:${oc.env:DOPT_B1_CPUS}}
+    _temp_dir: ${oc.env:DOPT_B1_RAY_TMP}   # NEW, ray.init kwarg: a per-job Ray session dir on the node
+    runtime_env:
+      env_vars:                   # NEW; merged with veRL's defaults (main_ppo.py run_ppo). dopt_rl.trainer.main resolves
+                                  # the config first: run_ppo passes ray_init to ray.init via to_container(resolve=False)
+                                  # (main_ppo.py:75-78), which would ship these interpolations as literal strings
+        PYTHONPATH: ${oc.env:DOPT_B1_PYTHONPATH}
+        DOPT_B1_RUN: ${oc.env:DOPT_B1_RUN}
+        DOPT_B1_ROLLOUT_DIR: ${oc.env:DOPT_B1_ROLLOUT_DIR}
+        DOPT_AGENT_THREADS: ${oc.env:DOPT_AGENT_THREADS}
+        HF_HUB_OFFLINE: "1"
+        TRANSFORMERS_OFFLINE: "1"
+        # solver bundle (source $DOPT_SOLVERS/env.sh): the families read these in the harness workers, which the
+        # agent-loop workers start under DOPT_PYTHON (dopt_rl/harness_worker.py)
+        DOPT_SOLVERS: ${oc.env:DOPT_SOLVERS}
+        DOPT_PYTHON: ${oc.env:DOPT_PYTHON}
+        DOPT_NGSPICE: ${oc.env:DOPT_NGSPICE}
+        DOPT_XFOIL: ${oc.env:DOPT_XFOIL}
+        DOPT_PDK: ${oc.env:DOPT_PDK}
+        DOPT_SLIC_BIN: ${oc.env:DOPT_SLIC_BIN}
+        SLIC_REPO: ${oc.env:SLIC_REPO}
+        DOPT_LOADBENCH_TB: ${oc.env:DOPT_LOADBENCH_TB}
+        DOPT_ANALOGGYM: ${oc.env:DOPT_ANALOGGYM}
+        DOPT_AGFEAS: ${oc.env:DOPT_AGFEAS,""}   # rs1: T1pub solver stack (dopt/families/t1pub_analog/env.py AGFEAS)
+        AGF_TMP: ${oc.env:AGF_TMP,"/tmp"}       # rs1: per-job directory of the T1pub ngspice decks (agfeas_eval.py evaluate)
+        DOPT_LS_CACHE: ${oc.env:DOPT_B1_RUN}/lsearch_cache          # imp1: local-search cache (dopt_rl/lsearch.py value)
+        DOPT_LS_SEED: /project/community/wxu2/dopt_b1_9b/pool_imp1c/lsearch_seed:/project/community/wxu2/dopt_b1_9b/imp1d_prep/lsearch_cache:/project/community/wxu2/dopt_b1_9b/imp1/lsearch_cache   # pkb1: stage 5's searches (read only)
+        DOPT_T4D1_KIT: ${oc.env:DOPT_T4D1_KIT}                 # fin_t4d1.py, t4d1_score.py and their modules (stdeval session's kit)
+        DOPT_T4D1_FIN_CACHE: ${oc.env:DOPT_T4D1_FIN_CACHE}     # <run>/fin_cache: one result file per (problem, design key)
+        DOPT_T4D1_FIN_PYTHON: ${oc.env:DOPT_T4D1_FIN_PYTHON}   # the bundle python
+        DOPT_T4D1_FIN_SITE: ${oc.env:DOPT_T4D1_FIN_SITE,""}    # directory holding quadprog for that python
+        DOPT_PKB1_T3_KIT: ${oc.env:DOPT_PKB1_T3_KIT}           # pkb1: fin_t3.py, fin_t3f.py, fin_bundle/harness -> harness_rs1
+        DOPT_PKB1_T3_FIN_CACHE: ${oc.env:DOPT_PKB1_T3_FIN_CACHE}   # pkb1: <run>/fin_cache_t3
+        DOPT_T1P_CACHE: ${oc.env:DOPT_B1_RUN}/op1p_cache           # txr1: the one-pass operator's own cache (dopt_rl/t1tree.py)
+        DOPT_T1P_QTABLE: ${oc.env:DOPT_B1_CONFIGS}/q_table_fcr1.json   # exr1: T1pub (txr1) + T3 / T2pub record levels of the repair join
+        DOPT_EXR1_STABLE: ${oc.env:DOPT_B1_CONFIGS}/s_table_exr1.json   # exr1: design-0 objective of T3 / T2pub problems (t1tree._scale)
+        DOPT_SGO_STOP_ID: ${oc.env:DOPT_SGO_STOP_ID}           # sgo1: '</think>' id (losses_sgo.py)
+        DOPT_SGO_BC_DIR: ${oc.env:DOPT_SGO_BC_DIR}             # sgo1: beam_collect.py (sgo_value.py, read only)
+        DOPT_SGO_EOS_IDS: ${oc.env:DOPT_SGO_EOS_IDS}
+        DOPT_TXR1_DEFER: "1"   # txr1e: sessions hand back their rows at their last reply; operator waits + harness end finish in the background (agent_loop.py)
+        DOPT_LS_ASYNC: "1"                                          # imp1d: lsv1 searches outside the harness step
+        DOPT_LS_SLOTS: "48"   # imp1d: spawned searches running at once on the node = the harness processes (16 agent-loop workers x DOPT_AGENT_THREADS 3), the most update 1 could run at once
+        DOPT_LS_SPAWN_LOG: ${oc.env:DOPT_B1_RUN}/logs/lsearch_spawn.log   # imp1d: output of the spawned searches
+        DOPT_LS_STABLE: ${oc.env:DOPT_B1_CONFIGS}/s_table_imp1.json  # imp1: the frozen per-circuit scale s
+        NPY_DISABLE_CPU_FEATURES: ${oc.env:NPY_DISABLE_CPU_FEATURES,""}   # 9B: env_pinned.sh numerics in the harness workers
+        OPENBLAS_CORETYPE: ${oc.env:OPENBLAS_CORETYPE,""}
