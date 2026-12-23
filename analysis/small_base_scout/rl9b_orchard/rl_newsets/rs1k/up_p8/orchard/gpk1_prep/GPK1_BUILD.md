@@ -94,3 +94,7 @@ Coverage (states with a reply / non-held): T1pub|improve 53/113 = .469, T1pub|re
 T4|repair 56/87 = .644 -> release false; 98zc_gpk1c_9b and 98zd_evalgpk1c_9b aborted HOLD at 09:12 (both .done; a release needs
 new stage names). Pass rates (each over the previous filter), all: T1i .160 (closed .563, leak .709, native .814, gate .507),
 T1r .241, T4i .271, T4r .273. 1,176 replies; verb set = 27B: .621 / .313 / .620 / .368. Texts: gpk1_build/bridge4_examples/.
+
+Release (coordinator, 12-23 after the hold): bridge4 as it is, no filter loosened. gpk1_s5 = gpk1_s4 without the release check,
+run dir gpk1c2, eval gpk1c2_eval; stages 98ze_gpk1c2_9b (START 09:15:48; pool_gpk1c frozen: 396 bridge states + 143 fixed 27B)
+and 98zf_evalgpk1c2_9b (reference fcr1g17).
