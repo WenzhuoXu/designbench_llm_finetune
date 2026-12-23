@@ -119,3 +119,10 @@ Changes (impl_sgo1b = impl_sgo1 with two files replaced; run dir sgo1b resumes s
   trainer's resume), records <= K with the think rate recomputed.
 Stages: 98x3_sgo1b_9b (body sgo1b_s/run_98x_sgo1b.sh, needs sgo1/DONE) and 98y3_evalsgo1b_9b (output sgo1b_eval);
 98y2_evalsgo1_9b is held by sgo1_eval/STOP. Walk passed 20:43 (WALK_OK3).
+
+12-22 22:33 (coordinator 22:55): 98x3_sgo1b_9b.sh and 98y3_evalsgo1b_9b.sh held in the chain's stages/ as *.sh.held
+(chain_v3 runs only stages/*.sh without .done / .failed; md5s in sgo1_build/MD5_install_sgo1.txt); a method repair comes
+on top of sgo1b. seed_sgo1b.py now takes --step N (any saved step: local checkpoint, else the run's Drive copy;
+0 = merged_fcr1g17 + fresh LoRA, caches only) and opt-in --reuse-gen / --reuse-teacher for update N+1's cached
+generation / teacher pass (off by default: a repair to x_T or the loss may make them stale); the body reads SEED_ARGS
+from the stage dir's SEED.env. Dry runs on sgo1 for N = newest (3), 2, 1, 0 resolve; Drive holds global_step_1-3.

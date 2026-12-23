@@ -114,7 +114,8 @@ log "pool: $(wc -l < $POOL/pool.jsonl) states ($(python3 -c "import json,collect
 # sgo1b: resume sgo1 from its newest saved checkpoint (coordinator 12-22 20:35), once
 if [ ! -e $RUN/SEEDED.json ]; then
   [ -e $R9/sgo1/DONE ] || abort "$R9/sgo1/DONE missing: sgo1 (stage 98x2_sgo1_9b) has not stopped"
-  python3 $X/seed_sgo1b.py $R9/sgo1 $RUN > $RUN/checks/seed.log 2>&1 || abort "seed_sgo1b.py failed ($(tail -1 $RUN/checks/seed.log | cut -c1-300))"
+  SEED_ARGS=""; [ -s $X/SEED.env ] && source $X/SEED.env   # SEED_ARGS: --step N (0 = merged_fcr1g17), --reuse-gen, --reuse-teacher
+  python3 $X/seed_sgo1b.py $R9/sgo1 $RUN $SEED_ARGS > $RUN/checks/seed.log 2>&1 || abort "seed_sgo1b.py failed ($(tail -1 $RUN/checks/seed.log | cut -c1-300))"
   log "seeded from $R9/sgo1: $(head -c 600 $RUN/checks/seed.log)"
 fi
 # the teacher weights on this node (the collection's copy when present; verified as 98wf does)
