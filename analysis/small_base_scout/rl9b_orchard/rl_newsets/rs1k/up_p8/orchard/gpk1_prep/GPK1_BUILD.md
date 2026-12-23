@@ -109,3 +109,12 @@ Guided rows executed / admitted: T1i 7/0, T1r 11/1, T4i 20/3, T4r 12/0; r_t mean
 impl_gpk1d (sgo_defer.py; harness_worker op end returns "sgo_pending" + op sgo_value; agent_loop awaits after release;
 DOPT_GPK_SGO_DEFER=1): same window_value, same caches. Switch: STOP_REQUEST "gpk1d switch" after checkpoint 1; stage
 98ze2_gpk1d_9b (gpk1_s6) moved DONE / STOP_REQUEST aside and resumed gpk1c2 from step 1 at 11:00. Update 2: GPUs 100 %.
+
+## gpk1c2 update 2 and impl_gpk1e (12-23)
+
+Update 2 (impl_gpk1d): step 2,875 s; gen 1,692 s (3,514 tok/s, 0.56 of cap1); balance head 581 s = rollout cache save 111 s
+(CPU, GPUs idle) + old 171 s + ref 138 s + value wait 161 s; update_actor 552 s. impl_gpk1e (trainer_gpk1.py only): the
+rollout cache is copied and written in a thread during the early GPU passes (same file, same contents), joined before the
+advantages. Body gpk1_s7, stage entry 98ze1_gpk1e_9b installed at the job boundary 193954 -> 194452
+(orchard_copies/v4/install_gpk1e.sh UPLOAD_DIR entries). readouts/guided_table.py: per cell over updates S1..S2, guided rows
+executed / admitted / tied / below the best unguided G+, and the 27B's stored R_T against it.
