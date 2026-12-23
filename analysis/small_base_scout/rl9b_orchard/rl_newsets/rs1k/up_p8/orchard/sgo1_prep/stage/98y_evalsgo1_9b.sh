@@ -1,5 +1,5 @@
 #!/bin/bash
-# 98y_evalsgo1_9b (sgo1, 12-22): held-out measurement of path stage 13 (STAGE13_GEMINI_v2.md, gate amendments 8-10), stage
+# 98y2_evalsgo1_9b (sgo1, 12-22; installed as 98y2 after 98y_evalsgo1_9b ended on the missing sgo1/DONE of the misnamed 98x): held-out measurement of path stage 13 (STAGE13_GEMINI_v2.md, gate amendments 8-10), stage
 # 98we_evalcbd1_9b with every cbd1 name written sgo1: sgo1's last checkpoint before its stop (amendment 9) merged on its start
 # merged_fcr1g17; own target (amendment 10) T4 paired finished S_40 total against M_RL = fcr1g17 with (b) beside it; every
 # family's raw tables beside it against fcr1g17, cbr1g7, pkb1g18 and cs3, held-out think-budget rate per family.
@@ -31,7 +31,7 @@
 # not stopped (cbd1/DONE missing) / GPUs not free; 75 chain USR1 (resumable); other = eval_sgo1.sh's rc.
 set -uo pipefail
 W=/project/community/wxu2; R9=$W/dopt_b1_9b; P=$R9/rs1_prep; EVD=$R9/sgo1_eval; I5=$R9/sgo1_s; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
-ME=98y_evalsgo1_9b
+ME=98y2_evalsgo1_9b
 log() { echo "=== $(date '+%F %T') [$ME] $*"; }
 UB=$CHAIN_DIR/code/usr1_boundary.sh
 [ -f $UB ] || { log "ABORT: $UB missing"; mkdir -p $EVD; date > $EVD/ABORTED; echo "$(date '+%F %T') stage $ME ABORT (exit 0; sgo1_eval/ABORTED)" >> $CHAIN_DIR/LOG.txt; exit 0; }
@@ -39,7 +39,7 @@ UB=$CHAIN_DIR/code/usr1_boundary.sh
 ub_guard $ME
 [ -e $EVD/STOP ] && { log "sgo1_eval/STOP present: nothing to do"; exit 0; }
 (cd $I5 && md5sum -c --quiet MD5SUMS_evalsgo1) || { log "ABORT: MD5SUMS_evalsgo1 check failed"; mkdir -p $EVD; date > $EVD/ABORTED; echo "$(date '+%F %T') stage $ME ABORT (exit 0; sgo1_eval/ABORTED)" >> $CHAIN_DIR/LOG.txt; exit 0; }
-[ -e $R9/sgo1/DONE ] || { log "ABORT: $R9/sgo1/DONE missing; stage 98x_sgo1_9b has not finished (sgo1/ABORTED or HOLD)"; mkdir -p $EVD; date > $EVD/ABORTED; echo "$(date '+%F %T') stage $ME ABORT (exit 0; sgo1_eval/ABORTED)" >> $CHAIN_DIR/LOG.txt; exit 0; }
+[ -e $R9/sgo1/DONE ] || { log "ABORT: $R9/sgo1/DONE missing; stage 98x2_sgo1_9b has not finished (sgo1/ABORTED or HOLD)"; mkdir -p $EVD; date > $EVD/ABORTED; echo "$(date '+%F %T') stage $ME ABORT (exit 0; sgo1_eval/ABORTED)" >> $CHAIN_DIR/LOG.txt; exit 0; }
 for i in $(seq 1 20); do
   busy=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1 >= 5000' | wc -l)
   [ "$busy" -eq 0 ] && break; sleep 30

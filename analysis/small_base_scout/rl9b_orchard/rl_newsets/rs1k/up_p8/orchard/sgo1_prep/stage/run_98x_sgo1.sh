@@ -1,5 +1,5 @@
 #!/bin/bash
-# run_98x_sgo1.sh: body of chain stage 98x_sgo1_9b = path stage 13, sgo1 (coordinator 12-22; STAGE13_GEMINI_v2.md with the
+# run_98x_sgo1.sh: body of chain stage 98x2_sgo1_9b = path stage 13, sgo1 (coordinator 12-22; STAGE13_GEMINI_v2.md with the
 # coordinator gate, amendments 1-10). Built from cbd1_prep/run_98v5e_cbd1.sh.
 #   code     $R9/impl_sgo1 (= impl_mfr1 + dopt_rl/{trainer_sgo, losses_sgo, pool_sgo, teacher_worker, sgo_value,
 #            sgo_forecast}.py, dopt_rl/{agent_loop, harness_worker}.py (sgo1 paragraphs), configs/b1_9b_sgo1.yaml,
@@ -20,7 +20,7 @@ R9=$W/dopt_b1_9b
 CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
 P=$R9/rs1_prep
 PK=$R9/pkb1_prep
-X=${SGO1_WALK_X:-$R9/sgo1_s}
+X=${SGO1_WALK_X:-$R9/sgo1_s2}
 IMPL=$R9/impl_sgo1
 HARN=$R9/harness_rs1
 POOL=$R9/pool_sgo1
@@ -30,7 +30,7 @@ SITE=$R9/t4d1_prep/site
 KIT3=$PK/kit_t3
 T1C=$R9/lab27/t1c
 D1=$R9/cbd1_s1
-ME=98x_sgo1_9b
+ME=98x2_sgo1_9b
 log() { echo "=== $(date '+%F %T') [$ME] $*"; }
 mkdir -p $RUN/checks $RUN/logs $RUN/fin_cache $RUN/fin_cache_t3 $RUN/op1p_cache
 abort() { log "ABORT: $*"; echo "$(date '+%F %T') $*" > $RUN/ABORTED

@@ -54,5 +54,5 @@ echo 'M=sgo; export DOPT_SGO_TEACHER_URLS=http://127.0.0.1:1,http://127.0.0.1:2 
 echo 'echo "== 3. config, pool draws, loss, trainer, teacher client, vLLM flags under $VPY in the stage shell (cwd $RUN)"' >> $RUN/sgo_stage_head.sh
 echo 'cd $RUN && $VPY '$X'/walk_sgo.py $IMPL/configs $CONFIG_NAME 2>&1 | grep -v "Warning\|warn("; exit ${PIPESTATUS[0]}' >> $RUN/sgo_stage_head.sh
 bash $RUN/sgo_stage_head.sh; rc=$?; echo "rc=$rc"
-[ $rc -eq 0 ] && date > $B/WALK_OK
+[ $rc -eq 0 ] && date > $B/${WALK_MARK:-WALK_OK}
 exit $rc

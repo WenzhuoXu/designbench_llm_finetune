@@ -61,5 +61,29 @@ chain)
   put $(f sgo1_prep/stage/98y_evalsgo1_9b.sh) $S/98y_evalsgo1_9b.sh
   md5sum $S/98x_sgo1_9b.sh $S/98y_evalsgo1_9b.sh $X/MD5_stage.txt $X/MD5SUMS_evalsgo1 $I/MD5SUMS | tee -a $B/MD5_install_sgo1.txt
   LC_ALL=C.UTF-8 ls $S | sed -n '/98w/,$p' ;;
-*) echo "MODE impl | stage | chain" >&2; exit 2 ;;
+s2)
+  # 12-22 19:10: 98x_sgo1_9b aborted at its first check (its entry read X=$R9/sgo1e, a name substitution of the generated
+  # entry) and 98y_evalsgo1_9b then ended on the missing sgo1/DONE; both are done in the chain. sgo1_s2 = sgo1_s's SPEC.env,
+  # START.env and walk files with the body whose ME is 98x2_sgo1_9b; entries 98x2_sgo1_9b.sh (X = sgo1_s2) and
+  # 98y2_evalsgo1_9b.sh (eval files stay in sgo1_s). sgo1_s and the done stages are not touched.
+  X2=$R9/sgo1_s2
+  [ ! -e $X2 ] && [ ! -e $R9/sgo1 ] || { echo "$X2 or $R9/sgo1 exists" >&2; exit 3; }
+  for s in 98x2_sgo1_9b.sh 98y2_evalsgo1_9b.sh; do [ ! -e $S/$s ] || { echo "$S/$s exists" >&2; exit 3; }; done
+  mkdir -p $X2.tmp
+  put $(f sgo1_prep/stage/run_98x_sgo1.sh) $X2.tmp/run_98x_sgo1.sh
+  for w in walk_98x.sh walk_sgo.py tok_align_sgo.py; do put $(f sgo1_prep/stage/$w) $X2.tmp/$w; done
+  cp $X/SPEC.env $X/START.env $X2.tmp/
+  ( cd $X2.tmp && md5sum run_98x_sgo1.sh SPEC.env START.env > MD5_stage.txt )
+  mv $X2.tmp $X2
+  echo "$(date '+%F %T') stage2 $(md5sum < $X2/MD5_stage.txt | cut -c1-32) $X2" | tee -a $B/MD5_install_sgo1.txt ;;
+s2chain)
+  X2=$R9/sgo1_s2
+  [ -s $B/WALK_OK2 ] && [ $B/WALK_OK2 -nt $X2/MD5_stage.txt ] || { echo "walk of $X2 missing ($B/WALK_OK2)" >&2; exit 3; }
+  for s in 98x2_sgo1_9b.sh 98y2_evalsgo1_9b.sh; do [ ! -e $S/$s ] || { echo "$S/$s exists" >&2; exit 3; }; done
+  [ ! -e $R9/sgo1_eval/ABORTED ] || mv $R9/sgo1_eval/ABORTED $R9/sgo1_eval/ABORTED_98y_evalsgo1_9b_entry.txt
+  put $(f sgo1_prep/stage/stage_98x_sgo1_9b.sh) $S/98x2_sgo1_9b.sh
+  put $(f sgo1_prep/stage/98y_evalsgo1_9b.sh) $S/98y2_evalsgo1_9b.sh
+  md5sum $S/98x2_sgo1_9b.sh $S/98y2_evalsgo1_9b.sh $X2/MD5_stage.txt | tee -a $B/MD5_install_sgo1.txt
+  LC_ALL=C.UTF-8 ls $S | sed -n '/98wf/,$p' ;;
+*) echo "MODE impl | stage | chain | s2 | s2chain" >&2; exit 2 ;;
 esac
