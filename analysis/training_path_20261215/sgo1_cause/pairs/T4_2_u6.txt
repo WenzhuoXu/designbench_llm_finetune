@@ -1,0 +1,117 @@
+Let me carefully compute component dimensions and footprint bounds.
+
+Components:
+- U1 CPU: 13.6 x 10.3 mm (w x h at rot0). So width=13.6, height=10.3. At center (x,y): left = x - 6.8, right = x + 6.8, bottom = y - 5.15, top = y + 5.15.
+- U2 DRAM: 9.8 x 7.5 mm. w=9.8, h=7.5. At center (x,y): left=x-4.9, right=x+4.9, bottom=y-3.75, top=y+3.75. Rot90 swaps: w=7.5, h=9.8.
+- U3 PA: 5.6 x 4.1 mm. left=x-2.8, right=x+2.8, bottom=y-2.05, top=y+2.05.
+- U4 MOSFET: 6.6 x 5.8 mm. left=x-3.3, right=x+3.3, bottom=y-2.9, top=y+2.9.
+
+Spacing: footprints must be 1 mm apart AND stay 1 mm inside board edge (so within 1..boardedge-1, i.e., for each component x_left >= 1, x_right <= 152, y_bottom >= 1, y_top <= 104) AND clear of rail (rail x 0..33.4 — no component may sit on it, so all components must have x_left >= 33.4? Actually "must not overlap" refers to pads; "The rail is the clamp zone: no component may sit on it." So components must be outside rail x>=33.4, plus 1mm clearance from board edges: left >= 1? Actually placement rules: footprints stay 1 mm inside the board edge. Board edge is x=0 and x=153. Component must be 1mm inside board edge → x_left >= 1. But also clear of rail x 0..33.4 → x_left >= 33.4. Since 33.4 > 1, the binding constraint is x_left >= 33.4.)
+
+So x_left >= 33.4. And component right <= 152. y between 1 and 104.
+
+Also pad S1 15.8 x 17.3. Pad must lie inside rail x 0..33.4, y 0..105. So pad x_center in [1/... wait pad half-width = 7.9, half-height = 8.65. Must be inside rail: x_center ∈ [7.9, 25.5], y_center ∈ [8.65, 96.35]. Currently S1 at (16.7,52.5), x_span 8.8..24.6, y_span 43.85..61.15. Good.
+
+Now the earlier refusals: I placed multiple components stacked vertically but with insufficient vertical gaps. The issue is that components are at same x=40.3 and their vertical positions were too close. Let me compute needed gaps when at same x.
+
+Actually let's think about what matters most: bring heat sources near the cold plate pad S1 at x ~ 8.8..24.6. Components need x_left >= 33.4, so closest x_center for a component is 33.4 + w/2.
+
+Wait, the components can't go into the rail region x<=33.4. So they're on the right side starting at x_left=33.4. That's far from the pad which ends at x=24.6. Gap between pad right edge (24.6) and component left edge (33.4) = 8.8 mm minimum. Hmm.
+
+But actually the pad is under the board at x 0..33.4 area. The components are on the board surface above the rail. Heat from component travels through board to the sink pad. So distance between component and pad matters.
+
+Let me reconsider: can we put the pad near x_max 25.5? Yes, pad x_center max = 33.4 - 7.9 = 25.5. Currently 16.7. Moving to 25.5 gets closer to components.
+
+Hmm, but actually the problem: components can't be on the rail. So component x_left >= 33.4. Minimum gap to pad is 33.4 - 24.6 = 8.8. That's fixed regardless.
+
+Alternatively, we could increase heat path efficiency via copper fill / spreader sheets.
+
+But wait—can the pad be placed at larger y? The pad y-center in [8.65, 96.35]. We can place pad anywhere in the rail.
+
+Now, key insight: The board is only 1.6mm thick, k=11.3 W/mK low. Heat must travel through board to reach pad. If we use copper fill (k up to 200.7) in regions, it spreads laterally much better. Or add high-k spreader sheets (PGS k=1000, very thin, expensive though). Copper sheet k=390.
+
+Mass constraint 2.46 g total. Density: Cu 8960, Al 2700, PGS 2100. Region areas: columns 30.6mm wide, rows 26.25mm tall. Area per cell = 30.6*26.25 = 803.25 mm^2 = 8.0325 cm^2. 
+
+Copper fill: fill fraction f, copper replaces laminate over board volume. Mass added = f * area * thickness_board * (rho_Cu - rho_lam) = f * 8.0325cm^2 * 0.16cm * (8.96-1.85) g/cm^3 = f*8.0325*0.16*7.11 = f*9.158 g. That's huge per full-fill! Even one region at f=0.2 would be 1.83g. Hmm. Wait that seems like big mass. Let me recompute. Board thickness 1.6 mm = 0.16 cm. Area 8.0325 cm^2. Volume 1.2852 cm^3. f*(8960-1850)=f*7110 g/cm^3... times 1.2852 = f*9.14 g. Yes. So copper fill is very heavy. To stay under 2.46g we can afford at most total fill fraction sum*9.14 across all regions ≤2.46 → sum f ≤ 0.27. Very restrictive.
+
+Copper sheet: t mm, area 8.0325 cm^2, density 8.96 g/cm^3. Mass = t(cm)*8.0325*8.96. For t=0.035mm=0.0035cm: 0.0035*8.0325*8.96=0.253 g per region. t=2mm=0.2cm: 0.2*8.0325*8.96=14.4g. Too heavy. So copper sheet limited: t such that mass≤2.46: 0.0035 to... t≤2.46/(8.0325*8.96)=0.0349cm=0.349mm. Actually t range 0.035..2mm but mass limits to ~0.35mm for a single region. That's tight.
+
+Al sheet: density 2.7 g/cm^3. t*8.0325*2.7. t=0.1mm=0.01cm: 0.01*8.0325*2.7=0.217g per region. Up to t where 8.0325*2.7*t_cm=2.46 → t_cm=0.1146→0.115mm. Range 0.1..3mm, so basically 0.1-0.115mm allowed for one region mass-wise.
+
+PGS: 2.1 g/cm^3. t*8.0325*2.1. t=0.017mm=0.0017cm: 0.0017*8.0325*2.1=0.0289g. Max t: 2.46/(8.0325*2.1)=0.1463cm=1.46mm but range only 0.017..0.1mm. So t≤0.1mm. t=0.1: 0.1*8.0325*2.1=1.687g per region. So can stack PGS on maybe 1 region (~1.7g).
+
+Costs:
+Cu sheet: 0.05 USD/cm^2 + 0.1 USD/cm^2 per mm. Per region: 8.0325*(0.05 + 0.1*t_mm). For t=0.035: 8.0325*(0.05+0.0035)=8.0325*0.0535=0.4297 USD. For t=0.35 (max by mass): 8.0325*(0.05+0.035)=8.0325*0.085=0.6828 USD.
+Al: 0.04 + 0.03*t_mm. t=0.1: 8.0325*(0.04+0.003)=8.0325*0.043=0.3454 USD.
+PGS: 0.45 + 2.5*t_mm. t=0.017: 8.0325*(0.45+0.0425)=8.0325*0.4925=3.956 USD. Expensive. t=0.1: 8.0325*(0.45+0.25)=8.0325*0.70=5.62USD.
+
+Copper fill cost: 0.25 USD/cm^2 * f. Per region: 8.0325*0.25*f = 2.008*f USD. Full fill f=1: 2.008 USD but mass 9.14g.
+
+OK so mass is very constraining. Need careful design.
+
+Strategy: The biggest thermal issue is U1 (5.4W) sitting far from pad. Need to improve lateral spreading between component (x~33.4+) and pad (x~25.5). Actually wait—if I move pad to x=25.5, and keep U1 at x_left=33.4 (center ~40), the horizontal distance is still 8.8mm. But if I cluster all components near x=33.4-40, then U3 (near y=pad y) etc. The main challenge is vertical and horizontal separation.
+
+Actually, the most efficient approach might be to rely on the cold plate pad being large (15.8x17.3 = 273 mm²) collecting lots of heat. Heat goes down through board directly below pad or via conduction. If component sits directly above pad, heat goes straight down to pad. But components can't be on the rail (x<33.4). Pad occupies x 8.8..24.6. So components can't be directly above pad horizontally. They must be at x≥33.4, above the "gap".
+
+Wait but the pad is at x 8.8..24.6 (with x_center 16.7 or 25.5). Components start at x=33.4. So there's an empty strip of board from x=24.6 to 33.4 between pad and component. Heat from component has to travel horizontally through board to get under the pad. That's the bottleneck.
+
+Alternative: Could we extend the rail/pad? No, pad must be inside rail x0..33.4.
+
+Hmm. What if we place pad at x=25.5 (rightmost) and place components just at x_left=33.4. Then the minimum heat path is ~8.8 mm horizontally. With copper fill/spreader that could be acceptable.
+
+Let me think about mass budget more cleverly. Instead of filling whole regions, maybe only partially fill the region adjacent. Or use sheets.
+
+Actually, let's reconsider: The requirement is Tj_U1 ≤ 100, currently 176.8. That's way off. Big margin needed. Probably best approach is to put a high-k spreader sheet over the critical region (A1/B1/C1/D1) bridging from pad to components, plus copper fill locally.
+
+But mass is tight (2.46g). Let's target: use one copper sheet over the column A/B/C/D (which covers the pad and components' left edge), say a few cells.
+
+Actually the pad is at x ~16.7..25.5, spanning rows (y 43.85..61.15, i.e., row boundary at 52.5). Rows: 1: 0..26.25, 2: 26.25..52.5, 3: 52.5..78.75, 4: 78.75..105. Columns: A: 0..30.6, B: 30.6..61.2, C:61.2..91.8, D:91.8..122.4, E:122.4..153.
+
+Pad spans x 8.8..24.6 (in col A), y 43.85..61.15 (row 2 & boundary). So pad is in A2 mostly.
+
+If components are at x≥33.4, they're in column B (B starts 30.6). So components in col B. Bridge from col A to B.
+
+Best: apply spreader sheets / copper fill across col B near components and col A under pad.
+
+Let me think: maybe simplest robust solution first. Try placing components tightly around pad, then evaluate temperature with a copper sheet. Let's do a first feasible-ish layout and add minimal material, evaluate.
+
+Actually, given mass constraint, let me try copper sheet only on a few relevant cells and see temperatures, since copper sheet is strong k=390 and cheap.
+
+Let me plan a compact layout in column B (x 30.6..61.2). Place U1, U3, U4, U2 in column B, spread in y. Put copper sheet over col B cells (B1,B2,B3,B4) and col A cells where possible.
+
+Hmm but copper sheet mass: if I want t=0.35mm (max mass), that's 1.7g per region. For 8 regions that'd be ~13.7g. Way over. So copper sheet can't be applied broadly. Only a couple cells.
+
+Alternatively copper fill small f in a couple cells: mass per region at f=0.1: 0.914g. At f=0.25: 2.29g. One cell at f=0.2 gives 1.83g. Could combine a few partial fills.
+
+Given complexity, let me just try a simple configuration and check feasibility with zero material first (just placement) to understand how close we get. If placement alone isn't feasible (likely, as thermal), we'll add minimal sheets/fill.
+
+Actually #0 without any changes had 3 violations. Placing components near the pad should reduce temps significantly. Let me try a good placement with zero material and see.
+
+Placement: keep pad at S1(25.5, 52.5) (max x). Place components in col B (x_start 33.4), spread vertically around y=52.5.
+
+Component centers x = 33.4 + w/2:
+- U1 w=13.6 → x=40.2, half-height 5.15
+- U4 w=6.6 → x=36.7
+- U3 w=5.6 → x=36.2
+- U2 w=9.8 → x=39.3
+
+Vertical spacing: need 1mm gaps and 1mm board edge. Let me arrange:
+Row around y: 
+U1 (10.3 tall) center 52.5 → y 47.35..57.65
+Need U4 above/below with 1mm gap. U4 5.8 tall. If U4 center 47.0 → y 44.1..49.9, gap to U1 bottom 47.35 = 0.45 <1. Need center ≥ 44.1... let's set U4 center 46.9 → bottom 43.9, gap to 47.35 = 3.45 ok, top 49.9 gap to U1... fine.
+U3 4.1 tall. Place below U4: center 41.0 → y 39.9..42.1, gap to U4 bottom 43.9 = 1.8 ok. 
+U2 7.5 tall. Place above U1: center 60.0 → y 56.25..63.75, gap to U1 top 57.65 = 1.45 ok. Top 63.75 < 104 yes, gap to board edge fine.
+
+Check all x_left >=33.4:
+U1 x=40.2, left=33.4 ✓
+U4 x=36.7, left=33.4 ✓
+U3 x=36.2, left=33.4 ✓
+U2 x=39.3, left=33.4 ✓
+
+Now pad S1 at x 8.8..24.6, y 43.85..61.15. Does it conflict with anything? Rail x0..33.4. Pad inside rail fine. Components at x>=33.4 don't overlap pad (pad right edge 24.6 < component left 33.4). OK.
+
+This layout keeps everything in column B, clustered near pad. Let me evaluate this with zero material first to gauge improvement.
+
+Bundle: MOVE_SINK(S1,25.5,52.5); PLACE(U1,40.2,52.5); PLACE(U4,36.7,46.9); PLACE(U3,36.2,41.0); PLACE(U2,39.3,60.0).
+
+That's my call 6.

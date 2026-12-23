@@ -1,0 +1,56 @@
+I'm at design #32. Offset 0.648 mV (need ≤0.5), Ts 5 µs (need ≤1), PM ok, gain ok, PSRR/CMRR ok, vn ok, TC ok, area ok.
+
+Offset improved with higher mirror multiplier: m=16 → 0.648, m=32 → 0.34 but gain collapsed. I need offset < 0.5, so push mirror to ~20-24. But raising mirror hurts gain and could kill gain. Let me think — at #32 gain is 121 dB, plenty of margin above 100 dB. So I can afford some gain loss for offset reduction. Mirror m higher reduces offset further.
+
+But wait — increasing mirror also changes the input pair balance and might affect settling. Actually the real issue now is Ts (settling) = 5 µs vs needed 1 µs. That's slew-limited by SR=0.1046 V/µs. The step is 0.2 V, and CL=100pF. SR needed: to settle within 1% in 1µs... SR ∝ Iout/C. To improve SR, increase output stage current capability (gm3/gmf2 size) and bias current.
+
+Actually, SR = I/C where I is the max output current the output stage can source/sink into CL. gm3_NMOS W=10,m=100; gmf2_PMOS W=10,m=100 already maxed. Increasing bias current raises available drive current. Let me raise bias current more.
+
+But raising bias hurts offset (offset worse at higher current). Tradeoff: low current gives low offset but low SR/Ts; high current gives fast SR but worse offset.
+
+We need both: offset < 0.5 AND Ts < 1 µs. This is a hard conflict via current. Need the mirror to fix offset at higher current maybe? At #32, m=16 gave 0.648 at 4µA. Higher m would reduce offset. Let me combine: raise mirror to ~20 to get offset down, and boost bias/output to get Ts down.
+
+Actually let me reconsider. At #27 (m8, 1µA): offset 0.81. #32 (m16, 4µA): offset 0.648. #31 (m16, 1µA): 0.574. So higher m lowers offset. To hit 0.5, need m~18-20.
+
+For Ts<1µs, need faster settling. Settling limited by SR 0.1046 V/µs. Step 0.2V. Slew time = 0.2/0.1046 ≈ 1.9µs just for slewing. To settle 1µs total need much faster. 
+
+SR = I_drive / C_L. I_drive scales with bias current and device sizes. Current 4µA gives SR 0.1046. Need ~10x speed for Ts<1. Hmm, that's aggressive.
+
+Actually Ts includes both slew and linear settling. The perf_extraction computes 1% settling. With GBW only 0.18 MHz, settling is slow. Both SR and GBW are low.
+
+The whole design is fundamentally slow because power is tiny (0.098 mW) and FOM wants SR*CL/P + GBW*CL/P. Low P helps FOM but hurts SR/GBW. We need Ts<1 which forces more power.
+
+Let me focus on what's achievable. With 8 calls left, I want feasible design. Currently closest failure: offset 0.648 (need 0.5), Ts 5µs (need 1). Others pass with margin.
+
+Let me try to boost current and size while using mirror to hold offset. Increase bias to say 10-15 µA and see SR/Ts response, plus keep m high.
+
+Actually, better: reduce caps to increase GBW and reduce Ts, and raise current. Caps 50/10 currently. Lowering caps raises GBW → faster linear settling, and improves SR slightly. But earlier lowering caps killed PM. PM now 86° with lots of margin. Could lower caps to speed up.
+
+Let me consider a combined move:
+- Raise bias current to boost SR and GBW (helps Ts)
+- Keep or raise mirror m (helps offset)
+- Reduce caps somewhat (helps GBW/Ts, but risks PM)
+
+Risk: raising current worsens offset; raising m compensates.
+
+Let me estimate. Let me just try: bias 10µA, mirror m=24, caps 40/8, with current gm3/gmf2 sizes. That's a lot. Let me be strategic with remaining 8 calls.
+
+Actually the mirror increase cost gain. At m=32 (#28) gain collapsed to 0 due to starving input. But here gm1 is wide (W=10,m=100) providing headroom. Let me test m=20 and bias 10 with reduced caps.
+
+Hmm, let me think about offset sensitivity. Going from m=16→32 at same conditions dropped offset 0.57→0.34. So roughly linear-ish improvement per doubling. For offset <0.5, m~18-20 should do it. m=32 gives 0.34. Good, m=24 likely ~0.42-0.45.
+
+But m also increases current draw slightly? Mirror BIASCM_PMOS carries tail. Actually increasing its m increases bias current into tail → changes operating point.
+
+Let me prioritize: get both offset and Ts under. Two knobs: m (offset) and current/caps (Ts). 
+
+Plan call 33: raise bias 12µA, mirror 22, caps 40/8, keep output sizes. See result.
+
+Actually SR depends mostly on output stage current capacity. If I raise bias 4→12 (3x), SR ~3x → 0.31 V/µs, slew time ~0.65µs. Plus linear. Might get Ts near 1-1.5µs. Combined with lower caps maybe <1.
+
+Let me try bias 12, mirror 22, caps 30/7, output sizes as-is (already big). Risk offset rises with current but mirror 22 holds it.
+
+Let me go.
+
+Actually let me also worry: the current IS set by I0 through mirror diode xm0 with bias. Raising CURRENT_0_BIAS raises all branch currents including tail. 
+
+Let me make call 33.

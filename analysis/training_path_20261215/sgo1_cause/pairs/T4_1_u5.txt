@@ -1,0 +1,80 @@
+Design #11 is feasible at $0.8124, but its margins are worse than #8's (U3 +0.0093 vs +0.0130; U5 +0.0156 vs +0.0056). So #11 doesn't beat #8 on cost either — the fill regions and cost are identical ($0.8124). The only real difference is pad position, which gave slightly better margins overall... Actually no: #8 worst margin was U5 +0.0056; #11 worst margin is U3 +0.0093. Both have a different binding constraint.
+
+Both designs have the same cost $0.8124 because they share the exact same copper fills (A2 84, B2 71.5, B3 71) — only the pad moved from y=53 to y=52. Cost is identical.
+
+So I'm sitting at $0.8124 with two nearly-tie-feasible incumbents. To go lower I must cut the three fill regions' total k·t. Let me compute current fill:
+- A2: k=84 → fraction = (84−18.4)/(390−18.4) = 65.6/371.6 = 0.1765. Region area = 26.6×26.5 mm = 704.9 cm²? No wait, area in cm²: 26.6 mm × 26.5 mm = 704.9 mm² = 7.049 cm². Cost = 0.25 × 0.1765 × 7.049 = $0.3110.
+- B2 & B3: k=71.5 → fraction = (71.5−18.4)/371.6 = 53.1/371.6 = 0.1429. Area each = 7.049 cm². Cost each = 0.25×0.1429×7.049 = $0.2508. Two of them = $0.5016.
+Total = 0.3110+0.5016 = $0.8126 ≈ $0.8124. Good.
+
+To reduce cost further I need to reduce fill fraction (k closer to 18.4), which reduces k·t. But the margins are very tight now (+1 K for U3, +1.6 K for U5). Shaving fill will push temps up and violate constraints.
+
+Let me reconsider the whole approach. Could I remove A2 entirely? In #8/#11 A2 region has max temp 55-56 °C — cold. Its conductance contribution to spreading U1/U5 heat toward pad... U1 is at x≈44 which is in column B (x 26.6–53.2). Wait: column B spans x 26.6 to 53.2. U1 at x=44, U5 at x=44.7 are both in column B. Column A spans x 0–26.6. So A2/B2 etc.—the pad S1 spans x 11.5–39.3 (centre 25.5, width 27.6 → half-width 13.8, so x from 11.7 to 39.3). That's within column A (0–26.6) mostly and partly column B (26.6–39.3).
+
+The components are all in column B. Heat spreads from column B into column A (where the pad sits). The A-region sheets/fills help carry heat leftward from B into the pad.
+
+If I drop A2 to k=18.4 entirely, does it matter much? Let me think: pad center x=25.5, spans to x=39.3 (rail edge). Components at x≈44 are only ~4 mm right of rail edge. Heat just needs ~4 mm lateral conduction. A2 being far from component (column A, x<26.6, 7-18 mm away) might be less critical. But actually the pad covers x up to 39.3, and B2's right side starts at 26.6. Hmm.
+
+Actually, let me reconsider whether the layout can be pushed closer to reduce lateral distance. Components left edges at 39.4 (clear of rail at 39.3). Pad right edge at 39.3. So lateral gap between component and pad is essentially zero—component right edge touches pad right edge! Actually components sit right next to the pad. Great.
+
+So the thermal path is short laterally (~4mm from component center to pad). What limits us then is vertical conduction through board thickness and spreading. The copper fill helps spread heat across the footprint.
+
+Given that margins are tight, maybe I should try dropping A2 to test whether it's vestigial. Cost saving would be $0.31 per design, huge. Let me try removing A2 fill. But note the current incumbent is #8 (#11 also 0.8124). Either way cost is 0.8124. If removing A2 works, cost drops ~$0.31.
+
+But risky: removing A2 fill increases temperature. Let me instead consider: what if I use thinner/simpler geometry? Let me reconsider—the fundamental question is whether we can reach near-zero cost. 
+
+Actually the big realization: the initial #0 had Cu sheets everywhere covering full board, cost 16 USD, mass 80 g. We got down to $0.81 with 3 tiny copper-fill regions. The question: can we do even cheaper, or even zero?
+
+Zero material: call #1 tested this (all removed) → infeasible (150 C). But that used the cluster positions from #1 where everything sat against the rail in column B, yet without any fill/sheet it ran 151 C. But why did it fail? Because 18.6 W concentrated over small footprints in 1.6mm laminate. Heat has to get to the cold plate. Without sheet/fill, in-plane conductance is 18.4 W/mK × 1.6mm = 29.4 W/K·m... actually thermal resistance per square = t/(k×w) = 1.6e-3/(18.4) = 8.7e-5 m²K/W per... let me think: conduction along width W: R = L/(k×W×t). For L=4mm, W=9mm, t=1.6mm: R = 4e-3/(18.4×9e-3×1.6e-3) = 4e-3/(18.4×14.4e-6) = 4e-3/2.65e-4 = 15.1 K/W. Over 18.6 W → ΔT = 281 K. Way too high! So without spreaders, the concentration alone fails. The copper fill adds k in those small volumes.
+
+So some spreading medium is essential. We found 3 fill regions work. Can fewer work? Maybe drop to 2 regions or just keep one region but bigger?
+
+Cost per region depends on fraction. Total cost = sum over filled regions of 0.25×frac×area_cm2. With A2 frac 0.1765, B2 0.1429, B3 0.1429.
+
+Key insight: total fill volume matters. The 3 regions span x 26.6-53.2 (B) and x 0-26.6 (A). Area total ≈ 3×7.049 = 21.1 cm². At average frac 0.154, total cost 0.25×0.154×21.1 = $0.81.
+
+Alternatively, copper fill across more area at smaller fraction could give same conductance. But cost is 0.25×frac×area. Same total conductance requires ∫(k(k)-18.4)d... hmm cost = 0.25 × (Δk/371.6) × area. Conductance added = k_added = (Δk) per region.
+
+Actually total "added conductance" capacity = sum of (k_added_i × w_i × length?). Hard to compare directly.
+
+Simpler: the cheapest solution minimizing cost subject to constraints. Current best feasible is $0.8124.
+
+Let me try removing A2. It sits far from component centers, and its removal would hurt mainly by reducing cross-section available. Let me probe. If infeasible, revert and instead try thinning B2/B3.
+
+Actually, given limited calls, a safer strategy: try to thin B2 and B3 to reduce their fractions (dominant cost). From #8→#11 sensitivity: moving pad 1 mm reduced board max from 87.41→87.08 (small). Margins U3 1.1→0.93, U5 0.48→1.56. Not helpful for shaving.
+
+Let me think about what determines the binding. At #8: U5 (eff limit 82.83) is binding. At #11: U3 (eff limit 82.13) binding. Hmm.
+
+Maybe I should move pad back to y=53 (incumbent #8). Then focus on shaving B2/B3 while keeping U5 in check. Alternatively increase pad size effect.
+
+Actually here's a thought: instead of trying to shave, maybe increase pad coupling by expanding pad area—but pad size is fixed at 27.6×19.2 (that's a property of the sink S1). Moving pad position only.
+
+Let me reconsider: could we get to lower cost by concentrating fill differently? E.g., put a single wider/higher-fraction region rather than 3 regions. But cost is integral.
+
+Let me just try dropping A2 first (probing whether it's needed), using #8 as parent. If A2 removal raises U1/U5 temps modestly, we could accept it (it saves $0.31).
+
+Wait—if A2 is removed and components are in B, does A2 affect them? U1 at (44,44), U5 at (44.7,35.75). These are in column B. Pad spans x 11.7-39.3, straddling A/B boundary at 26.6. The pad is the cold sink, so heat flows from B into A2 then into pad. If A2 has k=18.4 (removed), heat entering from B still crosses A2 plane. Removing A2's elevated k means less lateral spread in A before hitting pad. Might raise temps somewhat.
+
+Given margins are ~1 K, risky. But let me estimate: A2's role in carrying U1/U5 heat leftward. U1 power 5.44W, U5 0.94W. Both near A2 boundary? U1 center x=44 > 26.6 → in B, so left edge at 43.95-4.55=39.4, right 47.55. Entirely B. Left edge of U1 at 39.4 is just past A/B boundary (26.6). Distance from A/B boundary to pad edge is 39.4-26.6=12.8mm? No. Pad extends to x=39.3, so U1 center 44 with left edge 39.4. The pad ends at 39.3, component left edge at 39.4. Gap is 0.1mm! They almost touch. So U1 is directly above/near pad, lateral path ~0. Component right edge is 47.55, but pad ends at 39.3.
+
+Hmm, U1 sits at x 39.4-47.55, pad at x 11.7-39.3. U1 left edge 39.4 nearly abuts pad right edge 39.3. So U1 is basically adjacent to the pad! Great, minimal lateral path.
+
+Similarly U5 at x 39.4-50.0, also adjacent. U2 at x 39.4-49.8. U3 at x 39.4-45.7. All components start at x 39.4, abutting pad. Pad top/right edge at 39.3.
+
+So heat goes from component (in B) rightwards 0.1mm to pad, OR leftwards 12mm to A2 then... wait pad is to the LEFT of components (pad spans up to 39.3, components from 39.4). So component is RIGHT of pad. To dump heat, heat flows LEFT from component through... column B into A2 (A2 spans x 0-26.6). Actually heat flows horizontally from component (B) into A2 then into pad? Or directly into pad since pad reaches 39.3? 
+
+Hmm, pad spans x 11.7-39.3. Component left edge 39.4. So there's a small gap (0.1mm) between component left edge and pad right edge. Heat can flow directly left 0.1mm to pad. But component center is at 44, so most of component is to the right of pad. Actually component right side faces right (away from pad). So majority of the component surface is above/right of pad, and the 0.1mm gap is at the left edge. That left edge carries 0.1mm of width contact.
+
+So the dominant conduction is likely through the board: heat must spread within B vertically (y direction) and leftward into A2/A-column to find pad contact over larger area. Actually the pad is large (27.6mm wide, 19.2 tall), under x 11.7-39.3. So heat from the left part of component (near x 39.4) can enter pad directly at bottom-left face? This is 2D conduction.
+
+This is getting complex. Let me just experimentally probe: remove A2 fill. If infeasible, we learn penalty; if feasible, big win.
+
+Actually, better idea: let me probe the sensitivity of removing A2 fill by testing on #8 (current incumbent structure) rather than #11. Use SET_REGION_K(A2, 18.4).
+
+Let me do that as a test. Then decide.
+
+Actually, let me combine: test removing A2 AND simultaneously verify. One call. I'll use PARENT #8.
+
+Let me also reconsider whether B2 and B3 could be thinned. In #8, U5 is binding at U5. U5 is in row 2 (y 26.5-53) at y=35.75. So B2 governs U5. If I reduce B2 k, U5 worsens. Reduce B3 k, U3 worsens (U3 at y 58.4-63.75 in row 3). So both B2 and B3 are critical to their respective DRAMs. Removing A2 (which serves both U1 and U5 via column A path) might raise both but we have ~1 K margin.
+
+Let me just test A2 removal.

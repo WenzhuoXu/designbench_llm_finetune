@@ -1,0 +1,92 @@
+Let me analyze the situation carefully. I have 7 calls left. The best design is #30 (FOM=802, all specs pass except PM_max and Ts).
+
+#30: Ibias=15µA, C0=24, C1=20.5, gm3 m=8, gmf2 m=8
+- PM = 100.3° (violated > 90)
+- Ts = 3.347 µs (violated > 1)
+- All else passes
+
+The problem: PM is over 90° (over-compensated) and Ts is way too slow (3.347 µs).
+
+Key insight: The fall is n/a in some designs but measurable (3.347 µs) in others. In #30 the fall settles in 3.347 µs which is still > 1 µs.
+
+The fall settling time being ~3.3 µs is a linear tail — this is likely the dominant-pole limited settling of the output stage. To get Ts < 1 µs with a 0.2 V step into 1% band... that's very aggressive. But let me think about what governs it.
+
+Actually, Ts is dominated by the falling edge. In #30, rise=2.141, fall=3.347. The fall is the limiter.
+
+Wait, but in #27/#30 the fall went from n/a to measurable because I increased gm3/gmf2 m to 8. So the output devices are now strong enough.
+
+The issue is: to make Ts < 1 µs, I need faster settling. But higher bias current raises SR but lowers gain/PM and CMRR.
+
+Let me reconsider. The fundamental problem: GBW is only ~1.1 MHz. For a unity-gain buffer with CL=120 pF, the settling time constant τ ≈ 1/(2π·GBW) ≈ 1/(2π·1.1e6) ≈ 0.145 µs. For 1% settling (4.6τ), that's ~0.67 µs. So if GBW were ~2-3 MHz, Ts could be under 1 µs.
+
+So I need HIGHER GBW. GBW = gm/(2π·Cc) roughly, or gm1/(Cc_total). To increase GBW, reduce the compensation caps.
+
+But reducing caps reduces PM! #30 has PM 100.3° already (over-compensated). Reducing caps should bring PM down toward feasible range while increasing GBW and speeding up Ts. That's the winning move!
+
+From #24 (C0=24, C1=20.5, Ibias=15, gm3 m=4): PM=78°, Ts=n/a.
+#30 (same caps + gm3 m=8, gmf2 m=8): PM=100.3°, Ts=3.347.
+
+Interesting — increasing output device size raised PM (makes it over-compensated) and slowed Ts.
+
+Now at C0=24, C1=20.5, Ibias=15, gm3/gmf2 m=8: PM 100.3, Ts 3.347, FOM 802.
+
+If I reduce caps to bring PM down to ~70-80° AND boost GBW (faster settling → lower Ts) → this could give BOTH PM feasible AND Ts<1µs. Let me estimate.
+
+Actually the relationship: reducing C1 from 20.5 → the PM was 78° at C1=20.5 in #24 (gm3 m=4). With m=8 on output devices, PM jumped to 100.3. So there's an offset.
+
+Let me think about how much to reduce caps. At #24 (m=4): C1=20→PM 59.7, C1=20.5→PM 78, C1=21→PM 96.9, C1=22→PM 102.
+At #30 (m=8): C1=20.5→PM 100.3.
+
+I want PM ~70-80°. To reduce PM from 100 to ~75, I need to reduce C1 substantially. From the m=4 data, going from 100.3 (at 21) to 59.7 (at 20) needed C1 21→20. But with m=8 the offset shifts things up. 
+
+Hmm, actually let me reconsider. The cap effect seems huge here. Between C1=20 (PM 59.7) and C1=21 (PM 96.9) for the same #24 baseline — that's 37° per 0.5 pF! That's extremely steep. So PM is very sensitive to C1.
+
+Wait, that can't be right physically for Miller compensation unless the second pole crosses. There's a sharp transition — likely related to non-dominant poles / the AFFC structure.
+
+Given the extreme sensitivity, small reductions in C1 would drop PM dramatically. Let me try reducing C1 and C0 together moderately.
+
+Actually, let me focus on the objective: maximize FOML+FOMS = SR·CL/P + GBW·CL/P. Both scale with power and bandwidth. Lowering caps increases GBW and SR, reducing power slightly. So smaller caps → higher FOM, as long as PM stays ≥45 and Ts<1µs.
+
+But wait — the real killer is Ts < 1 µs. Even if I can get PM right, can I get Ts below 1 µs?
+
+In #30, GBW=1.115 MHz, and Ts=3.347 µs. That's a ratio of ~3. This suggests the settling is slew-limited or the tail. The rise is 2.141 µs too. These are far beyond what GBW alone would suggest (~0.67 µs for 4.6τ at 1.1MHz).
+
+So it's not simple GBW-limited. It must be the internal node dynamics / AFFC feedback loop settling. The output devices gm3/gmf2 drive the output; their gate nodes are loaded by C0 (Miller across them). 
+
+Actually, let me reconsider. Increasing gm3/gmf2 m from 4→8 made PM go from 78→100 AND Ts go from n/a to 3.3. Larger output devices → bigger Cgs → slower gate node charging → more delay. That's why Ts got worse even though the output drives harder!
+
+So maybe the fix is SMALLER output devices (m back toward 4-6) combined with reduced caps to keep speed, giving lower PM and faster gates.
+
+This is getting complex. With 7 calls left, let me be strategic.
+
+Best base: #30 (all DC pass, PM 100.3, Ts 3.347).
+
+Strategy: Reduce caps to bring PM down AND increase GBW/SR to reduce Ts. Try C1=18, C0=22 (from #30). Actually let me be careful — PM is super-sensitive. Going from 20.5→? 
+
+Actually, since at #24 (m=4) C1=20 gave PM 59.7 and at #30 (m=8) C1=20.5 gives PM 100.3, the difference from m=4 to m=8 raised PM by 40° at nearly same C1. So if I reduce C1 to match m=4's PM 78 at C1=20.5... I'd need C1 lower.
+
+Let me just try C0=18, C1=18 on #30 and see both PM and Ts. If PM drops to feasible and Ts improves, great. If not, adjust.
+
+Actually, a cleaner thought: the PM is set by the compensation, and Ts is set by settling. There's tension. But #30 has PM 100 (worse than needed) — so it's OVER compensated (too much damping/capacitance slowing things). Reducing caps fixes BOTH PM (lower) and Ts (faster) directionally! That's the winning move.
+
+Let me reduce both caps. From #30 C0=24,C1=20.5. Try C0=18, C1=17.
+
+Risk: PM too low (<45). Given steepness, going from 24→18 (C0) and 20.5→17 (C1)... might plunge PM.
+
+Alternatively take the m=4 design (#24, PM 78, Ts n/a) and reduce its caps slightly to boost GBW/Ts while keeping PM ≥45. #24 has good PM headroom (78, could go to 45 with less cap). Ts n/a though means the fall never settles.
+
+Hmm. #24 vs #30: m=4 gives Ts n/a (never settles), m=8 gives Ts 3.347 (settles slowly). The m=4 case is unstable/slow. 
+
+Let me try intermediate: m=6 for output, with reduced caps. From #30, reduce output m back to 6 (helps gate speed, lowers PM) and reduce caps (raises GBW, lowers PM). 
+
+With 7 calls, let me pick moves wisely. Let me try #30 with reduced caps AND reduced output m.
+
+Call: BUNDLE[SET_M(gm3_NMOS,6); SET_M(gmf2_PMOS,6); SET_CC(CAPACITOR_0,19); SET_CC(CAPACITOR_1,17)] on #30.
+
+That reduces output capacitance (lower PM, faster gates) and reduces compensation cap (higher GBW, lower PM, faster). Net PM should come down well below 100, hopefully to ~50-60, and Ts improve via higher GBW.
+
+Let me do it. Actually, let me keep m at 8 and just reduce caps, since output m=8 fixed the "fall n/a" issue. The m=8 makes output drive stronger. The gate-node slowness is what hurts Ts, but maybe reducing C0 (Miller across output devices) unloads net049 (gm3 gate) which speeds up the output turn-on/off. Yes! C0 loads net049. Reducing C0 unloads it → faster gate transitions → faster fall → better Ts. And it also changes PM.
+
+Let me try on #30: reduce C0 to 18 and C1 to 17.
+
+I'll go with that single targeted bundle.

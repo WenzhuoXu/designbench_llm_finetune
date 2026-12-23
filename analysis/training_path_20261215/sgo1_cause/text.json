@@ -1,0 +1,662 @@
+{
+ "all": {
+  "sgo1|T4|u1": {
+   "n": 128,
+   "mean_tok": 3734.5859375,
+   "budget": 9,
+   "eq_per1k": 5.913891893135744,
+   "calls_per1k": 0.6673263225717376,
+   "rep_per1k": 0.08995307796421541,
+   "fc_per1k": 0.5752813125618428,
+   "eq_per_reply": 22.0859375,
+   "calls_per_reply": 2.4921875,
+   "rep_per_reply": 0.3359375,
+   "fc_per_reply": 2.1484375
+  },
+  "sgo1|T4|u2": {
+   "n": 128,
+   "mean_tok": 3911.109375,
+   "budget": 12,
+   "eq_per1k": 6.683685495243917,
+   "calls_per1k": 0.6392048291924846,
+   "rep_per1k": 0.19375896384897187,
+   "fc_per1k": 0.769043310122208,
+   "eq_per_reply": 26.140625,
+   "calls_per_reply": 2.5,
+   "rep_per_reply": 0.7578125,
+   "fc_per_reply": 3.0078125
+  },
+  "sgo1|T4|u3": {
+   "n": 128,
+   "mean_tok": 4963.7734375,
+   "budget": 24,
+   "eq_per1k": 6.51753407107433,
+   "calls_per1k": 0.6028050106789347,
+   "rep_per1k": 0.16840766616878852,
+   "fc_per1k": 0.769638773425585,
+   "eq_per_reply": 32.3515625,
+   "calls_per_reply": 2.9921875,
+   "rep_per_reply": 0.8359375,
+   "fc_per_reply": 3.8203125
+  },
+  "sgo1|T4|u4": {
+   "n": 128,
+   "mean_tok": 4625.7578125,
+   "budget": 22,
+   "eq_per1k": 6.978586278937404,
+   "calls_per1k": 0.5235628621661653,
+   "rep_per1k": 0.38338312810232106,
+   "fc_per1k": 0.7110321450708246,
+   "eq_per_reply": 32.28125,
+   "calls_per_reply": 2.421875,
+   "rep_per_reply": 1.7734375,
+   "fc_per_reply": 3.2890625
+  },
+  "sgo1|T4|u5": {
+   "n": 128,
+   "mean_tok": 5021.9140625,
+   "budget": 34,
+   "eq_per1k": 6.446745124882352,
+   "calls_per1k": 0.4418136137708948,
+   "rep_per1k": 0.2846897581692738,
+   "fc_per1k": 0.70161246412209,
+   "eq_per_reply": 32.375,
+   "calls_per_reply": 2.21875,
+   "rep_per_reply": 1.4296875,
+   "fc_per_reply": 3.5234375
+  },
+  "27B-prefix|T4|sgo1": {
+   "n": 724,
+   "mean_tok": 5609.6629834254145,
+   "budget": 216,
+   "eq_per1k": 4.609252582117085,
+   "calls_per1k": 0.5101694097300534,
+   "rep_per1k": 0.08765458970265395,
+   "fc_per1k": 0.9760190830935963,
+   "eq_per_reply": 25.85635359116022,
+   "calls_per_reply": 2.861878453038674,
+   "rep_per_reply": 0.49171270718232046,
+   "fc_per_reply": 5.475138121546961
+  },
+  "sgo1|T1pub|u1": {
+   "n": 64,
+   "mean_tok": 3948.90625,
+   "budget": 4,
+   "eq_per1k": 6.940212875400626,
+   "calls_per1k": 0.7992719503026946,
+   "rep_per1k": 0.05539508566454319,
+   "fc_per1k": 1.6420686107703875,
+   "eq_per_reply": 27.40625,
+   "calls_per_reply": 3.15625,
+   "rep_per_reply": 0.21875,
+   "fc_per_reply": 6.484375
+  },
+  "sgo1|T1pub|u2": {
+   "n": 64,
+   "mean_tok": 4305.546875,
+   "budget": 10,
+   "eq_per1k": 6.837110558690642,
+   "calls_per1k": 0.6314528859937217,
+   "rep_per1k": 0.07258079149353124,
+   "fc_per1k": 1.7709713124421622,
+   "eq_per_reply": 29.4375,
+   "calls_per_reply": 2.71875,
+   "rep_per_reply": 0.3125,
+   "fc_per_reply": 7.625
+  },
+  "sgo1|T1pub|u3": {
+   "n": 64,
+   "mean_tok": 4706.546875,
+   "budget": 12,
+   "eq_per1k": 7.8680295731676955,
+   "calls_per1k": 0.6639687403517043,
+   "rep_per1k": 0.2689073398424402,
+   "fc_per1k": 2.124699969125454,
+   "eq_per_reply": 37.03125,
+   "calls_per_reply": 3.125,
+   "rep_per_reply": 1.265625,
+   "fc_per_reply": 10.0
+  },
+  "sgo1|T1pub|u4": {
+   "n": 64,
+   "mean_tok": 5488.8125,
+   "budget": 16,
+   "eq_per1k": 8.033386092164744,
+   "calls_per1k": 0.5494130105555619,
+   "rep_per1k": 0.22204256385147061,
+   "fc_per1k": 2.109404356588971,
+   "eq_per_reply": 44.09375,
+   "calls_per_reply": 3.015625,
+   "rep_per_reply": 1.21875,
+   "fc_per_reply": 11.578125
+  },
+  "sgo1|T1pub|u5": {
+   "n": 64,
+   "mean_tok": 5986.203125,
+   "budget": 24,
+   "eq_per1k": 7.87487895342676,
+   "calls_per1k": 0.6734235233623149,
+   "rep_per1k": 0.24013551995865492,
+   "fc_per1k": 1.584372397988082,
+   "eq_per_reply": 47.140625,
+   "calls_per_reply": 4.03125,
+   "rep_per_reply": 1.4375,
+   "fc_per_reply": 9.484375
+  },
+  "27B-prefix|T1pub|sgo1": {
+   "n": 1196,
+   "mean_tok": 4665.57525083612,
+   "budget": 284,
+   "eq_per1k": 5.612875060841988,
+   "calls_per1k": 0.6637959522783756,
+   "rep_per1k": 0.049462117394393004,
+   "fc_per1k": 1.9412088971596557,
+   "eq_per_reply": 26.187290969899667,
+   "calls_per_reply": 3.096989966555184,
+   "rep_per_reply": 0.23076923076923078,
+   "fc_per_reply": 9.05685618729097
+  },
+  "sgo1L|T4|u1": {
+   "n": 128,
+   "mean_tok": 3959.3046875,
+   "budget": 12,
+   "eq_per1k": 5.941305192870434,
+   "calls_per1k": 0.7458695991049565,
+   "rep_per1k": 0.05722279993133264,
+   "fc_per1k": 0.56630839932043,
+   "eq_per_reply": 23.5234375,
+   "calls_per_reply": 2.953125,
+   "rep_per_reply": 0.2265625,
+   "fc_per_reply": 2.2421875
+  },
+  "sgo1L|T4|u2": {
+   "n": 128,
+   "mean_tok": 3910.9921875,
+   "budget": 11,
+   "eq_per1k": 6.588002165371239,
+   "calls_per1k": 0.635228832197712,
+   "rep_per1k": 0.23970899328215545,
+   "fc_per1k": 0.7510881789507537,
+   "eq_per_reply": 25.765625,
+   "calls_per_reply": 2.484375,
+   "rep_per_reply": 0.9375,
+   "fc_per_reply": 2.9375
+  },
+  "sgo1L|T4|u3": {
+   "n": 128,
+   "mean_tok": 4732.2265625,
+   "budget": 14,
+   "eq_per1k": 6.435263527178175,
+   "calls_per1k": 0.7660241858929382,
+   "rep_per1k": 0.09905485162408684,
+   "fc_per1k": 0.782533327830286,
+   "eq_per_reply": 30.453125,
+   "calls_per_reply": 3.625,
+   "rep_per_reply": 0.46875,
+   "fc_per_reply": 3.703125
+  },
+  "sgo1L|T4|u4": {
+   "n": 128,
+   "mean_tok": 4842.078125,
+   "budget": 21,
+   "eq_per1k": 6.497403942651173,
+   "calls_per1k": 0.6050475486700249,
+   "rep_per1k": 0.259767080895664,
+   "fc_per1k": 0.6921743956785085,
+   "eq_per_reply": 31.4609375,
+   "calls_per_reply": 2.9296875,
+   "rep_per_reply": 1.2578125,
+   "fc_per_reply": 3.3515625
+  },
+  "sgo1L|T4|u5": {
+   "n": 128,
+   "mean_tok": 5354.2890625,
+   "budget": 36,
+   "eq_per1k": 5.963385078259398,
+   "calls_per1k": 0.5807260242591731,
+   "rep_per1k": 0.1342381764619194,
+   "fc_per1k": 0.728096196244541,
+   "eq_per_reply": 31.9296875,
+   "calls_per_reply": 3.109375,
+   "rep_per_reply": 0.71875,
+   "fc_per_reply": 3.8984375
+  },
+  "sgo1L|T4|u6": {
+   "n": 128,
+   "mean_tok": 5466.4921875,
+   "budget": 32,
+   "eq_per1k": 6.402643377051382,
+   "calls_per1k": 0.5502271652153532,
+   "rep_per1k": 0.19293679819239656,
+   "fc_per1k": 0.7260140257906479,
+   "eq_per_reply": 35.0,
+   "calls_per_reply": 3.0078125,
+   "rep_per_reply": 1.0546875,
+   "fc_per_reply": 3.96875
+  },
+  "27B-prefix|T4|sgo1L": {
+   "n": 724,
+   "mean_tok": 5609.6629834254145,
+   "budget": 216,
+   "eq_per1k": 4.609252582117085,
+   "calls_per1k": 0.5101694097300534,
+   "rep_per1k": 0.08765458970265395,
+   "fc_per1k": 0.9760190830935963,
+   "eq_per_reply": 25.85635359116022,
+   "calls_per_reply": 2.861878453038674,
+   "rep_per_reply": 0.49171270718232046,
+   "fc_per_reply": 5.475138121546961
+  },
+  "sgo1L|T1pub|u1": {
+   "n": 64,
+   "mean_tok": 4039.5,
+   "budget": 4,
+   "eq_per1k": 7.391849238767174,
+   "calls_per1k": 0.7504022775095928,
+   "rep_per1k": 0.07349300656021784,
+   "fc_per1k": 1.729019680653546,
+   "eq_per_reply": 29.859375,
+   "calls_per_reply": 3.03125,
+   "rep_per_reply": 0.296875,
+   "fc_per_reply": 6.984375
+  },
+  "sgo1L|T1pub|u2": {
+   "n": 64,
+   "mean_tok": 4204.75,
+   "budget": 4,
+   "eq_per1k": 7.138504072774839,
+   "calls_per1k": 0.82495986681729,
+   "rep_per1k": 0.0966169213389619,
+   "fc_per1k": 1.8505856471847317,
+   "eq_per_reply": 30.015625,
+   "calls_per_reply": 3.46875,
+   "rep_per_reply": 0.40625,
+   "fc_per_reply": 7.78125
+  },
+  "sgo1L|T1pub|u3": {
+   "n": 64,
+   "mean_tok": 4548.859375,
+   "budget": 8,
+   "eq_per1k": 7.7732398575192265,
+   "calls_per1k": 0.7282045292947751,
+   "rep_per1k": 0.2404448917482748,
+   "fc_per1k": 1.9372988420861,
+   "eq_per_reply": 35.359375,
+   "calls_per_reply": 3.3125,
+   "rep_per_reply": 1.09375,
+   "fc_per_reply": 8.8125
+  },
+  "sgo1L|T1pub|u4": {
+   "n": 64,
+   "mean_tok": 4883.015625,
+   "budget": 14,
+   "eq_per1k": 8.156460691235246,
+   "calls_per1k": 0.5503771043124607,
+   "rep_per1k": 0.19199201313225372,
+   "fc_per1k": 2.1439108133101663,
+   "eq_per_reply": 39.828125,
+   "calls_per_reply": 2.6875,
+   "rep_per_reply": 0.9375,
+   "fc_per_reply": 10.46875
+  },
+  "sgo1L|T1pub|u5": {
+   "n": 64,
+   "mean_tok": 5445.421875,
+   "budget": 13,
+   "eq_per1k": 7.776027454254864,
+   "calls_per1k": 0.6025703931341407,
+   "rep_per1k": 0.2783301339714841,
+   "fc_per1k": 1.704413397722284,
+   "eq_per_reply": 42.34375,
+   "calls_per_reply": 3.28125,
+   "rep_per_reply": 1.515625,
+   "fc_per_reply": 9.28125
+  },
+  "sgo1L|T1pub|u6": {
+   "n": 64,
+   "mean_tok": 4915.171875,
+   "budget": 11,
+   "eq_per1k": 8.557686500027021,
+   "calls_per1k": 0.6103550549796389,
+   "rep_per1k": 0.31789325780189526,
+   "fc_per1k": 2.3873783660922334,
+   "eq_per_reply": 42.0625,
+   "calls_per_reply": 3.0,
+   "rep_per_reply": 1.5625,
+   "fc_per_reply": 11.734375
+  },
+  "27B-prefix|T1pub|sgo1L": {
+   "n": 1196,
+   "mean_tok": 4665.57525083612,
+   "budget": 284,
+   "eq_per1k": 5.612875060841988,
+   "calls_per1k": 0.6637959522783756,
+   "rep_per1k": 0.049462117394393004,
+   "fc_per1k": 1.9412088971596557,
+   "eq_per_reply": 26.187290969899667,
+   "calls_per_reply": 3.096989966555184,
+   "rep_per_reply": 0.23076923076923078,
+   "fc_per_reply": 9.05685618729097
+  }
+ },
+ "matched": {
+  "sgo1|T4|u1-vs-u5": {
+   "states": 3,
+   "u1": {
+    "n": 12,
+    "mean_tok": 4867.333333333333,
+    "budget": 3,
+    "eq_per1k": 4.725380084919874,
+    "calls_per1k": 0.1540884810299959,
+    "rep_per1k": 0.0,
+    "fc_per1k": 0.42802355841665524,
+    "eq_per_reply": 23.0,
+    "calls_per_reply": 0.75,
+    "rep_per_reply": 0.0,
+    "fc_per_reply": 2.0833333333333335
+   },
+   "u5": {
+    "n": 12,
+    "mean_tok": 5088.583333333333,
+    "budget": 3,
+    "eq_per1k": 6.124821905245402,
+    "calls_per1k": 0.3439071123266135,
+    "rep_per1k": 0.049129587475230496,
+    "fc_per1k": 0.6386846371779965,
+    "eq_per_reply": 31.166666666666668,
+    "calls_per_reply": 1.75,
+    "rep_per_reply": 0.25,
+    "fc_per_reply": 3.25
+   }
+  },
+  "sgo1|T1pub|u1-vs-u5": {
+   "states": 4,
+   "u1": {
+    "n": 16,
+    "mean_tok": 4431.875,
+    "budget": 3,
+    "eq_per1k": 6.896065435058525,
+    "calls_per1k": 0.916654914680581,
+    "rep_per1k": 0.042307149908334514,
+    "fc_per1k": 1.0858835143139192,
+    "eq_per_reply": 30.5625,
+    "calls_per_reply": 4.0625,
+    "rep_per_reply": 0.1875,
+    "fc_per_reply": 4.8125
+   },
+   "u5": {
+    "n": 16,
+    "mean_tok": 6656.6875,
+    "budget": 8,
+    "eq_per1k": 7.267127982198353,
+    "calls_per1k": 0.7135681222830424,
+    "rep_per1k": 0.16900297633019426,
+    "fc_per1k": 1.436525298806651,
+    "eq_per_reply": 48.375,
+    "calls_per_reply": 4.75,
+    "rep_per_reply": 1.125,
+    "fc_per_reply": 9.5625
+   }
+  },
+  "sgo1L|T4|u1-vs-u5": {
+   "states": 2,
+   "u1": {
+    "n": 8,
+    "mean_tok": 3183.375,
+    "budget": 0,
+    "eq_per1k": 3.6517846625044177,
+    "calls_per1k": 0.6675305297051086,
+    "rep_per1k": 0.0,
+    "fc_per1k": 0.5104645227156713,
+    "eq_per_reply": 11.625,
+    "calls_per_reply": 2.125,
+    "rep_per_reply": 0.0,
+    "fc_per_reply": 1.625
+   },
+   "u5": {
+    "n": 8,
+    "mean_tok": 4636.75,
+    "budget": 1,
+    "eq_per1k": 5.310831940475548,
+    "calls_per1k": 0.6200463686849625,
+    "rep_per1k": 0.08087561330673423,
+    "fc_per1k": 0.5661292931471397,
+    "eq_per_reply": 24.625,
+    "calls_per_reply": 2.875,
+    "rep_per_reply": 0.375,
+    "fc_per_reply": 2.625
+   }
+  },
+  "sgo1L|T4|u1-vs-u6": {
+   "states": 5,
+   "u1": {
+    "n": 20,
+    "mean_tok": 5962.75,
+    "budget": 5,
+    "eq_per1k": 5.475661397844954,
+    "calls_per1k": 0.8217684793090437,
+    "rep_per1k": 0.0,
+    "fc_per1k": 0.2012494235042556,
+    "eq_per_reply": 32.65,
+    "calls_per_reply": 4.9,
+    "rep_per_reply": 0.0,
+    "fc_per_reply": 1.2
+   },
+   "u6": {
+    "n": 20,
+    "mean_tok": 6692.7,
+    "budget": 10,
+    "eq_per1k": 6.858218656147742,
+    "calls_per1k": 0.552841155288598,
+    "rep_per1k": 0.14941652845637782,
+    "fc_per1k": 0.33618718902685013,
+    "eq_per_reply": 45.9,
+    "calls_per_reply": 3.7,
+    "rep_per_reply": 1.0,
+    "fc_per_reply": 2.25
+   }
+  },
+  "sgo1L|T1pub|u1-vs-u5": {
+   "states": 4,
+   "u1": {
+    "n": 16,
+    "mean_tok": 5208.8125,
+    "budget": 2,
+    "eq_per1k": 7.475312271271044,
+    "calls_per1k": 0.7559304543981954,
+    "rep_per1k": 0.023997792203117315,
+    "fc_per1k": 1.5958531815073014,
+    "eq_per_reply": 38.9375,
+    "calls_per_reply": 3.9375,
+    "rep_per_reply": 0.125,
+    "fc_per_reply": 8.3125
+   },
+   "u5": {
+    "n": 16,
+    "mean_tok": 6548.8125,
+    "budget": 6,
+    "eq_per1k": 7.3582042545881405,
+    "calls_per1k": 0.773040913906147,
+    "rep_per1k": 0.07634971989196514,
+    "fc_per1k": 1.278857808190416,
+    "eq_per_reply": 48.1875,
+    "calls_per_reply": 5.0625,
+    "rep_per_reply": 0.5,
+    "fc_per_reply": 8.375
+   }
+  },
+  "sgo1L|T1pub|u1-vs-u6": {
+   "states": 4,
+   "u1": {
+    "n": 16,
+    "mean_tok": 3840.1875,
+    "budget": 0,
+    "eq_per1k": 7.112282928893446,
+    "calls_per1k": 0.6998356200055336,
+    "rep_per1k": 0.016275246976872874,
+    "fc_per1k": 2.0018553781553634,
+    "eq_per_reply": 27.3125,
+    "calls_per_reply": 2.6875,
+    "rep_per_reply": 0.0625,
+    "fc_per_reply": 7.6875
+   },
+   "u6": {
+    "n": 16,
+    "mean_tok": 5446.0,
+    "budget": 4,
+    "eq_per1k": 8.503947851634228,
+    "calls_per1k": 0.5279103929489534,
+    "rep_per1k": 0.2754315093646713,
+    "fc_per1k": 2.5018362100624314,
+    "eq_per_reply": 46.3125,
+    "calls_per_reply": 2.875,
+    "rep_per_reply": 1.5,
+    "fc_per_reply": 13.625
+   }
+  }
+ },
+ "pair_candidates": {
+  "T4": 3,
+  "T1pub": 6
+ },
+ "pairs": [
+  {
+   "name": "T4_1",
+   "fam": "T4",
+   "state": "T4_board_0073__cbd1_s1_27b__s0__696a3b85@12",
+   "late": 5,
+   "u1_tok": 1466,
+   "late_tok": 3489,
+   "gain": 2023,
+   "u1_file": "4005c04e-211f-4c66-948b-f35b81f00abe__s0.jsonl",
+   "late_file": "eeb827a9-4910-4c29-af3d-b23918acd944__s1.jsonl",
+   "u1": {
+    "eq": 6,
+    "calls": 0,
+    "rep": 0,
+    "fc": 4
+   },
+   "late_m": {
+    "eq": 15,
+    "calls": 1,
+    "rep": 0,
+    "fc": 2
+   }
+  },
+  {
+   "name": "T4_2",
+   "fam": "T4",
+   "state": "T4_board_0000__b1__s0__48517404@5",
+   "late": 6,
+   "u1_tok": 1293,
+   "late_tok": 4408,
+   "gain": 3115,
+   "u1_file": "c9df96d3-828f-4cd9-aae6-03cd58111aaa__s2.jsonl",
+   "late_file": "daadf081-5784-4ad6-a660-eda9051264a5__s2.jsonl",
+   "u1": {
+    "eq": 14,
+    "calls": 0,
+    "rep": 0,
+    "fc": 0
+   },
+   "late_m": {
+    "eq": 44,
+    "calls": 5,
+    "rep": 0,
+    "fc": 1
+   }
+  },
+  {
+   "name": "T4_3",
+   "fam": "T4",
+   "state": "T4_board_0105__b1__s0__c32270a4@7",
+   "late": 5,
+   "u1_tok": 2554,
+   "late_tok": 6796,
+   "gain": 4242,
+   "u1_file": "8dd5ece9-462d-4bf5-8dd1-89de212a934b__s2.jsonl",
+   "late_file": "b630105e-cede-4c7f-a9b8-b8bccb3c3366__s1.jsonl",
+   "u1": {
+    "eq": 10,
+    "calls": 1,
+    "rep": 0,
+    "fc": 0
+   },
+   "late_m": {
+    "eq": 25,
+    "calls": 3,
+    "rep": 0,
+    "fc": 4
+   }
+  },
+  {
+   "name": "T1pub_1",
+   "fam": "T1pub",
+   "state": "T1pub_HoiLee_AFFC__b1__s2__45550ba7@33",
+   "late": 5,
+   "u1_tok": 2403,
+   "late_tok": 6257,
+   "gain": 3854,
+   "u1_file": "472200b0-d5ba-49db-bdcb-7782b22c999d__s1.jsonl",
+   "late_file": "8b06c97d-e46b-4d74-828c-667bbc9efd97__s0.jsonl",
+   "u1": {
+    "eq": 25,
+    "calls": 4,
+    "rep": 0,
+    "fc": 8
+   },
+   "late_m": {
+    "eq": 67,
+    "calls": 4,
+    "rep": 0,
+    "fc": 13
+   }
+  },
+  {
+   "name": "T1pub_2",
+   "fam": "T1pub",
+   "state": "T1pub_Leung_DFCFC1__b1__s1__3a7153ff@33",
+   "late": 5,
+   "u1_tok": 2955,
+   "late_tok": 6971,
+   "gain": 4016,
+   "u1_file": "669cf240-e881-4ab3-84a8-c86abe96d867__s0.jsonl",
+   "late_file": "3b8865f4-a567-4184-9da2-95575ad9fe0d__s1.jsonl",
+   "u1": {
+    "eq": 13,
+    "calls": 1,
+    "rep": 0,
+    "fc": 3
+   },
+   "late_m": {
+    "eq": 46,
+    "calls": 5,
+    "rep": 0,
+    "fc": 6
+   }
+  },
+  {
+   "name": "T1pub_3",
+   "fam": "T1pub",
+   "state": "T1pub_Leung_DFCFC1__b1__s1__e9aff3a6@33",
+   "late": 6,
+   "u1_tok": 1490,
+   "late_tok": 6999,
+   "gain": 5509,
+   "u1_file": "a13b24f4-7eee-4bd6-a419-54e031b33fe1__s2.jsonl",
+   "late_file": "ee490f55-ae9e-4a38-8b0b-42ac7ad693ce__s1.jsonl",
+   "u1": {
+    "eq": 9,
+    "calls": 0,
+    "rep": 0,
+    "fc": 3
+   },
+   "late_m": {
+    "eq": 78,
+    "calls": 2,
+    "rep": 3,
+    "fc": 32
+   }
+  }
+ ]
+}

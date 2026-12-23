@@ -1,0 +1,128 @@
+Let me analyze the situation carefully.
+
+The two hard failures remaining:
+1. offset (vos_abs ≤ 0.5 mV): at bias 8µA with mirror m=16, offset = 0.683 mV (needs ≤0.5). At bias 20µA with mirror m=8, offset = 1.252 mV. At bias 1µA with mirror m=8, offset = 0.809 mV.
+2. Ts ≤ 1 µs: at bias 8µA, Ts = 3.21 µs (needs ≤1). At bias 20µA, Ts = 1.196 µs (close but violated by margin -0.196). At bias 1µA, Ts is huge.
+
+So higher bias → better Ts but worse offset. And offset improves with higher mirror multiplier m.
+
+At bias 20µA, mirror m=8: offset 1.252, Ts 1.196.
+At bias 8µA, mirror m=16: offset 0.683, Ts 3.21.
+
+I need offset ≤ 0.5 AND Ts ≤ 1. These are in tension. Higher bias helps Ts but worsens offset; higher mirror helps offset but... does it affect Ts? Mirror is tail current source — it sets input pair bias. Hmm.
+
+Actually wait. The key issue: I need to find a configuration where both pass. Let me think about what determines these.
+
+Offset at bias 20µA/mirror 8 = 1.252. Offset at bias 8µA/mirror 16 = 0.683. So going from (20,8) to (8,16) reduced offset roughly halving. Offset roughly ~ inverse of current density. 
+
+To get offset ≤ 0.5 I need lower current density than (8,16) gave (0.683). But lower current → slower → bigger Ts. Contradiction.
+
+Hmm, unless I can fix Ts another way. Ts is settling time. Ts depends on SR and loop bandwidth. At bias 20µA, Ts was 1.196 (close). What if I increase the output drive devices gm3/gmf2 to improve SR without increasing bias current? That would help Ts at low bias.
+
+Wait, but at #22 (bias 2µA, gm3/gmf2 wide large), Ts was 13 µs. Increasing output device size didn't help much because SR is limited by the bias current available to charge CL. Actually SR = I/CL fundamentally for a class-A output. So SR is set by current.
+
+Hmm. But actually there's also the cap C0/C1 compensation. Reducing caps increases GBW which helps settling. But PM must stay ≥45.
+
+Let me reconsider. The real problem is this fundamental tradeoff. Let me think about what FOM wants vs constraints.
+
+FOM = (SR*CL + GBW*CL)/P. P is power. To maximize FOM we want high SR, high GBW, low power. But constraints need Ts ≤ 1µs and offset ≤ 0.5mV.
+
+This seems like a very hard design point. Let me look more carefully.
+
+Actually, let me reconsider whether the offset can be fixed via the mirror while keeping current up. At bias 20, mirror 8 → offset 1.252. If I raise mirror to say 24 at bias 20, offset should drop. But Ts at bias 20 was 1.196 (close to 1). If mirror change doesn't hurt Ts much, maybe both could pass!
+
+But wait, offset at (20,8)=1.252, at (8,16)=0.683. Ratio ~ 1.8x. Going mirror 8→24 (3x) at same current might reduce offset by ~3x → ~0.42. That could pass! And Ts stays ~1.2 (bias 20). Close to 1 though.
+
+Actually the mirror affects input pair bias current. Let me reconsider. The tail source BIASCM_PMOS m=16 provides the tail current to the input pair. The input pair current = bias * ... hmm. Actually the tail current is set by the current mirror BIASCM_NMOS vs PMOS. 
+
+Let me think differently. This is getting complex. I have 8 calls left. I should try to squeeze a feasible point.
+
+The most promising direction: bias 20µA (Ts close to 1) with higher mirror to bring offset down below 0.5. Let me try bias 20, mirror 24 or 32.
+
+But at mirror 32 (call 28, bias 1µA), gain collapsed to 0 and everything broke. So mirror has limits. At mirror 16 bias 8 works fine.
+
+Let me estimate: offset ∝ 1/(mirror * current-ish). At (current=8, mirror=16): 0.683. At (current=20, mirror=8): 1.252. 
+If I keep current=20 but raise mirror to 24: offset ≈ 1.252 * (8/24) * ... hmm not linear in mirror necessarily. Let me just try mirror 24 at bias 20.
+
+Actually, let me reconsider. Offset is systematic offset, dominated by mismatch of the tail/current mirror. Raising mirror multiplier makes the mirror device wider/larger → reduces its own mismatch contribution but increases current. Complex.
+
+Alternatively, the offset is mainly from input pair matching. Input pair is gm1/gm2 (W 10, W 0.42, m 100 each). These are matched (both same size type). Systematic offset likely from tail mirror asymmetry.
+
+Given limited calls, let me make targeted attempts. 
+
+Attempt A: bias 20, mirror 24 (from #30 config base). Keep caps at 50/10.
+Actually #31 was bias 20 mirror 8 (offset 1.252, Ts 1.196). Let me raise mirror to 24.
+
+Wait but #31's caps were 50/10 already (inherited from #30). Yes. So #31 = (bias 20, mirror 8, caps 50/10). offset 1.252, Ts 1.196.
+
+Let me set mirror to 24 on #31. That should reduce offset toward 0.5. Ts may stay ~1.2 (slightly worse since more mirror current). Risky on Ts.
+
+Alternatively lower Ts by reducing caps (higher GBW) at bias 20. But PM.
+
+Hmm, let me be strategic. I have 8 calls. Let me do a couple of probe attempts and pick best.
+
+Probe 1: from #31, SET_M(BIASCM_PMOS, 24). Check offset & Ts.
+
+Actually, let me reconsider the mirror effect more carefully using data points:
+- #30: bias 1, mirror 8 → offset 0.809, Ts 42.7
+- #31: bias 20, mirror 8 → offset 1.252, Ts 1.196
+- #32: bias 8, mirror 16 → offset 0.683, Ts 3.21
+
+Comparing #30 and #31 (same mirror 8): doubling... no, 1→20µA. offset 0.809→1.252 (ratio 1.55x increase), Ts 42.7→1.196 (massive decrease). So offset ∝ roughly log(current)? Not strongly. Ts drops steeply with current (exponential-like, due to slew rate limit).
+
+For offset: from 1→20µA, only 1.55x increase. So at bias 20, offset is still modest. To get to 0.5 from 1.252, need ~2.5x reduction.
+
+Raising mirror from 8→24 (3x). Does mirror affect offset that way? Hard to predict. Let me try.
+
+Actually, let me reconsider — maybe increasing the mirror multiplier m reduces offset because it makes the tail source "stiffer" / better balanced. In #24→#27, mirror 4→8 at bias 1µA dropped offset 1.35→0.81 (0.6x). From 8→32 (#27→#28) offset went 0.81→0.34 (0.42x) but then gain collapsed (0 gain!). So mirror 32 killed the circuit (probably starved input pair). 
+
+So there's a sweet spot: mirror increases offset reduction but eventually breaks gain. Between 8 and 32. Try 16 or 20.
+
+At mirror 16, bias 8: offset 0.683, gain 123.3, Ts 3.21.
+I need offset 0.5 (lower) and Ts 1 (lower). Both need more.
+
+At bias 20 mirror 8: offset 1.252, Ts 1.196.
+
+There's a conflict. Let me think if I can decouple Ts. Ts at bias 20 is 1.196, needs 1.0. Very close! Just need slightly faster. 
+
+Can I speed up without changing bias much? Increase SR via larger output devices gm3/gmf2 (more current capacity into CL). Or reduce caps to increase GBW.
+
+Let me consider: at bias 20, mirror 8, what if I raise output device sizes to boost SR → Ts<1, while offset unaffected (output devices don't affect offset). Then offset stays 1.252 > 0.5. Still fails offset.
+
+Fundamental: offset 1.252 at (20,8). Need offset ≤0.5. 
+
+What if I combine: bias 20, mirror 16? offset between 0.683(mirror16 bias8) and 1.252(mirror8 bias20). With bias20 mirror16, offset maybe ~0.9? Still >0.5.
+
+Mirror 32 at bias 20 → probably breaks gain (like mirror32 did).
+
+This is really tight. Let me reconsider the physics of offset. 
+
+Offset here (1-2 mV) for a precision amp is the systematic DC error. It's set by balance. The relationship: at low current (#30, 1µA) offset 0.809; moderate (8µA, #32) 0.683; high (20µA, #31) 1.252. So higher current INCREASES offset. Why? Because higher current → more mismatch contribution relative to signal, OR the operating point shifts.
+
+To get offset ≤ 0.5, I need a condition stronger than all tested points give. 
+
+Hmm, what about raising mirror even more combined with higher current? At bias 20 mirror 8 = 1.252. If mirror 16 at bias 20 halves the effective mismatch (per unit current density)... offset maybe ~0.6. Mirror 24 → ~0.4. Let me test.
+
+But gain risk. At mirror 32, gain→0. At mirror 16 bias 8 gain 123. Fine. At bias 20 mirror 16, probably fine.
+
+Let me also worry about Ts. At bias 20 Ts 1.196. If I raise mirror, tail current through input pair changes → output drive. Might change Ts.
+
+Given 8 calls, let me be efficient. 
+
+Plan:
+Call 33: from #31 (bias20, mirror8, caps50/10), set mirror 24. See offset and Ts and gain.
+Call 34: based on result, adjust.
+
+If mirror 24 gives offset ~0.5 and Ts~1.2, I'd need to fix Ts separately — but Ts close. Let me aim.
+
+Actually, let me reconsider: maybe there's a smarter approach. What if I use the caps to trade? No, caps don't affect offset.
+
+Let me also reconsider the possibility that at bias 20, the PSRR+ was -59.77 (violated). Raising mirror might change PSRR. At #32 bias 8 mirror 16, PSRR+ -70.8 ok. So higher mirror improves PSRR. Good.
+
+So raising mirror at bias 20: PSRR+, offset, gain all improve. Ts risk.
+
+Let me just go. Call 33: SET_M(BIASCM_PMOS, 24) on #31.
+
+Actually, wait. Let me reconsider whether to keep caps 50/10. At bias 20, GBW is higher so PM was 84.79 with caps 50/10. Raising mirror won't change caps. PM fine.
+
+Go with call 33.

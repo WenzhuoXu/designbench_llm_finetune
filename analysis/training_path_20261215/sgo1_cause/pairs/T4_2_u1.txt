@@ -1,0 +1,42 @@
+The y-spacing between U4 (y=50.75, h=5.8 → top 53.65) and U3 (y=44.8, h=4.1 → top 46.85) was 6.8 OK... wait why refused? The spacing: U3 bottom = 44.8-2.05=42.75; U4 bottom=50.75-2.9=47.85. Gap 5.1. U2 bottom=38.0-3.75=34.25, U3 top=46.85. Wait that's fine. Hmm but maybe the issue is U1 and U4 overlap in x? No they're all at x=40.3 with width 9.8/6.6 etc. 
+
+Actually wait - the rail is 0..33.4 for cold plate but components can't sit on it (rail clamp zone). Components must be clear of the rail. Rail x 0..33.4. So component left edge ≥ 33.4 + 1mm clearance? Actually "no component may sit on it" - so footprints must not overlap the rail. Plus 1 mm inside board edge and apart. Let me think about the actual refusal reason "U2 and U3 footprints closer than 1 mm".
+
+U2 rot? Not rotated (rotation from parent 0). U2 is 9.8x7.5. At (38.3,30.7): x range 33.3..43.3. That overlaps rail! Left edge 33.3 < 33.4. Must be >33.4. So footprint must not touch rail. Let me ensure left edge > 33.4. With 1mm margin from board edge rule, actually the rule is footprints stay 1mm inside board edge and 1mm apart, and clear keep-outs. The rail is a constraint: no component on it. So left edge must be ≥ 33.4. 
+
+In design #0, U2 (rot90) at 53.2 is far right. Fine. But my placements put them around x=38.
+
+Let me reconsider. The issue: U2 & U3 too close vertically. Let me increase gap. Let me place more spread out.
+
+Actually simplest robust approach: use wide cluster at x ~38, spaced vertically by enough.
+- U1: 13.6x10.3 (w x h), h=10.3 along y if rot0. half-height 5.15.
+- U4: 6.6x5.8.
+- U3: 5.6x4.1.
+- U2: 9.8x7.5.
+
+Let me arrange with gaps >= 1mm and non-rail, pad center y=52.5 near max cooling. Place largest powers close to pad.
+
+Let me layout along y ascending, all x such that left edge≥33.5:
+U1 at (41, 59): top=59+5.15=64.15, bottom=53.85
+U4 at (41, 50): top=52.9, bottom=47.1 — overlaps U3? let's order.
+U4 y=50: bottom 47.1. 
+U3 at (41,43): top=43+2.05=45.05. gap to U4 bottom 47.1 = 2.05 ok.
+U2 at (41, 35): h=7.5 → top 38.75. But U3 at y43 overlaps in x (both x~38.2..43.8). gap from U2 top 38.75 to U3 bottom 40.95 = 2.2 ok.
+But U1 at (41,59) rot0 height 10.3 spans 53.85-64.15. Fine.
+
+Hmm, but U1 spans y 53.85 to 64.15, which includes y>52.5. Fine.
+
+Also need to check x extent doesn't overlap rail: left edges = 41 - w/2.
+U1 w=13.6 → 34.2. Good (>33.4).
+U4 w=6.6 → 37.7.
+U3 w=5.6 → 38.2.
+U2 w=9.8 → 36.1.
+All good, away from rail (>33.4). Also 1mm board edge: x≤152, fine.
+
+But earlier placement refused "U2 and U3 closer". My new vertical coordinates: U2 top 38.75, U3 bottom 40.95, gap 2.2. Should pass.
+
+Wait—actually did the prior refusal differ because different? In call 5, U4 at y50.75, U3 at y44.8. U4 bottom 47.85, U3 top 46.85. Overlap! So yes overlapping. I'll use the corrected set.
+
+Also sink S1 at (25.5, 52.5) stays. It needs within rail x 0..33.4, y 0..105. Pad 15.8x17.3. At 25.5, ±7.9 → 17.6..33.4 within rail. Good. Keep at 25.5,52.5.
+
+Let me do call 6 with this bundle.

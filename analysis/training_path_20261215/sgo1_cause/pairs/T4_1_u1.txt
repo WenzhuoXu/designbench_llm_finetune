@@ -1,0 +1,31 @@
+#11 improved on #8 slightly (U3 +0.93, U5 +1.6 vs 0.47). Actually margins are tighter now: worst is U3 at 84.21 (+0.93) and U5 at 83.67 (+1.33). #11 is better balanced but both are ~1 K from their limits. The cost is identical ($0.8124). I should shave fill now.
+
+From #7→#8 sensitivity: total region-k cut of ~14.6 units → ΔT: U5 +1.97... let me recompute with #11's actual tightest constraints. In #8 the binding was U5 at 83.033 (margin 0.47 K). In #11 it's U3 at 84.21 and U5 at 83.67 — basically equivalent. So both designs ~0.5-0.93 K from limit.
+
+Region-k values in #11: A2 84, B2 71.5, B3 71.
+
+To push further down I need to know per-region sensitivity. #8 had same region ks as #11! Both are $0.8124 with region ks A2 84, B2 71.5, B3 71. The difference between #8 and #11 is only S1 y=53 vs 52. So #11 is essentially the same design with pad down by 1mm — balancing margins similarly. Worst margin still ~0.9 K in #11, similar to #8's 0.47? No, #11 worst is 0.93, actually a bit more comfortable than #8's 0.47. But #8 is incumbent because tie-breaker is cost equal — both $0.8124. Hmm, wait both cost exactly same? #8 = 0.8124, #11 = 0.8124. Yes equal. Tie — either fine; incumbent listed #8.
+
+I want to lower cost further. Sensitivity: from #7→#8 I cut k by 14.6 total → U5 +1.97K. That's about 0.135 K/unit k reduction across all three regions. If I reduce by another 14.6 units, U5 goes up ~+2.0K → would violate (currently 0.93 K). So I can't afford that much. Need finer probe.
+
+Let me estimate per-region contributions using #11 vs #8 data. Hard, since #8 and #11 differ only by pad position (y 53 vs 52), nearly zero effect on region temps. Let me get a region-isolation data point: move S1 y to 51 (down 1mm) and also adjust something else? Better: I want regional sensitivities.
+
+Actually simpler: try removing A2 entirely. A2 covers x 0–26.6, i.e., the left half of the rail area where there's nothing. Fill in A2 serves only the pad side spreading. From earlier reasoning A2 looks cheap to remove. Let me test REMOVE... no, I can only SET_REGION_K to reduce/remove via setting k back toward 18.4. To remove A2 set its k lower. Wait but could the board region itself... There's a region max temp 52.89 for A2, very cold. Cost of A2 = 0.25*26.6*26.5*(84-18.4)/371.6 ≈ 0.25*702.9*0.1765 = 31.1 USD? No wait. Area per region = 26.6 × 26.5 = 702.9 cm²? That's huge. 0.25 USD/cm² × fill fraction ... 
+
+Hold on, price 0.25 USD/cm² x fill fraction. Region area 26.6×26.5 mm = 2.66cm×2.65cm = 7.029 cm². fill frac = (84-18.4)/(390-18.4)=0.1765. Cost = 0.25×7.029×0.1765 = 0.311 USD. Matches my $0.311 calc. Good.
+
+So each of A2, B2, B3 costs ~0.311. Total ~0.8124 = 2.6 regions? 3 regions×0.311 = 0.934, but actual 0.8124, so fill fractions differ. A2=0.1765 →0.311, B2=(71.5-18.4)/371.6=0.1429→0.252, B3=0.1429→0.252. Sum=0.815. ok.
+
+Removing A2 saves $0.311 (40%). Risk: affects U3/U5 which are above/below near B2/B3 boundaries? A2 is x 0-26.6 (left), components in column B x~40. Pad at x 11.5-39.1, spanning both A and B. A2 contains pad bottom part. Removing A2 fill weakens heat collection from pad side—might raise temps modestly.
+
+Let me just do it as a probe. If it fails, revert. One call risk. Worth it. Then if removal works, shave B2/B3 to match remaining margins.
+
+Actually, alternative cheaper: increase k in B3 slightly to relieve U3, allow cutting elsewhere. But the dominant lever is A2 removal likely gives big win.
+
+Let me test: on #11 set A2 k = 20 (near min) effectively removing fill. This tests whether A2 is needed. Expected U5/U3 rise maybe 1-2K. If fails, still have #11 (incumbent equivalent) with 28 calls left to optimize.
+
+Better be efficient: set A2 k to a moderate value like 40 to see intermediate, but binary decision cleaner. Go full removal-ish (k=25). Predicted small penalty maybe 1-2K.
+
+Risk: removing A2 could hurt U5 or U3 enough to fail, costing a call but incumbent stays #11. Fine.
+
+Let me do it.
