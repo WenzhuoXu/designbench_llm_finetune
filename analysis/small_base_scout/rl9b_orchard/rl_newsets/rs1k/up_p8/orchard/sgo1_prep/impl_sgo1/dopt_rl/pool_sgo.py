@@ -204,6 +204,7 @@ class SgoPoolDataset(Dataset):
         self.retired = set(state.get("retired", []))
         self.used = defaultdict(set, {k: set(v) for k, v in dict(state.get("used", {})).items()})
         self.anc_last = dict(state.get("anc_last", {}))
-        self.rng.setstate(tuple(state["rng"]) if not isinstance(state["rng"], tuple) else state["rng"])
+        rs = state["rng"]                                   # (version, internal state, gauss); a JSON copy holds lists
+        self.rng.setstate((int(rs[0]), tuple(int(x) for x in rs[1]), rs[2]))
         self.draws = defaultdict(int, dict(state.get("draws", {})))
         self.prev_draws = dict(state.get("prev_draws", {}))

@@ -76,3 +76,23 @@ Code: $R9/impl_sgo1 = impl_mfr1 + the files listed below (new files, or copies c
     sgo1_eval/ABORTED. No .failed marker is left in stages/.
 17. drc collection trees reach Orchard through Drive (drc gbk.sh -> gdrive:dopt_backup/drc/sgo1c -> rclone copy);
     build_sgo_pools.py --path-map rewrites /storage/wxu/sgo1c paths to the Orchard copies.
+18. Prompt renders (3.2 item 3; walk tok_align, 32 real states, 4 per cell and half): vocabulary and the ids of
+    '</think>' (248069), '<think>\n' (248068, 198) and '<|im_end|>' = EOS (248046) agree. Both renders end in
+    '<|im_start|>assistant\n<think>\n' on every state, so no ids are appended to x_T or trimmed from y. The 27B
+    template's own render differs earlier: it opens the system turn with its default 38-token line "Reasoning effort
+    is set to xhigh. ..." (all 32 states), and in 1 of 32 it keeps one earlier assistant turn's reasoning text that
+    the 9B template drops (597 tokens). x_T is the 27B's own render of the same messages; both differences are kept.
+
+## Pool (pool_sgo1, 12-22 19:00; build_sgo_pools.py over cbd1 Stream 1 / Stream 2, sgo1_coll s13 on Orchard, drc s13 snapshot t2)
+
+809 stored windows: 467 states admitted; skipped: no gain 212, family T3 88, no clean branch with R > 0 and D = 0 27,
+no clean branch 14, fewer calls left than H 1; no errors.
+
+| cell | states | fixed | retirable | problems | states per problem (min / median / max) |
+|---|---|---|---|---|---|
+| T4\|improve | 323 | 184 | 139 | 77 | 1 / 4 / 11 |
+| T4\|repair | 60 | 40 | 20 | 35 | 1 / 2 / 3 |
+| T1pub\|repair | 32 | 17 | 15 | 9 | 2 / 3 / 6 |
+| T1pub\|improve | 52 | 29 | 23 | 8 | 2 / 5 / 16 |
+
+Sources: Stream 1 357, Stream 2 6, Orchard s13 94, drc s13 10. Per-problem counts: pool_sgo1/pool_report.json.

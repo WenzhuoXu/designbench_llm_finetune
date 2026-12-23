@@ -49,6 +49,8 @@ echo "== 2. sgo_stage_9b.sh checks before the teacher servers (its own lines, RU
 sed -n '1,/^# ── teacher servers ──/p' $IMPL/scripts/sgo_stage_9b.sh | grep -v '^# ── teacher servers ──' \
   | sed 's|\[ -e \$TMODEL/.copied \]|[ -s $TMODEL/config.json ]|' > $RUN/sgo_stage_head.sh
 echo 'echo "stage checks passed: CONFIG=$CONFIG_NAME DOPT_PYTHON=$DOPT_PYTHON PYTHONPATH=$PYTHONPATH"' >> $RUN/sgo_stage_head.sh
+# the variables sgo_stage_9b.sh exports between the teacher start and the trainer start (teacher URLs: placeholders)
+echo 'M=sgo; export DOPT_SGO_TEACHER_URLS=http://127.0.0.1:1,http://127.0.0.1:2 DOPT_B1_CKPT=$RUN/ckpt_$M DOPT_B1_ROLLOUT_DIR=$RUN/rollouts_$M DOPT_B1_EXP=b1_$M DOPT_B1_INIT_STATE="" DOPT_B1_RAY_TMP=/tmp/rb1_walk_$$' >> $RUN/sgo_stage_head.sh
 echo 'echo "== 3. config, pool draws, loss, trainer, teacher client, vLLM flags under $VPY in the stage shell (cwd $RUN)"' >> $RUN/sgo_stage_head.sh
 echo 'cd $RUN && $VPY '$X'/walk_sgo.py $IMPL/configs $CONFIG_NAME 2>&1 | grep -v "Warning\|warn("; exit ${PIPESTATUS[0]}' >> $RUN/sgo_stage_head.sh
 bash $RUN/sgo_stage_head.sh; rc=$?; echo "rc=$rc"

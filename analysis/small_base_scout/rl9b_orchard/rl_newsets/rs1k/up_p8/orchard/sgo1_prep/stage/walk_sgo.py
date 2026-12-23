@@ -75,7 +75,10 @@ try:
     from vllm.utils.argparse_utils import FlexibleArgumentParser
 except Exception:                                       # noqa: BLE001
     from vllm.utils import FlexibleArgumentParser
-from vllm.entrypoints.openai.cli_args import make_arg_parser   # noqa: E402
+try:
+    from vllm.entrypoints.launchers.cli_args import make_arg_parser   # vLLM 0.29 (envs/kshot)
+except Exception:                                       # noqa: BLE001
+    from vllm.entrypoints.openai.cli_args import make_arg_parser
 p = make_arg_parser(FlexibleArgumentParser())
 ns = p.parse_args(["--model", os.environ.get("DOPT_SGO_TEACHER_TOK", a.model.path), "--served-model-name", "rl9b", "--host", "127.0.0.1",
                    "--port", "1", "--dtype", "bfloat16", "--max-model-len", "131072", "--tensor-parallel-size", "2",
