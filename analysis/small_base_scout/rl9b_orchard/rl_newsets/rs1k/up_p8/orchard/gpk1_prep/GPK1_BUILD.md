@@ -85,3 +85,12 @@ Orchard paths: `R9=/project/community/wxu2/dopt_b1_9b`.
   - T1|imp has no bridges. The coordinator was asked how training should start.
 - **Filler again:** 98z6_gpk1coll2_27b from 07:56; its stop file is `gpk1_coll2/STOP`. It writes into the same `sgo1_coll/s13`; 517 of 3,594 starts were done before it began.
 - **Point open with the coordinator:** the greedy check is PARENT + verb only. One admitted text (bridge2 line 1) argues for k = 180 while a_k* sets 109.05.
+
+## Final form, bridge4 (stage 98zb, 12-23 08:40-09:12) -> HOLD
+
+Render: 737 turns, 0 errors; fold tertile edges T1pub [1.008, 1.333, 2.0, 12.0], T4 [1.0008, 1.5, 5.317, 18.23].
+Unguided reference (594 states): think median T1i 2757 / T1r 3723 / T4i 3236 / T4r 4035; native q25 -.873 / -.952 / -.956 / -.906.
+Coverage (states with a reply / non-held): T1pub|improve 53/113 = .469, T1pub|repair 44/58 = .759, T4|improve 243/336 = .723,
+T4|repair 56/87 = .644 -> release false; 98zc_gpk1c_9b and 98zd_evalgpk1c_9b aborted HOLD at 09:12 (both .done; a release needs
+new stage names). Pass rates (each over the previous filter), all: T1i .160 (closed .563, leak .709, native .814, gate .507),
+T1r .241, T4i .271, T4r .273. 1,176 replies; verb set = 27B: .621 / .313 / .620 / .368. Texts: gpk1_build/bridge4_examples/.
