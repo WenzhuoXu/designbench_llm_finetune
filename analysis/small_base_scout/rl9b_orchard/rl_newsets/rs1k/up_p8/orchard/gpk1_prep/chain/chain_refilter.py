@@ -1,8 +1,8 @@
 """chain_refilter.py TOKENIZER GEN_DIR POOL_DIR OUT_DIR|- (bundle python, CPU): two more deterministic rules on the stored turns of the
 T4|improve chains (coordinator 12-23, after reading three texts), per sentence of thinking and rationale, with the turn's own hint:
   LEAK5  the sentence names a (verb or its plain word, target) pair of the hint, or every hint target (>= 2), and attributes it to
-         a source: says / said / suggest / told / asked to / instruct / recommend / advise, note or tip as a noun, per the,
-         according to, "R2C", or a capitalised token that is no name of the problem statement followed by one of these verbs
+         a source outside the record: a person, an adviser, a note, a tip, a recommendation, or a capitalised token ("R2C") that
+         the problem statement does not contain. A feature or quantity of the record as subject ("the hotspot suggests") does not count.
   LEAK6  the sentence states that the hinted edit on a hint target is already done (already / was / been / have + past form,
          "D3 (removed)"; a sentence without any element name takes the elements of the one before it), while the design it speaks
          of does not have that edit. That design = the one the sentence names by number, else the reply's PARENT.
@@ -34,9 +34,32 @@ PAST = {"REMOVE_SPREADER": r"removed|deleted|dropped|stripped|eliminated|taken (
         "ADD_SPREADER": r"added|replaced|swapped|thinned|thickened",
         "SET_REGION_K": r"set|raised|increased|decreased|reduced|lowered|filled",
         "PLACE": r"placed|moved|shifted|relocated|nudged", "MOVE_SINK": r"moved|shifted|relocated|nudged", "ROTATE": r"rotated|turned"}
-SAY = r"says|said|suggest\w*|told|ask(?:s|ed) (?:me |us )?to|instruct\w*|recommend\w*|advis\w+|advice"
-SOURCE = re.compile(rf"\b(?:{SAY})\b|\b(?:the|a|an|this|that|my|its|one|given|first|last)\s+(?:\w+\s+)?(?:note|tip)\b|\b(?:tip|notes?) (?:says?|on|about)\b"
-                    r"|\bper the\b|\baccording to\b|\bR2C\b", re.I)
+VERB = r"says|said|suggest(?:s|ed)?|told|ask(?:s|ed)|instruct(?:s|ed)?|recommend(?:s|ed)?|advis(?:es|ed|e)"
+WHO = (r"(?:user|person|people|someone|somebody|they|he|she|you|advis[eo]r|expert|engineer|reviewer|colleague|coach|teacher|assistant|note|tip|hint|"
+       r"advice|recommendation|suggestion|instructions?|guidance|prompt)")
+CAPS = re.compile(r"\b[A-Z][A-Za-z]*\d*[A-Z]*\d*\b")
+SOURCE = [re.compile(x, re.I) for x in (
+    rf"\b{WHO}s?\b(?:\s+\w+){{0,2}}?\s+(?:{VERB})\b",                                    # the note says, the adviser had suggested
+    rf"\b(?:as|was|were|been|am|I'm|is|are)\s+(?:\w+\s+)?(?:said|suggested|told|asked|instructed|recommended|advised)\b",   # passive, no subject
+    rf"\b(?:{VERB})\s+(?:by|me|us)\b(?!\s+how\b)", r"^\W*(?:suggested|recommended|advised)\b",
+    rf"\b(?:per|according to)\s+(?:the\s+|an?\s+|my\s+|this\s+|that\s+)?(?:\w+\s+)?{WHO}s?\b",
+    r"\b(?:the|an?|this|that|one|given)\s+(?:\w+\s+)?(?:note|tip|hint|advice|recommendation|suggestion|instruction)s?\b")]
+
+
+def attributed(s, statement):
+    """The sentence names a source outside the record: a person, an adviser, a note, a tip, a recommendation, or a capitalised token that
+    the problem statement does not contain (not a word that is capitalised only because it opens the sentence) as the subject of the
+    attribution verb or after per / according to. A feature or quantity of the record as subject (hotspot, margin, cost, design #n) is none."""
+    if any(x.search(s) for x in SOURCE):
+        return True
+    for m in CAPS.finditer(s):
+        w = m.group()
+        opens = not re.search(r"\w", s[:m.start()])
+        if (opens and w[1:].islower()) or len(w) < 2 or re.search(rf"\b{re.escape(w)}\b", statement):
+            continue
+        if re.match(rf"\s+(?:\w+\s+)?(?:{VERB})\b", s[m.end():], re.I) or re.search(r"\b(?:per|according to)\s+(?:the\s+)?$", s[:m.start()], re.I):
+            return True
+    return False
 LISTED = r"(?:[A-HSU]\d{1,2}(?:'s)?(?:\s*(?:,|and|&|/|\+)\s*)*)*"
 GROUP = re.compile(r"([A-Z][A-Z_]+) on ((?:[A-Z]\d+(?:, )?)+)(?: \(([^()]*)\))?")
 
@@ -52,10 +75,10 @@ def sentences(text):
     return out
 
 
-def leak5(sents, pairs):
+def leak5(sents, pairs, statement):
     targets = {t for _v, t, _d in pairs}
     for s in sents:
-        if not SOURCE.search(s):
+        if not attributed(s, statement):
             continue
         el = set(ELEM.findall(s))
         pair = any(t in el and (v in s or re.search(rf"\b(?:{WORDS[v]})\b", s, re.I)) for v, t, _d in pairs)
@@ -128,9 +151,10 @@ def main():
         if not pairs or len(pairs) != sum(len(x.split(", ")) for x in re.findall(r" on ((?:[A-Z]\d+(?:, )?)+)", c["hint"].split(" (Quarters")[0])):
             raise RuntimeError(f"{t}: hint not parsed: {c['hint']}")
         ep = CE._open(c["env"]["log"], c["env"]["upto"])
+        statement = CE.HW.TOK.decode(c["P"])
         sents = sentences(c["z"]) + sentences(c["answer"].split("ACTION:")[0])
         sk = []
-        a, b = list(leak5(sents, pairs)), list(leak6(sents, pairs, ep.nodes, int(c["parent"]), sk))
+        a, b = list(leak5(sents, pairs, statement)), list(leak6(sents, pairs, ep.nodes, int(c["parent"]), sk))
         for s, v, tt, ref in sk:
             print(f"   not counted (conditional or negated) {t} {v} {tt} at {ref}|", s[:300])
         for s, v, tt, ref in b:
