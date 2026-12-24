@@ -1,13 +1,13 @@
 #!/bin/bash
 # run_98zl_mpr1.sh (mpr1_s): body of chain stage 98zl_mpr1_9b (path stage 15, 12-24; STAGE15_GEMINI_v2.md with the coordinator's gate).
 # Built from stage 14's body (gpk1_s11, run_98z_gpk1.sh).
-#   code     $R9/impl_mpr1b (= impl_gpk1h + dopt_rl/{trainer_mpr1, pool_mpr1, losses_mpr1}.py, agent_loop.py (stored-chain rows),
+#   code     $R9/impl_mpr1c (= impl_gpk1h + dopt_rl/{trainer_mpr1, pool_mpr1, losses_mpr1}.py, agent_loop.py (stored-chain rows),
 #            configs/b1_9b_mpr1.yaml, scripts/{mpr_stage_9b.sh, phase_times_mpr.py}; MD5SUMS)
 #   pool     $R9/pool_mpr1 (frozen before the first start by mpr1_build/code/pool_final.py): pool.jsonl = mixed starts with their verified
 #            chains of the base 27B / Flash, chains/, fixed_27b.jsonl (stage 14's); fixed pool_pkb1/pool.jsonl; anchors as stage 14
 #   start    merged_fcr1g17 (START.env) with a fresh LoRA r64 / a128 and optimiser = the KL reference of every family
 #   run dir  $R9/mpr1 (checkpoint every update; Drive orchard/project/dopt_b1_9b/mpr1)
-#   stop     progress rule (W 6, mode gpg_mpr1), think stop (pooled think_budget > .15 on two updates in a row), or mpr1/STOP_REQUEST
+#   stop     progress rule (W 24, first decision after 72 updates, mode gpg_mpr1), think stop (pooled think_budget > .15 on two updates in a row), or mpr1/STOP_REQUEST
 # Phase times of update 1 against the hardware floor: mpr1/phase_times_mpr1.txt and this log.
 # Exit codes: 0 done or aborted (mpr1/ABORTED and a line in the chain LOG.txt); 75 chain USR1 (resumable).
 set -uo pipefail
@@ -16,8 +16,8 @@ R9=$W/dopt_b1_9b
 CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
 P=$R9/rs1_prep
 PK=$R9/pkb1_prep
-X=${MPR1_WALK_X:-$R9/mpr1_s2}
-IMPL=$R9/impl_mpr1b
+X=${MPR1_WALK_X:-$R9/mpr1_s3}
+IMPL=$R9/impl_mpr1c
 HARN=$R9/harness_rs1
 POOL=${MPR1_WALK_POOL:-$R9/pool_mpr1}
 RUN=${MPR1_WALK_RUN:-$R9/mpr1}

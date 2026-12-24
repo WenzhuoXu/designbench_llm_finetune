@@ -90,9 +90,15 @@ def main():
     if "mpr/sampler_replicas" in kv:
         out.append(f"  share of dW in the sampler's weights {kv.get('mpr/sampler_carried_min', float('nan')):.6f} (lowest of {kv['mpr/sampler_replicas']:.0f} "
                    f"replicas), |S - dW|^2 / |dW|^2 {kv.get('mpr/sampler_rest_max', float('nan')):.2e}")
-    for k in ("actor/ppo_kl", "actor/logratio_abs"):          # rollout log-prob minus trainer log-prob on the trained on-policy tokens
+    for k in ("actor/ppo_kl", "actor/logratio_abs", "mpr/mu_over_pi"):     # rollout log-prob minus log mu on the policy-term tokens; log mu - log pi
         if k in kv:
             out.append(f"  {k:26s} {kv[k]:.4f}")
+    n = kv.get("mpr/mu_tokens", 0.0)                          # per micro-batch means; the ratios are exact over the update
+    if n > 0:
+        out.append(f"  policy-term tokens: rollout log-prob - log mu {kv.get('mpr/mu_dsum', 0) / n:.5f} a token; sampled id outside the stored "
+                   f"head {kv.get('mpr/mu_joined', 0) / n:.2e}; head without a removed id {kv.get('mpr/mu_open', 0) / n:.2e}; no engine record "
+                   f"{kv.get('mpr/mu_none', 0) / (n + kv.get('mpr/mu_none', 0)):.2e}; gathered-logit op {kv.get('mpr/gather_s_max', 0):.0f} s "
+                   f"(forward and backward, since the trainer started)")
     print("\n".join(out))
     return 0
 

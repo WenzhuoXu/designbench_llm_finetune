@@ -55,6 +55,7 @@ from verl.trainer.ppo.v1.trainer_sync import PPOTrainerSync
 from verl.workers.utils.padding import response_to_nested
 from verl.utils.tensordict_utils import maybe_fix_3d_position_ids as _maybe_fix_3d
 
+from dopt_rl import sampler_true as ST
 from dopt_rl import sampler_lora
 from dopt_rl.adv import SCALE_BETA, SCALE_MIN_ROWS_BRANCH, _ret_terms
 from dopt_rl.trainer import DoptTrainerSync, _atomic_json, _atomic_torch, _extra_fields, _patch_deferred, _row_table
@@ -453,6 +454,10 @@ class MprTrainerSync(SgoTrainerSync):
         self._join_cache(metrics)
         keys = list(batch.keys)
         pid = batch.partition_id
+        pads = [k for k in keys if str(k).startswith("pad")]     # veRL's padding rows copy the first row's fields; their reply is one token
+        if pads:
+            tq.kv_batch_put(keys=pads, partition_id=pid, fields=TensorDict(
+                {ST.FIELD: torch.from_numpy(ST.empty(len(pads)))[:, None, :]}, batch_size=len(pads)))
         data = tq.kv_batch_get(keys=keys, partition_id=pid, select_fields=["response_mask", "responses"])
         nested_mask = data["response_mask"]
         pad = data.to_padded_tensor()

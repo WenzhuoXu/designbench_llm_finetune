@@ -102,6 +102,7 @@ text is decoded with special tokens kept and only <|im_end|> stripped, as measur
 
 mpr1 (path stage 15, 12-24): the only change against impl_gpk1i's file is _chain_rows (messages, the row's writer): a mixed visit of
 any of the four cells holds sessions 0-5 (on-policy, plain prompt) and session 6 = the stored verified replies (pool_mpr1).
+plus (12-24, sampler_true.py) the engine's kept ids of every generated token, stored beside its log-prob (AgentLoopOutput.as_dict)
 """
 
 from __future__ import annotations
@@ -116,13 +117,32 @@ from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
 import dopt
-from verl.experimental.agent_loop.agent_loop import AgentLoopBase, AgentLoopMetrics, AgentLoopOutput
+import numpy as np
+import torch
+from verl.experimental.agent_loop.agent_loop import AgentLoopBase, AgentLoopMetrics
+from verl.experimental.agent_loop.agent_loop import AgentLoopOutput as _VerlOutput
 
 from dopt.context import CLOSE_TEXT, MAX_MODEL_LEN, TEMPLATE_KWARGS
 from dopt.fmt import MARKER as FORMAT_V2_MARKER
 
+from dopt_rl import sampler_true as ST
 from dopt_rl.adv import GAMMA
 from dopt_rl.reward import session_returns
+
+
+class AgentLoopOutput(_VerlOutput):
+    """veRL's row plus mpr1's field ST.FIELD [response length, N]: the engine's kept ids per token (extra_fields["kept"]), empty rows
+    where the engine left no record (stored chains, forced closes)."""
+
+    def as_dict(self) -> Dict[str, Any]:
+        out = super().as_dict()
+        n, k = len(out["responses"]), out["extra_fields"].pop("kept", None)
+        k = ST.empty(n) if k is None else k
+        if k.shape != (n, ST.N_SLOTS):
+            raise RuntimeError(f"mpr1: kept rows {k.shape} for a reply of {n} tokens")
+        out[ST.FIELD] = torch.from_numpy(np.ascontiguousarray(k, dtype=np.int32).copy())
+        return out
+
 
 logger = logging.getLogger(__name__)
 logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "WARN"))
@@ -344,6 +364,8 @@ class DoptB1AgentLoop(AgentLoopBase):
                  name: Optional[str] = None, presence_penalty: float = 0.0, **kwargs):
         super().__init__(*args, **kwargs)
         self.pp = float(presence_penalty or 0.0)                # > 0: two-request decisions (_decide2)
+        if self.pp != ST.PP:
+            raise RuntimeError(f"mpr1: presence_penalty {self.pp} of the rollout, {ST.PP} in the policy term (DOPT_MPR_PP)")
         if not os.path.exists(FORMAT_V2_MARKER):
             raise RuntimeError(f"dopt checkout lacks {FORMAT_V2_MARKER} (prompt format v2)")
         tok = self.tokenizer
@@ -498,8 +520,10 @@ class DoptB1AgentLoop(AgentLoopBase):
         # think request: stop at '</think>'; <|im_end|> is listed as well, which equals measurement's stop
         # behaviour because <|im_end|> is a generation-config EOS id there (the server stops on it either way)
         ids, lps, xf = await self._gen(rid, P, sp, budget, stop=[self.think_end, self.im_end])
+        kt = ST.pack(ids, xf)                         # mpr1: the engine's kept set and used bits per token
         xfs = [xf]
         ids, lps = ids[:budget], lps[:budget]
+        kt = kt[:budget]
         hidden = 0
         if ids and ids[-1] == self.think_end:                        # natural close: sampled '</think>', mask 1
             end, think, tl, close = "closed", ids, lps, []
@@ -508,6 +532,7 @@ class DoptB1AgentLoop(AgentLoopBase):
             end = "im_end"
             if ids[-1] == self.im_end:                               # dropped, as dopt/llm.py
                 think, tl = ids[:-1], lps[:-1]
+                kt = kt[:-1]
             else:                                                    # dopt/llm.py keeps another EOS id
                 think, tl = ids, lps
             close, n_think = list(close_ids), len(think)
@@ -520,8 +545,10 @@ class DoptB1AgentLoop(AgentLoopBase):
             # naturally: append it (mask 1, log-prob 0; the rollout log-prob feeds metrics only in bypass mode)
             end, think, tl, close = "closed", ids + [self.think_end], lps + [0.0], []
             n_think, hidden = len(ids), 1
+            kt = np.concatenate([kt, ST.empty(1)])                   # no engine record: outside the policy term
         # answer request from P + think (+ forced close), as dopt/llm.py: P + tids + close
         a_ids, a_lps, xf2 = await self._gen(rid, P + think + close, sp, self.cap, stop=[self.im_end])
+        ka = ST.pack(a_ids, xf2)
         xfs.append(xf2)
         ans, al, fin = self._cut_answer(a_ids, a_lps)
         reasoning = self.tokenizer.decode(think[:n_think], skip_special_tokens=False,
@@ -531,6 +558,7 @@ class DoptB1AgentLoop(AgentLoopBase):
         return {
             "think": think, "tl": tl, "close": close, "ans": ans, "al": al, "n_req": 2, "xfs": xfs,
             "hidden_stop": hidden,
+            "kept": np.concatenate([kt, ST.empty(len(close)), ka[:len(ans)]]),
             "reply": {
                 "model": "b1_learner", "seed": None, "latency_s": round(time.time() - t0, 3),
                 "reasoning": reasoning, "answer": answer, "think_end": end, "think_tokens": n_think,
@@ -605,6 +633,7 @@ class DoptB1AgentLoop(AgentLoopBase):
                     num_turns=2, metrics=AgentLoopMetrics(),
                     extra_fields={
                         "min_global_steps": gmin, "max_global_steps": gmax,
+                        "kept": d.get("kept"),
                         "dopt": {"j": 0, "c": 0, "r": 0.0, "u": 0.0, "kind": "anchor", "kl_anchor": True,
                                  "think_end": d["reply"]["think_end"], "think_tokens": d["reply"]["think_tokens"],
                                  "answer_tokens": len(d["ans"]), "gen_requests": d["n_req"],
@@ -651,6 +680,7 @@ class DoptB1AgentLoop(AgentLoopBase):
                     num_turns=2, metrics=AgentLoopMetrics(),
                     extra_fields={
                         "min_global_steps": gmin, "max_global_steps": gmax,
+                        "kept": d.get("kept"),
                         "dopt": {
                             "j": len(outs), "c": c_before, "r": r, "u": u, "kind": st["kind"],
                             "call": st.get("call"), "parent": st.get("parent"), "action": st.get("action"),

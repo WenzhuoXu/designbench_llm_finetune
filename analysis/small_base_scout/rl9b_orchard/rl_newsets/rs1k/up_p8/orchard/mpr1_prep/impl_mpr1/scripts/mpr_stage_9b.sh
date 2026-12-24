@@ -2,7 +2,7 @@
 # mpr1 (path stage 15, 12-24; STAGE15_GEMINI_v2.md gate): the training launcher = impl_gpk1i scripts/gpk_stage_9b.sh with mpr1 names:
 #   trainer   python -m dopt_rl.trainer_mpr1, config $DOPT_B1_9B_CONFIG_NAME (default b1_9b_mpr1), phase "mpr";
 #             trainer.total_training_steps = last checkpoint + 100000 (no fixed length: the stops below end the stage).
-#   stops     (a) the flat-progress rule: scripts/progress_rule.py --window 6 --mode gpg_mpr1 (first decision after 18
+#   stops     (a) the flat-progress rule: scripts/progress_rule.py --window 24 --mode gpg_mpr1 (first decision after 72
 #             updates; two successive window differences <= 1 Welch se), on the fixed starts' v_hat; (b) the think stop:
 #             think_budget (one rate over every executed target turn and every anchor reply) > .15 on two consecutive updates
 #             writes $RUN/STOP_REQUEST; (c) a hand-made $RUN/STOP_REQUEST. Each stops the trainer at once; the result is the
@@ -75,7 +75,7 @@ gpus $(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader 2>/dev/nul
 log "pool $POOL ($(wc -l < $POOL/pool.jsonl) states), fixed $DOPT_GPK_FIXED_PKB1 + $DOPT_GPK_FIXED_27B ($(wc -l < $DOPT_GPK_FIXED_27B)); start $(basename $MODEL) + fresh LoRA r64/a128; harness $(cat $H/COMMIT 2>/dev/null || echo ?)"
 CONFIG_NAME=${DOPT_B1_9B_CONFIG_NAME:-b1_9b_mpr1}
 [ -s $IMPL/configs/$CONFIG_NAME.yaml ] || { log "ABORT: $IMPL/configs/$CONFIG_NAME.yaml missing"; exit 5; }
-PR_WINDOW=${DOPT_B1_PR_WINDOW:-6}
+PR_WINDOW=${DOPT_B1_PR_WINDOW:-24}
 PR_MODE=gpg_mpr1
 THINK_LINE=${DOPT_GPK_THINK_LINE:-0.15}
 

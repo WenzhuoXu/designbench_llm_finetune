@@ -4,6 +4,8 @@
 #                     form on off-policy rows; stage 14's loss on every other row)
 #   data              dopt_bridge_pool = pool_mpr1/pool.jsonl (verified chains of the base 27B / Flash, all four cells)
 #   bypass_mode       true (A3): no old-logp pass, one optimizer step an update
+#   policy term       on-policy tokens use log mu, the log-prob under the distribution the engine sampled from (presence penalty 1.5 and
+#                     its kept set, sampler_true.py; ATTACK_trainer_gaps.md section 7); KL and off-policy terms keep log pi
 #   mini batch        80 x n 8 = 640 rows >= the kept rows of an update (fixed 32 x 8, T4 mixed 20 x (6 + 4), T1pub|repair 8 x (6 + 6),
 #                     T1pub|improve 4 x (6 + 4), 32 anchors = 624)
 #   unchanged         lr 1e-5, betas [.9, .95], fresh LoRA r64 / a128, KL reference = the start, sampler, n 8, 96 starts an update
@@ -157,6 +159,9 @@ actor_rollout_ref:
     top_k: 20
     n: 8                          # N = 8 sessions per start (mixed starts: 6 on-policy + 1 stored chain; anchors: session 0 only)
     calculate_log_probs: true     # fills rollout_log_probs (copied into old_log_probs only in bypass mode, off for the 9B)
+    topk_log_probs: 24            # mpr1: the engine's own processed log-probs of the 24 first ids per token (> top_k 20: a removed id shows, so the
+                                  # kept set is whole); read by dopt_rl/sampler_true.py; veRL raises vLLM's max_logprobs to it
+    logprobs_mode: processed_logprobs
     log_prob_use_dynamic_bsz: true
     log_prob_max_token_len_per_gpu: 32768   # = actor.ppo_max_token_len_per_gpu; x SP 4 = 131072. The actor's infer budget
                                   # (engine_workers.py:659-661 infer_max_token_len_per_gpu), used by every compute_log_prob
@@ -239,6 +244,7 @@ ray_kwargs:
         DOPT_T1P_QTABLE: ${oc.env:DOPT_B1_CONFIGS}/q_table_fcr1.json   # exr1: T1pub (txr1) + T3 / T2pub record levels of the repair join
         DOPT_EXR1_STABLE: ${oc.env:DOPT_B1_CONFIGS}/s_table_exr1.json   # exr1: design-0 objective of T3 / T2pub problems (t1tree._scale)
         DOPT_SGO_STOP_ID: ${oc.env:DOPT_SGO_STOP_ID}           # sgo1: '</think>' id (losses_sgo.py)
+        DOPT_MPR_PP: "1.5"   # presence_penalty of agent_loops_9b_pkb1.yaml, for log mu (sampler_true.py; the agent loop refuses another value)
         DOPT_SGO_BC_DIR: ${oc.env:DOPT_SGO_BC_DIR}             # sgo1: beam_collect.py (sgo_value.py, read only)
         DOPT_SGO_EOS_IDS: ${oc.env:DOPT_SGO_EOS_IDS}
         DOPT_GPK_SGO_DEFER: "1"   # gpk1d: sgo1 window values leave op end (harness_worker.py, dopt_rl/sgo_defer.py)

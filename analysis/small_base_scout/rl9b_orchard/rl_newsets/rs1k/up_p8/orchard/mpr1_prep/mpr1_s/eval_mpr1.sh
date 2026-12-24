@@ -7,7 +7,7 @@
 # acceptance a merged bf16 copy goes to $R9/merged_mpr1g<N>_rounded for storage only (ROUNDED.txt).
 # Exit codes: 0 measured; 3 inputs missing; 4 merge; 5 files changed; 25 vLLM; 75 TERM (resumable).
 set -uo pipefail
-WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/mpr1; EVD=${MPR1_EVAL:-$R9/mpr1_eval}; I5=$R9/mpr1_s2
+WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/mpr1; EVD=${MPR1_EVAL:-$R9/mpr1_eval}; I5=$R9/mpr1_s3
 T2PF=$R9/lab27/step5/data/T2pub_v1_heldout_lab.jsonl; T4P=$R9/t4d1_prep
 BASE=$WO/hf/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a; EV=$R9/rl9beval_orch/drc/rl9beval
 NGPU=${NGPU:-4}; CONC=${CONC:-30}; MAX_SEQS=${MAX_SEQS:-64}
