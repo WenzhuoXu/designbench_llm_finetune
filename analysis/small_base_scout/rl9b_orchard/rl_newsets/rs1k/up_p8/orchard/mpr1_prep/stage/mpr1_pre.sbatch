@@ -28,5 +28,5 @@ NV=/usr/local/cuda-13.0; [ -d $NV ] && export CUDA_HOME=$NV PATH=$NV/bin:$PATH
 export PATH=$W/envs/verl/bin:$W/envs/kshot/bin:$PATH HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=4 TMPDIR=$L/tmp HF_HOME=$L/hf TRITON_CACHE_DIR=$L/triton TORCHINDUCTOR_CACHE_DIR=$L/inductor
 export VLLM_CACHE_ROOT=$L/vllm CUDA_CACHE_PATH=$L/nv VLLM_NO_USAGE_STATS=1 VLLM_USE_FLASHINFER_SAMPLER=0 XDG_CACHE_HOME=$L/xdg FLASHINFER_WORKSPACE_BASE=$L/fi
-$PY $D/code/draw_pre.py $SNAP $D/list.jsonl $D $R9/mpr1_build/draws $D/STOP
-echo "$(date '+%F %T') draw_pre rc=$?"
+$PY $D/code/draw_pre.py $SNAP $D/list.jsonl $D $R9/mpr1_build/draws $D/STOP; rc=$?
+echo "$(date '+%F %T') draw_pre rc=$rc"
