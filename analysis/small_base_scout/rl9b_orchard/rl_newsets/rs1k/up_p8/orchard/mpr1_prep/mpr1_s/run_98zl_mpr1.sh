@@ -1,7 +1,7 @@
 #!/bin/bash
 # run_98zl_mpr1.sh (mpr1_s): body of chain stage 98zl_mpr1_9b (path stage 15, 12-24; STAGE15_GEMINI_v2.md with the coordinator's gate).
 # Built from stage 14's body (gpk1_s11, run_98z_gpk1.sh).
-#   code     $R9/impl_mpr1 (= impl_gpk1h + dopt_rl/{trainer_mpr1, pool_mpr1, losses_mpr1}.py, agent_loop.py (stored-chain rows),
+#   code     $R9/impl_mpr1b (= impl_gpk1h + dopt_rl/{trainer_mpr1, pool_mpr1, losses_mpr1}.py, agent_loop.py (stored-chain rows),
 #            configs/b1_9b_mpr1.yaml, scripts/{mpr_stage_9b.sh, phase_times_mpr.py}; MD5SUMS)
 #   pool     $R9/pool_mpr1 (frozen before the first start by mpr1_build/code/pool_final.py): pool.jsonl = mixed starts with their verified
 #            chains of the base 27B / Flash, chains/, fixed_27b.jsonl (stage 14's); fixed pool_pkb1/pool.jsonl; anchors as stage 14
@@ -16,8 +16,8 @@ R9=$W/dopt_b1_9b
 CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
 P=$R9/rs1_prep
 PK=$R9/pkb1_prep
-X=${MPR1_WALK_X:-$R9/mpr1_s}
-IMPL=$R9/impl_mpr1
+X=${MPR1_WALK_X:-$R9/mpr1_s2}
+IMPL=$R9/impl_mpr1b
 HARN=$R9/harness_rs1
 POOL=${MPR1_WALK_POOL:-$R9/pool_mpr1}
 RUN=${MPR1_WALK_RUN:-$R9/mpr1}
@@ -46,8 +46,8 @@ grep -q '^      loss_mode: dopt_mpr1 ' $Y && grep -q '^    kl_loss_coef: 1.0 ' $
   && grep -q '^    ppo_mini_batch_size: 80 ' $Y && grep -q '^  train_batch_size: 96 ' $Y && grep -q '^    bypass_mode: true ' $Y \
   && grep -q '^    external_lib: dopt_rl.losses_mpr1 ' $Y && grep -q '^  save_freq: 1' $Y && grep -q '^    enable_sleep_mode: true' $Y \
   && grep -q '^      lr: 1.0e-5 ' $Y && grep -q '^    lora_rank: 64 ' $Y && grep -q '^    lora_alpha: 128 ' $Y \
-  && grep -q '^    beta_anc: 0.05 ' $Y \
-  || abort "$Y lacks dopt_mpr1 / kl 1.0 / n 8 / mini-batch 80 / batch 96 / bypass true / losses_mpr1 / save_freq 1 / sleep mode / lr 1e-5 / r64 a128 / beta_anc .05"
+  && grep -q '^    beta_anc: 0.05 ' $Y && grep -q "^      merge: false " $Y \
+  || abort "$Y lacks dopt_mpr1 / kl 1.0 / n 8 / mini-batch 80 / batch 96 / bypass true / losses_mpr1 / save_freq 1 / sleep mode / lr 1e-5 / r64 a128 / beta_anc .05 / lora.merge false"
 (cd $HARN && md5sum -c --quiet $P/HARNESS_RS1.md5) || abort "$HARN fails rs1_prep/HARNESS_RS1.md5"
 (cd $KIT && md5sum -c --quiet KIT.md5) || abort "$KIT fails KIT.md5"
 (cd $KIT3 && md5sum -c --quiet KIT_T3.md5) || abort "$KIT3 fails KIT_T3.md5"

@@ -85,9 +85,9 @@ actor_rollout_ref:
       impl_backend: triton
     enable_gradient_checkpointing: true
     lora:
-      merge: true                 # merged bf16 sync, vLLM without LoRA (vllm_async_server.py:448-466); issue #6782 / PR #7014.
-                                  # The first sync streams the base (+ zero-effect fresh adapter) before the first rollout
-                                  # (trainer_sync.py:31-33; transformer_impl.py:1014-1019, 1067-1096)
+      merge: false                # 12-24: the sampler gets the adapter itself (vLLM LoRA module on the start's own bf16 weights): the bf16
+                                  # merge carried .06 of dW at update 1 and .36 at 28 (TRAINER_GAPS_READOUT.md). veRL's stock path
+                                  # (engine_workers.py:839-860, vllm_rollout/utils.py:365-376); the base stays loaded from load_format
   actor:
     strategy: fsdp2
     ppo_mini_batch_size: 80       # x n 8 = 640 rows >= the 624 kept rows an update can hold = one optimizer step
@@ -165,6 +165,7 @@ actor_rollout_ref:
       update_weights_bucket_megabytes: 6144
     engine_kwargs:
       vllm:
+        worker_extension_cls: dopt_rl.sampler_lora.WorkerExtension   # veRL's own + a copy of the loaded LoRA slots after each sync
         compilation_config:       # kshot3 fix for the FlashInfer JIT failure at TP>1 (kshot3_infra_vet L192)
           pass_config:
             fuse_allreduce_rms: false
@@ -208,6 +209,7 @@ ray_kwargs:
                                   # (main_ppo.py:75-78), which would ship these interpolations as literal strings
         PYTHONPATH: ${oc.env:DOPT_B1_PYTHONPATH}
         DOPT_B1_RUN: ${oc.env:DOPT_B1_RUN}
+        DOPT_B1_SLOTS: ${oc.env:DOPT_B1_SLOTS}               # node-local folder of the sampler's LoRA slots (sampler_lora.py)
         DOPT_B1_ROLLOUT_DIR: ${oc.env:DOPT_B1_ROLLOUT_DIR}
         DOPT_AGENT_THREADS: ${oc.env:DOPT_AGENT_THREADS}
         HF_HUB_OFFLINE: "1"

@@ -10,7 +10,7 @@ MS=${MS:-$EVD/meas}; MSS=${MSS:-$EVD/meas_start}; OUT=${OUT:-$EVD/tables}; mkdir
 : "${ARM:?ARM (mpr1 method name) unset}"; SARM=${SARM:-mpr1start_qwen35_9b}; FAMS=${FAMS:-"T1pub T4 T3 T2pub"}
 unset START_NAME REF_NAME START_REF_T1pub START_REF_T4 START_REF_T3 START_REF_T2pub T2PUB_REF_NAME
 source ${START_ENV:-$RUN/START_USED.env}
-source $R9/mpr1_s/REFS_mpr1.env
+source $R9/mpr1_s2/REFS_mpr1.env
 SN=${REF_NAME:-${START_NAME:-start}}
 pfile() { case $1 in T2pub) echo $S5/data/T2pub_v1_heldout_lab.jsonl;; *) echo $P/heldout/$1.jsonl;; esac; }
 cs3dir() { case $1 in T2pub) echo $S5/cs3_ref/T2pub;; *) echo $P/start_ref/cs3/$1;; esac; }

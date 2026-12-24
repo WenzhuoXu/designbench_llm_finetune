@@ -4,7 +4,7 @@
 # Stop: touch dopt_b1_9b/mpr1_eval/STOP (per-decision checkpoints kept, exit 0).
 # Exit codes: 0 measured, stopped, or aborted (mpr1_eval/ABORTED and a line in the chain LOG.txt); 75 chain USR1 (resumable).
 set -uo pipefail
-W=/project/community/wxu2; R9=$W/dopt_b1_9b; EVD=$R9/mpr1_eval; X=$R9/mpr1_s; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
+W=/project/community/wxu2; R9=$W/dopt_b1_9b; EVD=$R9/mpr1_eval; X=$R9/mpr1_s2; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
 ME=98zm_evalmpr1_9b
 log() { echo "=== $(date '+%F %T') [$ME] $*"; }
 abort() { log "ABORT: $*"; mkdir -p $EVD; echo "$(date '+%F %T') $*" > $EVD/ABORTED; echo "$(date '+%F %T') stage $ME ABORT: $* (exit 0; mpr1_eval/ABORTED)" >> $CHAIN_DIR/LOG.txt; exit 0; }

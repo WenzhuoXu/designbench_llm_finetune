@@ -60,7 +60,7 @@ export VERL_LOGGING_LEVEL=INFO
 export PATH=$VENV/bin:$W/envs/kshot/bin:$PATH
 export DOPT_B1_CPUS=${SLURM_CPUS_ON_NODE:-$(nproc)}
 export DOPT_AGENT_THREADS=$(( (DOPT_B1_CPUS - 16) / 16 > 0 ? (DOPT_B1_CPUS - 16) / 16 : 1 ))
-S=/tmp/wxu2_mpr1_${SLURM_JOB_ID:-$$}; mkdir -p $S
+S=/tmp/wxu2_mpr1_${SLURM_JOB_ID:-$$}; mkdir -p $S/slots; export DOPT_B1_SLOTS=$S/slots
 if [ -n "$T1S" ]; then export DOPT_AGFEAS=$T1S/agfeas AGF_TMP=$S/agf; mkdir -p $AGF_TMP; fi
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_CACHE=$W/hf TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 export TMPDIR=$S TRITON_CACHE_DIR=$S/triton TORCHINDUCTOR_CACHE_DIR=$S/inductor

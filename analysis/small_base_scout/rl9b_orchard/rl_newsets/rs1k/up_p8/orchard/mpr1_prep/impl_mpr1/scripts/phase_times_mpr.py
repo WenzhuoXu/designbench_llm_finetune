@@ -87,6 +87,12 @@ def main():
             c2 = c.replace("_", "|")
             out.append(f"  {c2:14s} off-policy share of |d loss / d log pi| {off / (on + off):.3f}; mixed visits "
                        f"{kv.get('mpr/visits/' + c2, 0):.0f}, admitted {kv.get('mpr/admitted/' + c2, 0):.0f}")
+    if "mpr/sampler_replicas" in kv:
+        out.append(f"  share of dW in the sampler's weights {kv.get('mpr/sampler_carried_min', float('nan')):.6f} (lowest of {kv['mpr/sampler_replicas']:.0f} "
+                   f"replicas), |S - dW|^2 / |dW|^2 {kv.get('mpr/sampler_rest_max', float('nan')):.2e}")
+    for k in ("actor/ppo_kl", "actor/logratio_abs"):          # rollout log-prob minus trainer log-prob on the trained on-policy tokens
+        if k in kv:
+            out.append(f"  {k:26s} {kv[k]:.4f}")
     print("\n".join(out))
     return 0
 

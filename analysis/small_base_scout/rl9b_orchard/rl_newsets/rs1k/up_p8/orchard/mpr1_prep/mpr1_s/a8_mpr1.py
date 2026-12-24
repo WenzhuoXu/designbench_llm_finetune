@@ -61,7 +61,7 @@ def main():
         out["accept"] = bool(out["i_own_target"] and out["ii_think"] and all(out["iii_other_families"].values()))
     else:
         out["accept"] = None
-    out["head"] = None if out["accept"] is None else "merged_mpr1" if out["accept"] else "merged_fcr1g17"
+    out["head"] = None if out["accept"] is None else "merged_fcr1g17 + the mpr1 adapter" if out["accept"] else "merged_fcr1g17"
     print(json.dumps(out, indent=1))
 
 

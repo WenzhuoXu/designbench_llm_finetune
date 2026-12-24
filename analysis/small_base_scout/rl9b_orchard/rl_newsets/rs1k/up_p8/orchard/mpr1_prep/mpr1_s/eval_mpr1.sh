@@ -1,19 +1,20 @@
 #!/bin/bash
 # eval_mpr1.sh (path stage 15, 12-24): stage 14's eval_gpk1.sh with mpr1 names. One held-out measurement of mpr1's last checkpoint before
-# its stop, merged on merged_fcr1g17: T4 (10 x 3), T1pub (4 x 3), T3 (10 x 3), T2pub (10 x 3), seeds 0-2, B 40 (rs1_prep/
+# its stop, served as a LoRA module on merged_fcr1g17 (12-24: no bf16 merge, as cs3 was measured): T4 (10 x 3), T1pub (4 x 3), T3 (10 x 3), T2pub (10 x 3), seeds 0-2, B 40 (rs1_prep/
 # measure_orch_rs1.sh, harness_rs1). Readings (STAGE15_GEMINI_v2.md gate A8): T4 paired finished S_40 total against fcr1g17 with (a)
 # and (b); T1pub, T2pub, T3 raw S_40 against fcr1g17; cs3 beside each; se over problems and over seeds; think at budget per family;
-# the A8 decision in $EVD/tables/A8_mpr1.json (a8_mpr1.py). On acceptance the merged weights are kept as $R9/merged_mpr1g<N>.
+# the A8 decision in $EVD/tables/A8_mpr1.json (a8_mpr1.py). The product is $EVD/adapter_step<N> on START_MODEL; on
+# acceptance a merged bf16 copy goes to $R9/merged_mpr1g<N>_rounded for storage only (ROUNDED.txt).
 # Exit codes: 0 measured; 3 inputs missing; 4 merge; 5 files changed; 25 vLLM; 75 TERM (resumable).
 set -uo pipefail
-WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/mpr1; EVD=${MPR1_EVAL:-$R9/mpr1_eval}; I5=$R9/mpr1_s
+WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/mpr1; EVD=${MPR1_EVAL:-$R9/mpr1_eval}; I5=$R9/mpr1_s2
 T2PF=$R9/lab27/step5/data/T2pub_v1_heldout_lab.jsonl; T4P=$R9/t4d1_prep
 BASE=$WO/hf/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a; EV=$R9/rl9beval_orch/drc/rl9beval
 NGPU=${NGPU:-4}; CONC=${CONC:-30}; MAX_SEQS=${MAX_SEQS:-64}
 FAMS=${FAMS:-"T1pub T4 T3 T2pub"}
 PY=$WO/envs/kshot/bin/python
 export HF_HOME=$WO/hf_home HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1 OMP_NUM_THREADS=8
-export ORCH_TMP=/tmp/mpr1_eval_${SLURM_JOB_ID:-$$}; export TMPDIR=$ORCH_TMP; MERGED=$ORCH_TMP/merged
+export ORCH_TMP=/tmp/mpr1_eval_${SLURM_JOB_ID:-$$}; export TMPDIR=$ORCH_TMP; SPEC=$ORCH_TMP/start_plus_adapter
 export VLLM_CACHE_ROOT=$WO/cache/vllm VLLM_NO_USAGE_STATS=1 VLLM_USE_FLASHINFER_SAMPLER=0 XDG_CACHE_HOME=$WO/cache/xdg
 MS=$EVD/meas; MSS=$EVD/meas_start
 mkdir -p $ORCH_TMP $EVD/logs $MS/logs
@@ -25,7 +26,7 @@ NUMBA_CACHE_DIR=$CHE/.cache/numba VLLM_CONFIG_ROOT=$CHE/.config/vllm"
 LOG=$EVD/LOG.txt
 log() { echo "$(date '+%F %T') [mpr1 eval] $*" | tee -a $LOG; }
 TERMD=0; trap 'TERMD=1' TERM; trap 'rm -rf $ORCH_TMP' EXIT
-MEAS=$P/measure_orch_rs1.sh
+MEAS=$I5/measure_orch_mpr1.sh    # rs1_prep/measure_orch_rs1.sh; only the checkpoint text of the episodes differs (adapter served, not merged)
 J=${SLURM_JOB_ID:-$$}
 log "start on $(hostname -s) job ${SLURM_JOB_ID:-none}; $NGPU server(s), CONC $CONC per family, families $FAMS"
 [ -f $RUN/DONE ] || { log "ABORT: $RUN/DONE missing (mpr1 has not stopped)"; exit 3; }
@@ -68,16 +69,17 @@ SPS=(); URLS=""; MP=""
 stop_all() { local p; [ -n "$MP" ] && kill -TERM -- -$MP 2>/dev/null; for p in "${SPS[@]}"; do kill -TERM -- -$p 2>/dev/null; done; sleep 15
              [ -n "$MP" ] && kill -KILL -- -$MP 2>/dev/null; for p in "${SPS[@]}"; do kill -KILL -- -$p 2>/dev/null; done; SPS=(); MP=""; }
 trap 'stop_all; rm -rf $ORCH_TMP' EXIT
-serve() {   # MODEL_DIR TAG: one TP1 server per GPU; sets URLS
-  local model=$1 tag=$2 g PORT U p T0
+serve() {   # MODEL_DIR TAG [ADAPTER_DIR]: one TP1 server per GPU; sets URLS. With an adapter, "rl9b" is the model + that LoRA module
+  local model=$1 tag=$2 ad=${3:-} g PORT U p T0 NM=rl9b LA=()
+  [ -n "$ad" ] && { NM=start9b; LA=(--enable-lora --max-lora-rank 64 --max-loras 1 --lora-modules "rl9b=$ad"); }
   SPS=(); URLS=""
   for g in $(seq 0 $((NGPU - 1))); do
     PORT=$($PY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
     ( unset PYTHONPATH LD_LIBRARY_PATH; export CUDA_VISIBLE_DEVICES=$(echo ${CUDA_VISIBLE_DEVICES:-0,1,2,3} | cut -d, -f$((g + 1)));
       exec setsid env $PYHOME $PY -m vllm.entrypoints.openai.api_server --model $model \
-        --served-model-name rl9b --host 127.0.0.1 --port $PORT --dtype bfloat16 --max-model-len 131072 \
+        --served-model-name $NM --host 127.0.0.1 --port $PORT --dtype bfloat16 --max-model-len 131072 \
         --gpu-memory-utilization 0.90 --max-num-seqs $MAX_SEQS --enable-prefix-caching \
-        --limit-mm-per-prompt '{"image":0,"video":0}' ) > $EVD/logs/vllm_${tag}_g$g.log 2>&1 &
+        --limit-mm-per-prompt '{"image":0,"video":0}' "${LA[@]}" ) > $EVD/logs/vllm_${tag}_g$g.log 2>&1 &
     SPS+=($!); URLS="${URLS:+$URLS,}http://127.0.0.1:$PORT/v1"
   done
   T0=$(date +%s)
@@ -89,7 +91,7 @@ serve() {   # MODEL_DIR TAG: one TP1 server per GPU; sets URLS
       sleep 10
     done
   done
-  log "vLLM ready on $model ($(( $(date +%s) - T0 )) s; $(grep -hE 'GPU KV cache size' $EVD/logs/vllm_${tag}_g0.log | tail -1 | cut -c1-160))"
+  log "vLLM ready on $model${ad:+ + LoRA module $ad} ($(( $(date +%s) - T0 )) s; $(grep -hE 'GPU KV cache size' $EVD/logs/vllm_${tag}_g0.log | tail -1 | cut -c1-160))"
 }
 measure() {   # M MODEL_DIR FAMS METHOD TAG ON CKPT LABEL: the measurement client on the running servers
   local m=$1 model=$2 fams=$3 RC
@@ -136,18 +138,24 @@ if [ ! -e $MS/EVAL_DONE ]; then
   fi
   [ -s $AD/adapter_model.safetensors ] || { log "ABORT: conversion failed ($(grep -v DeviceMesh $EVD/logs/convert_mpr1_$N.log | tail -2 | tr '\n' ' ' | cut -c1-300))"; exit 3; }
   log "mpr1 step $N converted: $(grep -v DeviceMesh $EVD/logs/convert_mpr1_$N.log | tail -1 | cut -c1-240)"
-  MC="env $PYHOME $PY -I $EV/src/merge_sft_adapter.py --base $START_MODEL --adapter $AD --out $MERGED --expect-modules 248"
-  run_bg $EVD/logs/merge_mpr1_$J.log bash -c "$MC --dry-run && exec $MC" \
-    || { log "ABORT: merge failed ($(tail -2 $EVD/logs/merge_mpr1_$J.log | tr '\n' ' ' | cut -c1-300))"; exit 4; }
-  [ -s $MERGED/MERGE.json ] || { log "ABORT: merge wrote no MERGE.json"; exit 4; }
-  log "merged into $MERGED: mpr1 adapter sha1 $(sha1sum < $AD/adapter_model.safetensors | cut -c1-12) on $START_MODEL"
-  serve $MERGED mpr1
-  measure $MS $MERGED "$FAMS" $ARM "mpr1-step$N-adapter" "merged on the mpr1 start '$START_NAME', $START_MODEL" \
+  mkdir -p $SPEC      # what the client reads of a served policy (MERGE.json: adapter sha1, r, alpha); no weights are merged
+  $PY -I - $AD $START_MODEL > $SPEC/MERGE.json <<'PY' || { log "ABORT: $AD is not a 248-module r64 adapter"; exit 4; }
+import hashlib, json, sys
+from safetensors import safe_open
+ad, start = sys.argv[1:3]
+c = json.load(open(ad + "/adapter_config.json"))
+n = len(list(safe_open(ad + "/adapter_model.safetensors", "pt").keys()))
+assert n == 496 and int(c["r"]) == 64, (n, c["r"])
+print(json.dumps({"base": start, "adapter": ad, "adapter_sha1": hashlib.sha1(open(ad + "/adapter_model.safetensors", "rb").read()).hexdigest(),
+                  "r": c["r"], "lora_alpha": c["lora_alpha"], "merged": False}))
+PY
+  log "serving $START_MODEL + LoRA module $AD (sha1 $(sha1sum < $AD/adapter_model.safetensors | cut -c1-12)); no merge"
+  serve $START_MODEL mpr1 $AD
+  measure $MS $SPEC "$FAMS" $ARM "mpr1-step$N-adapter" "LoRA module on the mpr1 start '$START_NAME', $START_MODEL" \
     "mpr1 step $N (mpr1/ckpt_mpr/global_step_$N/actor)" "mpr1 step $N (path stage 15: mpr1, from $START_NAME)"; RC=$?
   stop_all
   [ $RC -eq 0 ] || exit $RC
   touch $MS/EVAL_DONE
-  rm -rf $MERGED
 fi
 if [ -n "$SFAMS" ] && [ ! -e $MSS/EVAL_DONE ]; then
   serve $START_MODEL start
@@ -188,12 +196,13 @@ $PY -I $I5/a8_mpr1.py $R9/t4d1_score/t4rev/finn/t4d1 $EVD/tables $N > $EVD/table
   && mv $EVD/tables/A8_mpr1.json.tmp $EVD/tables/A8_mpr1.json \
   && log "A8: $($PY -c 'import json,sys; d=json.load(open(sys.argv[1])); t=d["vs"]["fcr1g17"].get("T4"); print("accept", d["accept"], "| T4 finished S_40 vs fcr1g17", t, "| think at budget", d["think_at_budget"], "| missing", d["missing"])' $EVD/tables/A8_mpr1.json | cut -c1-900)" \
   || log "A8 reading failed ($(tail -1 $EVD/logs/a8.err | cut -c1-300))"
-if grep -q '"accept": true' $EVD/tables/A8_mpr1.json 2>/dev/null && [ ! -s $R9/merged_mpr1g$N/MERGE.json ]; then
-  MC="env $PYHOME $PY -I $EV/src/merge_sft_adapter.py --base $START_MODEL --adapter $AD --out $R9/merged_mpr1g$N.tmp --expect-modules 248"
-  rm -rf $R9/merged_mpr1g$N.tmp
-  run_bg $EVD/logs/merge_keep_$J.log bash -c "$MC" && [ -s $R9/merged_mpr1g$N.tmp/MERGE.json ] && mv $R9/merged_mpr1g$N.tmp $R9/merged_mpr1g$N \
-    && (cd $R9/merged_mpr1g$N && sha1sum * > $R9/merged_mpr1g$N.SHA1SUMS) && log "accepted: merged weights kept in $R9/merged_mpr1g$N" \
-    || log "accepted, but the merged weights were not kept ($(tail -1 $EVD/logs/merge_keep_$J.log | cut -c1-300))"
+if grep -q '"accept": true' $EVD/tables/A8_mpr1.json 2>/dev/null && [ ! -s $R9/merged_mpr1g${N}_rounded/MERGE.json ]; then
+  MC="env $PYHOME $PY -I $EV/src/merge_sft_adapter.py --base $START_MODEL --adapter $AD --out $R9/merged_mpr1g${N}_rounded.tmp --expect-modules 248"
+  rm -rf $R9/merged_mpr1g${N}_rounded.tmp
+  run_bg $EVD/logs/merge_keep_$J.log bash -c "$MC" && [ -s $R9/merged_mpr1g${N}_rounded.tmp/MERGE.json ] \
+    && echo "bf16 storage copy of $START_MODEL + $AD (mpr1 step $N): the rounding keeps about a third of the adapter. Serve or train from the start and the adapter, not from this copy." > $R9/merged_mpr1g${N}_rounded.tmp/ROUNDED.txt && mv $R9/merged_mpr1g${N}_rounded.tmp $R9/merged_mpr1g${N}_rounded \
+    && (cd $R9/merged_mpr1g${N}_rounded && sha1sum * > $R9/merged_mpr1g${N}_rounded.SHA1SUMS) && log "accepted: the head is $START_MODEL + $AD; rounded storage copy in $R9/merged_mpr1g${N}_rounded" \
+    || log "accepted; the rounded storage copy was not written ($(tail -1 $EVD/logs/merge_keep_$J.log | cut -c1-300))"
 fi
 ~/bin/gbk.sh $EVD orchard/project/dopt_b1_9b/mpr1_eval keep >> $EVD/logs/backup.log 2>&1 && log "tables backed up"
 rm -rf $ORCH_TMP

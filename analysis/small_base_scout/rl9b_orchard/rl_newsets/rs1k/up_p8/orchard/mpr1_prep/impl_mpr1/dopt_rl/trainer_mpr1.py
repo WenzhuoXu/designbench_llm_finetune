@@ -55,6 +55,7 @@ from verl.trainer.ppo.v1.trainer_sync import PPOTrainerSync
 from verl.workers.utils.padding import response_to_nested
 from verl.utils.tensordict_utils import maybe_fix_3d_position_ids as _maybe_fix_3d
 
+from dopt_rl import sampler_lora
 from dopt_rl.adv import SCALE_BETA, SCALE_MIN_ROWS_BRANCH, _ret_terms
 from dopt_rl.trainer import DoptTrainerSync, _atomic_json, _atomic_torch, _extra_fields, _patch_deferred, _row_table
 from dopt_rl.trainer_sgo import SgoTrainerSync
@@ -117,6 +118,24 @@ class MprTrainerSync(SgoTrainerSync):
         os.makedirs(os.path.join(self.dopt_run, "anchor_texts"), exist_ok=True)
         if not (config.algorithm.get("rollout_correction") or {}).get("bypass_mode", False):
             raise RuntimeError("mpr1: algorithm.rollout_correction.bypass_mode must be true (gate A3)")
+
+    def on_step_end(self):
+        """The weight sync, then the share of dW the sampler holds: every replica's loaded LoRA slots (sampler_lora.WorkerExtension writes
+        them at the sync) against the checkpoint of this update."""
+        t0 = time.time()
+        super().on_step_end()
+        t1 = time.time()
+        try:
+            r = sampler_lora.carried_all(sampler_lora.ref_from_ckpt(os.path.join(self.config.trainer.default_local_dir,
+                                         f"global_step_{self.global_steps}", "actor")), os.environ["DOPT_B1_SLOTS"], since=t0)
+        except Exception as e:                             # a reading only: the update stands
+            logger.warning("mpr1: sampler share not read at step %s: %r", self.global_steps, e)
+            return
+        pend = dict(getattr(self, "_pending_sync_metrics", None) or {})
+        pend.update({f"mpr/sampler_{k}": float(v) for k, v in r.items()})
+        pend["mpr/sampler_read_s"] = time.time() - t1
+        self._pending_sync_metrics = pend
+        logger.warning("mpr1: step %s sampler holds of dW: %s", self.global_steps, json.dumps(r))
 
     def _compute_old_log_prob(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
         """Bypass mode: old_log_probs = rollout_log_probs (trainer_base); no pass, so no </think> log-prob copy of it either."""

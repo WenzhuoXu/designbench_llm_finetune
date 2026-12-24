@@ -63,6 +63,25 @@ Starts are redrawn every update, so single-update differences include the start 
 
 Window of the stop rule: `scripts/progress_rule.py` defaults to 24, and `run_98p_fcr1.sh` sets `DOPT_B1_PR_WINDOW=6`.
 
+## The adapter-served sampler (mpr1, built 12-24)
+
+mpr1's rollout sync and its held-out measurement serve the start's own bf16 weights plus the adapter as a vLLM LoRA module. This is veRL's stock path (`lora.merge: false`) at the pin 4f8f090a with vLLM 0.29.0. The base output and the LoRA output are added per layer, as in the trainer's PEFT forward.
+
+Measured on one H100 with gpk1g step 28 on `merged_fcr1g17` and mpr1's engine settings (64 sequences, .75 of the GPU):
+
+| | adapter served | bf16 weights only |
+|---|---|---|
+| reply tokens per second at full batch | 2,362 | 2,859 |
+| draws whose thinking closed within 6,051 tokens | 211 of 256 | 218 of 256 |
+
+- **Weights:** the loaded LoRA slots carry .999996 of dW, and the rest is 4.9e-6 of its squared norm (the adapter's own bf16 cast). The merge carried .361.
+- **Application:** with the adapter scaled x 8, its per-token log-prob effect in vLLM against PEFT has slope .992 and correlation .990 over 6,519 tokens. The RMS gap between the engines is .032 with the adapter and .033 without it.
+- **veRL issue 6782** (no end token at r 64, alpha 128, vLLM 0.20.2) does not show here: the adapter-served engine closes its thinking about as often as the bf16 one, and it applies the adapter as PEFT does.
+- **Speed:** 17 % fewer tokens per second than bf16.
+- **Log-prob gap:** vLLM and the PEFT forward differ by .013 per token on average on the same weights when both score the full softmax. The rollout-trainer gap of readout 2 (.16 to .20) is therefore mostly not engine noise.
+
+Scripts: `mpr1_prep/build/{lora_path,lora_ext,lora_apply}.py`; output in `R9/mpr1_build/lora_path/` (`lora.json`, `bf16.json`, `apply.json`, `hf.json`).
+
 ## Sources
 
 Orchard, `R9 = /project/community/wxu2/dopt_b1_9b`:
