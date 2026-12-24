@@ -50,6 +50,8 @@ def main():
             kv[m.group(1)] = float(m.group(2))
         except ValueError:
             pass
+    for k in [k for k in kv if k.startswith("actor/mpr/")]:      # the loss's own metrics carry veRL's actor/ prefix
+        kv.setdefault(k[len("actor/"):], kv[k])
     PS = _params(sdir)
     tok = kv.get("gpk/total_tokens", 0.0)
     gtok = kv.get("gpk/gen_resp_tokens", 0.0)
