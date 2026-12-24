@@ -1,0 +1,25 @@
+#!/bin/bash
+# install_mpr1.sh UPLOAD_DIR code|stages: installs stage 15 on Orchard (new files only; temp name + mv).
+#   code    $R9/impl_mpr1 (impl_gpk1h + the upload's impl_mpr1 files, MD5SUMS) and $R9/mpr1_s (MD5_stage.txt)
+#   stages  dopt_sft/stages/98zl_mpr1_9b.sh and 98zm_evalmpr1_9b.sh (after pool_mpr1 is frozen)
+set -euo pipefail
+U=$1; W=/project/community/wxu2; R9=$W/dopt_b1_9b; S=$W/dopt_sft/stages
+if grep -rlq $'\r' $U; then echo "CR in $(grep -rl $'\r' $U | head -3)"; exit 1; fi
+case $2 in
+code)
+  for d in impl_mpr1 mpr1_s; do [ ! -e $R9/$d ] || { echo "$R9/$d exists"; exit 1; }; done
+  rm -rf $R9/impl_mpr1.tmp; cp -r $R9/impl_gpk1h $R9/impl_mpr1.tmp
+  rm -rf $R9/impl_mpr1.tmp/MD5SUMS; find $R9/impl_mpr1.tmp -name __pycache__ -type d -prune -exec rm -rf {} +
+  cp -r $U/impl_mpr1/. $R9/impl_mpr1.tmp/
+  (cd $R9/impl_mpr1.tmp && find . -type f ! -name MD5SUMS | sort | xargs md5sum > MD5SUMS)
+  rm -rf $R9/mpr1_s.tmp; mkdir $R9/mpr1_s.tmp; cp $U/mpr1_s/* $R9/mpr1_s.tmp/
+  (cd $R9/mpr1_s.tmp && md5sum $(ls | grep -v MD5_stage.txt) > MD5_stage.txt)
+  mv $R9/impl_mpr1.tmp $R9/impl_mpr1; mv $R9/mpr1_s.tmp $R9/mpr1_s
+  cat $R9/mpr1_s/MD5_stage.txt; (cd $R9/impl_mpr1 && diff <(cd ../impl_gpk1h && cat MD5SUMS | sort -k2) <(sort -k2 MD5SUMS) || true) ;;
+stages)
+  [ -s $R9/pool_mpr1/POOL_SHA1.txt ] || { echo "pool_mpr1 not frozen"; exit 1; }
+  for f in 98zl_mpr1_9b 98zm_evalmpr1_9b; do
+    [ ! -e $S/$f.sh ] || { echo "$S/$f.sh exists"; exit 1; }
+    cp $U/stage/$f.sh $S/.$f.sh.tmp && mv $S/.$f.sh.tmp $S/$f.sh; md5sum $S/$f.sh
+  done ;;
+esac

@@ -1,0 +1,41 @@
+#!/bin/bash
+# 98zm_evalmpr1_9b: the held-out measurement of path stage 15 (mpr1), four families, with the A8 decision (mpr1_s/eval_mpr1.sh, output
+# dopt_b1_9b/mpr1_eval, decision tables/A8_mpr1.json). Runs after 98zl_mpr1_9b (needs mpr1/DONE).
+# Stop: touch dopt_b1_9b/mpr1_eval/STOP (per-decision checkpoints kept, exit 0).
+# Exit codes: 0 measured, stopped, or aborted (mpr1_eval/ABORTED and a line in the chain LOG.txt); 75 chain USR1 (resumable).
+set -uo pipefail
+W=/project/community/wxu2; R9=$W/dopt_b1_9b; EVD=$R9/mpr1_eval; X=$R9/mpr1_s; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
+ME=98zm_evalmpr1_9b
+log() { echo "=== $(date '+%F %T') [$ME] $*"; }
+abort() { log "ABORT: $*"; mkdir -p $EVD; echo "$(date '+%F %T') $*" > $EVD/ABORTED; echo "$(date '+%F %T') stage $ME ABORT: $* (exit 0; mpr1_eval/ABORTED)" >> $CHAIN_DIR/LOG.txt; exit 0; }
+UB=$CHAIN_DIR/code/usr1_boundary.sh
+[ -f $UB ] || abort "$UB missing"
+. $UB
+ub_guard $ME
+[ -e $EVD/STOP ] && { log "mpr1_eval/STOP present: nothing to do"; exit 0; }
+(cd $X && md5sum -c --quiet MD5_stage.txt) || abort "$X fails MD5_stage.txt"
+[ -e $R9/mpr1/DONE ] || abort "$R9/mpr1/DONE missing; stage 98zl_mpr1_9b has not finished"
+for i in $(seq 1 20); do
+  busy=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1 >= 5000' | wc -l)
+  [ "$busy" -eq 0 ] && break; sleep 30
+done
+[ "$busy" -eq 0 ] || abort "$busy GPU(s) still hold >= 5 GB after 10 min"
+START=/tmp/${ME}_start_${SLURM_JOB_ID:-$$}; touch $START
+mkdir -p $EVD
+log "start: eval_mpr1.sh on GPUs ${CUDA_VISIBLE_DEVICES:-?}"
+setsid bash $X/eval_mpr1.sh &
+EP=$!
+stop_ep() { ub_stop_tree $ME $EP; rm -f $START; }
+while kill -0 $EP 2>/dev/null; do
+  if [ -e $CHAIN_DIR/USR1 ] && [ $CHAIN_DIR/USR1 -nt $START ]; then
+    log "chain USR1: stopping the measurement (resumable)"
+    ub_fix_marker $ME; stop_ep; ub_fix_marker $ME; exit 75
+  fi
+  if [ -e $EVD/STOP ]; then log "mpr1_eval/STOP: stopping the measurement (checkpoints kept)"; stop_ep; exit 0; fi
+  sleep 30
+done
+wait $EP; rc=$?
+rm -f $START
+log "eval_mpr1.sh rc=$rc"
+[ $rc -eq 0 ] || [ $rc -eq 75 ] || abort "eval_mpr1.sh rc=$rc ($(tail -2 $EVD/LOG.txt 2>/dev/null | tr '\n' ' ' | cut -c1-300))"
+exit $rc
