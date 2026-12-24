@@ -1,12 +1,13 @@
 #!/bin/bash
 # rev16 T4 board pool: 27B episodes on drc GPU 4 (GPUs 0-3 are never touched). Server = the stored 27B contract (run_base_drc.sh: vLLM
-# bf16, 127.0.0.1, max-model-len 131072, max-num-seqs 64, prefix caching, served name rl9b); client t4new_ep.py. SPEC=1 adds the
-# model's own MTP head as the draft (the sampled distribution is unchanged). Resumable per decision. $D/STOP_RUN -> clean end.
+# bf16, 127.0.0.1, max-model-len 131072, max-num-seqs 64, prefix caching, served name rl9b); client t4new_ep.py. SPEC=n adds the
+# model's own MTP head as the draft (the sampled distribution is unchanged) with one state checkpoint per RETAIN tokens in the prefix
+# cache (vLLM's default with a draft head keeps one per 800-token block: the cache then holds ~20 requests and evicts running ones). Resumable per decision. $D/STOP_RUN -> clean end.
 set -uo pipefail
 D=/storage/wxu/t4new; Q=/storage/wxu/cbd1; O=$D/run; H=/home/wxu/dopt_9b/pkb1/harness_rs1; SOLV=/storage/wxu/dopt/solvers
 SNAP=/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 PY=/storage/wenwenw/envs/vllm_drc/bin/python
-CONC=${CONC:-40}; SPEC=${SPEC:-0}
+CONC=${CONC:-40}; SPEC=${SPEC:-0}; RETAIN=${RETAIN:-6400}; OPEN=${OPEN:-8}
 mkdir -p $O/logs $O/tmp
 LOG=$O/RUN_LOG.txt
 log() { echo "$(date '+%F %T') [t4new drc] $*" | tee -a $LOG; }
@@ -20,7 +21,7 @@ case "$(nvidia-smi -i 4 --query-gpu=name --format=csv,noheader)" in *"RTX PRO 60
 [ -s $D/records.jsonl ] || { log "ABORT: no records"; exit 4; }
 exec 9>/home/wxu/dopt_9b/gpu4.lock; flock -n 9 || { log "ABORT: gpu4.lock held by another job"; exit 2; }
 rm -f $D/STOP_RUN $O/STOP
-EX=(); [ $SPEC = 0 ] || EX=(--speculative-config "{\"method\":\"mtp\",\"num_speculative_tokens\":$SPEC}")
+EX=(); [ $SPEC = 0 ] || EX=(--speculative-config "{\"method\":\"mtp\",\"num_speculative_tokens\":$SPEC}" --prefix-cache-retention-interval $RETAIN)
 PORT=$($PY -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 VL=$O/logs/vllm_$(date +%m%d_%H%M)_spec$SPEC.log; ln -sfn $VL $O/logs/vllm_now.log
 log "start pid $$, conc $CONC, spec $SPEC"
@@ -30,7 +31,7 @@ log "start pid $$, conc $CONC, spec $SPEC"
     --gpu-memory-utilization 0.90 --max-num-seqs 64 --enable-prefix-caching "${EX[@]}" \
     --limit-mm-per-prompt '{"image":0,"video":0}' 9>&- ) > $VL 2>&1 &
 SP=$!; MP=""
-stop_all() { [ -n "$MP" ] && kill -TERM -- -$MP 2>/dev/null; kill -TERM -- -$SP 2>/dev/null; sleep 15
+stop_all() { [ -n "${FP:-}" ] && kill $FP 2>/dev/null; [ -n "$MP" ] && kill -TERM -- -$MP 2>/dev/null; kill -TERM -- -$SP 2>/dev/null; sleep 15
              [ -n "$MP" ] && kill -KILL -- -$MP 2>/dev/null; kill -KILL -- -$SP 2>/dev/null; }
 trap 'stop_all' EXIT
 trap 'log "TERM: client and server stopped (a rerun resumes)"; exit 75' TERM INT
@@ -44,6 +45,8 @@ log "vLLM ready ($(( $(date +%s) - T0 )) s) on 127.0.0.1:$PORT; $(grep -hE 'GPU 
 ( export DOPT_CODE=$H; source $SOLV/env.sh; source $SOLV/env_pinned.sh; export DOPT_CODE=$H PYTHONPATH=$H OMP_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=""
   exec setsid $DOPT_PY $D/t4new_ep.py $D/records.jsonl $O http://127.0.0.1:$PORT/v1 $SNAP $CONC 9>&- ) >> $O/logs/client.log 2>&1 &
 MP=$!
+setsid python3 $D/t4new_feed.py $D/records_all.jsonl $D/records.jsonl $O/rounds.json $OPEN >> $O/logs/feed.log 2>&1 9>&- < /dev/null &
+FP=$!
 while kill -0 $MP 2>/dev/null; do
   kill -0 $SP 2>/dev/null || { log "ABORT: vLLM died"; touch $O/.failed; exit 26; }
   [ -e $D/STOP_RUN ] && { log "STOP_RUN: stopping (decisions kept)"; exit 0; }

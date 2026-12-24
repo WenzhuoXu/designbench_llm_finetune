@@ -43,11 +43,11 @@ START=/tmp/${ME}_start_${SLURM_JOB_ID:-$$}; touch $START
   || abort "$IMPL lacks scripts/rev_stage_9b.sh or fails its MD5SUMS"
 Y=$IMPL/configs/b1_9b_rev16.yaml
 grep -q '^      loss_mode: dopt_mpr1 ' $Y && grep -q '^    kl_loss_coef: 1.0 ' $Y && grep -q '^    n: 8 ' $Y \
-  && grep -q '^    ppo_mini_batch_size: 68 ' $Y && grep -q '^  train_batch_size: 96 ' $Y && grep -q '^    bypass_mode: true ' $Y \
+  && grep -q '^    ppo_mini_batch_size: 212 ' $Y && grep -q '^  train_batch_size: 96 ' $Y && grep -q '^    bypass_mode: true ' $Y \
   && grep -q '^    external_lib: dopt_rl.losses_mpr1 ' $Y && grep -q '^  save_freq: 1' $Y && grep -q '^    enable_sleep_mode: true' $Y \
   && grep -q '^      lr: 1.0e-5 ' $Y && grep -q '^    lora_rank: 64 ' $Y && grep -q '^    lora_alpha: 128 ' $Y \
   && grep -q '^    beta_anc: 0.05 ' $Y && grep -q "^      merge: false " $Y \
-  || abort "$Y lacks dopt_mpr1 / kl 1.0 / n 8 / mini-batch 68 / batch 96 / bypass true / losses_mpr1 / save_freq 1 / sleep mode / lr 1e-5 / r64 a128 / beta_anc .05 / lora.merge false"
+  || abort "$Y lacks dopt_mpr1 / kl 1.0 / n 8 / mini-batch 212 / batch 96 / bypass true / losses_mpr1 / save_freq 1 / sleep mode / lr 1e-5 / r64 a128 / beta_anc .05 / lora.merge false"
 (cd $HARN && md5sum -c --quiet $P/HARNESS_RS1.md5) || abort "$HARN fails rs1_prep/HARNESS_RS1.md5"
 (cd $KIT && md5sum -c --quiet KIT.md5) || abort "$KIT fails KIT.md5"
 (cd $KIT3 && md5sum -c --quiet KIT_T3.md5) || abort "$KIT3 fails KIT_T3.md5"

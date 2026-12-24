@@ -1,4 +1,8 @@
 """rev16 trainer (path stage 16, 12-24; REV16_ORDER.md): trainer_mpr1.py with these changes, everything else line for line:
+  credit      (REV16_ORDER.md, amended 12-24 evening) a reverse session with k >= 2 trains every executed turn: each of its L rows carries the
+              session's advantage and the coefficient w = 1 / L on the policy and on the KL term; every other own session keeps its first
+              decision (w = 1). Token weights a w / Z on the policy term and beta_kl w / Z on the KL term, Z = sum of w x response tokens over
+              the trained own rows (= the installed Z where every w is 1). Every turn holds the sampler record of its own two requests
   retirement  a reverse visit (state, k) retires when >= 2 of its 8 own sessions finish clean with D = 0 and G >= Bar(state, k) (the bar
               travels as sgo R_T, pool_rev16.py); no stored chain exists, so every off-policy branch below stays empty
   names       progress mode gpg_rev16 (the series starts at the first update of this run), rev16_records.jsonl, config b1_9b_rev16
@@ -67,6 +71,11 @@ def _jk(g: List[float], K: int) -> float:
     K = max(1, min(int(K), n))
     cn = math.comb(n, K)
     return float(sum(math.comb(i - 1, K - 1) * v[i - 1] for i in range(K, n + 1)) / cn)
+
+
+def _every_turn(half, win) -> bool:
+    """Reverse starts with k >= 2: every executed turn of an own session is a trained row."""
+    return half == "reverse" and int(win or 1) >= 2
 
 
 def _t1_gate(action: Optional[str]) -> bool:
@@ -143,8 +152,8 @@ class RevTrainerSync(SgoTrainerSync):
             f = ix[0]
             if int(rows[f]["j"]) != 0:
                 continue
-            sg = (efs[f].get("dopt") or {}).get("sgo") or {}
-            keep.extend(ix if sg.get("chain") else [f])     # gpk1i: every turn of a stored chain
+            d0 = efs[f].get("dopt") or {}
+            keep.extend(ix if _every_turn((d0.get("sgo") or {}).get("half"), d0.get("k_calls")) else [f])
         return traj, anc, sorted(set(keep) | set(anc))
 
     def _sgo_early(self, pid, keys, tags, efs, batch, metrics) -> bool:
@@ -285,7 +294,7 @@ class RevTrainerSync(SgoTrainerSync):
         for k, t in T.items():
             if t["key"] in keep_keys:
                 self._gpk_rows[t["key"]] = {"kind": "target", "tk": k, **t}
-                if t["chain"]:                              # gpk1i: the later turns of a stored chain
+                if _every_turn(t["half"], t["win"]):         # the later turns of the session
                     for i in traj[k][1:]:
                         self._gpk_rows[rows[i]["key"]] = {"kind": "target", **t, "key": rows[i]["key"],
                                                           "tk": (k[0], k[1], int(rows[i]["j"]))}
@@ -573,11 +582,21 @@ class RevTrainerSync(SgoTrainerSync):
             logger.warning("gpk1g: scale state not written: %s", e)
 
         # spans, forecast masks and Z_PG
-        on_rows = [(row_of[k], A_on[k]) for k in A_on if k in row_of and abs(A_on[k]) > 1e-12]
+        on_rows = []                                         # (row, session advantage, w)
+        for k in A_on:
+            if k not in row_of or abs(A_on[k]) <= 1e-12:
+                continue
+            Lt = int(T[k]["turns"]) if _every_turn(T[k]["half"], T[k]["win"]) else 1
+            for j in range(Lt):
+                i = row_of.get((k[0], k[1], j) if j else k)
+                if i is None:
+                    logger.error("rev16: turn %d of %s not trained: row missing", j, k)
+                    continue
+                on_rows.append((i, A_on[k], 1.0 / Lt))
         off_rows = []
-        Z_on = float(sum(float(Ltok[i]) for i, _ in on_rows))
+        Z_on = float(sum(w * float(Ltok[i]) for i, _, w in on_rows))
         Z_pg = Z_on
-        L_on = Z_on / len(on_rows) if on_rows else None      # mean response length of the update's trained on-policy rows
+        L_on = float(np.mean([float(Ltok[i]) for i, _, _ in on_rows])) if on_rows else None      # mean response length of the update's trained on-policy rows
         for k, o in A_off.items():
             if o["row"] is None or not o["admit"] or o["A_g"] <= 0.0:
                 continue
@@ -606,9 +625,9 @@ class RevTrainerSync(SgoTrainerSync):
                 off_rows.append((i, q, fm))
                 Z_pg += om * M
         Z_pg = max(Z_pg, 1.0)
-        for i, a in on_rows:
-            A[i] += m[i] * (a / Z_pg)
-            W[i] = m[i] * (self.beta_kl / max(Z_on, 1.0))
+        for i, a, w in on_rows:
+            A[i] += m[i] * (a * w / Z_pg)
+            W[i] = m[i] * (self.beta_kl * w / max(Z_on, 1.0))
             MK[i] = -m[i] * MARK[info[i]["cell"]]
         for i, o, fm in off_rows:
             n = len(fm)
@@ -623,10 +642,24 @@ class RevTrainerSync(SgoTrainerSync):
         # |A| accounting per cell; off-policy tokens at the LUFFY derivative's peak 1 (the realised share, with the live
         # derivative, comes from the loss: mpr/coef_on|off_<cell>)
         coef = defaultdict(float)
-        for i in [i for i, _ in on_rows]:
+        for i in [i for i, _, _ in on_rows]:
             coef[f"on|{info[i]['cell']}"] += float(A[i].abs().sum())
         for i in [i for i, _, _ in off_rows]:
             coef[f"off_max|{info[i]['cell']}"] += float(A[i].abs().sum())
+        # rows, response tokens and term weights by kind of row
+        kinds = defaultdict(lambda: {"rows": 0, "tokens": 0.0, "pg": 0.0, "kl": 0.0})
+        for i, x in enumerate(info):
+            if not x:
+                continue
+            q = kinds["anchor" if x["kind"] == "anchor" else "fixed_j0" if x["half"] != "reverse" else "rev_k1" if not _every_turn(x["half"], x["win"])
+                      else "rev_kn_first" if len(x["tk"]) == 2 else "rev_kn_later"]
+            q["rows"] += 1
+            q["tokens"] += float(Ltok[i])
+            q["pg"] += float(A[i].abs().sum())
+            q["kl"] += float(W[i].sum())
+        self._rev_kinds = {k: dict(v) for k, v in kinds.items()}
+        for k, v in self._rev_kinds.items():
+            metrics.update({f"rev/{n}/{k}": float(z) for n, z in v.items()})
         coef = dict(coef)
         shares = {c: coef.get(f"off_max|{c}", 0.0) / max(coef.get(f"off_max|{c}", 0.0) + coef.get(f"on|{c}", 0.0), 1e-12) for c in MARK}
 
@@ -698,7 +731,7 @@ class RevTrainerSync(SgoTrainerSync):
             why[o["cell"]]["admitted" if o["admit"] else str(o["why"])] += 1
         rec = {"step": int(self.global_steps), "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "N": N, "Z_PG": Z_pg,
                "Z_on": Z_on, "Z_anchor": dict(zf), "scale": sig, "ranges": rms_now,
-               "rows_on": len(on_rows), "rows_off": len(off_rows), "anchor_rows": len(anc),
+               "rows_by_kind": dict(getattr(self, "_rev_kinds", {}) or {}), "rows_on": len(on_rows), "rows_off": len(off_rows), "anchor_rows": len(anc),
                "A_on_abs_mean": float(np.mean([abs(v) for v in A_on.values()])) if A_on else None,
                "x_rms_by_cell": {}, "A_g": {c: {"n": len(v), "pos": int(sum(1 for z in v if z > 0)),
                                                "mean": float(np.mean(v))} for c, v in ag.items()},
