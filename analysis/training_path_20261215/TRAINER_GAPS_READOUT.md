@@ -75,10 +75,12 @@ Measured on one H100 with gpk1g step 28 on `merged_fcr1g17` and mpr1's engine se
 | draws whose thinking closed within 6,051 tokens | 211 of 256 | 218 of 256 |
 
 - **Weights:** the loaded LoRA slots carry .999996 of dW, and the rest is 4.9e-6 of its squared norm (the adapter's own bf16 cast). The merge carried .361.
-- **Application:** with the adapter scaled x 8, its per-token log-prob effect in vLLM against PEFT has slope .992 and correlation .990 over 6,519 tokens. The RMS gap between the engines is .032 with the adapter and .033 without it.
+- **Application:** with the adapter scaled x 8, its per-token log-prob effect in vLLM against PEFT has slope .992 and correlation .990 over 6,519 tokens. The RMS gap between the engines is .032 with the adapter and .033 without it. This run used vLLM in eager mode.
+- **At the adapter's real size** the effect (.024 per token, mean absolute) is close to the engines' own difference (.013 to .014), so the same comparison gives slope .515 and correlation .530. That run alone does not show agreement; the x 8 run is the evidence.
 - **veRL issue 6782** (no end token at r 64, alpha 128, vLLM 0.20.2) does not show here: the adapter-served engine closes its thinking about as often as the bf16 one, and it applies the adapter as PEFT does.
 - **Speed:** 17 % fewer tokens per second than bf16.
-- **Log-prob gap:** vLLM and the PEFT forward differ by .013 per token on average on the same weights when both score the full softmax. The rollout-trainer gap of readout 2 (.16 to .20) is therefore mostly not engine noise.
+- **Log-prob gap:** on 8 replies, vLLM and the PEFT forward differ by .013 per token (mean absolute) on the same start weights. The rollout-trainer gap of readout 2 is .16 to .20. The bench used Hugging Face's forward and prompt log-probs, not veRL's trainer and its rollout log-probs, so it does not locate the source of that gap.
+- **Not run yet:** veRL's own adapter sync inside a training job. The bench loaded the adapter from its file through veRL's `_update_weights`; the transfer from a live trainer first runs in mpr1, whose log prints the carried share.
 
 Scripts: `mpr1_prep/build/{lora_path,lora_ext,lora_apply}.py`; output in `R9/mpr1_build/lora_path/` (`lora.json`, `bf16.json`, `apply.json`, `hf.json`).
 
