@@ -31,12 +31,12 @@ Same S_B and SE-over-problems as the harness score files meas_*/runs/score_<FAM>
 | base27b | T2pub | 30/30 | .747 (.026/.015) | .923 (.013/.013) | 437 | trace done_c2/tables/T2pub_27b.json |
 | base27b | T3 | 29/30 | .734 (.030/.028) | .950 (.032/.032) | 1,653 | drc done_c2/tables/T3_27b.json |
 | base27b | T4 | 30/30 | .868 (.024/.008) | .876 (.023/.008) | 29 | drc done_c2/tables/T4_27b.json |
-| fcr1g17 | T1pub | 9/12 | | running (trace j3788) | | |
-| fcr1g17 | T2pub | 30/30 | | running (trace j3788) | | |
+| fcr1g17 | T1pub | 9/12 | | 4/9 finishes done; rest resuming (trace j3794) | | |
+| fcr1g17 | T2pub | 30/30 | .847 (.026/.010) | .941 (.013/.004) | 429 | trace done_c2/tables/T2pub_fcr1g17.json |
 | fcr1g17 | T3 | 30/30 | .718 (.027/.003) | .957 (.013/.005) | 1,735 | drc done_c2/tables/T3_fcr1g17.json |
 | fcr1g17 | T4 | 30/30 | .782 (.026/.001) | .794 (.025/.003) | 43 | drc done_c2/tables/T4_fcr1g17.json |
-| cs3 | T1pub | 9/12 | | running (trace j3789) | | |
-| cs3 | T2pub | 30/30 | | running (trace j3789) | | |
+| cs3 | T1pub | 9/12 | .516 (.117/.096) | .558 (.147/.098) | 1,465 | trace done_c2/tables/T1pub_cs3.json |
+| cs3 | T2pub | 30/30 | .795 (.019/.009) | .938 (.012/.015) | 351 | trace done_c2/tables/T2pub_cs3.json |
 | cs3 | T3 | 29/30 | .697 (.041/.022) | .931 (.033/.036) | 3,614 | drc done_c2/tables/T3_cs3.json |
 | cs3 | T4 | 29/30 | .700 (.039/.040) | .711 (.039/.040) | 47 | drc done_c2/tables/T4_cs3.json |
 | teacher | T1pub | 9/12 | .556 (.153/.035) | .566 (.149/.030) | 2,177 | trace done_c2/tables/T1pub_teacher.json |
@@ -67,6 +67,11 @@ Stop codes: fcr1g17 T3 trust-region 27, converged 3; T4 converged 26, ratio 2, e
 | fcr1g17 - cs3 | T4 | +.082 (.029/.039) | +.083 (.031/.037) |
 | 27B - fcr1g17 | T4 | +.086 (.029/.008) | +.081 (.029/.011) |
 | teacher - fcr1g17 | T4 | +.086 (.022/.003) | +.080 (.021/.004) |
+| fcr1g17 - cs3 | T2pub | +.052 (.034/.009) | +.003 (.019/.013) |
+| 27B - fcr1g17 | T2pub | -.101 (.030/.022) | -.018 (.018/.009) |
+| teacher - fcr1g17 | T2pub | +.030 (.018/.005) | +.006 (.010/.004) |
+
+T2pub pairs: trace done_c2/tables/paired_T2pub.json.
 
 ## T3 end mass over the reference mass
 
