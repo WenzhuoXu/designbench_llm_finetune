@@ -51,6 +51,9 @@ L_MAX_UM_65NM = {                              # state_utils.TOPOLOGY_L_MAX_UM_6
 OBJ = {"name": "none", "units": "", "direction": "min", "none": True}
 GROUP = re.compile(r"^([wl])_(MM\w+)$")
 NAMES = ("gain_dB", "bandwidth_MHz", "phase_margin_deg", "phase_margin_deg_max", "power_uW")
+EXTRA = (("offset", "offset_v", "V"), ("CMRR", "cmrr_db", "dB"), ("PSRR+", "psrr_plus_db", "dB"), ("PSRR-", "psrr_minus_db", "dB"))
+OP_HEAD = ("device", "type", "id[uA]", "vgs[V]", "vds[V]", "vth[V]", "vdsat[V]", "gm[uS]", "gds[uS]", "region")
+OP_W = (12, 6, 9, 8, 8, 8, 8, 9, 9, 1)
 
 
 def limits(targets: Dict[str, float]) -> List[dict]:
@@ -63,12 +66,11 @@ def limits(targets: Dict[str, float]) -> List[dict]:
             {"name": "power_uW", "op": "<=", "limit": t["power_uW"] + abs(t["power_uW"]) * TOL, "target": t["power_uW"], "units": "uW"}]
 
 
-def brief(stored: str, cons: List[dict]) -> str:
-    """The ingest's brief up to its specifications, then the published targets with SLIC's rule; no objective."""
+def brief(stored: str) -> str:
+    """The ingest's brief up to its specifications, then what the CONSTRAINTS line holds and when a reading counts; no number, no objective."""
     head, sep, _tail = stored.partition("\nSpecifications:\n")
     assert sep, "brief without a specification block"
-    out = [head, "Targets (each is met within 5 %, the limits below include it):"]
-    out += ["  %-26s %s %s %s" % (c["name"].replace("_deg_max", "_deg"), c["op"], num(c["target"]), c["units"]) for c in cons]
+    out = [head, "The limits in CONSTRAINTS are the task's published targets with SLIC's 5 % tolerance included."]
     out.append("A reading meets no target when the gain is not positive. Gain, bandwidth and phase margin do not count when the "
                "in-band flatness exceeds 6 dB. A stable response without a 0 dB crossing meets the phase margin.")
     return "\n".join(out)
@@ -80,7 +82,7 @@ def problem_of(rec: dict) -> dict:
     s = rec["source"]
     p = {"problem_id": "T1s:" + s["row_id"], "family": "T1s", "split": rec["split"], "group_id": rec["group_id"],
          "source": {k: s.get(k) for k in ("name", "url", "licence", "row_id", "revision", "file", "cohort", "start_class", "goal_level")},
-         "solver": rec["solver"], "convention": rec["convention"], "brief_text": brief(rec["brief_text"], cons), "grammar_id": "T1s.sizing.v1",
+         "solver": rec["solver"], "convention": rec["convention"], "brief_text": brief(rec["brief_text"]), "grammar_id": "T1s.sizing.v1",
          "spec": rec["spec"], "meta": {k: v for k, v in (rec.get("meta") or {}).items() if k == "tech_node"},
          "objective": dict(OBJ), "constraints": cons, "budget_B": int(rec["budget_B"]), "think_budget_tokens": int(rec["think_budget_tokens"]),
          "prior_evals": []}
@@ -169,8 +171,8 @@ class T1sEnv(RC.SlicEnv):
         gain = m.get("gain_dB") if gain is None else gain
         flat, pm, st = m.get("inband_flatness_db"), m.get("phase_margin_deg"), m.get("phase_margin_status")
         vals = {"gain_dB": gain, "power_uW": m.get("power_uW"), "bandwidth_MHz": m.get("bandwidth_MHz"), "phase_margin_deg": pm}
-        lines = ["bandwidth kind %s; in-band flatness %s dB; phase margin status %s; offset %s V; CMRR %s dB; PSRR+ %s dB; PSRR- %s dB" % (
-            m.get("bandwidth_kind"), num(flat), st, num(m.get("offset_v")), num(m.get("cmrr_db")), num(m.get("psrr_plus_db")), num(m.get("psrr_minus_db")))]
+        lines = ["; ".join(["bandwidth kind %s" % m.get("bandwidth_kind"), "in-band flatness %s dB" % num(flat), "phase margin status %s" % st]
+                           + ["%s %s %s" % (n, num(m[k]), u) for n, k, u in EXTRA if m.get(k) is not None])]     # filled for the op-amps only
         valid = bool(m.get("valid", True))
         if not valid:
             lines.append("SLIC evaluator: %s (%s)" % (m.get("error_type") or "not valid", str(m.get("feedback") or "")[:200]))
@@ -189,9 +191,9 @@ class T1sEnv(RC.SlicEnv):
         out = [self._bench_line()]
         if n.get("op"):
             out.append("OPERATING POINT")
-            out.append("device       type   id[uA]    vgs[V]   vds[V]   vth[V]   vdsat[V] gm[uS]    gds[uS]   region")
-            for r in n["op"]:
-                out.append("%-12s %-6s %-9s %-8s %-8s %-8s %-8s %-9s %-9s %s" % tuple([r[0], r[1]] + [num(x) for x in r[2:9]] + [r[9] or "-"]))
+            keep = [i for i in range(10) if i not in (1, 9) or any(r[i] not in (None, "", "-") for r in n["op"])]     # SLIC fills no type, no region
+            for r in [OP_HEAD] + [[r[0], r[1]] + [num(x) for x in r[2:9]] + [r[9] or "-"] for r in n["op"]]:
+                out.append(" ".join("%-*s" % (OP_W[i], r[i]) for i in keep).rstrip())
         if n.get("values"):
             out.append("MEASUREMENTS: " + "; ".join("%s %s" % (k, num(v)) for k, v in sorted(n["values"].items())))
         out += n.get("extra_lines") or []

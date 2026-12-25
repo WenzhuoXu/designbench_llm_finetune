@@ -2,13 +2,13 @@
 # rev16 T4 board pool: 27B episodes on drc GPU 4 (GPUs 0-3 are never touched). Server = the stored 27B contract (run_base_drc.sh: vLLM
 # bf16, 127.0.0.1, max-model-len 131072, max-num-seqs 64, served name rl9b); client t4new_ep.py. SPEC=n adds the
 # model's own MTP head as the draft: twice the cache per request and twice the step time at these contexts, so it is off. A decision is two
-# requests (think, then answer from prompt + think): the prefix cache with one state checkpoint per RETAIN tokens serves the second one
+# requests (think, then answer from prompt + think): the prefix cache with one state checkpoint per RETAIN tokens (a multiple of the scheduler block, 784 without the draft) serves the second one
 # only while no request waits for room, so CONC x 30,000 tokens stays near 0.8 of the cache. Resumable per decision. $D/STOP_RUN -> clean end.
 set -uo pipefail
 D=/storage/wxu/t4new; Q=/storage/wxu/cbd1; O=$D/run; H=/home/wxu/dopt_9b/pkb1/harness_rs1; SOLV=/storage/wxu/dopt/solvers
 SNAP=/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 PY=/storage/wenwenw/envs/vllm_drc/bin/python
-CONC=${CONC:-16}; SPEC=${SPEC:-0}; RETAIN=${RETAIN:-800}; OPEN=${OPEN:-6}; GMU=${GMU:-0.95}
+CONC=${CONC:-16}; SPEC=${SPEC:-0}; RETAIN=${RETAIN:-784}; OPEN=${OPEN:-6}; GMU=${GMU:-0.95}
 mkdir -p $O/logs $O/tmp
 LOG=$O/RUN_LOG.txt
 log() { echo "$(date '+%F %T') [t4new drc] $*" | tee -a $LOG; }
