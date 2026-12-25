@@ -1,14 +1,14 @@
 #!/bin/bash
 # rev16 T4 board pool: 27B episodes on drc GPU 4 (GPUs 0-3 are never touched). Server = the stored 27B contract (run_base_drc.sh: vLLM
 # bf16, 127.0.0.1, max-model-len 131072, max-num-seqs 64, served name rl9b); client t4new_ep.py. SPEC=n adds the
-# model's own MTP head as the draft (the sampled distribution is unchanged). Prefix caching is off: its state checkpoints took ~40 % of the
-# cache at < 1 % hits, and running requests were evicted and prefilled again. CONC = 0.9 x cache tokens / (mean late prompt + mean reply):
-# 0.9 x 528,000 / (18,700 + 7,250) = 18. Resumable per decision. $D/STOP_RUN -> clean end.
+# model's own MTP head as the draft (no faster at these contexts: twice the cache a request). Prefix caching is off: with it a request holds
+# ~42,000 tokens of cache at any checkpoint interval against ~30,000 without, 14 requests fit instead of 18, and running ones are evicted;
+# hits stayed under 4 %. In use since 12-25 01:44 as SPEC=0 CONC=18. Resumable per decision. $D/STOP_RUN -> clean end.
 set -uo pipefail
 D=/storage/wxu/t4new; Q=/storage/wxu/cbd1; O=$D/run; H=/home/wxu/dopt_9b/pkb1/harness_rs1; SOLV=/storage/wxu/dopt/solvers
 SNAP=/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 PY=/storage/wenwenw/envs/vllm_drc/bin/python
-CONC=${CONC:-18}; SPEC=${SPEC:-2}; OPEN=${OPEN:-6}; GMU=${GMU:-0.95}
+CONC=${CONC:-18}; SPEC=${SPEC:-0}; OPEN=${OPEN:-6}; GMU=${GMU:-0.95}
 mkdir -p $O/logs $O/tmp
 LOG=$O/RUN_LOG.txt
 log() { echo "$(date '+%F %T') [t4new drc] $*" | tee -a $LOG; }
