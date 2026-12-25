@@ -10,6 +10,9 @@ for f in $(cd $SRC && find . -type f ! -name '.*'); do
   ! grep -q $'\r' $SRC/$f || { echo "$f holds CR"; exit 1; }
   cp $SRC/$f $T/$f
 done
+HW=$T/dopt_rl/harness_worker.py     # the one file of impl_mpr1c that gains a line: family T1s registers with the harness on import
+[ $(grep -c '^from dopt_rl import pkval ' $HW) -eq 1 ] || { echo "harness_worker.py: import line not found"; exit 1; }
+sed -i '/^from dopt_rl import pkval /a from dopt_rl import t1s_env                 # noqa: F401  rev16: registers family T1s' $HW
 chmod +x $T/scripts/*.sh
 (cd $T && find . -type f ! -name MD5SUMS | sort | xargs md5sum > MD5SUMS)
 mv $T $D; md5sum $D/MD5SUMS

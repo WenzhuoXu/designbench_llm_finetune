@@ -2,7 +2,8 @@
 #   entry point   dopt_rl.trainer_rev16 (RevTrainerSync), pool pool_rev16.RevPoolDataset; loss dopt_mpr1 unchanged (no off-policy row)
 #   data          dopt_reverse_pool = pool_rev16/pool.jsonl (states with their (k, target) entries), dopt_fixed_new = pool_rev16/fixed_new.jsonl
 #                 (design0 starts of the new T4 boards)
-#   mini batch    212 x n 8 = 1,696 rows = the rows an update can hold: fixed 32 x 8 x 1, reverse starts 8 sessions x (window + 1) turns (T1pub|repair
+#   T1s           dopt_t1s_pool = pool_t1s/pool.jsonl: 8 fixed starts of SLIC's Standard training tasks per update (train_batch_size 96 -> 104)
+#   mini batch    220 x n 8 = 1,760 rows = the rows an update can hold: fixed 32 x 8 x 1, T1s 8 x 8 x 1, reverse starts 8 sessions x (window + 1) turns (T1pub|repair
 #                 8 x 8 x 7, the others 24 x 8 x 5), 32 anchors; the rest is filled with one-token padding rows
 hydra:
   searchpath:
@@ -49,10 +50,10 @@ algorithm:
 data:
   train_files: ${oc.env:DOPT_B1_POOL}/pool.jsonl
   val_files: ${oc.env:DOPT_B1_POOL}/pool.jsonl
-  train_batch_size: 96            # gpk1: 64 target starts x 8 sessions + 32 anchor starts x 1 reply (pool_mpr1.py SCHED, imported by pool_rev16.py)
+  train_batch_size: 104           # 64 target starts + 8 T1s starts x 8 sessions + 32 anchor starts x 1 reply (pool_rev16.py SCHED)
   val_batch_size: 4               # the val loader is built but never iterated (test_freq -1, val_before_train false)
   dataloader_num_workers: 0       # sampler state stays in the trainer process (v1/trainer_base.py:744-751)
-  shuffle: false                  # SequentialSampler: item % 96 is the slot of the update (pool_mpr1.py)
+  shuffle: false                  # SequentialSampler: item % 104 is the slot of the update (pool_rev16.py)
   max_prompt_length: 121856
   max_response_length: 9216
   filter_overlong_prompts: false
@@ -62,6 +63,7 @@ data:
   dopt_virtual_len: 10000000      # read by RevPoolDataset
   dopt_reverse_pool: ${oc.env:DOPT_B1_POOL}/pool.jsonl   # pool_rev16: reverse starts with their (k, target) entries
   dopt_fixed_new: ${oc.env:DOPT_B1_POOL}/fixed_new.jsonl  # design0 starts of the new T4 boards
+  dopt_t1s_pool: ${oc.env:DOPT_REV16_T1S_POOL}/pool.jsonl   # T1s starts (published initial states of SLIC's Standard training tasks)
   dopt_fixed_pkb1: ${oc.env:DOPT_GPK_FIXED_PKB1}     # pool_pkb1/pool.jsonl (fixed starts, T4 / T1pub entries)
   dopt_fixed_27b: ${oc.env:DOPT_GPK_FIXED_27B}       # gpk1_build/bridge/fixed_27b.jsonl (the 20 % of admitted 27B states held aside)
   dopt_anchor_pool: ${oc.env:DOPT_SGO_T2PUB_ANCHORS}   # mfr1_prep/anchor_t2pub/pool.jsonl (T2pub anchors)
@@ -88,7 +90,7 @@ actor_rollout_ref:
                                   # (engine_workers.py:839-860, vllm_rollout/utils.py:365-376); the base stays loaded from load_format
   actor:
     strategy: fsdp2
-    ppo_mini_batch_size: 212      # x n 8 = 1,696 rows >= the kept rows of an update (every turn of the reverse sessions with k >= 2) = one optimizer step
+    ppo_mini_batch_size: 220      # x n 8 = 1,760 rows >= the kept rows of an update (every turn of the reverse sessions with k >= 2) = one optimizer step
                                   # 1,536 by upsample_batch_to_divisible_size, padding_utils.py:153; ~750 padding rows of 128 tokens,
                                   # zero advantage). Memory per micro-batch is unchanged (use_dynamic_bsz, 32,768 tokens per GPU;
                                   # forward_backward_batch drops each micro-batch's model output, transformer_impl.py:772-776).

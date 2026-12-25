@@ -7,6 +7,10 @@ Visit       (state, k): 8 own sessions on the plain prompt, window = k calls. Ba
 Draw        per cell: k uniform over the k values that hold a live (state, k); then problem (uniform over those with a live state at that k,
             problems not yet drawn in this update first), then state. A slot of a cell with nothing live runs a T4|improve reverse start.
 Retirement  the trainer hands over (state, k) when two clean own sessions with D = 0 reach the bar.
+T1s         (T1 wider pool) 8 fixed starts per update beside the installed 96: published initial states of SLIC's Standard training tasks
+            (dopt_t1s_pool, t1_wider/rs16_t1s.py; family dopt_rl/t1s_env.py), cell T1s|repair, window 6, return fcr1x, first decision.
+            Topology uniform, then task uniform over the topology's tasks not drawn since its last full pass. The 8 slots sit in the
+            blocks without a T1pub improve start; BLOCKS = items per agent-loop worker (trainer_rev16.RevLoopManager).
 Fixed half, anchors, slots and their order as pool_mpr1; the fixed starts of dopt_fixed_new (design0 of the new T4 boards) join pkb1's.
 """
 from __future__ import annotations
@@ -17,9 +21,24 @@ import random
 from collections import defaultdict
 from typing import Dict, List
 
-from dopt_rl.pool_mpr1 import CELLS, FIXED_SOURCES, H_CELL, REWARD_CELL, SCHED, MprPoolDataset, _cell_of, _cfg_get, _read
+from dopt_rl.pool_mpr1 import CELLS, FIXED_SOURCES, H_CELL, N_BLOCKS, REWARD_CELL, SCHED as SCHED96, MprPoolDataset, _cell_of, _cfg_get, _read
 
 CLASS = "rev16"
+T1S = "T1s|repair"
+N_T1S, H_T1S, REWARD_T1S = 8, 6, "fcr1x"          # = T1pub|repair's fixed slots, window and return
+
+
+def _sched_t1s():
+    b = len(SCHED96) // N_BLOCKS
+    blk = [list(SCHED96[i * b:(i + 1) * b]) for i in range(N_BLOCKS)]
+    free = [x for x in blk if not any(s.startswith("T1pub|improve#") for s in x)]
+    assert len(free) == N_T1S, len(free)
+    for x in free:
+        x.insert(1, f"{T1S}#fixed")
+    return [s for x in blk for s in x], [len(x) for x in blk]
+
+
+SCHED, BLOCKS = _sched_t1s()
 
 
 class RevPoolDataset(MprPoolDataset):
@@ -35,6 +54,8 @@ class RevPoolDataset(MprPoolDataset):
         fnew = str(_cfg_get(cfg, "dopt_fixed_new", "") or "")
         assert all(p and os.path.exists(p) for p in (rp, fp, f27)), (rp, fp, f27)
         assert not fnew or os.path.exists(fnew), fnew
+        ft1s = str(_cfg_get(cfg, "dopt_t1s_pool", ""))
+        assert ft1s and os.path.exists(ft1s), ft1s
         self.sched = SCHED
         self.entries: List[dict] = []
         self.by: Dict[str, Dict[str, List[int]]] = defaultdict(lambda: defaultdict(list))   # "cell#src" -> pid -> idx
@@ -55,6 +76,13 @@ class RevPoolDataset(MprPoolDataset):
                     self.bar[e["prefix_id"]] = b
                 self.by[f"{c}#{src}"][e["problem_id"]].append(len(self.entries))
                 self.entries.append(e)
+        self.t1s: Dict[str, List[int]] = defaultdict(list)                                  # topology -> idx
+        for e in _read(ft1s):
+            assert _cell_of(e) == T1S and e.get("split", "train") == "train", e["prefix_id"]
+            self.t1s[e["topology"]].append(len(self.entries))
+            self.entries.append(dict(e, _src="t1s", _cell=T1S))
+        assert self.t1s, ft1s
+        self.t1s_used: Dict[str, set] = defaultdict(set)      # topology -> states drawn since its last full pass
         self.by_id: Dict[str, int] = {}
         for i, e in enumerate(self.entries):
             self.by_id.setdefault(f"{e['_src']}:{e['prefix_id']}", i)
@@ -107,7 +135,23 @@ class RevPoolDataset(MprPoolDataset):
         self.used[key].add(p)
         return self.entries[self.rng.choice(live[k][p])], k
 
+    def _draw_t1s(self) -> dict:
+        top = self.rng.choice(sorted(self.t1s))
+        fresh = [i for i in self.t1s[top] if self.entries[i]["prefix_id"] not in self.t1s_used[top]]
+        if not fresh:
+            self.t1s_used[top] = set()
+            fresh = list(self.t1s[top])
+        e = self.entries[self.rng.choice(fresh)]
+        self.t1s_used[top].add(e["prefix_id"])
+        self.draws[f"{T1S}#fixed"] += 1
+        info = {q: v for q, v in e.items() if not q.startswith("_")}
+        info.update({"window": min(H_T1S, int(e["remaining"])), "reward_fn": REWARD_T1S, "value_fn": "sgo1", "cell": T1S,
+                     "sgo": {"cell": T1S, "half": "fixed", "R_T": None, "D_T": None, "sv": None, "tree_src": None, "source": "t1s"}})
+        return self._wrap(e, info)
+
     def _draw_target(self, cell: str, half: str) -> dict:
+        if cell == T1S:
+            return self._draw_t1s()
         if half == "bridge":                                  # pool_mpr1's slot name of the second half
             for c in dict.fromkeys((cell, "T4|improve")):
                 r = self._pick_reverse(c)
@@ -147,6 +191,7 @@ class RevPoolDataset(MprPoolDataset):
 
     def stats(self) -> dict:
         out = {"rev_pool/visits_total": float(sum(len(b) for b in self.bar.values())), "rev_pool/visits_retired": float(sum(len(v) for v in self.gone.values()))}
+        out["rev_pool/t1s_drawn_since_pass"] = float(sum(len(v) for v in self.t1s_used.values()))
         for c in CELLS:
             for k, d in sorted(self._live_k(c).items()):
                 out[f"rev_pool/live/{c}#k{k}"] = float(sum(len(v) for v in d.values()))
@@ -157,7 +202,7 @@ class RevPoolDataset(MprPoolDataset):
     def state_dict(self) -> dict:
         return {"class": CLASS, "update": self.update, "gone": {k: list(v) for k, v in self.gone.items()}, "used": {k: sorted(v) for k, v in self.used.items()},
                 "anc_last": dict(self.anc_last), "rng": self.rng.getstate(), "draws": dict(self.draws), "prev_draws": dict(self.prev_draws),
-                "fixed_turn": dict(self.fixed_turn), "pool_md5": hashlib.md5("".join(sorted(self.by_id)).encode()).hexdigest()}
+                "fixed_turn": dict(self.fixed_turn), "t1s_used": {k: sorted(v) for k, v in self.t1s_used.items()}, "pool_md5": hashlib.md5("".join(sorted(self.by_id)).encode()).hexdigest()}
 
     def load_state_dict(self, state: dict) -> None:
         if state.get("class") != CLASS:                       # another stage's sampler state: the table starts empty
@@ -165,6 +210,7 @@ class RevPoolDataset(MprPoolDataset):
         self.update = int(state["update"])
         self.gone = {str(k): [int(x) for x in v] for k, v in dict(state.get("gone", {})).items()}
         self.used = defaultdict(set, {k: set(v) for k, v in dict(state.get("used", {})).items()})
+        self.t1s_used = defaultdict(set, {k: set(v) for k, v in dict(state.get("t1s_used", {})).items()})
         self.anc_last = dict(state.get("anc_last", {}))
         rs = state["rng"]
         self.rng.setstate((int(rs[0]), tuple(int(x) for x in rs[1]), rs[2]))

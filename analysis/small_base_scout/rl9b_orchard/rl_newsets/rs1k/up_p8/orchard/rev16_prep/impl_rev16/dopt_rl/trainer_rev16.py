@@ -5,6 +5,9 @@
               the trained own rows (= the installed Z where every w is 1). Every turn holds the sampler record of its own two requests
   retirement  a reverse visit (state, k) retires when >= 2 of its 8 own sessions finish clean with D = 0 and G >= Bar(state, k) (the bar
               travels as sgo R_T, pool_rev16.py); no stored chain exists, so every off-policy branch below stays empty
+  T1s         the cell T1s|repair (pool_rev16.py): first-decision credit on the on-policy path as T1pub|repair (K 4). Its scale S is its own;
+              S_ref stays the median over the installed four cells, so no other cell's divisor or clip moves. Its pass values are written
+              beside the progress series (t1s), never into it. RevLoopManager hands the 104 items to the 16 workers by pool_rev16.BLOCKS
   names       progress mode gpg_rev16 (the series starts at the first update of this run), rev16_records.jsonl, config b1_9b_rev16
 
 Launch (one Orchard node, 4 H100; scripts/rev_stage_9b.sh):
@@ -54,11 +57,12 @@ BETA_ANC = 0.05
 U_BAD = 0.010                      # 0.20 beta_KL
 SIGMA_BETA = 0.2
 
-K_CELL = {"T4|improve": 3, "T4|repair": 1, "T1pub|repair": 4, "T1pub|improve": 3}
+T1S = "T1s|repair"
+K_CELL = {"T4|improve": 3, "T4|repair": 1, "T1pub|repair": 4, "T1pub|improve": 3, T1S: 4}
 IMPROVE = frozenset({"T4|improve", "T1pub|improve"})
 EARLY_PASSES = True
 CALL = re.compile(r"\b([A-Z][A-Z0-9_]{2,})\(([^()]*)\)")   # = gpk1_prep/extract_gpk1.py
-MARK = {"T4|improve": 1.0, "T4|repair": 2.0, "T1pub|repair": 3.0, "T1pub|improve": 4.0}      # losses_mpr1.CELL_KEYS order
+MARK = {"T4|improve": 1.0, "T4|repair": 2.0, "T1pub|repair": 3.0, "T1pub|improve": 4.0, T1S: 5.0}      # losses_mpr1.CELL_KEYS order; T1s has no key there
 CLEAN0 = frozenset({"solve", "archive"})
 
 
@@ -494,7 +498,8 @@ class RevTrainerSync(SgoTrainerSync):
                 S_used[c] = v
                 seeded[c] = v
         Sa = {c: float(v) for c, v in S_used.items() if float(v) > 0.0}
-        ref = float(np.median(list(Sa.values()))) if Sa else None
+        S4 = [v for c, v in Sa.items() if c != T1S]
+        ref = float(np.median(S4)) if S4 else None
         div = {c: max(1.0, v / ref) for c, v in Sa.items()} if ref else {}
         S_after = dict(S_prev)
         for c, v in ranges.items():                          # AdvScale.update: first value as is, then the EMA
@@ -686,8 +691,11 @@ class RevTrainerSync(SgoTrainerSync):
         T = self._gpk_T
         by_st = defaultdict(list)
         by_cell = defaultdict(list)
+        t1s = [v for k, v in vhat.items() if T[k]["cell"] == T1S]
         for k, v in vhat.items():
             t = T[k]
+            if t["cell"] == T1S:
+                continue
             if t["half"] == "fixed" and t["guided"] is None:
                 by_st[str(t["stratum"])].append(v)
                 by_cell[str(t["cell"])].append(v)
@@ -697,10 +705,12 @@ class RevTrainerSync(SgoTrainerSync):
                "fixed_trajectories": int(sum(len(v) for v in by_st.values())),
                "progress": float(np.mean(list(st_means.values()))) if st_means else None,
                "by_stratum": st_means, "by_cell": {c: float(np.mean(v)) for c, v in by_cell.items()},
-               "strata": len(st_means), "think_budget": rate_all, "think_budget_n": [n_bud, n_all],
+               "t1s": {"n": len(t1s), "mean": float(np.mean(t1s)) if t1s else None}, "strata": len(st_means), "think_budget": rate_all, "think_budget_n": [n_bud, n_all],
                "think_budget_by_cell": {k: [v[0], v[1], v[0] / v[1]] for k, v in sorted(cells.items())}}
         metrics["dopt/progress_fixed"] = rec["progress"] if rec["progress"] is not None else float("nan")
         metrics["gpk/think_budget_all"] = rate_all
+        if t1s:
+            metrics["rev/t1s_pass_value"] = float(np.mean(t1s))
         run = os.environ.get("DOPT_B1_RUN")
         if run:
             with open(os.path.join(run, "progress.jsonl"), "a") as fh:
@@ -796,7 +806,16 @@ class RevTaskRunner:
 
     def init_agent_loop_manager(self):
         from verl.trainer.ppo.v1 import AgentLoopManagerTQ
-        self.agent_loop_manager = AgentLoopManagerTQ.create(
+        from dopt_rl.pool_rev16 import BLOCKS
+
+        class RevLoopManager(AgentLoopManagerTQ):
+            def generate_sequences(self, prompts):
+                """AgentLoopManagerTQ.generate_sequences with the update's items split by BLOCKS (chunk(16) of 104 gives 15 parts)."""
+                if len(prompts) != sum(BLOCKS) or len(self.agent_loop_workers) != len(BLOCKS):
+                    return AgentLoopManagerTQ.generate_sequences(self, prompts)
+                ray.get([w.generate_sequences.remote(c) for w, c in zip(self.agent_loop_workers, prompts.split(BLOCKS), strict=True)])
+
+        self.agent_loop_manager = RevLoopManager.create(
             config=self.config, llm_client=self.trainer.get_llm_client(),
             teacher_client=self.trainer.get_teacher_client(),
             reward_loop_worker_handles=self.trainer.get_reward_handles())

@@ -3,6 +3,7 @@
 #   code     $R9/impl_rev16 (= impl_mpr1c + dopt_rl/{trainer_rev16, pool_rev16}.py, configs/b1_9b_rev16.yaml, scripts/rev_stage_9b.sh; MD5SUMS)
 #   pool     $R9/pool_rev16 (rs16_pool.py): pool.jsonl = reverse starts (state, k) with their bars, states/, fixed_new.jsonl = design0 starts of
 #            the new T4 boards, fixed_27b.jsonl (stage 14's); fixed pool_pkb1/pool.jsonl; anchors as stage 15
+#            T1s starts $R9/pool_t1s (rs16_t1s.py: SLIC Standard training tasks, 8 per update)
 #   start    gate A8 (mpr1_eval/tables/A8_mpr1.json, the decision of stage 98zm): accept = merged_fcr1g17 with stage 15's last adapter and
 #            its AdamW state (REV16_SEED = mpr1/ckpt_mpr/global_step_N); else a fresh LoRA r64 / a128. START.env and SEED.env carry it.
 #            KL reference either way = merged_fcr1g17 (adapter off)
@@ -20,6 +21,7 @@ X=${REV16_WALK_X:-$R9/rev16_s}
 IMPL=$R9/impl_rev16
 HARN=$R9/harness_rs1
 POOL=${REV16_WALK_POOL:-$R9/pool_rev16}
+T1SP=${REV16_WALK_T1S:-$R9/pool_t1s}
 RUN=${REV16_WALK_RUN:-$R9/rev16}
 KIT=$R9/t4d1_prep/kit
 SITE=$R9/t4d1_prep/site
@@ -43,11 +45,11 @@ START=/tmp/${ME}_start_${SLURM_JOB_ID:-$$}; touch $START
   || abort "$IMPL lacks scripts/rev_stage_9b.sh or fails its MD5SUMS"
 Y=$IMPL/configs/b1_9b_rev16.yaml
 grep -q '^      loss_mode: dopt_mpr1 ' $Y && grep -q '^    kl_loss_coef: 1.0 ' $Y && grep -q '^    n: 8 ' $Y \
-  && grep -q '^    ppo_mini_batch_size: 212 ' $Y && grep -q '^  train_batch_size: 96 ' $Y && grep -q '^    bypass_mode: true ' $Y \
+  && grep -q '^    ppo_mini_batch_size: 220 ' $Y && grep -q '^  train_batch_size: 104 ' $Y && grep -q '^    bypass_mode: true ' $Y \
   && grep -q '^    external_lib: dopt_rl.losses_mpr1 ' $Y && grep -q '^  save_freq: 1' $Y && grep -q '^    enable_sleep_mode: true' $Y \
   && grep -q '^      lr: 1.0e-5 ' $Y && grep -q '^    lora_rank: 64 ' $Y && grep -q '^    lora_alpha: 128 ' $Y \
   && grep -q '^    beta_anc: 0.05 ' $Y && grep -q "^      merge: false " $Y \
-  || abort "$Y lacks dopt_mpr1 / kl 1.0 / n 8 / mini-batch 212 / batch 96 / bypass true / losses_mpr1 / save_freq 1 / sleep mode / lr 1e-5 / r64 a128 / beta_anc .05 / lora.merge false"
+  || abort "$Y lacks dopt_mpr1 / kl 1.0 / n 8 / mini-batch 220 / batch 104 / bypass true / losses_mpr1 / save_freq 1 / sleep mode / lr 1e-5 / r64 a128 / beta_anc .05 / lora.merge false"
 (cd $HARN && md5sum -c --quiet $P/HARNESS_RS1.md5) || abort "$HARN fails rs1_prep/HARNESS_RS1.md5"
 (cd $KIT && md5sum -c --quiet KIT.md5) || abort "$KIT fails KIT.md5"
 (cd $KIT3 && md5sum -c --quiet KIT_T3.md5) || abort "$KIT3 fails KIT_T3.md5"
@@ -59,6 +61,8 @@ T2A=$R9/mfr1_prep/anchor_t2pub/pool.jsonl; T3A=$R9/pool_pkb1/pool.jsonl
 [ -s $POOL/POOL_SHA1.txt ] || abort "$POOL missing: the pool is not frozen"
 (cd $POOL && sha1sum -c --quiet POOL_SHA1.txt) || abort "$POOL fails its POOL_SHA1.txt"
 [ "$(cd $POOL && find states -type f | sort | xargs cat | sha1sum | cut -c1-40)" = "$(cat $POOL/STATES_SHA1.txt)" ] || abort "$POOL states/ fail STATES_SHA1.txt"
+[ -s $T1SP/POOL_SHA1.txt ] && (cd $T1SP && sha1sum -c --quiet POOL_SHA1.txt) || abort "$T1SP missing or fails its POOL_SHA1.txt"
+grep -q '^from dopt_rl import t1s_env ' $IMPL/dopt_rl/harness_worker.py || abort "$IMPL/dopt_rl/harness_worker.py does not load the T1s family"
 FPY=$W/dopt/solvers/bin/python_pinned
 VPY=$W/envs/verl/bin/python
 ( source $W/dopt/solvers/env.sh; [ -f $W/dopt/solvers/env_pinned.sh ] && source $W/dopt/solvers/env_pinned.sh
@@ -98,7 +102,7 @@ PY
 for p in "$IMPL" "$HARN" "$POOL" "$RUN" "$START_MODEL"; do
   case "$(realpath -m "$p")/" in $W/dopt_b1/*) abort "$p is inside the 27B run's $W/dopt_b1" ;; esac
 done
-log "pool: reverse states $(wc -l < $POOL/pool.jsonl), new T4 boards $(wc -l < $POOL/fixed_new.jsonl), fixed 27B $(wc -l < $POOL/fixed_27b.jsonl), pkb1 $(wc -l < $T3A); anchors T2pub $(wc -l < $T2A)"
+log "pool: reverse states $(wc -l < $POOL/pool.jsonl), new T4 boards $(wc -l < $POOL/fixed_new.jsonl), fixed 27B $(wc -l < $POOL/fixed_27b.jsonl), pkb1 $(wc -l < $T3A), T1s $(wc -l < $T1SP/pool.jsonl); anchors T2pub $(wc -l < $T2A)"
 [ -n "${REV16_WALK_RUN:-}" ] && { log "walk: every check before the GPU wait passed (RUN $RUN)"; exit 0; }
 for i in $(seq 1 20); do
   busy=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1 >= 5000' | wc -l)
@@ -132,6 +136,7 @@ export DOPT_T4D1_KIT=$KIT DOPT_T4D1_FIN_CACHE=$RUN/fin_cache DOPT_T4D1_FIN_PYTHO
 export DOPT_PKB1_T3_KIT=$KIT3 DOPT_PKB1_T3_FIN_CACHE=$RUN/fin_cache_t3 DOPT_PKB1_QUOTAS=""
 export DOPT_SGO_STOP_ID=$STOP_ID DOPT_SGO_EOS_IDS=$EOS_IDS DOPT_SGO_BC_DIR=$D1/code
 export DOPT_SGO_T2PUB_ANCHORS=$T2A DOPT_SGO_T3_ANCHORS=$T3A
+export DOPT_REV16_T1S_POOL=$T1SP
 export DOPT_GPK_FIXED_PKB1=$T3A DOPT_GPK_FIXED_27B=$POOL/fixed_27b.jsonl
 
 unset DOPT_SGO_TEACHER_TOK DOPT_SGO_TEACHER_URLS DOPT_SGO_TEACHER_MODEL
