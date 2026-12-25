@@ -8,7 +8,7 @@ set -uo pipefail
 D=/storage/wxu/t4new; Q=/storage/wxu/cbd1; O=$D/run; H=/home/wxu/dopt_9b/pkb1/harness_rs1; SOLV=/storage/wxu/dopt/solvers
 SNAP=/storage/wxu/huggingface/hub/models--Qwen--Qwen3.8-27B/snapshots/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0
 PY=/storage/wenwenw/envs/vllm_drc/bin/python
-CONC=${CONC:-18}; SPEC=${SPEC:-0}; OPEN=${OPEN:-6}; GMU=${GMU:-0.95}
+CONC=${CONC:-18}; SPEC=${SPEC:-0}; OPEN=${OPEN:-40}; GMU=${GMU:-0.95}
 mkdir -p $O/logs $O/tmp
 LOG=$O/RUN_LOG.txt
 log() { echo "$(date '+%F %T') [t4new drc] $*" | tee -a $LOG; }
