@@ -64,7 +64,7 @@ def main():
         n[c] += 1
         jobs.append(o)
     print("to value", json.dumps(n), flush=True)
-    jobs.sort(key=lambda o: (o["state"], o["log"]))
+    jobs.sort(key=lambda o: (o["run"] == "imp1", o["state"], o["log"]))      # imp1 has no stored operator runs: last
     E._init("/project/community/wxu2/dopt_b1_9b/merged_fcr1g17")
     st, t0 = collections.Counter(), time.time()
     with mp.get_context("fork").Pool(nw) as pool, open(out, "a") as f:

@@ -8,7 +8,8 @@ All rows   forecast sentences (a number on a solver output after a prediction ma
            prompt / reply rows kept once (path rows first, then lab27 step 8, then cs3).
 Row checks (a row that fails is dropped and counted): split train, not a held-out problem; prompt and completion ids are the encoding of the stored
            text; ends in <|im_end|>; one closing tag; under 65,536 tokens; answer parses (dopt.parse) with an existing parent; its action parses in the
-           family's grammar; the same action on the same parent is not already in the prompt; no other script or special token (dopt.accept).
+           family's grammar; the same action on the same parent is not already in the prompt; no other script or special token (dopt.accept); every checkable arithmetic identity correct (cs4_arith). A path with a failing turn is
+           left out whole.
 OUT_DIR/rows_cs4.jsonl, report.json (family x writer x source, own-row share, lengths, drops), prompts.json (the distinct instruction texts by family).
 """
 import collections
@@ -92,6 +93,8 @@ def finish(r, grammar=None, nodes=None):
                 return None, "same action on the same parent in the prompt"
     r["mask"] = mk
     r["arith"] = [len(x) if isinstance(x, list) else x for x in check(text)]
+    if r["arith"][1]:
+        return None, "wrong arithmetic"
     r["fc_masked"] = int(len(mk) - sum(mk))
     r["row_hash"] = hashlib.sha1(json.dumps([r["prompt_ids"], ids]).encode()).hexdigest()
     r["sys_hash"] = hashlib.sha1(re.sub(r"[-+]?\d[\d.,e+-]*", "N", r["messages"][0]["content"]).encode()).hexdigest()[:10]
@@ -182,6 +185,12 @@ def main():
             M.append(m)
 
         for L in pool.imap(path_rows, W, chunksize=4):
+            if any(line is None for line, *_ in L):                      # every turn through hand-off must qualify: the whole path is left out
+                drop[f"path | {L[0][3]} | paths left out"] += 1
+                drop[f"path | {L[0][3]} | turns of paths left out"] += len(L)
+                for w in {why for line, _m, why, _f in L if line is None}:
+                    drop[f"path | {L[0][3]} | reason: {w}"] += 1
+                continue
             for line, m, why, fam in L:
                 put(line, m, why, fam, "path")
         n = 0
