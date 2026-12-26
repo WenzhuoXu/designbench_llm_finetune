@@ -1,0 +1,5 @@
+a39f7f69ec54303fd2ec87a6a3ef57c2  eval_cs4.sh
+6c72dd0efb3bee8bca76f8ec34796a3a  measure_orch_cs4.sh
+f81aa10c3df6b02826d4f7b45a7e53c4  readouts_cs4.sh
+f493371a8d206a172de2b31fc6c7a6f4  reading_cs4.py
+5830457f9b4b85e28ffa00f84d79921a  REFS_cs4.env
