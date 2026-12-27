@@ -9,7 +9,8 @@ cd $T
 perl -0pi -e '
   s{\nset -uo pipefail\n}{\n# tlc17b_ek (12-27): SEEDS_<family> gives a family its own number of episodes per problem (T1pub: T1PUB_SEEDS), CONC_<family> its own concurrency; the others take the phase\x27s.\nset -uo pipefail\nnseed() { local v="SEEDS_\$1"; echo "\${!v:-\$2}"; }   # FAMILY PHASE_SEEDS\nnconc() { local v="CONC_\$1"; echo "\${!v:-\$CONC}"; }   # FAMILY\n} or die "1";
   s{--seeds \$NS --concurrency \$CONC}{--seeds \$(nseed \$F \$NS) --concurrency \$(nconc \$F)} or die "2";
-  s{seeds 0-\$\(\(NS - 1\)\) start}{seeds 0-\$((\$(nseed \$F \$NS) - 1)) start} or die "3";' measure_orch_tlc17b.sh
+  s{seeds 0-\$\(\(NS - 1\)\) start}{seeds 0-\$((\$(nseed \$F \$NS) - 1)) start} or die "3";
+  s{--workers 16 }{--workers \$(nproc) } or die "4";      # the replay check: T1pub re-solves every design (13.5 min for 12 episodes at 12 workers)' measure_orch_tlc17b.sh
 md5sum < measure_orch_tlc17b.sh | cut -d' ' -f1 > measure_orch_tlc17b.sh.md5
 ! grep -lq $'\r' * || { echo "CR in a file"; exit 1; }
 for f in *.sh; do bash -n $f; done; chmod +x *.sh
