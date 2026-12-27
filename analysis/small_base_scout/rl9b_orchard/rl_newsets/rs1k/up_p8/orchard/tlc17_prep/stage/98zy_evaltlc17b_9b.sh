@@ -15,6 +15,10 @@ ub_guard $ME
 [ -e $EVD/STOP ] && { log "tlc17b_eval/STOP present: nothing to do"; exit 0; }
 (cd $X && md5sum -c --quiet MD5_stage.txt) || abort "$X fails MD5_stage.txt"
 [ -e $R9/tlc17b/DONE ] || abort "$R9/tlc17b/DONE missing; stage 98zx_tlc17b_9b has not finished"
+# a vLLM engine the ended training stage left behind (98zv left one at 07:09, 63 GB on one GPU): this run's own processes only
+for p in $(pgrep -u "$(id -u)" -f "^VLLM::"); do
+  tr "\0" "\n" < /proc/$p/environ 2>/dev/null | grep -qx "DOPT_B1_RUN=$R9/tlc17b" && { log "leftover engine of tlc17b: pid $p stopped"; kill -TERM $p; }
+done
 for i in $(seq 1 20); do
   busy=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1 >= 5000' | wc -l)
   [ "$busy" -eq 0 ] && break; sleep 30
