@@ -70,6 +70,7 @@ TR._extra_fields = lambda pid, keys: [STORE[k]["ef"] for k in keys]
 TR.PPOTrainerSync._balance_batch = lambda self, b, m, logging_prefix="", keep_minibatch=False: b
 tr = TR.TlcTrainerSync.__new__(TR.TlcTrainerSync)
 tr.beta_kl, tr.beta_anc, tr.u_bad, tr.dopt_run, tr.tokenizer, tr.train_dataset, tr._cached_step = .05, .05, .01, RUN, tok, ds, True
+tr.scale_path = RUN + "/gpk_scale.json"
 async def one(info, uid, sess, step):
     CUR[asyncio.current_task()] = (info, sess)
     return await lp.run({"temperature": 1.0, "top_p": .95, "top_k": 20, "logprobs": True}, extra_info=info, uid=uid, session_id=sess, global_steps=step)
@@ -97,11 +98,13 @@ async def update(step):
     print({k: round(float(f[k].values().abs().sum()), 4) for k in f.keys()})
     print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items() if k.startswith("tlc/")})
     t = [STORE[k]["ef"]["dopt"]["tlc"] for k in keys if "tlc" in STORE[k]["ef"]["dopt"]]
+    for i, r in enumerate(tr._tlc["rows"]):
+        if r.get("tlc") and r["uid"] in ("u%di000" % step, "u%di003" % step): print("  row", r["uid"], r["sess"], r["kind"], r["tlc"].get("Lp"))
     print("kinds", Counter((r["tlc"]["cell"], r["kind"]) for r in tr._tlc["rows"] if r.get("tlc")))
     for c in PO.T1, PO.T1S:
         for x in [x for x in t if x["cell"] == c and x.get("valued")][:7]:
-            print("  ", x["problem_id"][-30:], x["c0"], round(x["L"], 4), round(x["p"], 4), x["feas"], x["s"], x["failure"])
-    print("slots", Counter((s["cell"], s["calls"], s["upto"]) for s in ds.slots), "files", len(glob.glob(RUN + "/chains/*/*")))
+            print("  ", x["problem_id"][-30:], x["c0"], round(x["L"], 4), x.get("Lp"), round(x["p"], 4), x["feas"], x["s"], x["failure"])
+    print("circuits", Counter(s["base"]["problem_id"] for s in ds.slots if s["cell"] == PO.T1)); print("slots", Counter((s["cell"], s["calls"], s["upto"], s["held"]) for s in ds.slots), "files", len(glob.glob(RUN + "/chains/*/*")))
 async def main():
     for st in range(1, NU + 1):
         await update(st)

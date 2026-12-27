@@ -16,6 +16,10 @@ sed -i '/^from dopt_rl import pkval /a from dopt_rl import t1s_env              
 sed -i '/^from dopt_rl import t1s_env /a from dopt_rl import tlc_level               # tlc17: level of a design; registers reward_fn "tlc17"' $HW
 [ $(grep -c '^    if pending:$' $HW) -ge 1 ] && [ $(grep -c '"node": nid, "lin": bool(nid is not None and nid in S.lineage), "c_abs": int(ep.calls)}$' $HW) -eq 1 ] || { echo "harness_worker.py: op_step result line not found"; exit 1; }
 sed -i '/"node": nid, "lin": bool(nid is not None and nid in S.lineage), "c_abs": int(ep.calls)}$/a \    if S.reward_name == "tlc17":\n        res["tlc"] = tlc_level.record(ep, o)' $HW
+LM=$T/dopt_rl/losses_mpr1.py      # a T1s cell key for the coefficient metrics (row mark 5)
+[ $(grep -c '^CELL_KEYS = ("T4_improve", "T4_repair", "T1pub_repair", "T1pub_improve") ' $LM) -eq 1 ] || { echo "losses_mpr1.py: CELL_KEYS not found"; exit 1; }
+sed -i 's/^CELL_KEYS = ("T4_improve", "T4_repair", "T1pub_repair", "T1pub_improve") .*/CELL_KEYS = ("T4_improve", "T4_repair", "T1pub_repair", "T1pub_improve", "T1s_repair")       # = pool_mpr1.CELLS + tlc17'"'"'s T1s cell/' $LM
+python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" $LM
 chmod +x $T/scripts/*.sh
 (cd $T && find . -type f ! -name MD5SUMS | sort | xargs md5sum > MD5SUMS)
 mv $T $D; md5sum $D/MD5SUMS
