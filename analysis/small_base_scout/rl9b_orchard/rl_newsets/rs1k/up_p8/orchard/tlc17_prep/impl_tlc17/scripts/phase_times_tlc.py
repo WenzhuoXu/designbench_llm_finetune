@@ -83,8 +83,8 @@ def main():
     if tok and kv.get("timing_s/update_actor"):
         r = tok / kv["timing_s/update_actor"]
         out.append(f"  training rate   {r:,.0f} tokens/s; cap1 update 1 {TRAIN_RATE:,.0f} (ratio {r / TRAIN_RATE:.2f})")
-    for k in ("tlc/open_s_mean", "tlc/gen_p90_reply_s", "tlc/gen_last_reply_s", "tlc/t1pub_solve_wait_s_mean", "tlc/t1pub_solve_wait_s_max", "tlc/sim_tail_s"):
-        if k in kv:                                             # simulation runs inside the generation phase: its tail is what it adds
+    for k in ("tlc/open_s_mean", "tlc/gen_p90_reply_s", "tlc/gen_last_reply_s", "tlc/t1pub_solve_wait_s_mean", "tlc/t1pub_solve_wait_s_max", "tlc/sim_tail_s", "tlc/settle_wait_s"):
+        if k in kv:                                             # solves run beside generation and the reference pass; settle_wait is what they add
             out.append(f"  {k:28s} {kv[k]:7.1f} s")
     if "mpr/sampler_replicas" in kv:
         out.append(f"  share of dW in the sampler's weights {kv.get('mpr/sampler_carried_min', float('nan')):.6f} (lowest of {kv['mpr/sampler_replicas']:.0f} "

@@ -14,6 +14,7 @@ import dopt_rl.trainer_tlc17 as TR
 from dopt_rl import sampler_true as ST
 RUN = os.environ["DOPT_B1_RUN"]
 os.makedirs(RUN + "/anchor_texts", exist_ok=True)
+NU = int(os.environ.get("WALK_UPDATES", "2"))
 rng = random.Random(7)
 tok = AutoTokenizer.from_pretrained(MODEL)
 stored = defaultdict(list)
@@ -91,23 +92,23 @@ async def update(step):
     tr.global_steps = step
     m = {}
     b = tr._balance_batch(b, m)
-    tr._compute_advantage(b, m)
+    await asyncio.to_thread(tr._compute_advantage, b, m)      # the solves finish on this loop meanwhile
     ks, f = STORE["_put"]
     print({k: round(float(f[k].values().abs().sum()), 4) for k in f.keys()})
     print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items() if k.startswith("tlc/")})
     t = [STORE[k]["ef"]["dopt"]["tlc"] for k in keys if "tlc" in STORE[k]["ef"]["dopt"]]
-    print("kinds", Counter((x["cell"], STORE[k]["ef"]["dopt"]["kind"]) for k in keys for x in [STORE[k]["ef"]["dopt"].get("tlc")] if x))
+    print("kinds", Counter((r["tlc"]["cell"], r["kind"]) for r in tr._tlc["rows"] if r.get("tlc")))
     for c in PO.T1, PO.T1S:
         for x in [x for x in t if x["cell"] == c and x.get("valued")][:7]:
             print("  ", x["problem_id"][-30:], x["c0"], round(x["L"], 4), round(x["p"], 4), x["feas"], x["s"], x["failure"])
     print("slots", Counter((s["cell"], s["calls"], s["upto"]) for s in ds.slots), "files", len(glob.glob(RUN + "/chains/*/*")))
 async def main():
-    for st in (1, 2, 3):
+    for st in range(1, NU + 1):
         await update(st)
     d2 = PO.TlcPoolDataset([], None, None, cfg)
-    assert d2.sync(3) and not d2.sync(3)
+    assert d2.sync(NU) and not d2.sync(NU)
     for i in range(120):
-        assert json.dumps(ds[360 + i]["extra_info"], sort_keys=True) == json.dumps(d2[360 + i]["extra_info"], sort_keys=True), i
+        assert json.dumps(ds[NU * 120 + i]["extra_info"], sort_keys=True) == json.dumps(d2[NU * 120 + i]["extra_info"], sort_keys=True), i
     print("table read back: the next draw is the same, item by item")
     os._exit(0)
 asyncio.run(main())

@@ -51,6 +51,7 @@ T1, T1S = "T1pub|repair", "T1s|repair"
 CELLS = (T1, T1S)
 MARK = {T1: 3.0, T1S: 5.0}                       # losses_mpr1.CELL_KEYS order; T1s has no key there
 EPS = 1e-12
+SETTLE_S = 1800.0                                # a solve has its own 180 s limit; three harness processes a worker, 28 replies
 
 
 def w_call(c: int) -> float:
@@ -66,6 +67,10 @@ class TlcTrainerSync(MprTrainerSync):
         ds = self.train_dataset
         if ds.sync(int(self.global_steps) - 1):
             logger.warning("tlc17: slot table of update %d read back", int(self.global_steps) - 1)
+        c = self._rollout_cache_path()                       # a rollout whose solves were not all in when the trainer stopped is drawn again
+        if os.path.exists(c) and not os.path.exists(self._settled_path(self.global_steps)):
+            os.remove(c)
+            logger.warning("tlc17: rollout cache of update %d dropped: its solves are not complete", int(self.global_steps))
         out = super().prepare_step()
         if ds.update != int(self.global_steps) - 1:
             raise RuntimeError(f"tlc17: slot table of update {ds.update} at step {self.global_steps}")
@@ -91,7 +96,7 @@ class TlcTrainerSync(MprTrainerSync):
             logger.exception("tlc17: slots.tar.gz not written")
         DoptTrainerSync._save_checkpoint(self)
 
-    # ── 1. groups, the applied replies, rows ──────────────────────────────────────────────────────────────────────
+    # ── 1. rows ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     def _balance_batch(self, batch: KVBatchMeta, metrics, logging_prefix="global_seqlen", keep_minibatch=False):
         keys, tags = list(batch.keys), list(batch.tags)
         if not keys:
@@ -102,7 +107,7 @@ class TlcTrainerSync(MprTrainerSync):
         rows = _row_table(keys, efs)
         if not getattr(self, "_cached_step", False):
             self._save_rollout_cache(pid, keys, tags)
-        paid, anchors, by_slot = [], [], defaultdict(list)
+        paid, anchors = [], []
         for i, (r, e) in enumerate(zip(rows, efs)):
             d = e.get("dopt") or {}
             r.update({"sgo": d.get("sgo"), "kind": d.get("kind"), "think_tokens": int(d.get("think_tokens") or 0), "action": d.get("action"),
@@ -115,28 +120,16 @@ class TlcTrainerSync(MprTrainerSync):
                 anchors.append(i)
             elif r["tlc"]:
                 paid.append(i)
-                by_slot[int(r["tlc"]["slot"])].append(dict(r["tlc"], sess=int(r["sess"]), valid=str(r["kind"]) not in INVALID))
-        ds = self.train_dataset
-        res = ds.end_update(int(self.global_steps), by_slot)
-        metrics.update(ds.stats())
-        self._tlc = {"rows": rows, "paid": paid, "anchors": anchors, "ended": res["ended"], "chosen": res["chosen"]}
+        self._tlc = {"rows": rows, "paid": paid, "anchors": anchors, "ended": [], "chosen": {}}
         self._row_i = {k: i for i, k in enumerate(keys)}
         self._gpk_rate = self._pooled_rate(rows, anchors)
         try:
             rm = tq.kv_batch_get(keys=keys, partition_id=pid, select_fields=["response_mask"])["response_mask"]
             rlen = (rm.offsets().diff() if rm.is_nested else torch.full((len(keys),), rm.shape[1])).tolist()
             plen = [int(r.get("prompt_len") or 0) for r in rows]
-            t = [rows[i]["tlc"] for i in paid]
             metrics.update({"gpk/gen_resp_tokens": float(sum(rlen)), "gpk/gen_rows": float(len(keys)), "gpk/total_tokens": float(sum(plen) + sum(rlen)),
                             "gpk/kept_resp_tokens": float(sum(rlen)), "gpk/gen_prompt_tokens": float(sum(plen)),
                             "gpk/cached_prompt_tokens": float(sum(float((e.get("dopt") or {}).get("cached") or 0) for e in efs))})
-            if t:                                            # simulation against generation, wall clock of the sessions
-                g1, end = sorted(x["t_gen1"] for x in t), max(x["t_end"] for x in t)
-                sim = [x["t_sim"] - x["t_gen1"] for x in t if x["cell"] == T1]
-                metrics.update({"tlc/sim_tail_s": float(end - g1[-1]), "tlc/gen_last_reply_s": float(g1[-1] - min(x["t_open"] for x in t)),
-                                "tlc/gen_p90_reply_s": float(g1[int(0.9 * (len(g1) - 1))] - min(x["t_open"] for x in t)),
-                                "tlc/open_s_mean": float(np.mean([x["t_gen0"] - x["t_open"] for x in t])),
-                                "tlc/t1pub_solve_wait_s_mean": float(np.mean(sim)) if sim else 0.0, "tlc/t1pub_solve_wait_s_max": float(max(sim)) if sim else 0.0})
         except Exception:                                   # noqa: BLE001
             logger.exception("tlc17: token counts failed")
         self._dopt_skip_update = not paid and not anchors
@@ -144,12 +137,63 @@ class TlcTrainerSync(MprTrainerSync):
         self._dopt_contrast = len(paid)
         return PPOTrainerSync._balance_batch(self, batch, metrics, logging_prefix=logging_prefix, keep_minibatch=keep_minibatch)
 
-    # ── 2. coefficients ───────────────────────────────────────────────────────────────────────────────────────────
+    # ── 2. the solves, the applied replies ────────────────────────────────────────────────────────────────────────
+    def _settled_path(self, step: int) -> str:
+        return os.path.join(self.dopt_run, "slots", f"settled{int(step):05d}")
+
+    def _settle(self, metrics: dict) -> None:
+        """Every reply's solve record (agent_loop_tlc17.py fin(): written while the reference pass ran), then the slot table's next state.
+        A reply whose harness session failed has no record: it keeps its KL weight and leaves the group and the draw of the successor."""
+        rows, paid, t0 = self._tlc["rows"], self._tlc["paid"], time.time()
+        left, lost = [i for i in paid if rows[i]["tlc"].get("res")], []
+        while left and time.time() - t0 < SETTLE_S:
+            nxt = []
+            for i in left:
+                t = rows[i]["tlc"]
+                try:
+                    with open(t["res"], encoding="utf-8") as f:
+                        res = json.load(f)
+                except FileNotFoundError:
+                    nxt.append(i)
+                    continue
+                if "error" in res:
+                    lost.append((i, res["error"]))
+                else:
+                    t.update(res["tlc"])
+                    rows[i].update({k: res["row"].get(k) for k in ("kind", "parent", "action")})
+            left = nxt
+            if left:
+                time.sleep(1.0)
+        for i, why in lost + [(i, "no record") for i in left]:
+            rows[i]["tlc"]["lost"] = True
+            logger.warning("tlc17: reply %s has no solve: %s", rows[i]["tlc"].get("log"), str(why)[-300:])
+        metrics["tlc/settle_wait_s"], metrics["tlc/lost_replies"] = time.time() - t0, float(len(lost) + len(left))
+        ok = [i for i in paid if not rows[i]["tlc"].get("lost")]
+        by_slot = defaultdict(list)
+        for i in ok:
+            by_slot[int(rows[i]["tlc"]["slot"])].append(dict(rows[i]["tlc"], sess=int(rows[i]["sess"]), valid=str(rows[i]["kind"]) not in INVALID))
+        ds = self.train_dataset
+        self._tlc.update(ds.end_update(int(self.global_steps), by_slot))
+        metrics.update(ds.stats())
+        with open(self._settled_path(self.global_steps), "w") as f:
+            f.write("%d\n" % len(ok))
+        try:                                                # simulation against generation, wall clock of the sessions
+            t = [rows[i]["tlc"] for i in ok]
+            g1, end, b = sorted(x["t_gen1"] for x in t), max(x["t_end"] for x in t), min(x["t_open"] for x in t)
+            sim = [x["t_sim"] - x["t_gen1"] for x in t if x["cell"] == T1]
+            metrics.update({"tlc/sim_tail_s": float(end - g1[-1]), "tlc/gen_last_reply_s": float(g1[-1] - b), "tlc/gen_p90_reply_s": float(g1[int(0.9 * (len(g1) - 1))] - b),
+                            "tlc/open_s_mean": float(np.mean([x["t_gen0"] - x["t_open"] for x in t])),
+                            "tlc/t1pub_solve_wait_s_mean": float(np.mean(sim)), "tlc/t1pub_solve_wait_s_max": float(max(sim))})
+        except Exception:                                   # noqa: BLE001
+            logger.exception("tlc17: solve times not read")
+
+    # ── 3. coefficients ───────────────────────────────────────────────────────────────────────────────────────────
     def _credit(self) -> dict:
         """Per paid row {L part, u part}; the groups in the policy term."""
         rows, S = self._tlc["rows"], defaultdict(list)
         for i in self._tlc["paid"]:
-            S[rows[i]["uid"]].append(i)
+            if not rows[i]["tlc"].get("lost"):
+                S[rows[i]["uid"]].append(i)
         adv, uu, groups = {}, {}, []
         for uid, ix in S.items():
             t = rows[ix[0]]["tlc"]
@@ -175,6 +219,7 @@ class TlcTrainerSync(MprTrainerSync):
 
     def _compute_advantage(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
         self._join_cache(metrics)
+        self._settle(metrics)
         keys, pid = list(batch.keys), batch.partition_id
         pads = [k for k in keys if str(k).startswith("pad")]     # veRL's padding rows copy the first row's fields; their reply is one token
         if pads:
@@ -252,7 +297,7 @@ class TlcTrainerSync(MprTrainerSync):
                "rows": [{**{k: rows[i]["tlc"].get(k) for k in ("slot", "ep", "problem_id", "c0", "valued", "L", "p", "feas", "s", "obj", "failure", "end_calls")},
                          "uid": rows[i]["uid"], "sess": int(rows[i]["sess"]), "kind": rows[i]["kind"], "parent": rows[i].get("parent"), "action": rows[i]["action"],
                          "think": rows[i]["think_tokens"], "think_end": rows[i]["think_end"], "aL": cr["adv"].get(i), "u": cr["u"].get(i), "A": tot.get(i),
-                         "t": [round(rows[i]["tlc"][k] - rows[i]["tlc"]["t_open"], 1) for k in ("t_gen0", "t_gen1", "t_sim", "t_end")]} for i in paid]}
+                         "t": [round(rows[i]["tlc"][k] - rows[i]["tlc"]["t_open"], 1) for k in ("t_gen0", "t_gen1", "t_sim", "t_end") if k in rows[i]["tlc"]]} for i in paid]}
         with open(os.path.join(self.dopt_run, "tlc17_records.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
         with open(os.path.join(self.dopt_run, "anchor_texts", f"step{step:05d}.jsonl"), "w", encoding="utf-8") as f:
