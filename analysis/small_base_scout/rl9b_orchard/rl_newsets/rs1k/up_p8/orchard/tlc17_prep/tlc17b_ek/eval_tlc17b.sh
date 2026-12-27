@@ -1,17 +1,18 @@
 #!/bin/bash
 # eval_tlc17b.sh (path stage 17, 12-27): stage 14's eval_gpk1.sh with tlc17b names. One held-out measurement of tlc17b's last checkpoint before
-# its stop, served as a LoRA module on merged_fcr1g17 (12-24: no bf16 merge, as cs3 was measured): T1pub (4 x 6, seeds 0-5; coordinator 12-27), T4, T3, T2pub (10 x 3 each, seeds 0-2), B 40 (rs1_prep/
+# its stop, served as a LoRA module on merged_fcr1g17 (12-24: no bf16 merge, as cs3 was measured): T1pub (4 circuits x K seeds, K = the number in $I5/T1PUB_SEEDS), T4, T3, T2pub (10 x 3 each, seeds 0-2), B 40 (rs1_prep/
 # measure_orch_rs1.sh, harness_rs1). Readings (STAGE17_ORDER.md; gate A8): own target T1pub raw S_40 total against fcr1g17 with (a)
 # and (b); T4 finished S_40, T2pub, T3 raw S_40 against fcr1g17; cs3 beside each; se over problems and over seeds; think at budget per family;
 # the A8 decision in $EVD/tables/A8_tlc17b.json (a8_tlc17b.py). The product is $EVD/adapter_step<N> on START_MODEL; on
 # acceptance a merged bf16 copy goes to $R9/merged_tlc17bg<N>_rounded for storage only (ROUNDED.txt).
 # Exit codes: 0 measured; 3 inputs missing; 4 merge; 5 files changed; 25 vLLM; 75 TERM (resumable).
 set -uo pipefail
-WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/tlc17b; EVD=${TLC17B_EVAL:-$R9/tlc17b_eval}; I5=$R9/tlc17b_e6
+WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/tlc17b; EVD=${TLC17B_EVAL:-$R9/tlc17b_eval}; I5=$R9/tlc17b_ek
 T2PF=$R9/lab27/step5/data/T2pub_v1_heldout_lab.jsonl; T4P=$R9/t4d1_prep
 BASE=$WO/hf/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a; EV=$R9/rl9beval_orch/drc/rl9beval
 NGPU=${NGPU:-4}; CONC=${CONC:-30}; MAX_SEQS=${MAX_SEQS:-64}
 FAMS=${FAMS:-"T1pub T4 T3 T2pub"}
+T1K=$(tr -dc 0-9 < $I5/T1PUB_SEEDS)      # T1pub seeds 0..T1K-1; all its episodes run at once, as the 30 of each other family do
 PY=$WO/envs/kshot/bin/python
 export HF_HOME=$WO/hf_home HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1 OMP_NUM_THREADS=8
 export ORCH_TMP=/tmp/tlc17b_eval_${SLURM_JOB_ID:-$$}; export TMPDIR=$ORCH_TMP; SPEC=$ORCH_TMP/start_plus_adapter
@@ -28,7 +29,8 @@ log() { echo "$(date '+%F %T') [tlc17b eval] $*" | tee -a $LOG; }
 TERMD=0; trap 'TERMD=1' TERM; trap 'rm -rf $ORCH_TMP' EXIT
 MEAS=$I5/measure_orch_tlc17b.sh    # rs1_prep/measure_orch_rs1.sh with SEEDS_<family> (episodes per problem of one family); also the checkpoint text of the episodes differs (adapter served, not merged)
 J=${SLURM_JOB_ID:-$$}
-log "start on $(hostname -s) job ${SLURM_JOB_ID:-none}; $NGPU server(s), CONC $CONC per family, families $FAMS"
+log "start on $(hostname -s) job ${SLURM_JOB_ID:-none}; $NGPU server(s), CONC $CONC per family (T1pub $((4 * T1K)): seeds 0-$((T1K - 1))), families $FAMS"
+[ "${T1K:-0}" -ge 3 ] || { log "ABORT: $I5/T1PUB_SEEDS holds no seed count"; exit 3; }
 [ -f $RUN/DONE ] || { log "ABORT: $RUN/DONE missing (tlc17b has not stopped)"; exit 3; }
 N=$(tr -dc 0-9 < $RUN/ckpt_tlc/latest_checkpointed_iteration.txt 2>/dev/null)
 [ -n "$N" ] && [ "$N" -ge 1 ] || { log "ABORT: no checkpoint in $RUN/ckpt_tlc"; exit 3; }
@@ -96,7 +98,7 @@ serve() {   # MODEL_DIR TAG [ADAPTER_DIR]: one TP1 server per GPU; sets URLS. Wi
 measure() {   # M MODEL_DIR FAMS METHOD TAG ON CKPT LABEL: the measurement client on the running servers
   local m=$1 model=$2 fams=$3 RC
   mkdir -p $m/logs
-  N=tlc17b M=$m MERGED=$model URLS=$URLS CONC=$CONC SEED_PHASES="3" SEEDS_T1pub=${SEEDS_T1pub:-6} ARMS=sft FAMS="$fams" NO_BACKUP=1 \
+  N=tlc17b M=$m MERGED=$model URLS=$URLS CONC=$CONC SEED_PHASES="3" SEEDS_T1pub=$T1K CONC_T1pub=$((4 * T1K)) ARMS=sft FAMS="$fams" NO_BACKUP=1 \
     PF_T1pub=$P/heldout/T1pub.jsonl PF_T4=$P/heldout/T4.jsonl PF_T3=$P/heldout/T3.jsonl PF_T2pub=$T2PF \
     ARM_METHOD="$4" ARM_TAG="$5" ARM_ON="$6" ARM_CKPT="$7" ARM_LABEL="$8" \
     setsid env $PYHOME bash $MEAS >> $m/logs/measure.log 2>&1 &
@@ -194,7 +196,7 @@ esac
 # the stage's reading and the A8 decision
 $PY -I $I5/a8_tlc17b.py $R9/t4d1_score/t4rev/finn/t4d1 $EVD/tables $N > $EVD/tables/A8_tlc17b.json.tmp 2> $EVD/logs/a8.err \
   && mv $EVD/tables/A8_tlc17b.json.tmp $EVD/tables/A8_tlc17b.json \
-  && log "A8: $($PY -c 'import json,sys; d=json.load(open(sys.argv[1])); v=d["vs"]["fcr1g17"]; g=lambda F: {k: v[F][k] for k in ("total","a","b")} if F in v else None; print("accept", d["accept"], "| T1pub raw S_40 vs fcr1g17, seeds 0-5", g("T1pub"), "| seeds 0-2", g("T1pub_s0-2"), "| think at budget", d["think_at_budget"], "| missing", d["missing"])' $EVD/tables/A8_tlc17b.json | cut -c1-1500)" \
+  && log "A8: $($PY -c 'import json,sys; d=json.load(open(sys.argv[1])); v=d["vs"]["fcr1g17"]; g=lambda F: {k: v[F][k] for k in ("total","a","b")} if F in v else None; print("accept", d["accept"], "| T1pub raw S_40 vs fcr1g17, all seeds", g("T1pub"), "| seeds 0-2", g("T1pub_s0-2"), "| think at budget", d["think_at_budget"], "| missing", d["missing"])' $EVD/tables/A8_tlc17b.json | cut -c1-1500)" \
   || log "A8 reading failed ($(tail -1 $EVD/logs/a8.err | cut -c1-300))"
 if grep -q '"accept": true' $EVD/tables/A8_tlc17b.json 2>/dev/null && [ ! -s $R9/merged_tlc17bg${N}_rounded/MERGE.json ]; then
   MC="env $PYHOME $PY -I $EV/src/merge_sft_adapter.py --base $START_MODEL --adapter $AD --out $R9/merged_tlc17bg${N}_rounded.tmp --expect-modules 248"

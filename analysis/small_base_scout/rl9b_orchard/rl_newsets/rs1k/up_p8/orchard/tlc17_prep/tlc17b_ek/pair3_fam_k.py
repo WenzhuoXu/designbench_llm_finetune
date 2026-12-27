@@ -1,4 +1,4 @@
-"""pair3_fam_k.py --seeds 0,1,2,3,4,5 <arguments of lab27/step5/pair3_fam.py>: pair3_fam's paired table on a named seed list.
+"""pair3_fam_k.py --seeds 0,1,...,K-1 <arguments of lab27/step5/pair3_fam.py>: pair3_fam's paired table on a named seed list.
 pair3_fam, t4pair3 and t4pair take the seeds from t4pair.SEEDS (0-2); this script sets that name before they are imported and
 changes nothing else: seed k with seed k, (a) / (b) split at the first call both are feasible, se over the problem means and
 se over the per-seed means. It adds one section, the raw row of each line as in BASELINES_C2.md, from the same recomputed

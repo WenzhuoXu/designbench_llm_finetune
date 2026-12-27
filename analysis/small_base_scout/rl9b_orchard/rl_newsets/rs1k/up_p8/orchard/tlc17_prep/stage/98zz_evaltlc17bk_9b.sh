@@ -1,11 +1,11 @@
 #!/bin/bash
-# 98zz_evaltlc17b6_9b: the held-out measurement of path stage 17 (tlc17b), four families (T1pub seeds 0-5, the others 0-2), with the A8 decision (tlc17b_e6/eval_tlc17b.sh, output
+# 98zz_evaltlc17bk_9b: the held-out measurement of path stage 17 (tlc17b), four families (T1pub on the seeds of tlc17b_ek/T1PUB_SEEDS, the others 0-2), with the A8 decision (tlc17b_ek/eval_tlc17b.sh, output
 # dopt_b1_9b/tlc17b_eval, decision tables/A8_tlc17b.json). Runs after 98zx_tlc17b_9b (needs tlc17b/DONE).
 # Stop: touch dopt_b1_9b/tlc17b_eval/STOP (per-decision checkpoints kept, exit 0).
 # Exit codes: 0 measured, stopped, or aborted (tlc17b_eval/ABORTED and a line in the chain LOG.txt); 75 chain USR1 (resumable).
 set -uo pipefail
-W=/project/community/wxu2; R9=$W/dopt_b1_9b; EVD=$R9/tlc17b_eval; X=$R9/tlc17b_e6; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
-ME=98zz_evaltlc17b6_9b
+W=/project/community/wxu2; R9=$W/dopt_b1_9b; EVD=$R9/tlc17b_eval; X=$R9/tlc17b_ek; CHAIN_DIR=${CHAIN_DIR:-$W/dopt_sft}
+ME=98zz_evaltlc17bk_9b
 log() { echo "=== $(date '+%F %T') [$ME] $*"; }
 abort() { log "ABORT: $*"; mkdir -p $EVD; echo "$(date '+%F %T') $*" > $EVD/ABORTED; echo "$(date '+%F %T') stage $ME ABORT: $* (exit 0; tlc17b_eval/ABORTED)" >> $CHAIN_DIR/LOG.txt; exit 0; }
 UB=$CHAIN_DIR/code/usr1_boundary.sh

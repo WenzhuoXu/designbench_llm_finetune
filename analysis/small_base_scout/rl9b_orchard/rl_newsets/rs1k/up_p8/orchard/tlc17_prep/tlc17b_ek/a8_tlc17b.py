@@ -1,7 +1,7 @@
 """a8_tlc17b.py SCORE_DIR TABLES_DIR STEP: the held-out reading of stage 17 (STAGE17_ORDER.md; STAGE15_GEMINI_v2.md, coordinator's gate A8), one JSON.
 Paired differences tlc17b - reference, seed k with seed k; mean = mean over problems of the problem's mean over its seeds;
 se_problems over those problem means, se_seeds over the per-seed means. T4: best-class finished S_40 (v4.2 scorer's stage reading,
-score_<arm>.json); T1pub (seeds 0-5; coordinator 12-27), T2pub, T3 (seeds 0-2): raw S_40 of
+score_<arm>.json); T1pub (all its seeds, T1PUB_SEEDS), T2pub, T3 (seeds 0-2): raw S_40 of
 pair3_tlc17b_vs_<ref>_<F>.json; T1pub on seeds 0-2 alone beside it (T1pub_s0-2, not in the decision). think_at_budget: think_<F>.txt, share of decisions.
 accept iff (i) T1pub total > max(se_problems, se_seeds), (ii) think at budget <= .15 in every family, (iii) no other family below
 fcr1g17 by more than max(se_problems, se_seeds). A missing table leaves accept null."""
