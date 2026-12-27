@@ -1,0 +1,17 @@
+cs3                                      feasible  9/12 think   1878 nch mean 1.33 multi 0.20 nv1 4.1 {'Fan_SMC': [14, None, 18], 'Peng_ACBC': [19, 13, 8], 'Peng_IAC': [9, 11, 11], 'Sau_CFCC': [None, None, 35]}
+cs4                                      feasible  6/12 think   2845 nch mean 2.25 multi 0.56 nv1 4.6 {'Fan_SMC': [None, 12, 20], 'Peng_ACBC': [None, None, 17], 'Peng_IAC': [7, 20, 14], 'Sau_CFCC': [None, None, None]}
+fcr1g17                                  feasible  9/12 think   4206 nch mean 2.63 multi 0.61 nv1 4.8 {'Fan_SMC': [37, 6, 8], 'Peng_ACBC': [25, 9, 32], 'Peng_IAC': [6, 11, 11], 'Sau_CFCC': [None, None, None]}
+cbd1e_eval:cbd1_qwen35_9b_g19            feasible  6/12 think   3236 nch mean 4.67 multi 0.78 nv1 4.3 {'Fan_SMC': [6, 6, 3], 'Peng_ACBC': [None, None, None], 'Peng_IAC': [8, 6, 7], 'Sau_CFCC': [None, None, None]}
+cbr1_eval:cbr1_qwen35_9b_g7              feasible  9/12 think   3985 nch mean 2.20 multi 0.53 nv1 4.6 {'Fan_SMC': [8, 14, 6], 'Peng_ACBC': [14, 7, 14], 'Peng_IAC': [15, 8, 8], 'Sau_CFCC': [None, None, None]}
+exr1_eval:exr1_qwen35_9b_g18             feasible  8/12 think   3974 nch mean 2.38 multi 0.57 nv1 4.6 {'Fan_SMC': [11, None, 9], 'Peng_ACBC': [14, 13, 1], 'Peng_IAC': [5, 4, 8], 'Sau_CFCC': [None, None, None]}
+gpk1g_eval:gpk1_qwen35_9b_g28            feasible  9/12 think   3474 nch mean 2.14 multi 0.54 nv1 4.3 {'Fan_SMC': [7, 9, 12], 'Peng_ACBC': [11, 24, 23], 'Peng_IAC': [12, 21, 6], 'Sau_CFCC': [None, None, None]}
+imp1_eval:imp1_qwen35_9b_g17             feasible 10/12 think   3545 nch mean 2.43 multi 0.63 nv1 5.2 {'Fan_SMC': [2, 11, 10], 'Peng_ACBC': [16, 10, 8], 'Peng_IAC': [8, 5, 11], 'Sau_CFCC': [None, None, 23]}
+mfr1_eval:mfr1_qwen35_9b_g7              feasible  9/12 think   3543 nch mean 2.17 multi 0.57 nv1 4.7 {'Fan_SMC': [10, 28, 19], 'Peng_ACBC': [5, 5, 7], 'Peng_IAC': [8, 13, 8], 'Sau_CFCC': [None, None, None]}
+mpr1_eval:mpr1_qwen35_9b_g72             feasible  9/12 think   3926 nch mean 2.88 multi 0.58 nv1 4.7 {'Fan_SMC': [17, 6, 6], 'Peng_ACBC': [4, 35, 22], 'Peng_IAC': [7, 6, 11], 'Sau_CFCC': [None, None, None]}
+path_eval:t4d1p_qwen35_9b_g36            feasible  9/12 think   3306 nch mean 2.09 multi 0.41 nv1 5.2 {'Fan_SMC': [5, 5, 5], 'Peng_ACBC': [12, 39, 22], 'Peng_IAC': [6, 5, 8], 'Sau_CFCC': [None, None, None]}
+pkb1_eval:pkb1_qwen35_9b_g18             feasible 10/12 think   3576 nch mean 3.01 multi 0.71 nv1 4.8 {'Fan_SMC': [9, 4, 15], 'Peng_ACBC': [19, 15, 19], 'Peng_IAC': [4, 9, 18], 'Sau_CFCC': [25, None, None]}
+rs1_prep:lab27s8                         feasible  9/12 think   1736 nch mean 1.59 multi 0.31 nv1 5.2 {'Fan_SMC': [22, 4, 7], 'Peng_ACBC': [18, 30, 12], 'Peng_IAC': [8, 10, 13], 'Sau_CFCC': [None, None, None]}
+rs1k2_eval:rs1k2_qwen35_9b_g17           feasible  9/12 think   3261 nch mean 1.77 multi 0.38 nv1 4.5 {'Fan_SMC': [7, 7, 9], 'Peng_ACBC': [24, 14, 9], 'Peng_IAC': [13, 5, 6], 'Sau_CFCC': [None, None, None]}
+rs1k3_eval:rs1k3_qwen35_9b_g26           feasible  9/12 think   3522 nch mean 2.54 multi 0.64 nv1 5.2 {'Fan_SMC': [24, 6, 15], 'Peng_ACBC': [20, 12, 9], 'Peng_IAC': [4, 4, 7], 'Sau_CFCC': [None, None, None]}
+sgo1L_eval:sgo1L_qwen35_9b_g5            feasible 10/12 think   3946 nch mean 3.67 multi 0.55 nv1 4.4 {'Fan_SMC': [15, 11, 13], 'Peng_ACBC': [34, 10, 26], 'Peng_IAC': [5, 9, 5], 'Sau_CFCC': [19, None, None]}
+txr1_eval:txr1_qwen35_9b_g19             feasible  8/12 think   3938 nch mean 2.85 multi 0.59 nv1 3.8 {'Fan_SMC': [4, 8, 19], 'Peng_ACBC': [None, 19, 14], 'Peng_IAC': [7, 12, 10], 'Sau_CFCC': [None, None, None]}
