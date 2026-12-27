@@ -31,7 +31,7 @@ Same S_B and SE-over-problems as the harness score files meas_*/runs/score_<FAM>
 | base27b | T2pub | 30/30 | .747 (.026/.015) | .923 (.013/.013) | 437 | trace done_c2/tables/T2pub_27b.json |
 | base27b | T3 | 29/30 | .734 (.030/.028) | .950 (.032/.032) | 1,653 | drc done_c2/tables/T3_27b.json |
 | base27b | T4 | 30/30 | .868 (.024/.008) | .876 (.023/.008) | 29 | drc done_c2/tables/T4_27b.json |
-| fcr1g17 | T1pub | 9/12 | | 4/9 finishes done; rest resuming (trace j3794) | | |
+| fcr1g17 | T1pub | 9/12 | .505 (.196/.010) | .530 (.204/.023) | 3,938 | trace done_c2/tables/T1pub_fcr1g17.json |
 | fcr1g17 | T2pub | 30/30 | .847 (.026/.010) | .941 (.013/.004) | 429 | trace done_c2/tables/T2pub_fcr1g17.json |
 | fcr1g17 | T3 | 30/30 | .718 (.027/.003) | .957 (.013/.005) | 1,735 | drc done_c2/tables/T3_fcr1g17.json |
 | fcr1g17 | T4 | 30/30 | .782 (.026/.001) | .794 (.025/.003) | 43 | drc done_c2/tables/T4_fcr1g17.json |
@@ -70,8 +70,12 @@ Stop codes: fcr1g17 T3 trust-region 27, converged 3; T4 converged 26, ratio 2, e
 | fcr1g17 - cs3 | T2pub | +.052 (.034/.009) | +.003 (.019/.013) |
 | 27B - fcr1g17 | T2pub | -.101 (.030/.022) | -.018 (.018/.009) |
 | teacher - fcr1g17 | T2pub | +.030 (.018/.005) | +.006 (.010/.004) |
+| fcr1g17 - cs3 | T1pub | -.012 (.114/.104) | -.028 (.107/.114) |
+| 27B - fcr1g17 | T1pub | +.165 (.134/.074) | +.165 (.142/.072) |
+| teacher - fcr1g17 | T1pub | +.051 (.106/.042) | +.037 (.111/.041) |
 
-T2pub pairs: trace done_c2/tables/paired_T2pub.json.
+T2pub / T1pub pairs: trace done_c2/tables/paired_{T2pub,T1pub}.json. fcr1g17 T1pub stop codes: at limit 6, on noise 2,
+converged 1, no feasible design 3 (Sau_CFCC, all seeds).
 
 ## T3 end mass over the reference mass
 
@@ -84,3 +88,11 @@ Reference = the problem file's `witnesses_private.better` objective ("best known
 | cs3 | 29 | 1.490 (1.563) | 1.057 (1.083) |
 | base27b | 29 | 1.443 (1.497) | 1.020 (1.033) |
 | teacher | 30 | 1.425 (1.477) | 1.032 (1.057) |
+
+## T1pub held-out, added seeds (coordinator 12-27; in progress)
+
+k = 21 (seeds 0-20; seeds 3-20 new): the k rule on the stored seeds 0-2 pair fcr1g17 - cs3 in S_40 (record scale)
+gives s_w^2 = .0486, s_b^2 = .0019, k_rule = 27; the time bound on drc GPU 4 before 00:15 12-28 is 21.
+Record: `seeds_t1pub/K_RECORD.md`. Lines on drc GPU 4, each served as its stored reading: cs3 (base + run3 LoRA,
+started 13:11), fcr1g17 (bf16 merged, after cs3), pkb1g18 (bf16 merged, after fcr1g17).
+Outputs drc /storage/wxu/done_c2/seeds_t1pub; tables follow when the runs end.
