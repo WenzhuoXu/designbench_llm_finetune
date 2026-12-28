@@ -1,7 +1,7 @@
 """Per-line T1pub held-out summary on the scale of record (coordinator 12-27, added seeds).
 Cells from cells.load (strict: every (problem, seed) cell needs a footer without `failed`; no cell filled in; nothing is
 written while one is missing). Per line and seed set: S_40 = mean over problems of the seed mean, se over problems,
-se over seeds (sd of the per-seed means / sqrt(n_seeds)), feasible at B, q_B, wall time per episode.
+se over seeds (sd of the per-seed means / sqrt(n_seeds)), feasible at B (all and per circuit), q_B, wall time per episode.
 Run with the harness on PYTHONPATH. usage: line_sb.py PROBLEMS OUT.json SEEDS(e.g. 0-20 or 3-20) LABEL=EPDIR ..."""
 import json, math, statistics as st, sys
 import cells as C
@@ -26,6 +26,7 @@ for lab, (E, info) in loaded.items():
                          "q_B": st.mean(st.mean(E[(p, k)]["q_B"] for k in SEEDS) for p in P),
                          "feasible": sum(e["feasible"] for e in E.values()),
                          "per_problem": {p: round(v, 4) for p, v in zip(P, pm)},
+                         "feasible_per_problem": {p: sum(E[(p, k)]["feasible"] for k in SEEDS) for p in P},
                          "per_seed": {k: round(v, 4) for k, v in zip(SEEDS, sm)},
                          "wall_s_mean": st.mean(walls) if walls else None, "wall_s_max": max(walls) if walls else None}
 json.dump(res, open(out, "w"), indent=1)
@@ -37,3 +38,10 @@ for lab, r in res["lines"].items():
     print(f"| {lab} | {lo}-{hi} | {r['cells']}/{r['n']} | {f3(r['S40'])} ({f3(r['se_problems'])} / {f3(r['se_seeds'])}) | "
           f"{r['feasible']}/{r['n']} | {f3(r['q_B'])} | "
           f"{'-' if not r['wall_s_mean'] else '%.0f s (%.0f s)' % (r['wall_s_mean'], r['wall_s_max'])} |")
+print()
+print("Per circuit: S_40 (mean over seeds) and feasible at B (episodes / seeds)")
+print()
+print("| line | " + " | ".join(p.replace("T1pub_", "") for p in P) + " |")
+print("|---" * (len(P) + 1) + "|")
+for lab, r in res["lines"].items():
+    print(f"| {lab} | " + " | ".join(f"{r['per_problem'][p]:.3f}, {r['feasible_per_problem'][p]}/{len(SEEDS)}" for p in P) + " |")

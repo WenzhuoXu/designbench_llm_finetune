@@ -101,10 +101,35 @@ Reference = the problem file's `witnesses_private.better` objective ("best known
 | base27b | 29 | 1.443 (1.497) | 1.020 (1.033) |
 | teacher | 30 | 1.425 (1.477) | 1.032 (1.057) |
 
-## T1pub held-out, added seeds (coordinator 12-27; in progress)
+## T1pub held-out, added seeds (coordinator 12-27; cs3 and fcr1g17 done 12-28 00:15, pkb1g18 running)
 
 k = 21 (seeds 0-20; seeds 3-20 new): the k rule on the stored seeds 0-2 pair fcr1g17 - cs3 in S_40 (record scale)
 gives s_w^2 = .0486, s_b^2 = .0019, k_rule = 27; the time bound on drc GPU 4 before 00:15 12-28 is 21.
-Record: `seeds_t1pub/K_RECORD.md`. Lines on drc GPU 4, each served as its stored reading: cs3 (base + run3 LoRA,
-started 13:11), fcr1g17 (bf16 merged, after cs3), pkb1g18 (bf16 merged, after fcr1g17).
-Outputs drc /storage/wxu/done_c2/seeds_t1pub; tables follow when the runs end.
+Record: `seeds_t1pub/K_RECORD.md`. Lines on drc GPU 4, each served as its stored reading: cs3 (base + run3 LoRA),
+fcr1g17 (bf16 merged), pkb1g18 (bf16 merged, started 00:20 12-28).
+
+Scoring file: data/T1pub.jsonl sha256 1c4d2be3 (every episode rescored with its witnesses_private and objective,
+cells.py). Each line: files 84, footers 84, failed 0, cells used 84 (seeds 0-20); no cell filled in. Tables:
+`seeds_t1pub/tables/line_T1pub_s{0-20,3-20,0-2}.md` and `pair3_fcr1g17_vs_cs3_T1pub_s{0-20,3-20,0-2}.md`
+(drc /storage/wxu/done_c2/seeds_t1pub/tables).
+
+| line | seeds | S_40 (se problems / se seeds) | feasible at B | Fan_SMC | Peng_ACBC | Peng_IAC | Sau_CFCC | wall / episode mean (max) |
+|---|---|---|---|---|---|---|---|---|
+| cs3 | 0-20 | .319 (.127/.014) | 56/84 | .320, 18/21 | .227, 14/21 | .663, 21/21 | .064, 3/21 | 2583 s (4230 s) |
+| fcr1g17 | 0-20 | .407 (.147/.017) | 63/84 | .420, 21/21 | .355, 18/21 | .782, 21/21 | .069, 3/21 | 3372 s (5715 s) |
+| cs3 | 3-20 | .310 (.131/.014) | 47/72 | .332, 16/18 | .192, 11/18 | .663, 18/18 | .052, 2/18 | 2534 s (4166 s) |
+| fcr1g17 | 3-20 | .412 (.144/.019) | 54/72 | .429, 18/18 | .355, 15/18 | .781, 18/18 | .081, 3/18 | 3450 s (5715 s) |
+| cs3 | 0-2 | .371 (.117/.048) | 9/12 | .250, 2/3 | .438, 3/3 | .666, 3/3 | .132, 1/3 | 2876 s (4230 s) |
+| fcr1g17 | 0-2 | .377 (.162/.034) | 9/12 | .366, 3/3 | .350, 3/3 | .792, 3/3 | .000, 0/3 | 2908 s (3662 s) |
+
+Paired fcr1g17 - cs3 (seed k with seed k; (a) calls before both feasible, (b) the rest plus the .3 final term;
+mean over seeds, se over problems; se over seeds):
+
+| seeds | pairs used | d | (a) | (b) | W/L over problems |
+|---|---|---|---|---|---|
+| 0-20 | 84 | +.088 (.028; .025) | +.074 (.026; .026) | +.014 (.014; .006) | 4/0 |
+| 3-20 | 72 | +.102 (.028; .026) | +.090 (.028; .026) | +.012 (.012; .007) | 4/0 |
+| 0-2 | 12 | +.006 (.067; .074) | -.022 (.055; .077) | +.027 (.028; .007) | 2/2 |
+
+Seeds 0-2 equal Orchard fcr1_eval/tables/pair3_fcr1_vs_cs3_T1pub.md: same summary row, per-pair rows md5 00d13d2e
+on both. Wall time: 12 episodes at once on one vLLM server (CONC 12); fcr1g17 client 18:00 -> 00:15 (22,503 s).

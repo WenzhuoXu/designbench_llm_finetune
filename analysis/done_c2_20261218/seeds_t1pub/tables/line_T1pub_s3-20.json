@@ -1,0 +1,120 @@
+{
+ "problems": "data/T1pub.jsonl",
+ "problems_sha256": "1c4d2be308fccbf3f7b1822236a97417435df8fa6c94af4c7d948ce88afeeaf7",
+ "seeds": [
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "lines": {
+  "cs3": {
+   "dir": "seeds_t1pub/meas_cs3/runs/sft/episodes_T1pub/cs3_qwen35_9b",
+   "files": 72,
+   "footers": 72,
+   "failed": 0,
+   "cells": 72,
+   "n": 72,
+   "S40": 0.30970189789900504,
+   "se_problems": 0.13081764337617757,
+   "se_seeds": 0.01350958209491349,
+   "q_B": 0.4483885497548696,
+   "feasible": 47,
+   "per_problem": {
+    "T1pub_Fan_SMC": 0.332,
+    "T1pub_Peng_ACBC": 0.1916,
+    "T1pub_Peng_IAC": 0.6628,
+    "T1pub_Sau_CFCC": 0.0523
+   },
+   "feasible_per_problem": {
+    "T1pub_Fan_SMC": 16,
+    "T1pub_Peng_ACBC": 11,
+    "T1pub_Peng_IAC": 18,
+    "T1pub_Sau_CFCC": 2
+   },
+   "per_seed": {
+    "3": 0.3784,
+    "4": 0.2472,
+    "5": 0.3078,
+    "6": 0.3056,
+    "7": 0.3421,
+    "8": 0.2364,
+    "9": 0.3509,
+    "10": 0.2781,
+    "11": 0.3523,
+    "12": 0.3694,
+    "13": 0.3626,
+    "14": 0.3457,
+    "15": 0.2687,
+    "16": 0.172,
+    "17": 0.2544,
+    "18": 0.3754,
+    "19": 0.297,
+    "20": 0.3307
+   },
+   "wall_s_mean": 2534.4704722222223,
+   "wall_s_max": 4165.606
+  },
+  "fcr1g17": {
+   "dir": "seeds_t1pub/meas_fcr1_qwen35_9b_g17/runs/episodes_T1pub/fcr1_qwen35_9b_g17",
+   "files": 72,
+   "footers": 72,
+   "failed": 0,
+   "cells": 72,
+   "n": 72,
+   "S40": 0.41154366105405626,
+   "se_problems": 0.14407065553814724,
+   "se_seeds": 0.019193527684239195,
+   "q_B": 0.5191309763718045,
+   "feasible": 54,
+   "per_problem": {
+    "T1pub_Fan_SMC": 0.4292,
+    "T1pub_Peng_ACBC": 0.3554,
+    "T1pub_Peng_IAC": 0.7807,
+    "T1pub_Sau_CFCC": 0.0809
+   },
+   "feasible_per_problem": {
+    "T1pub_Fan_SMC": 18,
+    "T1pub_Peng_ACBC": 15,
+    "T1pub_Peng_IAC": 18,
+    "T1pub_Sau_CFCC": 3
+   },
+   "per_seed": {
+    "3": 0.2712,
+    "4": 0.4506,
+    "5": 0.3138,
+    "6": 0.4173,
+    "7": 0.3639,
+    "8": 0.2888,
+    "9": 0.3923,
+    "10": 0.6378,
+    "11": 0.4242,
+    "12": 0.4564,
+    "13": 0.3923,
+    "14": 0.4077,
+    "15": 0.4893,
+    "16": 0.4499,
+    "17": 0.3998,
+    "18": 0.3977,
+    "19": 0.395,
+    "20": 0.4599
+   },
+   "wall_s_mean": 3449.8392916666667,
+   "wall_s_max": 5714.506
+  }
+ }
+}

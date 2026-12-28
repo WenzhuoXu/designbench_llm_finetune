@@ -32,3 +32,9 @@ scoring file data/T1pub.jsonl sha256 1c4d2be308fccbf3f7b1822236a97417435df8fa6c9
 fcr1g17 files 12, footers 12, failed 0, cells 12; cs3 files 12, footers 12, failed 0, cells 12; pairs used 12.
 s_w^2, s_b^2, k_rule and the 12 differences are identical to the first computation (no cell had been filled).
 drc seeds_t1pub/krule/k_rule_s012_strict.json.
+
+## Measured time per episode (runs ended 12-28)
+
+drc GPU 4, one vLLM server, 12 episodes at once. Seeds 3-20 (72 new episodes per line), wall per episode mean (max):
+cs3 2534 s (4166 s), client 12:57 -> 17:56 12-27; fcr1g17 3450 s (5715 s), client 18:00 -> 00:15 12-28 (22,503 s).
+The bound assumed 48 min (2876 s) per episode for both lines; fcr1g17 ran 20% longer, ending at 00:15 instead of 23:25.
