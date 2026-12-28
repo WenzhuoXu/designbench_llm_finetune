@@ -24,3 +24,11 @@ cs3 from 12:57; k = 21: 72 episodes, 311 min -> 18:09; fcr1g17 18:14 -> 23:25 (5
 k = 24: 84 episodes, 359 min per line -> 01:01, past 00:15.
 Bound = 21. k = min(27, 21) = 21: seeds 0-20, new seeds 3-20, 72 new episodes per line.
 Measured time per episode of today's runs: see the tables (wall per episode) when the runs end.
+
+## Strict recompute (12-27 20:xx)
+
+k_rule.py on cells.py (each (circuit, seed) cell needs a footer without `failed`; no cell filled in), seeds 0-2,
+scoring file data/T1pub.jsonl sha256 1c4d2be308fccbf3f7b1822236a97417435df8fa6c94af4c7d948ce88afeeaf7:
+fcr1g17 files 12, footers 12, failed 0, cells 12; cs3 files 12, footers 12, failed 0, cells 12; pairs used 12.
+s_w^2, s_b^2, k_rule and the 12 differences are identical to the first computation (no cell had been filled).
+drc seeds_t1pub/krule/k_rule_s012_strict.json.

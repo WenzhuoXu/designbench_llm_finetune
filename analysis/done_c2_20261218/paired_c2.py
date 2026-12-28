@@ -3,7 +3,8 @@
 reference mass.
 
 usage: paired_c2.py PROBLEMS.jsonl OUT.json PAIR... [--mass TABLE...]
-  PAIR = LABEL=A.json-B.json : difference A - B per (problem, seed) on q40_raw and q40_fin (missing episode = q 0),
+  PAIR = LABEL=A.json-B.json : difference A - B per (problem, seed) on q40_raw and q40_fin (both tables must hold the
+         same cells; an unmatched cell stops the pair, no cell is filled in),
          mean, SE over problems (sd of per-problem mean differences / sqrt(n)) and SE over seeds (same over seeds).
   --mass TABLE... : per table, end objective / witnesses_private.better.objective (the stored reference, reference_class
          in the problem file) for raw and finished, median and mean over episodes that hold a feasible design.
@@ -21,11 +22,17 @@ def eps(path):
 
 
 def paired(a, b):
+    """done_c2 12-27: both tables must hold the same (problem, seed) cells, each with a q value; no cell is filled in.
+    (An episode with no feasible design is a cell with q 0 by score_c2's rule, not a missing cell.)"""
     A, B = eps(a), eps(b)
-    keys = sorted(set(A) | set(B))
-    out = {"n": len(keys), "only_a": len(set(A) - set(B)), "only_b": len(set(B) - set(A))}
+    only_a, only_b = sorted(set(A) - set(B)), sorted(set(B) - set(A))
+    no_q = [(t, k) for t, E in (("A", A), ("B", B)) for k, e in E.items() if e.get("q40_raw") is None or e.get("q40_fin") is None]
+    if only_a or only_b or no_q:
+        sys.exit(f"unmatched cells, no pair written: {a} - {b}: only A {only_a}, only B {only_b}, without q {no_q}")
+    keys = sorted(A)
+    out = {"n": len(keys), "pairs_used": len(keys), "only_a": 0, "only_b": 0}
     for q in ("q40_raw", "q40_fin"):
-        d = {k: (A[k].get(q) or 0.0 if k in A else 0.0) - (B[k].get(q) or 0.0 if k in B else 0.0) for k in keys}
+        d = {k: A[k][q] - B[k][q] for k in keys}
         byp, bys = defaultdict(list), defaultdict(list)
         for (p, s), v in d.items():
             byp[p].append(v); bys[s].append(v)

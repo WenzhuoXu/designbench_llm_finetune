@@ -16,7 +16,7 @@ for FAM in $FAMS; do
     T4) ( cd /storage/wxu/dopt/t4rev && PYTHONPATH=harness:../fin_t4 ./env/bin/python $C/fin_c2_t3t4.py T4 $D/data/T4.jsonl \
           $F/leaders/T4_$TAG.json $F/T4 $TAG > $F/logs/T4_$TAG.log 2>&1 ); echo "T4 $TAG rc $?" ;;
   esac
-  ( cd $D && python3 $C/score_c2.py $FAM data/$FAM.jsonl fin/leaders/${FAM}_$TAG.json fin/$FAM $TAG tables/${FAM}_$TAG.json \
+  ( cd $D && PYTHONPATH=/storage/wxu/dopt/repo/harness python3 $C/score_c2.py $FAM data/$FAM.jsonl fin/leaders/${FAM}_$TAG.json fin/$FAM $TAG tables/${FAM}_$TAG.json \
       > tables/${FAM}_$TAG.score.out 2>&1 ); echo "score $FAM $TAG rc $?"
 done
 echo "ALL DONE $TAG"

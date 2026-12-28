@@ -5,7 +5,8 @@ usage: score_c2.py FAMILY PROBLEMS.jsonl LEADERS.json FIN_DIR TAG OUT.json
   FAMILY T3 | T4       : finishes FIN_DIR/<problem_id>/<TAG>__<episode>.json (fin_t3f mode all / fin_t4 hw via r2_fin)
 
 Rules are those of the file of record t4rev/finn/score_fin.py, applied to the final design only:
-- q = dopt score.q_of: 0 with no feasible design, 0.5 at the ordinary witness, 1 at `better`, linear or log (q_scale).
+- q = dopt.score.q_of (imported, 12-27): 0 with no feasible design, 0.5 at the ordinary witness, 1 at `better`, linear or
+  log (q_scale), with its non-finite, ordinary == better and log objective <= 0 cases.
 - finished value: T1pub/T2pub the fin_fd objective when feasible; T4 end_format_r2 when feasible; T3 the unrounded end
   objective when feasible (the value FINISHER_T3 section 12 scores; the format write-out is kept beside it as fmt).
 - a finish never replaces a design by a worse one; a refused or failed finish keeps the raw value.
@@ -14,6 +15,11 @@ Rules are those of the file of record t4rev/finn/score_fin.py, applied to the fi
 T3 also gets q on level (a) (lowest finished value, FINISHER_T3 section 12), the reference of cs3's stored 0.928.
 """
 import json, math, os, statistics, sys
+
+try:
+    from dopt.score import q_of as _dopt_q_of     # the harness on PYTHONPATH (drc /storage/wxu/dopt/repo/harness)
+except ImportError:
+    sys.exit("score_c2.py needs the dopt harness on PYTHONPATH (dopt.score.q_of)")
 
 fam, probf, leadf, findir, tag, outf = sys.argv[1:7]
 P = {}
@@ -28,16 +34,12 @@ LEVEL_A = {"T3_bridge_0011": 553.50, "T3_bridge_0086": 681.84, "T3_bridge_0155":
 
 
 def q_of(obj, p, better=None):
-    if obj is None:
-        return 0.0
-    o = wit(p["witnesses_private"]["ordinary"])
-    b = better if better is not None else wit(p["witnesses_private"]["better"])
-    mn = p["objective"]["direction"] == "min"
-    if p["objective"].get("q_scale", "linear") == "log":
-        f = (math.log(o) - math.log(obj)) / (math.log(o) - math.log(b)) if mn else (math.log(obj) - math.log(o)) / (math.log(b) - math.log(o))
-    else:
-        f = (o - obj) / (o - b) if mn else (obj - o) / (b - o)
-    return 0.5 + 0.5 * min(1.0, max(0.0, f))
+    """dopt.score.q_of itself (coordinator 12-27 point 3: non-finite objective -> 0, ordinary == better -> 1 at or
+    beyond the witness else .5, objective <= 0 on the log scale -> full or no credit by direction). `better` replaces
+    witnesses_private.better (T3 level (a)). None = no feasible design."""
+    if better is not None:
+        p = dict(p, witnesses_private=dict(p["witnesses_private"], better={"objective": float(better)}))
+    return _dopt_q_of(obj, obj is not None, p)
 
 
 def finish(e, ld):

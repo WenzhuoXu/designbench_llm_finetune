@@ -7,6 +7,9 @@ Held-out files T1pub (4 problems), T2pub/T3/T4 (10 problems each), seeds 0-2, 40
 
 drc /storage/wxu/done_c2/tables/base_SB.{md,json}, built by `sb_table.py` from meas_{9b,27b}/runs/episodes_*.
 Same S_B and SE-over-problems as the harness score files meas_*/runs/score_<FAM>.json.
+Scoring file T1pub: data/T1pub.jsonl sha256 1c4d2be3 (the base lines ran against it; rescored on it 12-27 with
+seeds_t1pub/line_sb.py: base9b .234 (.133/.071), base27b .471 (.097/.067), 12/12 cells, 0 failed, equal to the footers;
+drc done_c2/audit1227/base_T1pub_rescored.json).
 
 | line | family | n | S_B | SE problems | SE seeds | feasible at B |
 |---|---|---|---|---|---|---|
@@ -20,6 +23,12 @@ Same S_B and SE-over-problems as the harness score files meas_*/runs/score_<FAM>
 | base27b | T4 | 30 | 0.782 | 0.020 | 0.015 | 30/30 (1.00) |
 
 ## q_40 raw -> after the family's finisher (score_c2.py)
+
+q from the final design's objective against the problem file, not the footer score. Scoring files: T1pub trace
+data/families/t1pub_v1/heldout.jsonl = sha256 1c4d2be3 (the record file); T2pub trace t2pub_v1/heldout.jsonl sha256
+46b3048a; T3/T4 drc done_c2/data/{T3,T4}.jsonl. 12-27: every stored table recomputed with dopt.score.q_of
+(`audit_q.py`): no row has a non-finite objective, ordinary == better or a log-scale objective <= 0, and no q differs;
+score_c2.py now calls dopt.score.q_of.
 
 | line | family | feasible eps | q_40 raw | finished | finisher calls (mean) | table |
 |---|---|---|---|---|---|---|
@@ -56,6 +65,9 @@ and `run_c2_fd.sh` (T1pub/T2pub). T3 level (a): fcr1g17 .717 -> .954, cs3 .696 -
 Stop codes: fcr1g17 T3 trust-region 27, converged 3; T4 converged 26, ratio 2, end_not_feasible_in_format 2.
 
 ## Paired differences on q_40 (A - B per problem and seed, missing feasible = 0; SE problems / seeds)
+
+Scoring files as in the q_40 table. Every stored pair has the same cells on both sides (only_a = only_b = 0; T1pub 12,
+T2pub/T3/T4 30 pairs used); paired_c2.py now stops on an unmatched cell instead of filling it with 0.
 
 `paired_c2.py`, drc done_c2/tables/paired_{T3,T4}.json.
 
