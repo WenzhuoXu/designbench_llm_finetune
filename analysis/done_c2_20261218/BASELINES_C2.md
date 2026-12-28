@@ -164,3 +164,50 @@ Started 12-28 06:35 on drc GPU 4 (`seeds_ext/seeds_ext_t4.sh`, slurm-mcp j3821):
 client t4r2/code/measure_t4r2.sh, CONC 30, problem file per problem as stored (heldout_prelim for nine, record line for
 T4_board_0108); fcr1g17 merged bf16, client measure_seeds.sh (harness 55159df) on data/T4.jsonl, CONC 30. The first
 decision context of every stored T4 seed-0 pair is md5-equal across the two lines (10/10 problems).
+
+T4 expansion ended 12-28 12:39 at seeds 0-8 (rule met). The rule's k across blocks (k = ceil(s_w^2 / s_b^2); k_rule.py's
+own `k_rule` field rounds up to a multiple of 3 and gives the same stop decisions):
+
+| T4 seeds | pairs | mean d | MS_between | s_w^2 | s_b^2 | k | k_rule field | decision |
+|---|---|---|---|---|---|---|---|---|
+| 0-2 | 30 | +.081 | .01624 | .02708 | -.00362 | none | none | block 3-5 |
+| 0-5 | 60 | +.085 | .04019 | .02237 | .00297 | 8 | 9 | block 6-8 |
+| 0-8 | 90 | +.094 | .09636 | .02587 | .00783 | 4 | 6 | stop |
+
+Files `seeds_ext/krule/k_rule_T4_s{012,0-5,0-8}.json`. Run times (one server, 30 episodes at once): seeds 3-5 cs3 5,327 s,
+fcr1g17 5,394 s; seeds 6-8 cs3 5,810 s, fcr1g17 4,862 s (06:35 -> 12:39). No failed footer in any block.
+
+### T4 held-out, added seeds (12-28)
+
+Rescored on data/T4.jsonl (sha256 26ee7d18), strict cells: cs3 files 90, footers 90, failed 0; fcr1g17 files 90,
+footers 90, failed 0; pairs used 90. Tables `seeds_ext/tables/{line_T4,pair3_fcr1g17_vs_cs3_T4}_s{0-8,0-2,3-8}.{md,json}`
+(scripts `seeds_t1pub/line_sb.py`, `pair3_fam.py --family T4`, driver `seeds_ext/tables_ext.sh T4 8`; drc copies
+done_c2/seeds_ext/tables). Episodes: drc done_c2/seeds_ext/meas_{cs3,fcr1g17}_T4.
+
+| line | seeds | S_40 (se problems / se seeds) | feasible at B | q_B | wall per episode mean (max) |
+|---|---|---|---|---|---|
+| cs3 | 0-8 | .583 (.043 / .014) | 86/90 | .684 | 3429 s (7202 s) |
+| fcr1g17 | 0-8 | .677 (.022 / .008) | 90/90 | .780 | 3054 s (5315 s) |
+| cs3 | 0-2 | .597 (.035 / .023) | 29/30 | .700 | 4028 s (7202 s) |
+| fcr1g17 | 0-2 | .678 (.023 / .015) | 30/30 | .782 | 2248 s (3054 s) |
+| cs3 | 3-8 | .576 (.046 / .017) | 57/60 | .675 | 3130 s (5737 s) |
+| fcr1g17 | 3-8 | .677 (.022 / .011) | 60/60 | .779 | 3457 s (5315 s) |
+
+Per problem, seeds 0-8, S_40 and feasible (episodes / 9):
+
+| line | 0018 | 0024 | 0025 | 0031 | 0044 | 0051 | 0057 | 0084 | 0091 | 0108 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cs3 | .633 9 | .655 9 | .634 9 | .588 9 | .479 8 | .579 9 | .638 9 | .756 9 | .615 9 | .255 6 |
+| fcr1g17 | .665 9 | .653 9 | .670 9 | .654 9 | .707 9 | .620 9 | .709 9 | .845 9 | .665 9 | .586 9 |
+
+Paired fcr1g17 - cs3 (seed k with seed k; mean over seeds, se over problems; se over seeds; W/L over problems):
+
+| seeds | pairs | d | (a) before both feasible | (b) after | W/L |
+|---|---|---|---|---|---|
+| 0-8 | 90 | +.094 (.033; .017) | +.053 (.033; .017) | +.041 (.008; .009) | 9/1 |
+| 0-2 | 30 | +.081 (.023; .031) | +.038 (.029; .024) | +.043 (.012; .020) | 10/0 |
+| 3-8 | 60 | +.101 (.038; .022) | +.061 (.035; .023) | +.040 (.009; .011) | 9/1 |
+
+Seeds 0-2 equal the Orchard pair3_fcr1_vs_cs3_T4.md row (+.081 (.023; .031)). Serving of the added seeds: cs3 one drc
+server (stored nine problems: drc 12-13, same script; T4_board_0108: Orchard), fcr1g17 one drc server at CONC 30 (stored:
+4 Orchard servers); first prompts md5-equal across both lines and all nine seeds on every problem (180 episodes).

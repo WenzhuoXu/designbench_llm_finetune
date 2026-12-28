@@ -44,3 +44,27 @@ The bound assumed 48 min (2876 s) per episode for both lines; fcr1g17 ran 20% lo
 Client 00:20 -> 06:14 12-28 (21,273 s); its vLLM server stopped when the client ended. Seeds 3-20: wall per episode
 3275 s mean (4920 s max). Strict cells 84/84, 0 failed. S_40 seeds 0-20 .408 (.148/.016); pkb1g18 - cs3 +.090
 (.032; .024); fcr1g17 - pkb1g18 -.002 (.013; .024). Tables seeds_t1pub/tables/pair3_{pkb1g18_vs_cs3,fcr1g17_vs_pkb1g18}_T1pub_s*.
+
+## Held-out seed expansion T4 / T3 / T2pub (12-28)
+
+Rule (coordinator 12-28, owner 12-27): k = ceil(s_w^2 / s_b^2) from the paired fcr1g17 - cs3 S_40 on the record file,
+one-way over problems; a family runs in 3-seed blocks while k > seeds done, cap seeds 0-20.
+T4 (`seeds_ext/seeds_ext_t4.sh`, slurm-mcp j3821, drc GPU 4, 06:35 -> 12:39): seeds 0-2 k none, 0-5 k 8 (s_b^2 .00297,
+s_w^2 .02237), 0-8 k 4 (s_b^2 .00783, s_w^2 .02587) -> stop at seeds 0-8. Block times: cs3 5,327 / 5,810 s, fcr1g17
+5,394 / 4,862 s, 30 episodes at once on one server; failed footers 0. Tables in BASELINES_C2.md "T4 held-out, added seeds".
+The rule's k from 3 seeds moved from none to 8 to 4 on T4, so T3 (k 3 at seeds 0-2) and T2pub (k 2) also run one block,
+seeds 3-5, and the rule is recomputed on seeds 0-5 (coordinator 12-28 ~13:00).
+T3 then T2pub (`seeds_ext/seeds_ext_t3t2.sh`, slurm-mcp j3822, drc GPU 4, from 13:14): each line served as its stored
+seeds 0-2, read from the stored headers and scripts:
+- cs3 T3: stored = drc rl9beval/meas_cs3_s12 (seed 0 from meas_r3, 12-06); base + run3 LoRA, gpu-mem .90, max-num-seqs
+  48, client code_r3/dopt9b_measure_r3.sh (harness repo_meas), problem file meas/data/v4.1/T3/heldout.jsonl;
+- cs3 T2pub: stored = drc t2pub/meas_cs3 (12-12); same server at gpu-mem .75, client t2pub/code/measure_t2pub.sh
+  (harness t2pub/repo), problem file t2pub/data/heldout.jsonl;
+- fcr1g17: merged bf16 (rl9b, .90, 64), client measure_seeds.sh (harness 55159df) on data/{T3,T2pub}.jsonl.
+Problem files: the problem_sha set of each file equals the stored headers' (cs3's T3 / T2pub files differ from the record
+file only in witnesses_private, reference_class, witnesses_superseded; scoring is on the record file). First prompts of
+the stored seeds 0-2 are md5-equal across the two lines on every T3 and T2pub problem; ctx0.py rechecks this over all
+seeds after each block. CONC 30 for every line (stored: T3 cs3 10, T2pub cs3 30, fcr1g17 4 Orchard servers).
+T3 finished pair on the added seeds: `seeds_ext/fin_t3_ext.sh 3 5` runs the stored finisher (fin_drc_ext.sh: leaders.py,
+fin_c2_t3t4.py in /storage/wxu/dopt/fin_t3, score_c2.py), unchanged on the CPU, on copies of the seed 3-5 episodes, then
+paired_c2.py on seeds 0-5 and 3-5.

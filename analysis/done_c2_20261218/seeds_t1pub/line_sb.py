@@ -3,7 +3,7 @@ Cells from cells.load (strict: every (problem, seed) cell needs a footer without
 written while one is missing). Per line and seed set: S_40 = mean over problems of the seed mean, se over problems,
 se over seeds (sd of the per-seed means / sqrt(n_seeds)), feasible at B (all and per circuit), q_B, wall time per episode.
 Run with the harness on PYTHONPATH. usage: line_sb.py PROBLEMS OUT.json SEEDS(e.g. 0-20 or 3-20) LABEL=EPDIR ..."""
-import json, math, statistics as st, sys
+import json, math, re, statistics as st, sys
 import cells as C
 
 pf, out, srange = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -39,9 +39,9 @@ for lab, r in res["lines"].items():
           f"{r['feasible']}/{r['n']} | {f3(r['q_B'])} | "
           f"{'-' if not r['wall_s_mean'] else '%.0f s (%.0f s)' % (r['wall_s_mean'], r['wall_s_max'])} |")
 print()
-print("Per circuit: S_40 (mean over seeds) and feasible at B (episodes / seeds)")
+print(("Per circuit" if P[0].startswith("T1pub") else "Per problem") + ": S_40 (mean over seeds) and feasible at B (episodes / seeds)")
 print()
-print("| line | " + " | ".join(p.replace("T1pub_", "") for p in P) + " |")
+print("| line | " + " | ".join(re.sub(r"^T[0-9a-z]+_", "", p) for p in P) + " |")
 print("|---" * (len(P) + 1) + "|")
 for lab, r in res["lines"].items():
     print(f"| {lab} | " + " | ".join(f"{r['per_problem'][p]:.3f}, {r['feasible_per_problem'][p]}/{len(SEEDS)}" for p in P) + " |")

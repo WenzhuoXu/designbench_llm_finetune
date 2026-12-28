@@ -1,0 +1,108 @@
+{
+ "problems": "data/T4.jsonl",
+ "problems_sha256": "26ee7d1898394dc86fa6a2054cad927f76acef0d4d17774d97c0c2f0cfa0fb1f",
+ "seeds": [
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "lines": {
+  "cs3": {
+   "dir": "seeds_ext/meas_cs3_T4/runs/sft/episodes_T4/cs3_qwen35_9b",
+   "files": 60,
+   "footers": 60,
+   "failed": 0,
+   "cells": 60,
+   "n": 60,
+   "S40": 0.5764025098270232,
+   "se_problems": 0.0464726784291992,
+   "se_seeds": 0.017478915304136703,
+   "q_B": 0.6751710535997164,
+   "feasible": 57,
+   "per_problem": {
+    "T4_board_0018": 0.6197,
+    "T4_board_0024": 0.6687,
+    "T4_board_0025": 0.6424,
+    "T4_board_0031": 0.5845,
+    "T4_board_0044": 0.4519,
+    "T4_board_0051": 0.5839,
+    "T4_board_0057": 0.6286,
+    "T4_board_0084": 0.7551,
+    "T4_board_0091": 0.6108,
+    "T4_board_0108": 0.2184
+   },
+   "feasible_per_problem": {
+    "T4_board_0018": 6,
+    "T4_board_0024": 6,
+    "T4_board_0025": 6,
+    "T4_board_0031": 6,
+    "T4_board_0044": 5,
+    "T4_board_0051": 6,
+    "T4_board_0057": 6,
+    "T4_board_0084": 6,
+    "T4_board_0091": 6,
+    "T4_board_0108": 4
+   },
+   "per_seed": {
+    "3": 0.6033,
+    "4": 0.5365,
+    "5": 0.6184,
+    "6": 0.5613,
+    "7": 0.6183,
+    "8": 0.5207
+   },
+   "wall_s_mean": 3129.9515166666665,
+   "wall_s_max": 5737.114
+  },
+  "fcr1g17": {
+   "dir": "seeds_ext/meas_fcr1g17_T4/runs/episodes_T4/fcr1_qwen35_9b_g17",
+   "files": 60,
+   "footers": 60,
+   "failed": 0,
+   "cells": 60,
+   "n": 60,
+   "S40": 0.6770066062418019,
+   "se_problems": 0.021883196807555533,
+   "se_seeds": 0.010539496376591214,
+   "q_B": 0.7789344960257963,
+   "feasible": 60,
+   "per_problem": {
+    "T4_board_0018": 0.6666,
+    "T4_board_0024": 0.6628,
+    "T4_board_0025": 0.658,
+    "T4_board_0031": 0.6499,
+    "T4_board_0044": 0.7038,
+    "T4_board_0051": 0.6242,
+    "T4_board_0057": 0.7102,
+    "T4_board_0084": 0.8495,
+    "T4_board_0091": 0.6491,
+    "T4_board_0108": 0.596
+   },
+   "feasible_per_problem": {
+    "T4_board_0018": 6,
+    "T4_board_0024": 6,
+    "T4_board_0025": 6,
+    "T4_board_0031": 6,
+    "T4_board_0044": 6,
+    "T4_board_0051": 6,
+    "T4_board_0057": 6,
+    "T4_board_0084": 6,
+    "T4_board_0091": 6,
+    "T4_board_0108": 6
+   },
+   "per_seed": {
+    "3": 0.7034,
+    "4": 0.6504,
+    "5": 0.6687,
+    "6": 0.706,
+    "7": 0.6467,
+    "8": 0.6868
+   },
+   "wall_s_mean": 3457.2997666666665,
+   "wall_s_max": 5314.908
+  }
+ }
+}
