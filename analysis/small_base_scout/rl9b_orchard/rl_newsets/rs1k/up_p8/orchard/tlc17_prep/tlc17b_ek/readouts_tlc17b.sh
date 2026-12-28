@@ -3,7 +3,8 @@
 # run's start, REFS_tlc17b.env) and cs3. T1pub is read twice, on all its seeds (names ..._T1pub) and on seeds 0-2 alone (..._T1pub_s0-2);
 # T4, T3, T2pub on seeds 0-2. Tables: readout_*, pair_*, pair3_tlc17b_vs_<REF>_<F> (paired raw S_40: total, (a), (b), se over problems and
 # over seeds; T1pub, T2pub and T3 also each line alone with its feasible counts), think_<F>.txt (think budget reached per decision).
-# A set whose reference lacks an episode is not written (named in the log); rerun eval_tlc17b.sh once it is there: with
+# A family is read only when every tlc17b episode of its set is there and none has failed (ep_state.py; the log names the others). A set whose
+# reference lacks an episode or holds a failed one is not written either; rerun eval_tlc17b.sh once it is there: with
 # meas/EVAL_DONE present it serves nothing and rewrites the tables only.
 set -uo pipefail
 WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/tlc17b; EVD=${TLC17B_EVAL:-$R9/tlc17b_eval}; IK=$R9/tlc17b_ek
@@ -21,9 +22,12 @@ cs3dir() { case $1 in T1pub) echo $CS3_REF_T1pub;; T2pub) echo $S5/cs3_ref/T2pub
 T1K=$(tr -dc 0-9 < $IK/T1PUB_SEEDS); T1A=0-$((T1K - 1))
 T1SHA=1c4d2be3      # rs1_prep/heldout/T1pub.jsonl, the record scale of the stored pair tables: every T1pub episode is rescored against it
 seeds_of() { local n=0 k; for k in $(seq ${2%-*} ${2#*-}); do n=$((n + $(ls $1/*__s$k.jsonl 2>/dev/null | wc -l))); done; echo $n; }
+open_of() {   # DIR PROBLEMS SEEDS: the missing and failed episodes in one line, empty when the set is complete
+  local o e=0; o=$($PY -I $IK/ep_state.py $1 $2 $3 2>&1) || e=$?
+  [ $e -eq 0 ] || echo "$o" | paste -sd";" | sed "s/;/; /g"; }
 pick() {   # DIR SEEDS NAME: a folder with these seeds only
   local d=$TD/$3 k; mkdir -p $d; for k in $(seq ${2%-*} ${2#*-}); do ln -sf $1/*__s$k.jsonl $d/; done; echo $d; }
-rc=0
+rc=0; rm -f $OUT/SHORT.txt      # the sets not read, with their counts (a8_tlc17b.py lists them)
 for FS in $(for F in $FAMS; do [ $F = T1pub ] && echo "T1pub:$T1A T1pub:0-2" || echo $F:0-2; done); do
   F=${FS%%:*}; S=${FS##*:}; K=$F; [ $FS = T1pub:0-2 ] && K=T1pub_s0-2
   LIST=$(seq -s, ${S%-*} ${S#*-})
@@ -31,7 +35,8 @@ for FS in $(for F in $FAMS; do [ $F = T1pub ] && echo "T1pub:$T1A T1pub:0-2" || 
   [ $F != T1pub ] || [ "$(sha256sum < $PF | cut -c1-8)" = $T1SHA ] || { echo "$K: $PF is not sha256 $T1SHA; family skipped"; rc=1; continue; }
   NP=$(wc -l < $PF); need=$(( NP * (${S#*-} + 1) ))
   nx=$(seeds_of $X $S)
-  [ "$nx" -ge 3 ] || { echo "$K: no tlc17b episodes in $X; family skipped"; rc=1; continue; }
+  op=$(open_of $X $PF $S)
+  [ "$nx" -eq "$need" ] && [ -z "$op" ] || { echo "$K: $nx of $need tlc17b episodes (seeds $S) in $X; tables not written; $op" | tee -a $OUT/SHORT.txt; rc=1; continue; }
   D="$F held-out ($NP problems)"
   echo "$K: tlc17b episodes $nx of $need; problems $PF (md5 $(md5sum < $PF | cut -c1-8))"
   TITLE="# tlc17b (step ${N:-?}) on $D, seeds $S, B 40, stored episodes" $PY -I $S5/readout_s5.py $(pick $X $S $K/tlc17b) $PF $OUT/readout_tlc17b_$K \
@@ -40,7 +45,8 @@ for FS in $(for F in $FAMS; do [ $F = T1pub ] && echo "T1pub:$T1A T1pub:0-2" || 
   for REF in $SN cs3; do
     if [ $REF = cs3 ]; then CR=$(cs3dir $F); else v="START_REF_$F"; CR="${!v:-}"; [ -n "$CR" ] || CR=$MSS/runs/sft/episodes_$F/$SARM; fi
     nr=$(seeds_of $CR $S)
-    [ "$nr" -eq "$need" ] || { echo "$K vs $REF: $nr of $need $REF episodes (seeds $S) in $CR; table not written"; rc=1; continue; }
+    op=$(open_of $CR $PF $S)
+    [ "$nr" -eq "$need" ] && [ -z "$op" ] || { echo "$K vs $REF: $nr of $need $REF episodes (seeds $S) in $CR; table not written; $op" | tee -a $OUT/SHORT.txt; rc=1; continue; }
     echo "$K vs $REF: $REF episodes $nr ($CR)"
     TH+=("$REF=$TD/$K/$REF/*.jsonl")
     TITLE="# $REF (reference of tlc17b) on $D, seeds $S, B 40, stored episodes" $PY -I $S5/readout_s5.py $(pick $CR $S $K/$REF) $PF $OUT/readout_${REF}_$K \

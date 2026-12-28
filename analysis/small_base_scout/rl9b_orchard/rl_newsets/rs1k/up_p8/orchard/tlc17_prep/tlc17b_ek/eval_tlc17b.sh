@@ -5,7 +5,7 @@
 # and (b); T4 finished S_40, T2pub, T3 raw S_40 against fcr1g17; cs3 beside each; se over problems and over seeds; think at budget per family;
 # the A8 decision in $EVD/tables/A8_tlc17b.json (a8_tlc17b.py). The product is $EVD/adapter_step<N> on START_MODEL; on
 # acceptance a merged bf16 copy goes to $R9/merged_tlc17bg<N>_rounded for storage only (ROUNDED.txt).
-# Exit codes: 0 measured; 3 inputs missing; 4 merge; 5 files changed; 25 vLLM; 75 TERM (resumable).
+# Exit codes: 0 measured; 3 inputs missing; 4 merge; 5 files changed; 7 an episode failed twice or a family did not finish (named in the chain LOG.txt; no readouts); 25 vLLM; 75 TERM (resumable).
 set -uo pipefail
 WO=/project/community/wxu2; R9=$WO/dopt_b1_9b; P=$R9/rs1_prep; RUN=$R9/tlc17b; EVD=${TLC17B_EVAL:-$R9/tlc17b_eval}; I5=$R9/tlc17b_ek
 T2PF=$R9/lab27/step5/data/T2pub_v1_heldout_lab.jsonl; T4P=$R9/t4d1_prep
@@ -108,6 +108,10 @@ measure() {   # M MODEL_DIR FAMS METHOD TAG ON CKPT LABEL: the measurement clien
     sleep 10
   done
   wait $MP; RC=$?; MP=""
+  if [ $RC -eq 7 ]; then      # the servers stop and the stage ends before the readouts; finished episodes stay
+    log "ABORT: $(paste -sd";" $m/STOPPED.txt | cut -c1-3000)"
+    echo "$(date '+%F %T') stage 17 held-out measurement stopped before the readouts: $(paste -sd";" $m/STOPPED.txt | cut -c1-3000)" >> ${CHAIN_DIR:-$WO/dopt_sft}/LOG.txt
+  fi
   log "measurement of '$8' END rc=$RC ($(grep -E 'done|ABORT' $m/LOG.txt 2>/dev/null | tail -1 | cut -c1-160))"
   return $RC
 }
@@ -170,7 +174,7 @@ fi
 trap 'rm -rf $ORCH_TMP' EXIT
 ~/bin/gbk.sh $EVD orchard/project/dopt_b1_9b/tlc17b_eval keep >> $EVD/logs/backup.log 2>&1 && log "episodes backed up (orchard/project/dopt_b1_9b/tlc17b_eval)"
 N=$N ARM=$ARM SARM=$SARM FAMS="$FAMS" bash $I5/readouts_tlc17b.sh > $EVD/logs/readouts_tlc17b.log 2>&1
-log "readouts_tlc17b.sh rc=$? ($(grep -c '^TABLE' $EVD/logs/readouts_tlc17b.log) tables in $EVD/tables; $(grep -E 'not written|skipped' $EVD/logs/readouts_tlc17b.log | tr '\n' ' ' | cut -c1-400))"
+log "readouts_tlc17b.sh rc=$? ($(grep -c '^TABLE' $EVD/logs/readouts_tlc17b.log) tables in $EVD/tables; $(grep -E 'not written|skipped' $EVD/logs/readouts_tlc17b.log | tr '\n' ' ' | cut -c1-3000))"
 # T4 in the stage-98d form: the v4.2 scorer on the stage's 30 episodes, paired with cs3's and with the start's
 X=$MS/runs/sft/episodes_T4/$ARM; SA=tlc17bg$N; CS3_T4=$P/start_ref/cs3/T4
 X2=${START_REF_T4:-$MSS/runs/sft/episodes_T4/$SARM}
@@ -187,11 +191,11 @@ t4score() {   # REFARM REFGLOB: scores the reference when it has no score file, 
 }
 case " $FAMS " in *" T4 "*)
   export SCD=$R9/t4d1_score; mkdir -p $EVD/tables
-  if [ "$(ls $X/*.jsonl 2>/dev/null | wc -l)" -eq 30 ]; then
+  if $PY -I $I5/ep_state.py $X $P/heldout/T4.jsonl 0-2 > $EVD/logs/t4_open.txt; then
     t4score cs3 "$CS3_T4/*.jsonl"
     if [ "$REF_NAME" != cs3 ] && [ "$(ls $X2/*.jsonl 2>/dev/null | wc -l)" -eq 30 ]; then t4score $REF_NAME "$X2/*.jsonl"
     else log "T4 scorer: no v4.2 table against the start: '$REF_NAME' has no 30 held-out T4 episodes in '$X2'"; fi
-  else log "T4 scorer: $X does not hold 30 episodes; no v4.2 table"; fi ;;
+  else log "T4 scorer: $X: $(paste -sd";" $EVD/logs/t4_open.txt | cut -c1-2000); no v4.2 table"; fi ;;
 esac
 # the stage's reading and the A8 decision
 $PY -I $I5/a8_tlc17b.py $R9/t4d1_score/t4rev/finn/t4d1 $EVD/tables $N > $EVD/tables/A8_tlc17b.json.tmp 2> $EVD/logs/a8.err \

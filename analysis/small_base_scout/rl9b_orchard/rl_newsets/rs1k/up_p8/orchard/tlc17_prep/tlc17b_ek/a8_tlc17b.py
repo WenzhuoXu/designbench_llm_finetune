@@ -4,7 +4,8 @@ se_problems over those problem means, se_seeds over the per-seed means. T4: best
 score_<arm>.json); T1pub (all its seeds, T1PUB_SEEDS), T2pub, T3 (seeds 0-2): raw S_40 of
 pair3_tlc17b_vs_<ref>_<F>.json; T1pub on seeds 0-2 alone beside it (T1pub_s0-2, not in the decision). think_at_budget: think_<F>.txt, share of decisions.
 accept iff (i) T1pub total > max(se_problems, se_seeds), (ii) think at budget <= .15 in every family, (iii) no other family below
-fcr1g17 by more than max(se_problems, se_seeds). A missing table leaves accept null."""
+fcr1g17 by more than max(se_problems, se_seeds). A missing table, or a set short of its count (T1pub 4 problems x the seeds of T1PUB_SEEDS,
+T2pub, T3 and T4 10 x 3, each line), leaves accept null; `missing` names the count."""
 import importlib.util
 import json
 import os
@@ -55,9 +56,29 @@ def main():
             out["think_at_budget"][F] = int(m.group(2)) / int(m.group(1))
         except (OSError, ValueError, AttributeError) as e:
             out["missing"].append(f"think {F}: {e!r}"[:200])
+    k1 = int(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "T1PUB_SEEDS")).read())      # 21: T1pub seeds 0-20
+    short = {}
+    for ref, v in out["vs"].items():
+        for F, np, ns in (("T1pub", 4, k1), ("T1pub_s0-2", 4, 3), ("T2pub", 10, 3), ("T3", 10, 3), ("T4", 10, 3)):
+            if F not in v:
+                continue
+            if F == "T4":
+                got = {"problems": v[F]["total"]["problems"], "pairs": v[F]["total"]["pairs"]}
+                want = {"problems": np, "pairs": np * ns}
+            else:
+                got = {"problems": v[F]["problems"], "seeds": len(v[F].get("seeds", [])),
+                       **{f"n {nm}": v[F].get("lines", {}).get(nm, {}).get("n", 0) for nm in ("tlc17b", ref)}}
+                want = {"problems": np, "seeds": ns, "n tlc17b": np * ns, f"n {ref}": np * ns}
+            s = [f"{q} {got[q]} of {want[q]}" for q in want if got[q] != want[q]]
+            if s:
+                short[(ref, F)] = s
+                out["missing"].append(f"{F} vs {ref}: " + ", ".join(s))
+    if os.path.exists(os.path.join(tab, "SHORT.txt")):                # sets the readouts did not read: counts and episodes
+        out["missing"] += [x.strip()[:400] for x in open(os.path.join(tab, "SHORT.txt"))]
     big = lambda s: max(s["se_problems"], s["se_seeds"])              # noqa: E731
     v = out["vs"]["fcr1g17"]
-    full = all(F in v for F in ("T4", "T1pub", "T2pub", "T3")) and len(out["think_at_budget"]) == 4 and v["T4"]["total"]["pairs"] == 30
+    full = all(F in v for F in ("T4", "T1pub", "T2pub", "T3")) and len(out["think_at_budget"]) == 4 \
+        and not any(("fcr1g17", F) in short for F in ("T4", "T1pub", "T2pub", "T3"))
     if full:
         t = v["T1pub"]["total"]
         out["i_own_target"] = t["mean"] > big(t)
