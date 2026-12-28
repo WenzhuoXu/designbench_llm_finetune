@@ -38,3 +38,9 @@ drc seeds_t1pub/krule/k_rule_s012_strict.json.
 drc GPU 4, one vLLM server, 12 episodes at once. Seeds 3-20 (72 new episodes per line), wall per episode mean (max):
 cs3 2534 s (4166 s), client 12:57 -> 17:56 12-27; fcr1g17 3450 s (5715 s), client 18:00 -> 00:15 12-28 (22,503 s).
 The bound assumed 48 min (2876 s) per episode for both lines; fcr1g17 ran 20% longer, ending at 00:15 instead of 23:25.
+
+## pkb1g18 (12-28)
+
+Client 00:20 -> 06:14 12-28 (21,273 s); its vLLM server stopped when the client ended. Seeds 3-20: wall per episode
+3275 s mean (4920 s max). Strict cells 84/84, 0 failed. S_40 seeds 0-20 .408 (.148/.016); pkb1g18 - cs3 +.090
+(.032; .024); fcr1g17 - pkb1g18 -.002 (.013; .024). Tables seeds_t1pub/tables/pair3_{pkb1g18_vs_cs3,fcr1g17_vs_pkb1g18}_T1pub_s*.

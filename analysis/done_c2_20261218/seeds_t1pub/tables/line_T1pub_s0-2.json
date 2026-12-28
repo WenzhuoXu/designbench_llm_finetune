@@ -70,6 +70,38 @@
    },
    "wall_s_mean": 2908.1286666666665,
    "wall_s_max": 3662.252
+  },
+  "pkb1g18": {
+   "dir": "seeds_t1pub/meas_pkb1_qwen35_9b_g18/runs/episodes_T1pub/pkb1_qwen35_9b_g18",
+   "files": 12,
+   "footers": 12,
+   "failed": 0,
+   "cells": 12,
+   "n": 12,
+   "S40": 0.4571311222820805,
+   "se_problems": 0.13348003013992785,
+   "se_seeds": 0.06405501493926534,
+   "q_B": 0.5942360686869809,
+   "feasible": 10,
+   "per_problem": {
+    "T1pub_Fan_SMC": 0.4313,
+    "T1pub_Peng_ACBC": 0.3822,
+    "T1pub_Peng_IAC": 0.8257,
+    "T1pub_Sau_CFCC": 0.1893
+   },
+   "feasible_per_problem": {
+    "T1pub_Fan_SMC": 3,
+    "T1pub_Peng_ACBC": 3,
+    "T1pub_Peng_IAC": 3,
+    "T1pub_Sau_CFCC": 1
+   },
+   "per_seed": {
+    "0": 0.5795,
+    "1": 0.4286,
+    "2": 0.3632
+   },
+   "wall_s_mean": 2791.37575,
+   "wall_s_max": 3710.354
   }
  }
 }

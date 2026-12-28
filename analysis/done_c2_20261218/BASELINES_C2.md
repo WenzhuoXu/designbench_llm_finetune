@@ -101,35 +101,66 @@ Reference = the problem file's `witnesses_private.better` objective ("best known
 | base27b | 29 | 1.443 (1.497) | 1.020 (1.033) |
 | teacher | 30 | 1.425 (1.477) | 1.032 (1.057) |
 
-## T1pub held-out, added seeds (coordinator 12-27; cs3 and fcr1g17 done 12-28 00:15, pkb1g18 running)
+## T1pub held-out, added seeds (coordinator 12-27; cs3, fcr1g17 done 12-28 00:15, pkb1g18 06:14)
 
 k = 21 (seeds 0-20; seeds 3-20 new): the k rule on the stored seeds 0-2 pair fcr1g17 - cs3 in S_40 (record scale)
 gives s_w^2 = .0486, s_b^2 = .0019, k_rule = 27; the time bound on drc GPU 4 before 00:15 12-28 is 21.
 Record: `seeds_t1pub/K_RECORD.md`. Lines on drc GPU 4, each served as its stored reading: cs3 (base + run3 LoRA),
-fcr1g17 (bf16 merged), pkb1g18 (bf16 merged, started 00:20 12-28).
+fcr1g17 (bf16 merged), pkb1g18 (bf16 merged, 00:20 -> 06:14 12-28).
 
 Scoring file: data/T1pub.jsonl sha256 1c4d2be3 (every episode rescored with its witnesses_private and objective,
 cells.py). Each line: files 84, footers 84, failed 0, cells used 84 (seeds 0-20); no cell filled in. Tables:
-`seeds_t1pub/tables/line_T1pub_s{0-20,3-20,0-2}.md` and `pair3_fcr1g17_vs_cs3_T1pub_s{0-20,3-20,0-2}.md`
+`seeds_t1pub/tables/line_T1pub_s{0-20,3-20,0-2}.md` and `pair3_{fcr1g17_vs_cs3,pkb1g18_vs_cs3,fcr1g17_vs_pkb1g18}_T1pub_s{0-20,3-20,0-2}.md`
 (drc /storage/wxu/done_c2/seeds_t1pub/tables).
 
 | line | seeds | S_40 (se problems / se seeds) | feasible at B | Fan_SMC | Peng_ACBC | Peng_IAC | Sau_CFCC | wall / episode mean (max) |
 |---|---|---|---|---|---|---|---|---|
 | cs3 | 0-20 | .319 (.127/.014) | 56/84 | .320, 18/21 | .227, 14/21 | .663, 21/21 | .064, 3/21 | 2583 s (4230 s) |
 | fcr1g17 | 0-20 | .407 (.147/.017) | 63/84 | .420, 21/21 | .355, 18/21 | .782, 21/21 | .069, 3/21 | 3372 s (5715 s) |
+| pkb1g18 | 0-20 | .408 (.148/.016) | 63/84 | .385, 19/21 | .378, 19/21 | .795, 21/21 | .075, 4/21 | 3206 s (4920 s) |
 | cs3 | 3-20 | .310 (.131/.014) | 47/72 | .332, 16/18 | .192, 11/18 | .663, 18/18 | .052, 2/18 | 2534 s (4166 s) |
 | fcr1g17 | 3-20 | .412 (.144/.019) | 54/72 | .429, 18/18 | .355, 15/18 | .781, 18/18 | .081, 3/18 | 3450 s (5715 s) |
+| pkb1g18 | 3-20 | .400 (.150/.016) | 53/72 | .377, 16/18 | .378, 16/18 | .790, 18/18 | .055, 3/18 | 3275 s (4920 s) |
 | cs3 | 0-2 | .371 (.117/.048) | 9/12 | .250, 2/3 | .438, 3/3 | .666, 3/3 | .132, 1/3 | 2876 s (4230 s) |
 | fcr1g17 | 0-2 | .377 (.162/.034) | 9/12 | .366, 3/3 | .350, 3/3 | .792, 3/3 | .000, 0/3 | 2908 s (3662 s) |
+| pkb1g18 | 0-2 | .457 (.133/.064) | 10/12 | .431, 3/3 | .382, 3/3 | .826, 3/3 | .189, 1/3 | 2791 s (3710 s) |
 
-Paired fcr1g17 - cs3 (seed k with seed k; (a) calls before both feasible, (b) the rest plus the .3 final term;
+Paired differences (seed k with seed k; (a) calls before both feasible, (b) the rest plus the .3 final term;
 mean over seeds, se over problems; se over seeds):
 
-| seeds | pairs used | d | (a) | (b) | W/L over problems |
-|---|---|---|---|---|---|
-| 0-20 | 84 | +.088 (.028; .025) | +.074 (.026; .026) | +.014 (.014; .006) | 4/0 |
-| 3-20 | 72 | +.102 (.028; .026) | +.090 (.028; .026) | +.012 (.012; .007) | 4/0 |
-| 0-2 | 12 | +.006 (.067; .074) | -.022 (.055; .077) | +.027 (.028; .007) | 2/2 |
+| pair | seeds | pairs used | d | (a) | (b) | W/L over problems |
+|---|---|---|---|---|---|---|
+| fcr1g17 - cs3 | 0-20 | 84 | +.088 (.028; .025) | +.074 (.026; .026) | +.014 (.014; .006) | 4/0 |
+| fcr1g17 - cs3 | 3-20 | 72 | +.102 (.028; .026) | +.090 (.028; .026) | +.012 (.012; .007) | 4/0 |
+| fcr1g17 - cs3 | 0-2 | 12 | +.006 (.067; .074) | -.022 (.055; .077) | +.027 (.028; .007) | 2/2 |
+| pkb1g18 - cs3 | 0-20 | 84 | +.090 (.032; .024) | +.073 (.028; .024) | +.017 (.016; .005) | 4/0 |
+| pkb1g18 - cs3 | 3-20 | 72 | +.090 (.041; .024) | +.076 (.038; .024) | +.014 (.012; .006) | 4/0 |
+| pkb1g18 - cs3 | 0-2 | 12 | +.086 (.054; .098) | +.052 (.048; .097) | +.034 (.039; .015) | 3/1 |
+| fcr1g17 - pkb1g18 | 0-20 | 84 | -.002 (.013; .024) | -.000 (.013; .024) | -.001 (.001; .004) | 1/3 |
+| fcr1g17 - pkb1g18 | 3-20 | 72 | +.011 (.017; .024) | +.012 (.017; .025) | -.000 (.001; .004) | 2/2 |
+| fcr1g17 - pkb1g18 | 0-2 | 12 | -.080 (.037; .082) | -.073 (.042; .077) | -.007 (.011; .010) | 0/4 |
 
 Seeds 0-2 equal Orchard fcr1_eval/tables/pair3_fcr1_vs_cs3_T1pub.md: same summary row, per-pair rows md5 00d13d2e
-on both. Wall time: 12 episodes at once on one vLLM server (CONC 12); fcr1g17 client 18:00 -> 00:15 (22,503 s).
+on both. Wall time: 12 episodes at once on one vLLM server (CONC 12); fcr1g17 client 18:00 -> 00:15 (22,503 s),
+pkb1g18 client 00:20 -> 06:14 (21,273 s).
+
+## Held-out seed count per family (coordinator 12-28, owner 12-27)
+
+Rule: stored paired episodes fcr1g17 - cs3, seeds 0-2, total S_40 rescored on the record file (cells.py, strict;
+files 30, footers 30, failed 0, pairs used 30 per family); one-way layout over the 10 problems:
+s_w^2 = MS_within (seed part), s_b^2 = (MS_between - MS_within) / 3 (between-problem part); k = smallest integer with
+s_w^2 / (10 k) <= s_b^2 / 10. Files `seeds_ext/krule/k_rule_{T2pub,T3,T4}_s012.json` (drc done_c2/seeds_ext/krule).
+
+| family | scoring file sha256 | mean d | MS_between | MS_within = s_w^2 | s_b^2 | k |
+|---|---|---|---|---|---|---|
+| T2pub | 46b3048a | +.058 | .02236 | .00588 | .00549 | 2 (<= 3: no seeds added) |
+| T3 | 10261468 | +.024 | .03069 | .01329 | .00580 | 3 (<= 3: no seeds added) |
+| T4 | 26ee7d18 | +.081 | .01624 | .02708 | -.00362 | none (s_b^2 <= 0) |
+
+Mean d equal the Orchard pair3_fcr1_vs_cs3_{T2pub,T3,T4}.md rows. T4: MS_between < MS_within, so the between-problem
+part is estimated at 0 and no finite k meets the rule; the expansion runs in blocks of 3 seeds and recomputes the rule on
+all finished seeds after each block, stopping when k <= seeds done, at most at seeds 0-20 (the T1pub ruler).
+Started 12-28 06:35 on drc GPU 4 (`seeds_ext/seeds_ext_t4.sh`, slurm-mcp j3821): cs3 base + run3 LoRA (sha1 072eadbc1d5d),
+client t4r2/code/measure_t4r2.sh, CONC 30, problem file per problem as stored (heldout_prelim for nine, record line for
+T4_board_0108); fcr1g17 merged bf16, client measure_seeds.sh (harness 55159df) on data/T4.jsonl, CONC 30. The first
+decision context of every stored T4 seed-0 pair is md5-equal across the two lines (10/10 problems).
