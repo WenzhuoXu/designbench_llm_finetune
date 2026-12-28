@@ -68,3 +68,12 @@ seeds after each block. CONC 30 for every line (stored: T3 cs3 10, T2pub cs3 30,
 T3 finished pair on the added seeds: `seeds_ext/fin_t3_ext.sh 3 5` runs the stored finisher (fin_drc_ext.sh: leaders.py,
 fin_c2_t3t4.py in /storage/wxu/dopt/fin_t3, score_c2.py), unchanged on the CPU, on copies of the seed 3-5 episodes, then
 paired_c2.py on seeds 0-5 and 3-5.
+T3 seeds 3-5 ended 18:02 (cs3 8,751 s, fcr1g17 8,301 s; failed 0; first prompts equal on seeds 0-5): rule on seeds 0-5
+k = 23 (s_b^2 .00048, s_w^2 .01108, mean d +.027) > 6, so T3 continues; block seeds 6-8 started 18:02 in j3822. Tables
+and the finished pair on seeds 0-5 in BASELINES_C2.md "T3 held-out, added seeds 3-5".
+Order of blocks (coordinator 12-28 18:30): after T3 block 6-8, T2pub block seeds 3-5, then one block per family in turn
+(T2pub, T3, ...), each family only while its own k > seeds done, cap seeds 0-20. `seeds_ext/handoff_alt.sh` (slurm-mcp
+j3823, CPU) watches j3822's driver: if it starts T3 block 9-11 it is stopped by TERM while the cs3 server loads (no episode
+started) and `seeds_ext/seeds_ext_alt.sh` takes over (same serving, clients, checks and rule as seeds_ext_t3t2.sh; seeds
+done per family = the last k_rule file written). If T3's rule is met at seeds 0-8, the running driver goes on to T2pub
+itself.

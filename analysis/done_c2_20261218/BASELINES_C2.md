@@ -211,3 +211,60 @@ Paired fcr1g17 - cs3 (seed k with seed k; mean over seeds, se over problems; se 
 Seeds 0-2 equal the Orchard pair3_fcr1_vs_cs3_T4.md row (+.081 (.023; .031)). Serving of the added seeds: cs3 one drc
 server (stored nine problems: drc 12-13, same script; T4_board_0108: Orchard), fcr1g17 one drc server at CONC 30 (stored:
 4 Orchard servers); first prompts md5-equal across both lines and all nine seeds on every problem (180 episodes).
+
+### T3 held-out, added seeds 3-5 (12-28)
+
+Block seeds 3-5 of `seeds_ext/seeds_ext_t3t2.sh` (slurm-mcp j3822, drc GPU 4): cs3 13:16 -> 15:41 (8,751 s), fcr1g17
+15:44 -> 18:02 (8,301 s); failed footers 0; first prompts md5-equal across both lines and seeds 0-5 on every problem (120 episodes).
+Rule on seeds 0-5: pairs 60, mean d +.027, MS_between .01398, s_w^2 .01108, s_b^2 .00048, k = 23 (k_rule field 24) > 6:
+T3 continues (block seeds 6-8 from 18:02). File `seeds_ext/krule/k_rule_T3_s0-5.json`.
+
+Rescored on data/T3.jsonl (sha256 10261468), strict cells: cs3 files 60, footers 60, failed 0; fcr1g17 files 60,
+footers 60, failed 0; pairs used 60. Tables `seeds_ext/tables/{line_T3,pair3_fcr1g17_vs_cs3_T3}_s{0-5,0-2,3-5}.{md,json}`
+(`seeds_ext/tables_ext.sh T3 5`). Episodes: drc done_c2/seeds_ext/meas_{cs3,fcr1g17}_T3. Wall times of seeds 3-5 are
+30 episodes at once on one server (stored seeds 0-2: cs3 CONC 10, fcr1g17 4 Orchard servers).
+
+| line | seeds | S_40 (se problems / se seeds) | feasible at B | q_B | wall per episode mean (max) |
+|---|---|---|---|---|---|
+| cs3 | 0-5 | .633 (.030 / .010) | 59/60 | .699 | 6303 s (8645 s) |
+| fcr1g17 | 0-5 | .660 (.025 / .004) | 60/60 | .721 | 4706 s (8225 s) |
+| cs3 | 0-2 | .633 (.036 / .018) | 29/30 | .697 | 5438 s (7817 s) |
+| fcr1g17 | 0-2 | .656 (.025 / .005) | 30/30 | .718 | 2455 s (3030 s) |
+| cs3 | 3-5 | .632 (.027 / .012) | 30/30 | .702 | 7167 s (8645 s) |
+| fcr1g17 | 3-5 | .663 (.027 / .007) | 30/30 | .724 | 6957 s (8225 s) |
+
+Per problem, seeds 0-5, S_40 and feasible (episodes / 6):
+
+| line | br 0011 | br 0086 | br 0155 | br 0227 | ca 0118 | ca 0244 | ca 0259 | ca 0316 | to 0243 | to 0333 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cs3 | .645 6 | .576 6 | .524 6 | .635 6 | .752 6 | .723 6 | .695 6 | .680 6 | .439 5 | .657 6 |
+| fcr1g17 | .668 6 | .590 6 | .527 6 | .633 6 | .714 6 | .785 6 | .731 6 | .697 6 | .583 6 | .669 6 |
+
+Paired fcr1g17 - cs3 on S_40 (seed k with seed k; mean over seeds, se over problems; se over seeds; W/L over problems):
+
+| seeds | pairs | d | (a) before both feasible | (b) after | W/L |
+|---|---|---|---|---|---|
+| 0-5 | 60 | +.027 (.015; .010) | +.018 (.012; .010) | +.009 (.009; .009) | 8/2 |
+| 0-2 | 30 | +.024 (.032; .014) | +.025 (.022; .021) | -.002 (.017; .013) | 6/4 |
+| 3-5 | 30 | +.030 (.008; .018) | +.011 (.005; .007) | +.020 (.007; .012) | 9/1 |
+
+Seeds 0-2 equal the stored rule row (+.024). Largest per-problem term: tower_0243 +.143 (cs3 seed 2 never feasible by B).
+
+T3 finished pair (criterion reading, after hand-off): the stored finisher `fin_drc_ext.sh` (leaders.py, fin_c2_t3t4.py in
+/storage/wxu/dopt/fin_t3, score_c2.py) ran unchanged on the CPU on the seed 3-5 episodes (`seeds_ext/fin_t3_ext.sh 3 5`,
+slurm-mcp j3824, ~10 min); joined with the stored seed 0-2 tables and paired by paired_c2.py on data/T3.jsonl. q_40 per
+problem and seed, missing feasible = 0, se problems / seeds; W/L over problems. Finisher stops: all 60 new episodes
+"trust region below the design format after rejected trials". Files `seeds_ext/tables/paired_T3_fin_s{0-5,3-5}.json`,
+`T3_{cs3,fcr1g17}_s0to5.json`, `T3_{cs3,fcr1g17}_s35.json`.
+
+| q_40 | seeds | cs3 | fcr1g17 | fcr1g17 - cs3 | W/L |
+|---|---|---|---|---|---|
+| raw | 0-5 | .699 | .721 | +.022 (.016/.011) | 7/3 |
+| finished | 0-5 | .945 | .958 | +.013 (.022/.020) | 5/5 |
+| raw | 0-2 (stored) | .697 | .718 | +.021 (.030/.020) | 4/6 |
+| finished | 0-2 (stored) | .931 | .957 | +.026 (.034/.041) | 5/5 |
+| raw | 3-5 | .702 | .724 | +.022 (.008/.014) | 8/2 |
+| finished | 3-5 | .959 | .959 | -.001 (.010/.013) | 4/6 |
+
+Finished, seeds 0-5, per problem (fcr1g17 - cs3): tower_0243 +.205 (cs3 seed 2 has no feasible design to finish); the
+other nine between -.040 (bridge_0155) and +.005.
