@@ -1,0 +1,83 @@
+updates 112 1 112
+## T1pub|repair
+   S                0.3862 [0.3538, 0.4074] min 0.2903 max 0.4416 n 112
+   div              1 [1, 1] min 1 max 1 n 112
+   A_L_abs_mean     0.06992 [0.06204, 0.07745] min 0.04187 max 0.09412 n 112
+   u_abs_mean       0.001167 [0.0009846, 0.001332] min 0.0004458 max 0.001803 n 112
+   A_abs_mean       0.07088 [0.06272, 0.07846] min 0.04237 max 0.09528 n 112
+   clip_share       0.008152 [0.005208, 0.01064] min 0 max 0.03906 n 112
+   groups_on        48 [47, 48] min 46 max 48 n 112
+   designs          375 [372, 378] min 364 max 382 n 112
+   crossing         29 [22, 34] min 6 max 46 n 112
+   groups_crossing  10 [8, 11] min 3 max 15 n 112
+   invalid          4 [3, 7] min 0 max 14 n 112
+   budget           19 [16, 24] min 5 max 44 n 112
+   revisit          4 [2, 5] min 0 max 12 n 112
+   replies          384 [384, 384] min 384 max 384 n 112
+## T1s|repair
+   S                0.5237 [0.5038, 0.5569] min 0.3952 max 0.6707 n 112
+   div              1.156 [1.119, 1.214] min 1.04 max 1.318 n 112
+   A_L_abs_mean     0.1058 [0.0905, 0.1217] min 0.05258 max 0.1943 n 112
+   u_abs_mean       0.002501 [0.002112, 0.002833] min 0.0008702 max 0.003692 n 112
+   A_abs_mean       0.1077 [0.09204, 0.1234] min 0.05399 max 0.1962 n 112
+   clip_share       0 [0, 0.03125] min 0 max 0.09375 n 112
+   groups_on        8 [8, 8] min 8 max 8 n 112
+   designs          61 [59, 62] min 52 max 64 n 112
+   crossing         2 [0, 5] min 0 max 17 n 112
+   groups_crossing  1 [0, 2] min 0 max 4 n 112
+   invalid          3 [2, 5] min 0 max 12 n 112
+   budget           9 [7, 12] min 1 max 18 n 112
+   revisit          0 [0, 0] min 0 max 2 n 112
+   replies          64 [64, 64] min 64 max 64 n 112
+ref 0.4562 [0.4416, 0.4733] min 0.365 max 0.5467 n 112
+N 1.917e+06 [1.839e+06, 1.98e+06] min 1.627e+06 max 2.23e+06 n 112
+Z_pg 1.714e+06 [1.631e+06, 1.772e+06] min 1.42e+06 max 2.001e+06 n 112
+Z_anc T2pub 3.877e+04 [3.382e+04, 4.208e+04] min 2.313e+04 max 5.154e+04 n 112
+Z_anc T3 7.706e+04 [7.113e+04, 8.271e+04] min 5.495e+04 max 9.887e+04 n 112
+Z_anc T4 4.659e+04 [4.14e+04, 5.268e+04] min 3.24e+04 max 7.593e+04 n 112
+Z_anc T1pub 4.161e+04 [3.628e+04, 4.623e+04] min 2.678e+04 max 5.96e+04 n 112
+rows with a coefficient 49872 rows without (no contrast in the group or lost) 304
+## kind of row
+   valued, not crossing                                 rows  42143 (0.8450)  sum|A| 0.5358  sum A^2 0.3248  sum think|A| 0.4617  mean|A| 0.04821
+   valued, crossing                                     rows   3234 (0.0648)  sum|A| 0.2055  sum A^2 0.3372  sum think|A| 0.1268  mean|A| 0.24095
+   floor: budget-ended with a new design, not crossing  rows   3080 (0.0618)  sum|A| 0.1653  sum A^2 0.1994  sum think|A| 0.3197  mean|A| 0.20357
+   floor: closed, invalid reply                         rows    765 (0.0153)  sum|A| 0.0552  sum A^2 0.0872  sum think|A| 0.0456  mean|A| 0.27388
+   floor: closed, revisit                               rows    402 (0.0081)  sum|A| 0.0250  sum A^2 0.0346  sum think|A| 0.0207  mean|A| 0.23626
+   floor: budget-ended without a design                 rows    216 (0.0043)  sum|A| 0.0102  sum A^2 0.0114  sum think|A| 0.0198  mean|A| 0.17989
+   floor: budget-ended with a new design, crossing      rows     32 (0.0006)  sum|A| 0.0029  sum A^2 0.0055  sum think|A| 0.0057  mean|A| 0.34792
+## cell
+   T1pub                                                rows  42704 (0.8563)  sum|A| 0.7949  sum A^2 0.7886  sum think|A| 0.7425  mean|A| 0.07060
+   T1s                                                  rows   7168 (0.1437)  sum|A| 0.2051  sum A^2 0.2114  sum think|A| 0.2575  mean|A| 0.10850
+## kind x cell
+   T1pub | valued, not crossing                         rows  36669 (0.7353)  sum|A| 0.4217  sum A^2 0.2382  sum think|A| 0.3399  mean|A| 0.04361
+   T1pub | valued, crossing                             rows   2856 (0.0573)  sum|A| 0.1799  sum A^2 0.2894  sum think|A| 0.1057  mean|A| 0.23894
+   T1pub | floor: budget-ended with a new design, not crossing rows   2135 (0.0428)  sum|A| 0.1190  sum A^2 0.1463  sum think|A| 0.2301  mean|A| 0.21133
+   T1s | valued, not crossing                           rows   5474 (0.1098)  sum|A| 0.1141  sum A^2 0.0866  sum think|A| 0.1219  mean|A| 0.07905
+   T1s | floor: budget-ended with a new design, not crossing rows    945 (0.0189)  sum|A| 0.0464  sum A^2 0.0532  sum think|A| 0.0896  mean|A| 0.18602
+   T1pub | floor: closed, invalid reply                 rows    508 (0.0102)  sum|A| 0.0415  sum A^2 0.0697  sum think|A| 0.0308  mean|A| 0.30972
+   T1s | valued, crossing                               rows    378 (0.0076)  sum|A| 0.0255  sum A^2 0.0478  sum think|A| 0.0211  mean|A| 0.25612
+   T1pub | floor: closed, revisit                       rows    398 (0.0080)  sum|A| 0.0248  sum A^2 0.0342  sum think|A| 0.0203  mean|A| 0.23585
+   T1s | floor: closed, invalid reply                   rows    257 (0.0052)  sum|A| 0.0138  sum A^2 0.0175  sum think|A| 0.0148  mean|A| 0.20303
+   T1pub | floor: budget-ended without a design         rows    118 (0.0024)  sum|A| 0.0062  sum A^2 0.0069  sum think|A| 0.0120  mean|A| 0.19861
+   T1s | floor: budget-ended without a design           rows     98 (0.0020)  sum|A| 0.0041  sum A^2 0.0044  sum think|A| 0.0079  mean|A| 0.15735
+   T1pub | floor: budget-ended with a new design, crossing rows     20 (0.0004)  sum|A| 0.0020  sum A^2 0.0039  sum think|A| 0.0038  mean|A| 0.37161
+   T1s | floor: budget-ended with a new design, crossing rows     12 (0.0002)  sum|A| 0.0010  sum A^2 0.0016  sum think|A| 0.0019  mean|A| 0.30845
+   T1s | floor: closed, revisit                         rows      4 (0.0001)  sum|A| 0.0003  sum A^2 0.0004  sum think|A| 0.0003  mean|A| 0.27760
+## circuit
+   T1s                                                  rows   7168 (0.1437)  sum|A| 0.2051  sum A^2 0.2114  sum think|A| 0.2575  mean|A| 0.10850
+   Leung_DFCFC2                                         rows   4616 (0.0926)  sum|A| 0.1396  sum A^2 0.1794  sum think|A| 0.0834  mean|A| 0.11466
+   Ramos_PFC                                            rows   4560 (0.0914)  sum|A| 0.1323  sum A^2 0.1769  sum think|A| 0.0814  mean|A| 0.11003
+   Yan_AZ                                               rows   4944 (0.0991)  sum|A| 0.0941  sum A^2 0.0748  sum think|A| 0.1357  mean|A| 0.07220
+   HoiLee_AFFC                                          rows   4672 (0.0937)  sum|A| 0.0853  sum A^2 0.0797  sum think|A| 0.0800  mean|A| 0.06923
+   Leung_NMCF                                           rows   4640 (0.0930)  sum|A| 0.0831  sum A^2 0.0785  sum think|A| 0.0612  mean|A| 0.06795
+   Alfio_RAFFC                                          rows   4752 (0.0953)  sum|A| 0.0713  sum A^2 0.0586  sum think|A| 0.0818  mean|A| 0.05693
+   Qu2017_AZC                                           rows   5072 (0.1017)  sum|A| 0.0698  sum A^2 0.0471  sum think|A| 0.0950  mean|A| 0.05223
+   Leung_DFCFC1                                         rows   4728 (0.0948)  sum|A| 0.0678  sum A^2 0.0528  sum think|A| 0.0753  mean|A| 0.05438
+   Leung_NMCNR                                          rows   4720 (0.0946)  sum|A| 0.0516  sum A^2 0.0407  sum think|A| 0.0488  mean|A| 0.04144
+## sign
+   A > 0                                                rows  28680 (0.5751)  sum|A| 0.5000  sum A^2 0.4714  sum think|A| 0.4337  mean|A| 0.06612
+   A < 0                                                rows  21192 (0.4249)  sum|A| 0.5000  sum A^2 0.5286  sum think|A| 0.5663  mean|A| 0.08948
+length part u: sum|u| / sum|A| 0.0177, sum u^2 / sum A^2 0.0004, think-weighted 0.0243
+level part A_L: sum|A_L| / sum|A| 0.9877, sum A_L^2 / sum A^2 0.9791, think-weighted 0.9834; cross term 2 A_L u / sum A^2 0.0205
+totals [49872, 3792.548566151196, 768.304875607917, 15686977.582947114]
+kinds {"('solve', 'closed', True, False)": 83042, "('solve', 'closed', True, True)": 6468, "('solve', 'budget', True, False)": 6042, "('refused', 'closed', False, False)": 1512, "('divergence', 'closed', True, False)": 1242, "('revisit', 'closed', False, False)": 804, "('refused', 'budget', False, False)": 240, "('divergence', 'budget', True, False)": 118, "('revisit', 'budget', False, False)": 116, "('malformed', 'budget', False, False)": 76, "('solve', 'budget', True, True)": 64, "('malformed', 'closed', False, False)": 18, "('solve', 'im_end', True, False)": 2}

@@ -1,0 +1,164 @@
+## rs1k
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_run3
+    START_USED.env START_NAME=cs3
+    START_USED.env START_REF_T1pub=/project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/cs3/T1pub
+    START_USED.env START_REF_T4=/project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/cs3/T4
+    START_USED.env START_REF_T3=/project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/cs3/T3
+    train_gpg.log updates 3 1 - 3 grad_norm 0.0144|0.00792|0.0144; mean|A| 0.321|0.228|0.349; rows 735|735|696; kl_loss 0.000119|4.35e-05|0.000203; kl_coef 0.05|0.05|0.05; |pg_loss| 0.0103|0.00448|0.0103; resp_len 3.05e+03|3.11e+03|3.05e+03; clipfrac 0.24|0.237|0.24; ppo_kl 0.103|0.103|0.103
+    grad above the clip 1.0: 0 keys ['actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## rs1k2
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_lab27s8
+    START_USED.env START_NAME=lab27s8
+    START_USED.env START_REF_T1pub=/project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/cs3/T1pub
+    START_USED.env START_REF_T4=/project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/cs3/T4
+    START_USED.env START_REF_T3=/project/community/wxu2/dopt_b1_9b/rs1_prep/start_ref/cs3/T3
+    train_gpg.log updates 17 1 - 17 grad_norm 0.0156|0.013|0.0164; mean|A| 0.36|0.304|0.416; rows 727|718|724; kl_loss 0.000971|0.000149|0.00149; kl_coef 0.05|0.05|0.05; |pg_loss| 0.0038|0.00322|0.00204; resp_len 3.11e+03|2.8e+03|3.49e+03; clipfrac 0.205|0.211|0.203; ppo_kl 0.0838|0.085|0.0835
+    grad above the clip 1.0: 0 keys ['actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## t4d1c
+    START_USED.env START_NAME=cs3
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_run3
+    train_gpg.log updates 21 18 - 38 grad_norm 0.0228|0.0261|0.0232; mean|A| 0.158|0.165|0.178; rows 168|100|168; kl_loss 0.00242|0.00217|0.00241; kl_coef 0.05|0.05|0.05; |pg_loss| 0.0091|0.0092|0.0148; resp_len 2.61e+03|2.57e+03|2.8e+03; clipfrac 0.221|0.225|0.221; ppo_kl 0.0982|0.0987|0.0975
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T4|improve', 'dopt/adv_clipfrac/T4|repair', 'actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## t4d1p
+    START_USED.env START_NAME=rs1k2g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_rs1k2g17
+    START_USED.env START_RULE=checkpoint
+    START_USED.env START_REASON='rs1k2 stopped by the flat-progress rule at update 17; stage 98b: T1pub (a) of rs1k2 - lab27 step 8 is +0.0244 (not below 0); held-out think-budget rate T1pub 0.018, T4 0.059, T3 0.088 (none above 0.15)'
+    START_USED.env START_REF_T4=/project/community/wxu2/dopt_b1_9b/rs1k2_eval/meas/runs/sft/episodes_T4/rs1k2_qwen35_9b_g17
+    train_gpg.log updates 36 1 - 36 grad_norm 0.0266|0.0255|0.0263; mean|A| 0.199|0.198|0.2; rows 174|160|184; kl_loss 0.00183|0.000669|0.0022; kl_coef 0.05|0.05|0.05; |pg_loss| 0.00391|0.00264|0.00786; resp_len 3.21e+03|3.23e+03|3.08e+03; clipfrac 0.178|0.174|0.184; ppo_kl 0.076|0.0736|0.0775
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T4|improve', 'dopt/adv_clipfrac/T4|repair', 'actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## rs1k3
+    START_USED.env START_NAME=t4d1pg36
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_t4d1pg36
+    START_USED.env START_RULE=checkpoint
+    START_USED.env START_REASON='t4d1p stopped by its progress rule at update 36; stages 98d and 98e: T4 (b) of t4d1p - rs1k2g17 is +0.0085 (not below 0); held-out think-budget rate T4 0.067, T1pub 0.028, T3 0.105, T2pub 0.005 (none above 0.15)'
+    START_USED.env START_REF_T1pub=/project/community/wxu2/dopt_b1_9b/path_eval/meas/runs/sft/episodes_T1pub/t4d1p_qwen35_9b_g36
+    START_USED.env START_REF_T4=/project/community/wxu2/dopt_b1_9b/t4d1p_eval/meas/runs/sft/episodes_T4/t4d1p_qwen35_9b_g36
+    START_USED.env START_REF_T3=/project/community/wxu2/dopt_b1_9b/path_eval/meas/runs/sft/episodes_T3/t4d1p_qwen35_9b_g36
+    train_gpg.log updates 26 1 - 26 grad_norm 0.0153|0.0123|0.0175; mean|A| 0.406|0.411|0.431; rows 770|750|781; kl_loss 0.00119|0.000255|0.00152; kl_coef 0.05|0.05|0.05; |pg_loss| 0.00162|0.00409|0.00139; resp_len 3.66e+03|3.79e+03|3.46e+03; clipfrac 0.207|0.204|0.215; ppo_kl 0.0868|0.0857|0.0888
+    grad above the clip 1.0: 0 keys ['actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## imp1
+    START_USED.env START_NAME=rs1k3g26
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_rs1k3g26
+    START_USED.env START_RULE=checkpoint
+    START_USED.env START_REASON='rs1k3 stopped by its progress rule at update 26; stage 98g: T1pub (a) of rs1k3 - t4d1pg36 is +0.0072 (not below 0); held-out think-budget rate T1pub 0.037, T4 0.077, T3 0.111 (none above 0.15)'
+    START_USED.env START_REF_T1pub=/project/community/wxu2/dopt_b1_9b/rs1k3_eval/meas/runs/sft/episodes_T1pub/rs1k3_qwen35_9b_g26
+    START_USED.env START_REF_T4=/project/community/wxu2/dopt_b1_9b/rs1k3_eval/meas/runs/sft/episodes_T4/rs1k3_qwen35_9b_g26
+    START_USED.env START_REF_T3=/project/community/wxu2/dopt_b1_9b/rs1k3_eval/meas/runs/sft/episodes_T3/rs1k3_qwen35_9b_g26
+    START_USED.env START_REF_T2pub=/project/community/wxu2/dopt_b1_9b/path_eval/meas/runs/sft/episodes_T2pub/t4d1p_qwen35_9b_g36
+    train_gpg.log updates 17 1 - 17 grad_norm 0.0065|0.00655|0.00715; mean|A| 0.162|0.171|0.147; rows 745|770|736; kl_loss 0.000471|0.000155|0.00072; kl_coef 0.05|0.05|0.05; |pg_loss| 0.000946|0.00155|0.000603; resp_len 2.7e+03|2.65e+03|2.59e+03; clipfrac 0.197|0.198|0.196; ppo_kl 0.0815|0.0815|0.081
+    grad above the clip 1.0: 0 keys ['actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## pkb1
+    START_USED.env START_NAME=imp1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_imp1g17
+    START_USED.env START_RULE=checkpoint
+    START_USED.env START_REASON='imp1 stopped by its progress rule at update 17; stage 98i: T1pub (b) +0.0063 (se 0.0076), T4 -0.0315 (se 0.0207), T1pub (a) +0.0588, T3 -0.0151, T2pub +0.0265 vs t4d1pg36; think T1pub 0.025, T4 0.082, T3 0.070, T2pub
+    START_USED.env START_REF_T1pub=/project/community/wxu2/dopt_b1_9b/imp1_eval/meas/runs/sft/episodes_T1pub/imp1_qwen35_9b_g17
+    START_USED.env START_REF_T4=/project/community/wxu2/dopt_b1_9b/imp1_eval/meas/runs/sft/episodes_T4/imp1_qwen35_9b_g17
+    START_USED.env START_REF_T3=/project/community/wxu2/dopt_b1_9b/imp1_eval/meas/runs/sft/episodes_T3/imp1_qwen35_9b_g17
+    START_USED.env START_REF_T2pub=/project/community/wxu2/dopt_b1_9b/imp1_eval/meas/runs/sft/episodes_T2pub/imp1_qwen35_9b_g17
+    train_gpg.log updates 18 1 - 18 grad_norm 0.00661|0.00587|0.00603; mean|A| 0.0802|0.0703|0.0802; rows 412|412|416; kl_loss 0.0007|0.000256|0.000875; kl_coef 0.05|0.05|0.05; |pg_loss| 0.00267|0.00214|0.00127; resp_len 3.47e+03|3.34e+03|3.64e+03; clipfrac 0.198|0.201|0.197; ppo_kl 0.0872|0.0869|0.0867
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T3|repair', 'dopt/adv_clipfrac/T1pub|repair', 'dopt/adv_clipfrac/T4|repair', 'dopt/adv_clipfrac/T4|improve', 'dopt/adv_clipfrac/T1pub|improve', 'dopt/adv_clipfrac/T3|improve', 'actor/clipfrac_mb0', 'actor/grad_norm']
+## txr1
+    START_USED.env START_NAME=pkb1g18
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_imp1g17
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/pkb1_eval/adapter_step18
+    START_USED.env START_REASON=coordinator 12-17 23:00: stage 7 starts merged_pkb1g18
+    train_gpg.log updates 19 1 - 19 grad_norm 0.00244|0.00303|0.00245; mean|A| 0.0399|0.0362|0.0403; rows 1.32e+03|1.31e+03|1.33e+03; kl_loss 0.000961|0.000829|0.00114; kl_coef 0.05|0.05|0.05; |pg_loss| 0.00527|0.00471|0.00581; resp_len 3.34e+03|3.24e+03|3.3e+03; clipfrac 0.2|0.201|0.2; ppo_kl 0.0852|0.0846|0.0869
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T3|repair', 'dopt/adv_clipfrac/T4|repair', 'dopt/adv_clipfrac/T4|improve', 'dopt/adv_clipfrac/T3|improve', 'dopt/adv_clipfrac/T1pub|improve', 'dopt/adv_clipfrac/T1pub|repair', 'actor/clipfrac_mb0', 'actor/grad_norm']
+## exr1
+    START_USED.env START_NAME=pkb1g18
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_imp1g17
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/pkb1_eval/adapter_step18
+    START_USED.env START_REASON=STAGE8_GEMINI.md section 3 on 98m (fallback)
+    train_gpg.log updates 18 1 - 18 grad_norm 0.00181|0.00207|0.00153; mean|A| 0.0239|0.0228|0.0223; rows 1.26e+03|1.2e+03|1.27e+03; kl_loss 0.00104|0.000381|0.00129; kl_coef 0.05|0.05|0.05; |pg_loss| 0.00609|0.00552|0.0061; resp_len 3.26e+03|3.19e+03|3.21e+03; clipfrac 0.205|0.202|0.208; ppo_kl 0.0929|0.088|0.0968
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T4|repair', 'dopt/adv_clipfrac/T4|improve', 'dopt/adv_clipfrac/T2pub|improve', 'dopt/adv_clipfrac/T3|repair', 'dopt/adv_clipfrac/T3|improve', 'actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio']
+## fcr1
+    START_USED.env START_NAME=pkb1g18
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_imp1g17
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/pkb1_eval/adapter_step18
+    START_USED.env START_REASON=coordinator 12-20 09:20 (STAGE9_GEMINI.md section 3: start merged_pkb1g18)
+    train_gpg.log updates 17 1 - 17 grad_norm 0.00879|0.00921|0.00909; mean|A| 0.125|0.13|0.12; rows 631|542|652; kl_loss 0.00163|0.00027|0.00219; kl_coef 0.05|0.05|0.05; |pg_loss| 0.0131|0.0114|0.0133; resp_len 3.82e+03|3.62e+03|4.04e+03; clipfrac 0.202|0.201|0.204; ppo_kl 0.0889|0.0874|0.0936
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T3|repair', 'dopt/adv_clipfrac/T1pub|repair', 'dopt/adv_clipfrac/T4|repair', 'dopt/adv_clipfrac/T4|improve', 'dopt/adv_clipfrac/T3|improve', 'actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio']
+## cbr1
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON=coordinator 12-21 (STAGE10_GEMINI.md 3.1 and its gate: start merged_fcr1g17; held-out think rates T1pub .054, T2pub .005, T3 .074, T4 .084)
+    train_gpg.log updates 7 1 - 7 grad_norm 0.00906|0.00932|0.00735; mean|A| 0.136|0.136|0.116; rows 492|483|552; kl_loss 0.000599|9.5e-05|0.00229; kl_coef 0.05|0.05|0.05; |pg_loss| 0.0255|0.00982|0.0126; resp_len 3.88e+03|3.56e+03|4.33e+03; clipfrac 0.212|0.211|0.202; ppo_kl 0.102|0.0996|0.104
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T3|improve', 'dopt/adv_clipfrac/T1pub|repair', 'dopt/adv_clipfrac/T4|repair', 'dopt/adv_clipfrac/T3|repair', 'dopt/adv_clipfrac/T4|improve', 'actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio']
+## mfr1
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-21 (STAGE11_GEMINI.md 3.1 and its gate: start merged_fcr1g17; criterion 1 holds on T2pub and T4, cbr1g7 has no own-target gain and sits near the think line)"
+    train_gpg.log updates 7 1 - 7 grad_norm 0.0124|0.0122|0.0184; mean|A| 0.175|0.132|0.175; rows 548|459|549; kl_loss 0.000955|9.19e-05|0.00522; kl_coef 0.05|0.05|0.05; |pg_loss| 0.043|0.0247|0.0651; resp_len 3.86e+03|3.78e+03|4.12e+03; clipfrac 0.204|0.207|0.204; ppo_kl 0.098|0.0979|0.111
+    grad above the clip 1.0: 0 keys ['dopt/adv_clipfrac/T3|repair', 'dopt/adv_clipfrac/T3|improve', 'dopt/adv_clipfrac/T4|repair', 'dopt/adv_clipfrac/T1pub|repair', 'dopt/adv_clipfrac/T4|improve', 'actor/clipfrac_mb0', 'actor/grad_norm', 'response_length/clip_ratio']
+## cbd1e
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-22 (SFT_GEMINI.md amendments 4, 11 and 12; 98v5d aborted on its import check: cbd1 on the 98v4d pairs starts from merged_fcr1g17)"
+    train_cbd.log updates 19 1 - 19 grad_norm 0.0805|0.17|0.0785; mean|A| nan|nan|nan; rows nan|nan|nan; kl_loss 0.0153|0.000372|0.0215; kl_coef 0.05|0.05|0.05; |pg_loss| 0.809|0.793|0.815; resp_len nan|nan|nan; clipfrac nan|nan|nan; ppo_kl 0|0|0
+    grad above the clip 1.0: 0 keys ['actor/grad_norm']
+## sgo1
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-22 (STAGE13_GEMINI_v2.md: sgo1 starts from merged_fcr1g17 = pi_ref)"
+    train_sgo.log updates 4 1 - 4 grad_norm 0.21|0.308|0.146; mean|A| nan|nan|nan; rows 224|224|224; kl_loss 0.000708|9.86e-05|0.00285; kl_coef 1|1|1; |pg_loss| 0.257|0.31|0.187; resp_len 4.6e+03|4.15e+03|5.07e+03; clipfrac nan|nan|nan; ppo_kl -8.1e-06|-1.2e-05|-4.15e-06
+    grad above the clip 1.0: 0 keys ['actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## sgo1L
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-22 (STAGE13_GEMINI_v2.md: sgo1 starts from merged_fcr1g17 = pi_ref)"
+    train_sgo.log updates 5 1 - 5 grad_norm 0.184|0.247|0.184; mean|A| nan|nan|nan; rows 224|224|224; kl_loss 0.00147|7.67e-05|0.00553; kl_coef 1|1|1; |pg_loss| 0.159|0.177|0.133; resp_len 4.77e+03|4.16e+03|5.53e+03; clipfrac nan|nan|nan; ppo_kl 5.04e-06|-5.8e-06|5.04e-06
+    grad above the clip 1.0: 0 keys ['actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## gpk1
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-23 (STAGE14_GEMINI.md amendment 9: gpk1 starts from merged_fcr1g17 = pi_ref; bridges generated with the same weights)"
+   no updates in /project/community/wxu2/dopt_b1_9b/gpk1/logs/train_gpk.log
+## gpk1c2
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-23 (STAGE14_GEMINI.md amendment 9: gpk1 starts from merged_fcr1g17 = pi_ref; bridges generated with the same weights)"
+    train_gpk.log updates 3 1 - 3 grad_norm 0.00497|0.00239|0.0069; mean|A| nan|nan|nan; rows 535|530|535; kl_loss 3.06e-05|1.09e-05|3.68e-05; kl_coef 1|1|1; |pg_loss| 0.00183|0.00303|0.000393; resp_len 3.37e+03|3.78e+03|3.37e+03; clipfrac nan|nan|nan; ppo_kl 5.21e-06|1.05e-05|5.21e-06
+    grad above the clip 1.0: 0 keys ['actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## gpk1g
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-23 (STAGE14_GEMINI.md amendment 9: gpk1 starts from merged_fcr1g17 = pi_ref; bridges generated with the same weights)"
+    train_gpk.log updates 27 1 - 28 grad_norm 0.0079|0.00704|0.00866; mean|A| nan|nan|nan; rows 533|534|535; kl_loss 7.2e-05|4.19e-05|8.03e-05; kl_coef 1|1|1; |pg_loss| 0.0028|0.00172|0.00226; resp_len 3.53e+03|3.61e+03|3.47e+03; clipfrac nan|nan|nan; ppo_kl 2.73e-06|-5.28e-07|6.09e-06
+    grad above the clip 1.0: 0 keys ['gpk/clip_on/T4|improve', 'gpk/clip_on/T4|repair', 'gpk/clip_on/T1pub|repair', 'gpk/clip_on/T1pub|improve', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## mpr1
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="coordinator 12-23 (STAGE14_GEMINI.md amendment 9: gpk1 starts from merged_fcr1g17 = pi_ref; bridges generated with the same weights)"
+    train_mpr.log updates 72 1 - 72 grad_norm 0.00649|0.00622|0.00691; mean|A| nan|nan|nan; rows 527|525|530; kl_loss 6.7e-05|5.93e-05|7.96e-05; kl_coef 1|1|1; |pg_loss| 0.0187|0.0142|0.0228; resp_len 3.51e+03|3.45e+03|3.53e+03; clipfrac nan|nan|nan; ppo_kl 0.00038|0.000387|0.000385
+    grad above the clip 1.0: 0 keys ['gpk/clip_on/T4|improve', 'gpk/clip_on/T1pub|repair', 'gpk/clip_on/T1pub|improve', 'gpk/clip_on/T4|repair', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']
+## tlc17b
+    START_USED.env START_NAME=fcr1g17
+    START_USED.env START_MODEL=/project/community/wxu2/dopt_b1_9b/merged_fcr1g17
+    START_USED.env START_PARENT=/project/community/wxu2/dopt_b1_9b/merged_pkb1g18
+    START_USED.env START_ADAPTER=/project/community/wxu2/dopt_b1_9b/fcr1_eval/adapter_step17
+    START_USED.env START_REASON="STAGE17_ORDER.md: merged_fcr1g17 = head and KL reference; fresh LoRA r64 / a128"
+    train_tlc.log updates 112 1 - 112 grad_norm 0.00567|0.00631|0.00526; mean|A| nan|nan|nan; rows 512|512|512; kl_loss 8.53e-05|8.51e-05|8.41e-05; kl_coef 1|1|1; |pg_loss| 0.0093|0.0112|0.00704; resp_len 3.74e+03|3.84e+03|3.67e+03; clipfrac nan|nan|nan; ppo_kl 0.000428|0.000428|0.000428
+    grad above the clip 1.0: 0 keys ['tlc/clip_share/T1pub', 'tlc/clip_share/T1s', 'actor/grad_norm', 'response_length/clip_ratio', 'response_length_non_aborted/clip_ratio', 'prompt_length/clip_ratio']

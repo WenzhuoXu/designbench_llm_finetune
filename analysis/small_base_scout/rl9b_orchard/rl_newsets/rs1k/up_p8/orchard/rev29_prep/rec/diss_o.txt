@@ -1,0 +1,29 @@
+## cs3 episodes 84
+Fan_SMC n 21 S 0.2671 feasible 15 median crossing 14 q_40 of feasible 0.518 | per decision: budget 0.015 refused 0.021 revisit 0.029 malformed 0.001; non-settling readings 0.447; first settling call median 2
+    unmet in the design edited into the first feasible one: [('Ts', 10), ('PSRR_pos', 4), ('CMRR', 3), ('vn', 1), ('PM_min', 1)]
+    infeasible: fewest unmet [1, 1, 1, 1, 1, 1] which: [('Ts', 6)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.88, 'PSRR_pos': 0.42, 'CMRR': 0.37, 'vos_abs': 0.12, 'PSRR_neg': 0.07, 'PM_min': 0.05, 'gain': 0.02}
+Peng_ACBC n 21 S 0.3582 feasible 18 median crossing 17.5 q_40 of feasible 0.611 | per decision: budget 0.012 refused 0.022 revisit 0.022 malformed 0.002; non-settling readings 0.082; first settling call median 1
+    unmet in the design edited into the first feasible one: [('CMRR', 10), ('Ts', 8), ('PSRR_pos', 7)]
+    infeasible: fewest unmet [1, 1, 1] which: [('Ts', 3)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 1.0, 'CMRR': 0.23, 'PM_min': 0.23, 'PSRR_pos': 0.17, 'vos_abs': 0.03}
+Peng_IAC n 21 S 0.6693 feasible 21 median crossing 11 q_40 of feasible 0.865 | per decision: budget 0.004 refused 0.038 revisit 0.011 malformed 0.000; non-settling readings 0.004; first settling call median 1
+    unmet in the design edited into the first feasible one: [('vos_abs', 16), ('Ts', 5), ('PM_min', 2)]
+Sau_CFCC n 21 S 0.0000 feasible 0 median crossing None q_40 of feasible nan | per decision: budget 0.019 refused 0.026 revisit 0.020 malformed 0.002; non-settling readings 0.518; first settling call median 6
+    infeasible: fewest unmet [1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 4] which: [('Ts', 17), ('PM_max', 9), ('vos_abs', 6), ('PM_min', 5), ('PSRR_pos', 2), ('PSRR_neg', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.9, 'PM_max': 0.63, 'vos_abs': 0.56, 'PM_min': 0.29, 'PSRR_pos': 0.26, 'PSRR_neg': 0.16, 'CMRR': 0.06, 'vn': 0.0, 'gain': 0.0}
+## fcr1g17 episodes 84
+Fan_SMC n 21 S 0.3942 feasible 20 median crossing 10.0 q_40 of feasible 0.522 | per decision: budget 0.043 refused 0.011 revisit 0.013 malformed 0.001; non-settling readings 0.377; first settling call median 4
+    unmet in the design edited into the first feasible one: [('Ts', 13), ('PSRR_pos', 8), ('CMRR', 7), ('PM_min', 5), ('vos_abs', 1)]
+    infeasible: fewest unmet [1] which: [('Ts', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'PSRR_pos': 0.9, 'CMRR': 0.9, 'Ts': 0.7, 'vos_abs': 0.6, 'vn': 0.1}
+Peng_ACBC n 21 S 0.3948 feasible 20 median crossing 15.0 q_40 of feasible 0.577 | per decision: budget 0.051 refused 0.011 revisit 0.012 malformed 0.000; non-settling readings 0.094; first settling call median 1
+    unmet in the design edited into the first feasible one: [('Ts', 11), ('CMRR', 4), ('PSRR_pos', 3), ('vos_abs', 2), ('PSRR_neg', 1), ('gain', 1), ('PM_min', 1)]
+    infeasible: fewest unmet [1] which: [('vos_abs', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'vos_abs': 1.0, 'PSRR_pos': 0.3, 'PSRR_neg': 0.2, 'Ts': 0.1, 'CMRR': 0.1, 'PM_min': 0.1}
+Peng_IAC n 21 S 0.7644 feasible 21 median crossing 10 q_40 of feasible 0.953 | per decision: budget 0.022 refused 0.038 revisit 0.006 malformed 0.000; non-settling readings 0.022; first settling call median 1
+    unmet in the design edited into the first feasible one: [('vos_abs', 11), ('PM_min', 6), ('Ts', 6)]
+Sau_CFCC n 21 S 0.0739 feasible 2 median crossing 13.5 q_40 of feasible 1.000 | per decision: budget 0.128 refused 0.007 revisit 0.008 malformed 0.001; non-settling readings 0.767; first settling call median 7
+    unmet in the design edited into the first feasible one: [('PM_min', 1), ('Ts', 1), ('vn', 1), ('gain', 1), ('PSRR_pos', 1), ('CMRR', 1), ('vos_abs', 1)]
+    infeasible: fewest unmet [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3] which: [('Ts', 16), ('PM_max', 10), ('vos_abs', 6), ('PM_min', 4)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.97, 'PM_max': 0.67, 'vos_abs': 0.48, 'PM_min': 0.26, 'PSRR_pos': 0.13, 'PSRR_neg': 0.07, 'gain': 0.04, 'CMRR': 0.03, 'vn': 0.02, 'TC': 0.01}

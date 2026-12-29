@@ -1,0 +1,42 @@
+## cs3 episodes 84
+Fan_SMC n 21 S 0.3937 feasible 21 median crossing 14 q_40 of feasible 0.511 | per decision: budget 0.008 refused 0.023 revisit 0.030 malformed 0.001; non-settling readings 0.394; first settling call median 2
+    unmet in the design edited into the first feasible one: [('Ts', 13), ('PM_min', 6), ('PSRR_pos', 6), ('CMRR', 5), ('gain', 1)]
+Peng_ACBC n 21 S 0.2848 feasible 18 median crossing 26.5 q_40 of feasible 0.579 | per decision: budget 0.007 refused 0.023 revisit 0.016 malformed 0.000; non-settling readings 0.120; first settling call median 2
+    unmet in the design edited into the first feasible one: [('Ts', 15), ('PM_min', 3), ('PSRR_pos', 1), ('CMRR', 1)]
+    infeasible: fewest unmet [1, 1, 2] which: [('Ts', 3), ('vos_abs', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 1.0, 'vos_abs': 0.57, 'PM_min': 0.3, 'gain': 0.07}
+Peng_IAC n 21 S 0.5794 feasible 20 median crossing 13.5 q_40 of feasible 0.829 | per decision: budget 0.008 refused 0.043 revisit 0.007 malformed 0.000; non-settling readings 0.026; first settling call median 1
+    unmet in the design edited into the first feasible one: [('PM_min', 10), ('vos_abs', 9), ('Ts', 5)]
+    infeasible: fewest unmet [1] which: [('Ts', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.8, 'PM_min': 0.8}
+Sau_CFCC n 21 S 0.0000 feasible 0 median crossing None q_40 of feasible nan | per decision: budget 0.033 refused 0.021 revisit 0.021 malformed 0.001; non-settling readings 0.564; first settling call median 5
+    infeasible: fewest unmet [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3] which: [('Ts', 17), ('PM_max', 10), ('vos_abs', 9), ('PM_min', 2), ('gain', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.91, 'PM_max': 0.63, 'vos_abs': 0.62, 'PM_min': 0.28, 'PSRR_pos': 0.16, 'PSRR_neg': 0.06, 'CMRR': 0.06, 'gain': 0.03, 'TC': 0.0}
+## fcr1g17 episodes 84
+Fan_SMC n 21 S 0.4198 feasible 20 median crossing 7.0 q_40 of feasible 0.516 | per decision: budget 0.036 refused 0.016 revisit 0.013 malformed 0.001; non-settling readings 0.344; first settling call median 3
+    unmet in the design edited into the first feasible one: [('Ts', 15), ('PM_min', 7), ('PSRR_pos', 4), ('CMRR', 4), ('vos_abs', 1)]
+    infeasible: fewest unmet [1] which: [('Ts', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.9, 'PSRR_pos': 0.5, 'CMRR': 0.5, 'vos_abs': 0.3, 'PSRR_neg': 0.2, 'PM_min': 0.1}
+Peng_ACBC n 21 S 0.3186 feasible 18 median crossing 18.0 q_40 of feasible 0.571 | per decision: budget 0.053 refused 0.011 revisit 0.006 malformed 0.000; non-settling readings 0.205; first settling call median 2
+    unmet in the design edited into the first feasible one: [('Ts', 13), ('CMRR', 4), ('vos_abs', 3), ('PSRR_pos', 3), ('PM_min', 2), ('gain', 1)]
+    infeasible: fewest unmet [1, 1, 1] which: [('Ts', 3)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 1.0, 'PM_min': 0.37, 'vos_abs': 0.2, 'PSRR_neg': 0.1, 'PSRR_pos': 0.1, 'gain': 0.07, 'vn': 0.03, 'CMRR': 0.03}
+Peng_IAC n 21 S 0.7372 feasible 21 median crossing 10 q_40 of feasible 0.943 | per decision: budget 0.021 refused 0.030 revisit 0.006 malformed 0.000; non-settling readings 0.039; first settling call median 1
+    unmet in the design edited into the first feasible one: [('vos_abs', 17), ('PM_min', 3), ('Ts', 2)]
+Sau_CFCC n 21 S 0.1760 feasible 7 median crossing 15 q_40 of feasible 0.824 | per decision: budget 0.074 refused 0.008 revisit 0.008 malformed 0.000; non-settling readings 0.625; first settling call median 4
+    unmet in the design edited into the first feasible one: [('PM_max', 6), ('vos_abs', 2)]
+    infeasible: fewest unmet [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3] which: [('Ts', 13), ('PM_max', 9), ('vos_abs', 3), ('PM_min', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.95, 'PM_max': 0.66, 'vos_abs': 0.51, 'PM_min': 0.26, 'PSRR_pos': 0.17, 'CMRR': 0.14, 'PSRR_neg': 0.12, 'gain': 0.06, 'vn': 0.02, 'TC': 0.01}
+## tlc17b episodes 84
+Fan_SMC n 21 S 0.4550 feasible 21 median crossing 7 q_40 of feasible 0.526 | per decision: budget 0.026 refused 0.009 revisit 0.008 malformed 0.000; non-settling readings 0.288; first settling call median 3
+    unmet in the design edited into the first feasible one: [('Ts', 15), ('PM_min', 6), ('PSRR_pos', 5), ('CMRR', 4), ('vos_abs', 2)]
+Peng_ACBC n 21 S 0.3713 feasible 19 median crossing 15 q_40 of feasible 0.561 | per decision: budget 0.032 refused 0.005 revisit 0.004 malformed 0.000; non-settling readings 0.197; first settling call median 2
+    unmet in the design edited into the first feasible one: [('Ts', 12), ('CMRR', 6), ('PSRR_pos', 5), ('PM_min', 2), ('vos_abs', 1)]
+    infeasible: fewest unmet [1, 2] which: [('Ts', 2), ('vos_abs', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 1.0, 'vos_abs': 0.55, 'PM_min': 0.25, 'PSRR_pos': 0.15, 'CMRR': 0.1, 'vn': 0.05}
+Peng_IAC n 21 S 0.7538 feasible 21 median crossing 10 q_40 of feasible 0.963 | per decision: budget 0.018 refused 0.031 revisit 0.004 malformed 0.000; non-settling readings 0.043; first settling call median 1
+    unmet in the design edited into the first feasible one: [('vos_abs', 12), ('Ts', 7), ('PM_min', 4)]
+Sau_CFCC n 21 S 0.0491 feasible 3 median crossing 34 q_40 of feasible 0.756 | per decision: budget 0.056 refused 0.002 revisit 0.004 malformed 0.000; non-settling readings 0.720; first settling call median 5
+    unmet in the design edited into the first feasible one: [('PM_max', 3), ('Ts', 2)]
+    infeasible: fewest unmet [1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4] which: [('Ts', 17), ('PM_max', 9), ('vos_abs', 3), ('PSRR_pos', 1), ('PM_min', 1)]
+    infeasible: share of last-10 readings with the spec unmet: {'Ts': 0.93, 'PM_max': 0.72, 'vos_abs': 0.46, 'PM_min': 0.22, 'PSRR_pos': 0.18, 'gain': 0.12, 'CMRR': 0.12, 'PSRR_neg': 0.11, 'vn': 0.03}

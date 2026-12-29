@@ -1,0 +1,34 @@
+S recomputed against stored, max difference {('w', 'cs3'): 2.7755575615628914e-16, ('w', 'fcr1g17'): 2.220446049250313e-16, ('w', 'tlc17b'): 3.3306690738754696e-16, ('o', 'cs3'): 2.220446049250313e-16, ('o', 'fcr1g17'): 3.3306690738754696e-16}
+t1pubo - t1pubw cs3                Fan_SMC -0.1267 (0.0440) Peng_ACBC +0.0734 (0.0480) Peng_IAC +0.0899 (0.0426) Sau_CFCC +0.0000 (0.0000) | mean +0.0092 (SE_prob 0.0493; SE_seed 0.0185)
+   feasible cs3                    Fan_SMC -0.2857 (0.1010) Peng_ACBC +0.0000 (0.1195) Peng_IAC +0.0476 (0.0476) Sau_CFCC +0.0000 (0.0000) | mean -0.0595 (SE_prob 0.0762; SE_seed 0.0382)
+     feasible counts of 21, t1pubo / t1pubw: {'Fan_SMC': (15, 21), 'Peng_ACBC': (18, 18), 'Peng_IAC': (21, 20), 'Sau_CFCC': (0, 0)}
+t1pubo - t1pubw fcr1g17            Fan_SMC -0.0256 (0.0347) Peng_ACBC +0.0762 (0.0424) Peng_IAC +0.0271 (0.0266) Sau_CFCC -0.1021 (0.0820) | mean -0.0061 (SE_prob 0.0382; SE_seed 0.0256)
+   feasible fcr1g17                Fan_SMC +0.0000 (0.0690) Peng_ACBC +0.0952 (0.0656) Peng_IAC +0.0000 (0.0000) Sau_CFCC -0.2381 (0.1176) | mean -0.0357 (SE_prob 0.0711; SE_seed 0.0397)
+     feasible counts of 21, t1pubo / t1pubw: {'Fan_SMC': (20, 20), 'Peng_ACBC': (20, 18), 'Peng_IAC': (21, 21), 'Sau_CFCC': (2, 7)}
+interaction (fcr1g17 - cs3 on t1pubo) - (on t1pubw) {'Fan_SMC': '+0.1011 (0.0532)', 'Peng_ACBC': '+0.0027 (0.0722)', 'Peng_IAC': '-0.0628 (0.0523)', 'Sau_CFCC': '-0.1021 (0.0820)'} -0.0153 (0.0444; 0.0307)
+== lengths: prompt mean/p95, think mean/p95 by call
+t1pubw cs3 call 1 n 84 prompt 4874 / 5450 think 3106 / 8000 reply (think + answer) 3211 / 8101
+t1pubw cs3 call 10 n 84 prompt 9181 / 9888 think 1702 / 3921 reply (think + answer) 1806 / 4044
+t1pubw cs3 call 20 n 84 prompt 12394 / 13800 think 2199 / 6122 reply (think + answer) 2317 / 6288
+t1pubw cs3 call 30 n 84 prompt 15650 / 17372 think 2291 / 5500 reply (think + answer) 2417 / 5667
+t1pubw cs3 call 40 n 84 prompt 18970 / 20515 think 2514 / 6695 reply (think + answer) 2659 / 6893
+t1pubw fcr1g17 call 1 n 84 prompt 4862 / 5450 think 3876 / 8000 reply (think + answer) 4021 / 8105
+t1pubw fcr1g17 call 10 n 84 prompt 9664 / 10554 think 2948 / 7417 reply (think + answer) 3099 / 7624
+t1pubw fcr1g17 call 20 n 84 prompt 13394 / 14921 think 2891 / 6897 reply (think + answer) 3060 / 7188
+t1pubw fcr1g17 call 30 n 84 prompt 17322 / 19817 think 3658 / 8000 reply (think + answer) 3847 / 8186
+t1pubw fcr1g17 call 40 n 84 prompt 21238 / 24779 think 3423 / 7434 reply (think + answer) 3623 / 7642
+t1pubw tlc17b call 1 n 84 prompt 4856 / 5450 think 3995 / 8000 reply (think + answer) 4156 / 8108
+t1pubw tlc17b call 10 n 84 prompt 9716 / 10988 think 2878 / 6784 reply (think + answer) 3026 / 6887
+t1pubw tlc17b call 20 n 84 prompt 13374 / 15538 think 3141 / 7668 reply (think + answer) 3307 / 7889
+t1pubw tlc17b call 30 n 84 prompt 17279 / 20689 think 3833 / 8000 reply (think + answer) 4018 / 8235
+t1pubw tlc17b call 40 n 84 prompt 21216 / 24570 think 2664 / 5821 reply (think + answer) 2850 / 6076
+t1pubo cs3 call 1 n 84 prompt 7782 / 9252 think 3580 / 8000 reply (think + answer) 3686 / 8168
+t1pubo cs3 call 10 n 84 prompt 20426 / 24511 think 1924 / 4074 reply (think + answer) 2048 / 4177
+t1pubo cs3 call 20 n 84 prompt 24461 / 31493 think 2349 / 6865 reply (think + answer) 2480 / 7049
+t1pubo cs3 call 30 n 84 prompt 27930 / 34632 think 2170 / 5493 reply (think + answer) 2306 / 5662
+t1pubo cs3 call 40 n 84 prompt 31749 / 38771 think 2516 / 5943 reply (think + answer) 2677 / 6170
+t1pubo fcr1g17 call 1 n 84 prompt 7772 / 9252 think 4360 / 8000 reply (think + answer) 4503 / 8090
+t1pubo fcr1g17 call 10 n 84 prompt 20609 / 24526 think 3198 / 6746 reply (think + answer) 3355 / 6911
+t1pubo fcr1g17 call 20 n 84 prompt 25501 / 31580 think 3703 / 8000 reply (think + answer) 3881 / 8231
+t1pubo fcr1g17 call 30 n 84 prompt 30094 / 35685 think 4002 / 8000 reply (think + answer) 4197 / 8370
+t1pubo fcr1g17 call 40 n 84 prompt 34563 / 39657 think 3120 / 6794 reply (think + answer) 3321 / 7103

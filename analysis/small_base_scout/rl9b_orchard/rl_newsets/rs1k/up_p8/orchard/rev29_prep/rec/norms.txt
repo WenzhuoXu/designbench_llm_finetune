@@ -1,0 +1,25 @@
+adapters/run3/final r 64 alpha 32 modules 248 |dW| 15.0166 |B| 26.6962 |A| 82.066
+cbd1e_eval/adapter_step19 r 64 alpha 128 modules 248 |dW| 0.6616 |B| 0.5688 |A| 72.754
+cbr1_eval/adapter_step7 r 64 alpha 128 modules 248 |dW| 0.3558 |B| 0.3061 |A| 72.738
+cs4/fit/work/keep/final r 64 alpha 32 modules 248 |dW| 16.3973 |B| 27.9852 |A| 82.663
+cs4/fit/work/run/ckpt/step_00000/adapter r 64 alpha 32 modules 248 |dW| 0.0000 |B| 0.0000 |A| 72.734
+cs4/fit/work/run/ckpt/step_01648/adapter r 64 alpha 32 modules 248 |dW| 16.3973 |B| 27.9852 |A| 82.663
+cs4/fit/work/run/final r 64 alpha 32 modules 248 |dW| 16.3973 |B| 27.9852 |A| 82.663
+exr1_eval/adapter_step18 r 64 alpha 128 modules 248 |dW| 0.5170 |B| 0.4444 |A| 72.742
+fcr1_eval/adapter_step17 r 64 alpha 128 modules 248 |dW| 0.5237 |B| 0.4506 |A| 72.734
+gpk1g_eval/adapter_step28 r 64 alpha 128 modules 248 |dW| 0.6016 |B| 0.5175 |A| 72.734
+imp1_eval/adapter_step17 r 64 alpha 128 modules 248 |dW| 0.4870 |B| 0.4191 |A| 72.734
+lab27/step8/work/run/final r 64 alpha 32 modules 248 |dW| 20.0392 |B| 33.0686 |A| 85.931
+mfr1_eval/adapter_step7 r 64 alpha 128 modules 248 |dW| 0.3936 |B| 0.3387 |A| 72.735
+mpr1_eval/adapter_step72 r 64 alpha 128 modules 248 |dW| 0.8699 |B| 0.7485 |A| 72.730
+path_eval/adapter_step36 r 64 alpha 128 modules 248 |dW| 0.7064 |B| 0.6078 |A| 72.743
+pkb1_eval/adapter_step18 r 64 alpha 128 modules 248 |dW| 0.4997 |B| 0.4300 |A| 72.734
+rs1k2_eval/adapter_step17 r 64 alpha 128 modules 248 |dW| 0.5044 |B| 0.4341 |A| 72.744
+rs1k3_eval/adapter_step26 r 64 alpha 128 modules 248 |dW| 0.6122 |B| 0.5269 |A| 72.733
+sgo1L_eval/adapter_step5 r 64 alpha 128 modules 248 |dW| 0.3717 |B| 0.3199 |A| 72.739
+t4d1c2_eval/adapter_step38 r 64 alpha 128 modules 248 |dW| 0.7096 |B| 0.6106 |A| 72.734
+t4d1c_eval/adapter_step18 r 64 alpha 128 modules 248 |dW| 0.5187 |B| 0.4464 |A| 72.736
+t4d1p_eval/adapter_step36 r 64 alpha 128 modules 248 |dW| 0.7064 |B| 0.6078 |A| 72.743
+tlc17b_eval/adapter_step112 r 64 alpha 128 modules 248 |dW| 0.9150 |B| 0.7870 |A| 72.735
+txr1_eval/adapter_step19 r 64 alpha 128 modules 248 |dW| 0.5553 |B| 0.4780 |A| 72.737
+NORMS_DONE

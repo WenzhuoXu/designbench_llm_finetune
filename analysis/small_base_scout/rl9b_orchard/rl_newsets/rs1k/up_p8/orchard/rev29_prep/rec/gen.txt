@@ -1,0 +1,71 @@
+== scan of stored designs (b3/scan_designs.jsonl)
+150544 keys ['c', 'key', 'feasible', 'objective', 'params', 'stage', 'actor', 'log', 'node', 'n', 'stages']
+feasible key feasible
+Alfio_RAFFC designs 23772 feasible 3242 {'mpr1': 1060, 'txr1': 850, 'imp1': 466, 'gpk1g': 370, 'pkb1': 118, 'tlc17b': 114, 'fcr1': 95, 'gpk1c2': 83, 'rs1k3': 21, 'cbr1': 20, 'mfr1': 20, 'sgo1L': 16}
+HoiLee_AFFC designs 19809 feasible 3312 {'mpr1': 999, 'txr1': 654, 'gpk1g': 597, 'imp1': 426, 'tlc17b': 167, 'pkb1': 130, 'gpk1c2': 91, 'fcr1': 86, 'mfr1': 52, 'cbr1': 44, 'rs1k3': 38, 'rs1k2': 15}
+Leung_DFCFC1 designs 16455 feasible 2865 {'mpr1': 987, 'txr1': 629, 'gpk1g': 281, 'imp1': 242, 'fcr1': 166, 'pkb1': 163, 'tlc17b': 111, 'cbr1': 59, 'gpk1c2': 56, 'rs1k2': 41, 'mfr1': 35, 'rs1k3': 33}
+Leung_DFCFC2 designs 12127 feasible 4386 {'mpr1': 1235, 'gpk1g': 706, 'txr1': 692, 'imp1': 533, 'tlc17b': 361, 'pkb1': 224, 'fcr1': 168, 'rs1k3': 131, 'gpk1c2': 110, 'cbr1': 68, 'mfr1': 50, 'rs1k2': 44}
+Leung_NMCF designs 18855 feasible 4904 {'mpr1': 1317, 'txr1': 1154, 'imp1': 706, 'gpk1g': 550, 'tlc17b': 326, 'pkb1': 204, 'fcr1': 182, 'rs1k3': 120, 'rs1k2': 102, 'cbr1': 90, 'gpk1c2': 67, 'mfr1': 33}
+Leung_NMCNR designs 21330 feasible 1883 {'mpr1': 730, 'txr1': 335, 'gpk1g': 297, 'imp1': 206, 'tlc17b': 111, 'cbr1': 40, 'gpk1c2': 38, 'mfr1': 34, 'fcr1': 33, 'rs1k3': 16, 'sgo1': 13, 'pkb1': 11}
+Qu2017_AZC designs 16196 feasible 441 {'mpr1': 282, 'gpk1g': 103, 'gpk1c2': 19, 'fcr1': 18, 'sgo1': 12, 'sgo1L': 6, 'tlc17b': 1}
+Ramos_PFC designs 9090 feasible 3457 {'mpr1': 981, 'imp1': 540, 'txr1': 496, 'gpk1g': 430, 'tlc17b': 259, 'pkb1': 235, 'fcr1': 151, 'rs1k3': 73, 'sgo1': 65, 'gpk1c2': 51, 'cbr1': 49, 'mfr1': 49}
+Yan_AZ designs 12910 feasible 424 {'mpr1': 197, 'txr1': 102, 'gpk1g': 66, 'pkb1': 19, 'sgo1L': 11, 'tlc17b': 9, 'gpk1c2': 7, 'sgo1': 7, 'fcr1': 6}
+== bases 576 Counter({'base': 576})
+Alfio_RAFFC solved 64 feasible on t1ope 64 source stage of the feasible: {'mpr1': 20, 'imp1': 19, 'gpk1g': 11, 'txr1': 8, 'cbr1': 2, 'pkb1': 1, 'sgo1L': 1, 'tlc17b': 1, 'fcr1': 1} episodes 64
+HoiLee_AFFC solved 64 feasible on t1ope 64 source stage of the feasible: {'imp1': 20, 'mpr1': 15, 'tlc17b': 6, 'gpk1g': 6, 'rs1k3': 3, 'pkb1': 3, 'txr1': 3, 'fcr1': 3, 'rs1k2': 2, 'sgo1': 1, 'cbr1': 1, 'gpk1c2': 1} episodes 64
+Leung_DFCFC1 solved 64 feasible on t1ope 64 source stage of the feasible: {'mpr1': 17, 'imp1': 13, 'txr1': 9, 'tlc17b': 5, 'gpk1g': 5, 'rs1k3': 4, 'pkb1': 2, 'rs1k2': 2, 'cbr1': 2, 'fcr1': 2, 'sgo1': 1, 'tlc17': 1, 'mfr1': 1} episodes 64
+Leung_DFCFC2 solved 64 feasible on t1ope 64 source stage of the feasible: {'mpr1': 15, 'imp1': 10, 'tlc17b': 8, 'rs1k3': 7, 'gpk1g': 7, 'rs1k2': 6, 'txr1': 5, 'fcr1': 4, 'cbr1': 2} episodes 64
+Leung_NMCF solved 64 feasible on t1ope 64 source stage of the feasible: {'mpr1': 22, 'imp1': 12, 'rs1k3': 8, 'txr1': 6, 'gpk1g': 6, 'rs1k2': 3, 'tlc17b': 3, 'gpk1c2': 2, 'fcr1': 1, 'sgo1L': 1} episodes 64
+Leung_NMCNR solved 64 feasible on t1ope 64 source stage of the feasible: {'mpr1': 27, 'imp1': 12, 'gpk1g': 9, 'tlc17b': 4, 'mfr1': 3, 'txr1': 3, 'gpk1c2': 2, 'rs1k': 1, 'fcr1': 1, 'rs1k3': 1, 'cbr1': 1} episodes 64
+Qu2017_AZC solved 64 feasible on t1ope 64 source stage of the feasible: {'mpr1': 39, 'gpk1g': 13, 'fcr1': 6, 'sgo1': 3, 'gpk1c2': 2, 'tlc17b': 1} episodes 64
+Ramos_PFC solved 64 feasible on t1ope 64 source stage of the feasible: {'imp1': 15, 'tlc17b': 13, 'mpr1': 13, 'gpk1g': 6, 'rs1k3': 5, 'mfr1': 2, 'fcr1': 2, 'cbr1': 2, 'rs1k2': 1, 'gpk1': 1, 'sgo1L': 1, 'sgo1': 1, 'rs1k': 1, 'txr1': 1} episodes 64
+Yan_AZ solved 64 feasible on t1ope 64 source stage of the feasible: {'mpr1': 27, 'txr1': 12, 'gpk1g': 9, 'sgo1L': 5, 'pkb1': 4, 'fcr1': 2, 'tlc17b': 2, 'sgo1': 2, 'gpk1c2': 1} episodes 64
+== starts solved 3645 without a reading 0
+pool index 2229 keys ['prefix_id', 'source', 'family', 'family_id', 'problem_id', 'group_id', 'split', 'log', 'upto', 'calls', 'remaining', 'phase', 'stratum', 's_P', 'k', 'i', 'k_used', 'prompt_len', 'pool_source']
+valid and infeasible 2261 of these found in the pool index 0
+k 1 n 442 nv 1 [1, 2] p 0.436 [0.102, 1.02] non-settling 0.13 unmet {'Ts': 0.6, 'PM_min': 0.48, 'vos_abs': 0.17, 'PSRR_pos': 0.16, 'PSRR_neg': 0.11, 'CMRR': 0.11, 'gain': 0.1, 'PM_max': 0.07, 'vn': 0.01, 'TC': 0.01}
+k 2 n 449 nv 2 [1, 2] p 0.59 [0.154, 1.5] non-settling 0.20 unmet {'Ts': 0.63, 'PM_min': 0.5, 'vos_abs': 0.2, 'PSRR_pos': 0.18, 'gain': 0.15, 'CMRR': 0.12, 'PSRR_neg': 0.12, 'PM_max': 0.07, 'TC': 0.01}
+k 3 n 452 nv 2 [1, 3] p 0.913 [0.25, 1.85] non-settling 0.23 unmet {'Ts': 0.66, 'PM_min': 0.46, 'PSRR_pos': 0.28, 'vos_abs': 0.27, 'CMRR': 0.19, 'gain': 0.18, 'PSRR_neg': 0.18, 'PM_max': 0.09, 'TC': 0.01, 'vn': 0.0}
+k 4 n 306 nv 2 [1, 4] p 1.08 [0.328, 2] non-settling 0.30 unmet {'Ts': 0.7, 'PM_min': 0.5, 'vos_abs': 0.32, 'PSRR_pos': 0.3, 'CMRR': 0.23, 'PSRR_neg': 0.2, 'gain': 0.19, 'PM_max': 0.1, 'TC': 0.02, 'vn': 0.0}
+k 5 n 306 nv 2 [1, 4] p 1.33 [0.466, 2] non-settling 0.37 unmet {'Ts': 0.72, 'PM_min': 0.53, 'PSRR_pos': 0.33, 'vos_abs': 0.32, 'PSRR_neg': 0.25, 'CMRR': 0.21, 'gain': 0.2, 'PM_max': 0.11, 'TC': 0.03, 'vn': 0.01}
+k 6 n 306 nv 2 [2, 4] p 1.46 [0.637, 2] non-settling 0.35 unmet {'Ts': 0.73, 'PM_min': 0.53, 'vos_abs': 0.4, 'PSRR_pos': 0.36, 'PSRR_neg': 0.25, 'CMRR': 0.22, 'gain': 0.2, 'PM_max': 0.08, 'vn': 0.02, 'TC': 0.01}
+Alfio_RAFFC n 250 nv 2 [1, 3] p 0.981 [0.267, 1.57] non-settling 0.11 unmet {'Ts': 0.76, 'PM_min': 0.56, 'vos_abs': 0.23, 'gain': 0.2, 'PSRR_pos': 0.18, 'CMRR': 0.13, 'PM_max': 0.12, 'PSRR_neg': 0.1} by k {1: 48, 2: 50, 3: 50, 4: 34, 5: 33, 6: 35}
+HoiLee_AFFC n 247 nv 2 [1, 4] p 0.592 [0.162, 1.34] non-settling 0.14 unmet {'PM_min': 0.46, 'vos_abs': 0.46, 'Ts': 0.4, 'PSRR_pos': 0.38, 'PSRR_neg': 0.34, 'gain': 0.2, 'CMRR': 0.19, 'PM_max': 0.15} by k {1: 48, 2: 49, 3: 49, 4: 34, 5: 33, 6: 34}
+Leung_DFCFC1 n 251 nv 2 [1, 3] p 1 [0.435, 2] non-settling 0.25 unmet {'Ts': 0.75, 'vos_abs': 0.53, 'PM_min': 0.4, 'PSRR_pos': 0.18, 'PSRR_neg': 0.13, 'gain': 0.08, 'CMRR': 0.06, 'PM_max': 0.01, 'TC': 0.01} by k {1: 49, 2: 51, 3: 50, 4: 33, 5: 34, 6: 34}
+Leung_DFCFC2 n 244 nv 2 [1, 3] p 0.444 [0.117, 1.23] non-settling 0.11 unmet {'PM_min': 0.51, 'Ts': 0.37, 'gain': 0.33, 'PSRR_pos': 0.3, 'vos_abs': 0.23, 'CMRR': 0.19, 'PSRR_neg': 0.18, 'vn': 0.05, 'PM_max': 0.01} by k {1: 48, 2: 49, 3: 49, 4: 32, 5: 33, 6: 33}
+Leung_NMCF n 248 nv 1 [1, 2] p 0.337 [0.0838, 1] non-settling 0.08 unmet {'Ts': 0.53, 'PM_min': 0.43, 'PSRR_pos': 0.29, 'CMRR': 0.28, 'vos_abs': 0.15, 'gain': 0.11, 'PSRR_neg': 0.08, 'TC': 0.0} by k {1: 49, 2: 50, 3: 50, 4: 32, 5: 34, 6: 33}
+Leung_NMCNR n 250 nv 2 [1, 4] p 1.01 [0.333, 2] non-settling 0.44 unmet {'PM_min': 0.72, 'Ts': 0.69, 'PSRR_pos': 0.32, 'CMRR': 0.32, 'vos_abs': 0.1, 'PSRR_neg': 0.09, 'PM_max': 0.08, 'gain': 0.05} by k {1: 50, 2: 49, 3: 50, 4: 35, 5: 33, 6: 33}
+Qu2017_AZC n 261 nv 2 [1, 4] p 1.02 [0.54, 1.69] non-settling 0.34 unmet {'Ts': 0.87, 'PSRR_neg': 0.34, 'vos_abs': 0.33, 'PSRR_pos': 0.33, 'gain': 0.23, 'PM_min': 0.22, 'PM_max': 0.22, 'TC': 0.04, 'CMRR': 0.01, 'vn': 0.0} by k {1: 51, 2: 52, 3: 51, 4: 34, 5: 38, 6: 35}
+Ramos_PFC n 248 nv 2 [1, 2] p 0.682 [0.164, 2] non-settling 0.33 unmet {'Ts': 0.7, 'PM_min': 0.69, 'gain': 0.08, 'CMRR': 0.07, 'vos_abs': 0.07, 'PSRR_pos': 0.07, 'PM_max': 0.02, 'PSRR_neg': 0.02, 'TC': 0.02} by k {1: 48, 2: 49, 3: 49, 4: 36, 5: 33, 6: 33}
+Yan_AZ n 262 nv 2 [2, 4] p 1.56 [1, 2.1] non-settling 0.43 unmet {'Ts': 0.89, 'PM_min': 0.49, 'CMRR': 0.3, 'vos_abs': 0.29, 'PSRR_neg': 0.28, 'PSRR_pos': 0.26, 'gain': 0.21, 'PM_max': 0.14, 'TC': 0.05} by k {1: 51, 2: 50, 3: 54, 4: 36, 5: 35, 6: 36}
+== nv median by circuit and k
+Alfio_RAFFC {1: '2.0 / 0.12', 2: '2.0 / 0.08', 3: '2.0 / 0.12', 4: '2.0 / 0.00', 5: '2 / 0.21', 6: '2 / 0.14'}
+HoiLee_AFFC {1: '1.0 / 0.02', 2: '2 / 0.16', 3: '2 / 0.16', 4: '2.0 / 0.06', 5: '3 / 0.15', 6: '4.0 / 0.32'}
+Leung_DFCFC1 {1: '1 / 0.10', 2: '2 / 0.24', 3: '2.0 / 0.20', 4: '2 / 0.33', 5: '2.0 / 0.35', 6: '3.0 / 0.41'}
+Leung_DFCFC2 {1: '1.0 / 0.02', 2: '1 / 0.06', 3: '2 / 0.12', 4: '1.5 / 0.06', 5: '2 / 0.18', 6: '3 / 0.24'}
+Leung_NMCF {1: '1 / 0.04', 2: '1.0 / 0.04', 3: '1.0 / 0.06', 4: '2.0 / 0.06', 5: '2.0 / 0.21', 6: '2 / 0.09'}
+Leung_NMCNR {1: '1.0 / 0.24', 2: '2 / 0.33', 3: '2.0 / 0.42', 4: '2 / 0.60', 5: '2 / 0.64', 6: '2 / 0.58'}
+Qu2017_AZC {1: '2 / 0.08', 2: '2.0 / 0.37', 3: '2 / 0.27', 4: '2.0 / 0.44', 5: '3.0 / 0.53', 6: '3 / 0.46'}
+Ramos_PFC {1: '1.0 / 0.21', 2: '1 / 0.20', 3: '2 / 0.33', 4: '2.0 / 0.39', 5: '2 / 0.52', 6: '2 / 0.45'}
+Yan_AZ {1: '2 / 0.29', 2: '2.0 / 0.28', 3: '2.0 / 0.41', 4: '3.0 / 0.69', 5: '2 / 0.54', 6: '2.5 / 0.47'}
+== design 0, training circuits (pool_pkb1 headers, supplied reading)
+T1pub_Alfio_RAFFC nv 9 p 8.339 non-settling True ['PM_min', 'PM_max', 'gain', 'Ts', 'PSRR_pos', 'PSRR_neg', 'CMRR', 'vos_abs', 'TC']
+T1pub_HoiLee_AFFC nv 5 p 2.475 non-settling False ['PM_min', 'gain', 'Ts', 'PSRR_pos', 'CMRR']
+T1pub_Leung_DFCFC1 nv 6 p 3.196 non-settling True ['PM_min', 'Ts', 'PSRR_pos', 'PSRR_neg', 'CMRR', 'vos_abs']
+T1pub_Leung_DFCFC2 nv 1 p 1.000 non-settling False ['Ts']
+T1pub_Leung_NMCF nv 7 p 3.687 non-settling True ['PM_min', 'gain', 'Ts', 'PSRR_pos', 'PSRR_neg', 'CMRR', 'vos_abs']
+T1pub_Leung_NMCNR nv 2 p 2.000 non-settling True ['PM_min', 'Ts']
+T1pub_Qu2017_AZC nv 5 p 3.072 non-settling True ['gain', 'Ts', 'PSRR_pos', 'PSRR_neg', 'vos_abs']
+T1pub_Ramos_PFC nv 2 p 2.000 non-settling True ['PM_min', 'Ts']
+T1pub_Yan_AZ nv 2 p 2.000 non-settling False ['PM_min', 'Ts']
+training design 0: n 9 nv 5 [2, 6] p 2.47 [2, 3.2] non-settling 0.67 unmet {'Ts': 1.0, 'PM_min': 0.78, 'PSRR_pos': 0.56, 'gain': 0.44, 'PSRR_neg': 0.44, 'CMRR': 0.44, 'vos_abs': 0.44, 'PM_max': 0.11, 'TC': 0.11}
+held-out Fan_SMC nv 6 p 3.175 non-settling True ['gain', 'Ts', 'PSRR_pos', 'PSRR_neg', 'CMRR', 'vos_abs']
+held-out Peng_ACBC nv 6 p 3.079 non-settling False ['gain', 'Ts', 'PSRR_pos', 'PSRR_neg', 'CMRR', 'vos_abs']
+held-out Peng_IAC nv 2 p 0.721 non-settling False ['PM_min', 'vos_abs']
+held-out Sau_CFCC nv 8 p 4.518 non-settling True ['PM_min', 'gain', 'Ts', 'PSRR_pos', 'PSRR_neg', 'CMRR', 'vn', 'vos_abs']
+held-out design 0: n 4 nv 6 [2, 8] p 3.13 [0.721, 4.52] non-settling 0.50 unmet {'vos_abs': 1.0, 'gain': 0.75, 'Ts': 0.75, 'PSRR_pos': 0.75, 'PSRR_neg': 0.75, 'CMRR': 0.75, 'PM_min': 0.5, 'vn': 0.25}
+== T1s
+pool_t1s 3835 problems 3835 keys ['prefix_id', 'source', 'family', 'family_id', 'problem_id', 'group_id', 'topology', 'goal_level', 'start_class', 'split', 'log', 'upto', 'calls', 'remaining']
+pool_t1s8 3835 problems 3835 keys ['prefix_id', 'source', 'family', 'family_id', 'problem_id', 'group_id', 'topology', 'goal_level', 'start_class', 'split', 'log', 'upto', 'calls', 'remaining']
+pool_t1s8v 2759 problems 2759 keys ['prefix_id', 'source', 'family', 'family_id', 'problem_id', 'group_id', 'topology', 'goal_level', 'start_class', 'split', 'log', 'upto', 'calls', 'remaining']
+{"tasks_in": 3835, "entries": 3835, "left_out": [], "topologies": 33, "by_topology_goal": {"Fully_differential_folded_cascode_LG_nmos_l1_biasn_biasp_LV": {"easy": 28, "medium": 25, "hard": 10, "frontier": 1}, "Fully_differential_folded_cascode_pmos_LG_pmos_l1_biasn_biasp_LV": {"frontier": 38, "easy": 48, "hard": 46, "medium": 47}, "cascode_stage_with_current_source_load": {"frontier": 38, "medium": 48, "easy": 48, "hard": 44}, "cascode_stage_with_current_source_load_pmos_input": {"hard": 47, "easy": 48, "frontier": 43, "medium": 48}, "common_gate_amplifier_with_resistive_load": {"medium": 26, "frontier": 37, "easy": 28, "hard": 51}, "common_gate_amplifier_with_resistive_load_pmos_input": {"frontier": 22, "medium": 54, "hard": 29, "easy": 32}, "common_source_amplifier_with_current_source_load": {"frontier": 26, "medium": 51, "easy": 45, "hard": 36}, "common_source_amplifier_with_current_source_load_pmos_input": {"frontier": 32, "hard": 44, "medium": 41, "easy": 48}, "common_source_amplifier_with_diode_connected_nmos_load": {"easy": 45, "frontier": 24, "hard": 26, "medium": 31}, "common_source_amplifier_with_diode_connected_nmos_load_pmos_input": {"easy": 48, "hard": 47, "medium": 47, "frontier": 40}, "common_source_amplifier_with_pmos_diode_connected_load": {"hard": 47, "medium": 48, "frontier": 42, "easy": 45}, "common_source_amplifier_with_resistive_load": {"easy": 40, "frontier": 13, "medium": 23, "hard": 21}, "common_source_amplifier_with_resistive_load_pmos_input": {"medium": 42, "hard": 29, "easy": 43, "frontier": 27}, "common_source_resistive_degeneration_with_resistive_load": {"medium": 24, "frontier": 21, "easy": 13, "hard": 23}, "common_source_resistive_degeneration_with_resistive_load_pmos_input": {"easy": 47, "frontier": 47, "medium": 46, "hard": 32}, "common

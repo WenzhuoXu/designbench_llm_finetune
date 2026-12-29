@@ -1,0 +1,75 @@
+mpr1 records 73 ['A_abs_mean_by_cell', 'A_g', 'A_on_abs_mean', 'L_on', 'N', 'Z_PG', 'Z_anchor', 'Z_on', 'anchor_rows', 'cells', 'coef_abs', 'guided', 'guided_admission', 'off_share_max', 'omega', 'progress', 'ranges', 'rows_off', 'rows_on', 'scale', 'step', 'think_len', 'time', 'trajectories', 'u_error_groups', 'x_rms_by_cell']
+mpr1 N median 1.8511e+06, first-to-last range 1.6643e+06-2.0939e+06, n 73
+mpr1 Z_PG median 1.3554e+06, first-to-last range 1.15e+06-1.619e+06, n 73
+mpr1 Z_on median 1.3212e+06, first-to-last range 1.1226e+06-1.599e+06, n 73
+mpr1 A_on_abs_mean median 0.089921, first-to-last range 0.06916-0.13098, n 73
+mpr1 rows_on median 364, first-to-last range 334-418, n 73
+mpr1 rows_off median 13, first-to-last range 2-27, n 73
+mpr1 anchor_rows median 32, first-to-last range 32-32, n 73
+mpr1 Z_anchor {'T2pub': 34949.0, 'T3': 81615.0} {'T2pub': 'median 35337, first-to-last range 25352-55971, n 73', 'T3': 'median 79847, first-to-last range 61839-1.0862e+05, n 73'}
+   mpr1 actor/kl_coef median all 1 first quarter 1 last quarter 1
+   mpr1 actor/mpr/coef_off_T1pub_improve median all 15.671 first quarter 19.682 last quarter 22.238
+   mpr1 actor/mpr/coef_off_T1pub_repair median all 6.0908 first quarter 5.8426 last quarter 8.4438
+   mpr1 actor/mpr/coef_off_T4_improve median all 17.811 first quarter 10.917 last quarter 20.61
+   mpr1 actor/mpr/coef_off_T4_repair median all 20.947 first quarter 9.0787 last quarter 34.188
+   mpr1 actor/mpr/coef_on_T1pub_improve median all 230.2 first quarter 193.59 last quarter 286.47
+   mpr1 actor/mpr/coef_on_T1pub_repair median all 262.14 first quarter 300.29 last quarter 247.22
+   mpr1 actor/mpr/coef_on_T4_improve median all 985.59 first quarter 763.27 last quarter 1277.2
+   mpr1 actor/mpr/coef_on_T4_repair median all 1353.2 first quarter 1245.7 last quarter 1637.9
+   mpr1 actor/mpr/gather_s_max median all 3.8322 first quarter 1.9646 last quarter 6.7333
+   mpr1 actor/mpr/mu_dsum median all 7.9561 first quarter 7.907 last quarter 8.3635
+   mpr1 actor/mpr/mu_joined median all 0 first quarter 0 last quarter 0
+   mpr1 actor/mpr/mu_none median all 0 first quarter 0 last quarter 0
+   mpr1 actor/mpr/mu_open median all 0 first quarter 0 last quarter 0
+   mpr1 actor/mpr/mu_over_pi median all 0.092213 first quarter 0.093505 last quarter 0.090282
+   mpr1 actor/mpr/mu_tokens median all 21049 first quarter 20680 last quarter 21842
+   mpr1 actor/mpr/off_pi median all 0.13166 first quarter 0.093811 last quarter 0.14404
+   mpr1 mpr/admitted/T1pub|improve median all 1.5 first quarter 1 last quarter 2
+   mpr1 mpr/admitted/T1pub|repair median all 2 first quarter 2 last quarter 2
+   mpr1 mpr/admitted/T4|improve median all 3 first quarter 2 last quarter 2.5
+   mpr1 mpr/admitted/T4|repair median all 1.5 first quarter 1 last quarter 2
+   mpr1 mpr/off_share_max/T1pub|improve median all 0.12245 first quarter 0.19781 last quarter 0.15401
+   mpr1 mpr/off_share_max/T1pub|repair median all 0.049405 first quarter 0.058025 last quarter 0.057502
+   mpr1 mpr/off_share_max/T4|improve median all 0.035882 first quarter 0.034574 last quarter 0.03179
+   mpr1 mpr/off_share_max/T4|repair median all 0.032021 first quarter 0.013483 last quarter 0.041492
+   mpr1 mpr/sampler_carried_min median all 1 first quarter 1 last quarter 0.99999
+   mpr1 mpr/sampler_read_s median all 9.9028 first quarter 10.063 last quarter 10.772
+   mpr1 mpr/sampler_replicas median all 4 first quarter 4 last quarter 4
+   mpr1 mpr/sampler_rest_max median all 4.9646e-06 first quarter 4.9867e-06 last quarter 4.9646e-06
+   mpr1 mpr/visits/T1pub|improve median all 4 first quarter 4 last quarter 4
+   mpr1 mpr/visits/T1pub|repair median all 8 first quarter 8 last quarter 8
+   mpr1 mpr/visits/T4|improve median all 12 first quarter 12 last quarter 12
+   mpr1 mpr/visits/T4|repair median all 8 first quarter 8 last quarter 8
+   tlc17b actor/kl_coef median all 1 first quarter 1 last quarter 1
+   tlc17b actor/mpr/coef_off_T1pub_improve median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/coef_off_T1pub_repair median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/coef_off_T1s_repair median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/coef_off_T4_improve median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/coef_off_T4_repair median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/coef_on_T1pub_improve median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/coef_on_T1pub_repair median all 2024.9 first quarter 2270.8 last quarter 2006.8
+   tlc17b actor/mpr/coef_on_T1s_repair median all 684.39 first quarter 682.34 last quarter 743.55
+   tlc17b actor/mpr/coef_on_T4_improve median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/coef_on_T4_repair median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/gather_s_max median all 7.4163 first quarter 3.8788 last quarter 6.2398
+   tlc17b actor/mpr/mu_dsum median all 12.006 first quarter 12.365 last quarter 12.152
+   tlc17b actor/mpr/mu_joined median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/mu_none median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/mu_open median all 0 first quarter 0 last quarter 0
+   tlc17b actor/mpr/mu_over_pi median all 0.10135 first quarter 0.10029 last quarter 0.10092
+   tlc17b actor/mpr/mu_tokens median all 27922 first quarter 28855 last quarter 27994
+   tlc17b actor/mpr/off_pi median all 0 first quarter 0 last quarter 0
+   tlc17b mpr/sampler_carried_min median all 0.99999 first quarter 1 last quarter 0.99999
+   tlc17b mpr/sampler_read_s median all 10.057 first quarter 10.134 last quarter 10.216
+   tlc17b mpr/sampler_replicas median all 4 first quarter 4 last quarter 4
+   tlc17b mpr/sampler_rest_max median all 4.9692e-06 first quarter 4.9359e-06 last quarter 4.966e-06
+rs1k2 {'dopt/groups': 128.0, 'dopt/groups_with_signal': 99.0, 'dopt/cached_tokens_mean': 6619.61446, 'dopt/update_minutes': 27.60816, 'perf/total_num_tokens': 11144995.0} response tokens trained = rows x mean median 2.2395e+06, first-to-last range 1.8308e+06-2.7497e+06, n 17
+t4d1c {'dopt/groups': 63.0, 'dopt/groups_with_signal': 34.0, 'dopt/cached_tokens_mean': 3353.2437, 'dopt/update_minutes': 7.06097, 'perf/total_num_tokens': 2067429.0} response tokens trained = rows x mean median 4.415e+05, first-to-last range 2.1898e+05-5.6216e+05, n 21
+t4d1p {'dopt/groups': 64.0, 'dopt/groups_with_signal': 37.5, 'dopt/cached_tokens_mean': 3564.30113, 'dopt/update_minutes': 8.00057, 'perf/total_num_tokens': 2277566.5} response tokens trained = rows x mean median 5.5526e+05, first-to-last range 4.5114e+05-7.2373e+05, n 36
+pkb1 {'dopt/groups': 64.0, 'dopt/groups_with_signal': 49.0, 'dopt/cached_tokens_mean': 6002.57007, 'dopt/update_minutes': 30.02488, 'perf/total_num_tokens': 7127326.5} response tokens trained = rows x mean median 1.4564e+06, first-to-last range 1.2237e+06-1.6082e+06, n 18
+rs1k2 rollout_cache entries 1 ['gpg_step18.pt'] 0.8 GB
+t4d1c rollout_cache entries 1 ['gpg_step38.pt'] 0.3 GB
+t4d1p rollout_cache entries 1 ['gpg_step37.pt'] 0.4 GB
+pkb1 rollout_cache entries 1 ['gpg_step19.pt'] 1.5 GB
+mpr1 rollout_cache entries 1 ['gpg_step73.pt'] 1.9 GB
+tlc17b rollout_cache entries 1 ['gpg_step113.pt'] 0.6 GB
