@@ -57,4 +57,8 @@ Missing cells: none.
 
 - Destination: `gdrive:dopt_backup/xfer_rev1229/eb_fcr1g17` (the run folder, 329 MB) and `.../eb_fcr1g17_tables/` (both table files).
 - Method: `~/bin/gbk.sh`, which checks md5 per file and keeps the local copy.
-- Status: trace job 811862 (slurm-mcp j3883), pending at 17:08 on QOSMaxCpuPerUserLimit in cpuonly-debug. It runs when that limit frees.
+- Status: done. Trace job 811862 (slurm-mcp j3883) completed at 18:30:36.
+- Ledger rows in `~/gdrive_ledger.tsv`, all with md5 check ok and the local copy kept:
+  - run folder: 176 files, 366,607,089 bytes;
+  - md: 1 file;
+  - json: 1 file.
