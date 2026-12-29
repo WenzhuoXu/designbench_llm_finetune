@@ -1,0 +1,59 @@
+## AnalogGym
+Fan_SMC held-out | transistors 24, C 1, R 0 | signal: gm 9, C net050-vout
+Peng_ACBC held-out | transistors 27, C 2, R 0 | signal: gm 11, C net050-vout; net049-net1
+Peng_IAC held-out | transistors 34, C 2, R 1 | signal: gm 9, C net10-net4; vout-voutp
+Sau_CFCC held-out | transistors 24, C 1, R 0 | signal: gm 10, C net050-vout
+Alfio_RAFFC training | transistors 24, C 2, R 0 | signal: gm 9, C net013-net050; net050-vout
+HoiLee_AFFC training | transistors 30, C 2, R 0 | signal: gm 9, C net049-vout; net050-vout
+Leung_DFCFC1 training | transistors 26, C 2, R 0 | signal: gm 10, C net050-vout; net049-net1
+Leung_DFCFC2 training | transistors 26, C 2, R 0 | signal: gm 10, C net050-vout; net050-net2
+Leung_NMCF training | transistors 24, C 2, R 0 | signal: gm 9, C net049-vout; net050-vout
+Leung_NMCNR training | transistors 24, C 2, R 1 | signal: gm 8, C net044-net049; net044-net050
+Qu2017_AZC training | transistors 25, C 3, R 4 | signal: gm 17, C 0-net051; net063-vout; 0-net043
+Ramos_PFC training | transistors 24, C 2, R 0 | signal: gm 9, C net050-vout; net049-net050
+Yan_AZ training | transistors 21, C 2, R 3 | signal: gm 14, C 0-net051; net063-vout
+## LOADBench classes {'TwoStage': 44, 'Symmetrical': 8, 'ThreeStage': 18, 'OneStage': 31} netlists 101 without class []
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_10 | transistors 17, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_3 | transistors 17, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_4 | transistors 20, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_5 | transistors 18, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_6 | transistors 21, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_7 | transistors 14, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_8 | transistors 17, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_1_9 | transistors 18, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp1_2_1 | transistors 12, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp47_1_1 | transistors 23, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp47_1_10 | transistors 25, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp47_1_2 | transistors 25, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp47_2_1 | transistors 23, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc1 | transistors 23, C 2, R 0 | signal: gm 8, C outfirststage-outsecondstage; out-outfirststage
+SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2 | transistors 23, C 2, R 0 | signal: gm 9, C outfirststage-outsecondstage; out-outfirststage
+SimpleThreeStageOpAmp_SimpleOpAmp54_1_1 | transistors 24, C 2, R 0 | signal: gm 8, C 0-out; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp54_2_1 | transistors 24, C 2, R 0 | signal: gm 8, C 0-out; out-outsecondstage
+SimpleThreeStageOpAmp_SimpleOpAmp8_1_7 | transistors 12, C 2, R 0 | signal: gm 8, C out-outfirststage; out-outsecondstage
+## full LOADBench = held-out : none
+## full LOADBench = training : none
+   distinct LOADBench structures: 101 by class {'TwoStage': 44, 'Symmetrical': 8, 'ThreeStage': 18, 'OneStage': 31}
+   AnalogGym circuits equal to each other: none
+## signal path LOADBench = held-out : none
+## signal path LOADBench = training : [('SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2', 'Ramos_PFC')]
+   distinct LOADBench structures: 49 by class {'TwoStage': 18, 'Symmetrical': 6, 'ThreeStage': 11, 'OneStage': 14}
+   AnalogGym circuits equal to each other: [('HoiLee_AFFC', 'Leung_NMCF')]
+## signal path, nmos/pmos ignored LOADBench = held-out : none
+## signal path, nmos/pmos ignored LOADBench = training : [('SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2', 'Ramos_PFC')]
+   distinct LOADBench structures: 19 by class {'TwoStage': 7, 'Symmetrical': 4, 'ThreeStage': 4, 'OneStage': 4}
+   AnalogGym circuits equal to each other: [('HoiLee_AFFC', 'Leung_NMCF')]
+## transconductor skeleton (no C, R; nmos/pmos ignored)
+Fan_SMC : ['SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2'] | AnalogGym: ['Peng_IAC', 'HoiLee_AFFC', 'Leung_NMCF', 'Ramos_PFC']
+Peng_ACBC : none | AnalogGym: none
+Peng_IAC : ['SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2'] | AnalogGym: ['Fan_SMC', 'HoiLee_AFFC', 'Leung_NMCF', 'Ramos_PFC']
+Sau_CFCC : none | AnalogGym: none
+Alfio_RAFFC : none | AnalogGym: none
+HoiLee_AFFC : ['SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2'] | AnalogGym: ['Fan_SMC', 'Peng_IAC', 'Leung_NMCF', 'Ramos_PFC']
+Leung_DFCFC1 : none | AnalogGym: none
+Leung_DFCFC2 : none | AnalogGym: none
+Leung_NMCF : ['SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2'] | AnalogGym: ['Fan_SMC', 'Peng_IAC', 'HoiLee_AFFC', 'Ramos_PFC']
+Leung_NMCNR : ['SimpleThreeStageOpAmp_SimpleOpAmp1_1_10', 'SimpleThreeStageOpAmp_SimpleOpAmp1_1_3', 'SimpleThreeStageOpAmp_SimpleOpAmp1_1_4', 'SimpleThreeStageOpAmp_SimpleOpAmp1_1_5', 'SimpleThreeStageOpAmp_SimpleOpAmp1_1_6', 'SimpleThreeStageOpAmp_SimpleOpAmp1_1_7', 'SimpleThreeStageOpAmp_SimpleOpAmp1_1_8', 'SimpleThreeStageOpAmp_SimpleOpAmp1_1_9', 'SimpleThreeStageOpAmp_SimpleOpAmp1_2_1', 'SimpleThreeStageOpAmp_SimpleOpAmp47_1_1', 'SimpleThreeStageOpAmp_SimpleOpAmp47_1_10', 'SimpleThreeStageOpAmp_SimpleOpAmp47_1_2', 'SimpleThreeStageOpAmp_SimpleOpAmp47_2_1', 'SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc1', 'SimpleThreeStageOpAmp_SimpleOpAmp54_1_1', 'SimpleThreeStageOpAmp_SimpleOpAmp54_2_1', 'SimpleThreeStageOpAmp_SimpleOpAmp8_1_7'] | AnalogGym: none
+Qu2017_AZC : none | AnalogGym: none
+Ramos_PFC : ['SimpleThreeStageOpAmp_SimpleOpAmp47_2_pfc2'] | AnalogGym: ['Fan_SMC', 'Peng_IAC', 'HoiLee_AFFC', 'Leung_NMCF']
+Yan_AZ : none | AnalogGym: none

@@ -1,0 +1,52 @@
+## lab27s8 Sau_CFCC
+s0 no; fewest unmet 3 first at call 17 readings there 20 budget 1 lost 1 non-settling 10/37 {'PM_min': '3.985/45', 'PSRR_pos': '-56.79/-60', 'vos_abs': '0.8478/0.5'} depth 21
+s1 no; fewest unmet 3 first at call 10 readings there 12 budget 0 lost 0 non-settling 22/40 {'PM_max': '97.12/90', 'Ts': '1e+09/1', 'vos_abs': '0.6524/0.5'} depth 8
+s10 no; fewest unmet 3 first at call 39 readings there 2 budget 1 lost 0 non-settling 40/40 {'PM_max': '145.3/90', 'Ts': '1e+09/1', 'vos_abs': '0.7091/0.5'} depth 17
+s11 no; fewest unmet 4 first at call 20 readings there 18 budget 0 lost 0 non-settling 15/40 {'PM_max': '98.26/90', 'PSRR_pos': '-55.04/-60', 'PSRR_neg': '-58.22/-60', 'vos_abs': '2.119/0.5'} depth 24
+s12 no; fewest unmet 3 first at call 24 readings there 7 budget 1 lost 0 non-settling 34/40 {'PM_min': '-79.42/45', 'Ts': '1e+09/1', 'vos_abs': '0.9022/0.5'} depth 12
+s13 no; fewest unmet 2 first at call 33 readings there 1 budget 3 lost 0 non-settling 35/39 {'Ts': '1e+09/1', 'vos_abs': '0.6553/0.5'} depth 5
+s14 no; fewest unmet 2 first at call 28 readings there 4 budget 0 lost 0 non-settling 38/40 {'Ts': '1e+09/1', 'vos_abs': '0.6622/0.5'} depth 7
+s15 no; fewest unmet 2 first at call 19 readings there 15 budget 0 lost 0 non-settling 18/40 {'PM_max': '96.26/90', 'Ts': '1e+09/1'} depth 16
+s16 no; fewest unmet 2 first at call 30 readings there 5 budget 0 lost 0 non-settling 22/40 {'Ts': '1.027/1', 'vos_abs': '0.8147/0.5'} depth 14
+s17 FEASIBLE call 37 q40 0.811 S 0.300 budget 1 parent unmet {'PM_max': '90.22/90'} | last action SET_CC(CAPACITOR_0, 7.2)
+     path c0[8]design0 -> c1[7]SET_CC(CAPACITOR_0, 10.0) -> c2[6]SET_CC(CAPACITOR_0, 6.0) -> c3[5]SET_M(gm1_PMOS, 8) -> c4[5]SET_M(gm1_PMOS, 16) -> c6[6]SET_M(gm1_PMOS, 100) -> c7[5]SET_CC(CAPACITOR_0, 25.0) -> c8[5]SET_CC(CAPACITOR_0, 20.0) -> c9[5]SET_CC(CAPACITOR_0, 12.0) -> c10[5]SET_CC(CAPACITOR_0, 10.0) -> c11[5]SET_CC(CAPACITOR_0, 11.0) -> c13[4]SET_W(gm1_PMOS, 5.0) -> c15[4]SET_CC(CAPACITOR_0, 23.0) -> c16[4]BUNDLE[SET_W(gm1_PMOS, 10.0); SET_CC(CAPACITOR_0, 30.0)] -> c17[4]SET_CC(CAPACITOR_0, 9.0) -> c18[4]SET_CC(CAPACITOR_0, 20.0) -> c19[4]SET_CC(CAPACITOR_0, 14.0) -> c20[4]SET_CC(CAPACITOR_0, 11.0) -> c21[4]SET_CC(CAPACITOR_0, 13.0) -> c23[3]BUNDLE[SET_M(gmf1_PMOS, 8); SET_M(gmf2_PMOS, 8)] -> c26[3]BUNDLE[SET_M(gmf1_PMOS, 12); SET_M(gmf2_PMOS, 12)] -> c28[3]SET_M(gmc_NMOS, 16) -> c29[3]BUNDLE[SET_M(gmf1_PMOS, 16); SET_M(gmf2_PMOS, 16)] -> c30[2]SET_CC(CAPACITOR_0, 11.0) -> c33[2]SET_CC(CAPACITOR_0, 10.0) -> c34[3]SET_CC(CAPACITOR_0, 5.0) -> c35[1]BUNDLE[SET_M(gmf1_PMOS, 20); SET_M(gmf2_PMOS, 20); SET_CC(CAPACITOR_0, 8.0)] -> c36[1]SET_CC(CAPACITOR_0, 7.5) -> c37[0]SET_CC(CAPACITOR_0, 7.2)
+s18 no; fewest unmet 4 first at call 34 readings there 1 budget 0 lost 0 non-settling 35/40 {'Ts': '200/1', 'PSRR_pos': '-46.06/-60', 'CMRR': '-47.8/-60', 'vos_abs': '1.419/0.5'} depth 8
+s19 no; fewest unmet 2 first at call 27 readings there 4 budget 0 lost 0 non-settling 38/39 {'PM_max': '109.8/90', 'Ts': '1e+09/1'} depth 16
+s2 no; fewest unmet 2 first at call 13 readings there 4 budget 1 lost 0 non-settling 11/40 {'PM_max': '99.74/90', 'vos_abs': '0.6567/0.5'} depth 16
+s20 no; fewest unmet 2 first at call 19 readings there 13 budget 1 lost 1 non-settling 33/39 {'PM_max': '139.6/90', 'Ts': '1e+09/1'} depth 24
+s3 no; fewest unmet 1 first at call 31 readings there 4 budget 0 lost 0 non-settling 10/40 {'vos_abs': '1.03/0.5'} depth 18
+s4 no; fewest unmet 2 first at call 31 readings there 3 budget 1 lost 0 non-settling 40/40 {'PM_min': '-108.7/45', 'Ts': '1e+09/1'} depth 7
+s5 no; fewest unmet 2 first at call 28 readings there 8 budget 0 lost 0 non-settling 10/40 {'PM_max': '95.64/90', 'vos_abs': '1.118/0.5'} depth 23
+s6 no; fewest unmet 4 first at call 31 readings there 10 budget 0 lost 0 non-settling 33/40 {'PM_min': '36.59/45', 'Ts': '1e+09/1', 'PSRR_pos': '-56.78/-60', 'vos_abs': '2.548/0.5'} depth 12
+s7 no; fewest unmet 3 first at call 34 readings there 2 budget 0 lost 0 non-settling 3/40 {'PM_max': '98.34/90', 'PSRR_pos': '-58/-60', 'vos_abs': '0.753/0.5'} depth 4
+s8 no; fewest unmet 1 first at call 39 readings there 1 budget 1 lost 1 non-settling 39/40 {'Ts': '1e+09/1'} depth 13
+s9 no; fewest unmet 3 first at call 16 readings there 16 budget 0 lost 0 non-settling 40/40 {'PM_min': '-42.62/45', 'Ts': '1e+09/1', 'vos_abs': '0.5087/0.5'} depth 14
+   mean by outcome feasible n 1 budget-ended 1.00 non-settling share 0.15 refused 0.00 revisit 1.00
+   mean by outcome infeasible n 20 budget-ended 0.50 non-settling share 0.66 refused 0.20 revisit 1.15
+   verbs before the crossing (or all): [('SET_CC', 436), ('SET_M', 353), ('SET_W', 277), ('BUNDLE[SET_W', 121), ('BUNDLE[SET_M', 89), ('SET_BIAS', 87), ('SET_L', 75), ('BUNDLE[SET_BIAS', 30), ('BUNDLE[SET_CC', 19), ('BUNDLE[SET_L', 12)]
+## rs1k2 Sau_CFCC
+s0 no; fewest unmet 2 first at call 8 readings there 17 budget 0 lost 0 non-settling 36/39 {'PM_max': '99.22/90', 'Ts': '1e+09/1'} depth 25
+s1 no; fewest unmet 1 first at call 39 readings there 1 budget 1 lost 0 non-settling 14/40 {'PM_min': '-55.4/45'} depth 14
+s10 no; fewest unmet 2 first at call 9 readings there 25 budget 0 lost 0 non-settling 37/40 {'PM_max': '99.42/90', 'Ts': '1e+09/1'} depth 8
+s11 no; fewest unmet 2 first at call 10 readings there 6 budget 4 lost 1 non-settling 39/39 {'PM_max': '104.7/90', 'Ts': '1e+09/1'} depth 11
+s12 no; fewest unmet 2 first at call 10 readings there 15 budget 4 lost 0 non-settling 40/40 {'PM_max': '102.6/90', 'Ts': '1e+09/1'} depth 10
+s13 no; fewest unmet 3 first at call 27 readings there 4 budget 1 lost 0 non-settling 33/39 {'PM_min': '-107.2/45', 'Ts': '1e+09/1', 'vos_abs': '0.8181/0.5'} depth 8
+s14 no; fewest unmet 2 first at call 17 readings there 16 budget 10 lost 2 non-settling 36/39 {'PM_min': '-78.86/45', 'Ts': '1e+09/1'} depth 11
+s15 no; fewest unmet 1 first at call 18 readings there 19 budget 2 lost 0 non-settling 2/40 {'PM_max': '91.71/90'} depth 22
+s16 no; fewest unmet 5 first at call 6 readings there 32 budget 0 lost 0 non-settling 6/40 {'PM_max': '101.7/90', 'PSRR_pos': '-52.18/-60', 'PSRR_neg': '-57.06/-60', 'CMRR': '-59.49/-60', 'vos_abs': '1.313/0.5'} depth 15
+s17 no; fewest unmet 2 first at call 16 readings there 5 budget 7 lost 0 non-settling 13/40 {'PM_min': '-144.7/45', 'vos_abs': '1.028/0.5'} depth 9
+s18 no; fewest unmet 1 first at call 34 readings there 1 budget 2 lost 0 non-settling 29/40 {'Ts': '1e+09/1'} depth 15
+s19 no; fewest unmet 1 first at call 33 readings there 1 budget 0 lost 0 non-settling 17/40 {'Ts': '1e+09/1'} depth 14
+s2 no; fewest unmet 3 first at call 21 readings there 11 budget 2 lost 0 non-settling 39/40 {'PM_max': '94.23/90', 'Ts': '1e+09/1', 'vos_abs': '0.7515/0.5'} depth 12
+s20 no; fewest unmet 2 first at call 29 readings there 4 budget 4 lost 0 non-settling 39/39 {'PM_max': '106.7/90', 'Ts': '1e+09/1'} depth 12
+s3 FEASIBLE call 39 q40 0.855 S 0.285 budget 1 parent unmet {'PM_max': '92.85/90'} | last action SET_L(gm1_PMOS, 0.9)
+     path c0[8]design0 -> c1[7]BUNDLE[SET_CC(CAPACITOR_0, 20.0)] -> c3[6]SET_CC(CAPACITOR_0, 8.0) -> c4[5]SET_W(gm1_PMOS, 5.0) -> c5[5]BUNDLE[SET_W(gm1_PMOS, 10.0); SET_M(gm1_PMOS, 8)] -> c6[5]SET_CC(CAPACITOR_0, 25.0) -> c7[5]SET_CC(CAPACITOR_0, 20.0) -> c8[5]BUNDLE[SET_M(gm1_PMOS, 40); SET_CC(CAPACITOR_0, 17.0)] -> c9[4]BUNDLE[SET_M(gm1_PMOS, 100); SET_CC(CAPACITOR_0, 14.0)] -> c10[3]BUNDLE[SET_W(gmc_NMOS, 10.0); SET_M(gmc_NMOS, 40)] -> c11[2]BUNDLE[SET_M(gmc_NMOS, 20); SET_W(gmc_NMOS, 5.0); SET_CC(CAPACITOR_0, 12.0)] -> c17[2]SET_L(gm1_PMOS, 0.5) -> c20[2]SET_CC(CAPACITOR_0, 10.0) -> c22[2]SET_CC(CAPACITOR_0, 14.0) -> c26[2]BUNDLE[SET_W(gmf1_PMOS, 5.0); SET_M(gmf1_PMOS, 20); SET_W(gmf2_PMOS, 5.0); SET_M(gmf2_PMOS, 20)] -> c27[1]BUNDLE[SET_W(gmf1_PMOS, 2.0); SET_M(gmf1_PMOS, 10); SET_W(gmf2_PMOS, 2.0); SET_M(gmf2_PMOS, 10)] -> c29[1]SET_CC(CAPACITOR_0, 11.0) -> c30[1]SET_CC(CAPACITOR_0, 9.0) -> c32[1]SET_CC(CAPACITOR_0, 8.0) -> c33[1]SET_CC(CAPACITOR_0, 7.0) -> c34[1]SET_CC(CAPACITOR_0, 6.0) -> c36[1]SET_M(gm3_NMOS, 3) -> c39[0]SET_L(gm1_PMOS, 0.9)
+s4 no; fewest unmet 2 first at call 9 readings there 7 budget 4 lost 0 non-settling 17/40 {'PM_max': '98.36/90', 'Ts': '1e+09/1'} depth 9
+s5 no; fewest unmet 2 first at call 33 readings there 1 budget 2 lost 0 non-settling 35/40 {'Ts': '1e+09/1', 'vos_abs': '0.614/0.5'} depth 7
+s6 no; fewest unmet 3 first at call 26 readings there 9 budget 3 lost 0 non-settling 36/40 {'PM_max': '103.1/90', 'Ts': '1e+09/1', 'vos_abs': '0.7782/0.5'} depth 13
+s7 no; fewest unmet 2 first at call 13 readings there 8 budget 5 lost 1 non-settling 12/39 {'PM_max': '95.16/90', 'Ts': '1e+09/1'} depth 12
+s8 no; fewest unmet 2 first at call 14 readings there 20 budget 4 lost 1 non-settling 11/40 {'PM_max': '96.84/90', 'Ts': '200/1'} depth 10
+s9 no; fewest unmet 1 first at call 20 readings there 10 budget 1 lost 0 non-settling 34/40 {'Ts': '1e+09/1'} depth 16
+   mean by outcome feasible n 1 budget-ended 1.00 non-settling share 0.33 refused 0.00 revisit 2.00
+   mean by outcome infeasible n 20 budget-ended 2.80 non-settling share 0.66 refused 0.25 revisit 0.80
+   verbs before the crossing (or all): [('SET_M', 456), ('SET_CC', 384), ('SET_W', 257), ('BUNDLE[SET_M', 162), ('SET_L', 140), ('BUNDLE[SET_W', 102), ('SET_BIAS', 86), ('BUNDLE[SET_CC', 39), ('BUNDLE[SET_L', 32), ('BUNDLE[SET_BIAS', 24)]

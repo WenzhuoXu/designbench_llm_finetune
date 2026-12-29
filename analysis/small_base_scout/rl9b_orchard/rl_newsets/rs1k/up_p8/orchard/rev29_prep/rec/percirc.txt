@@ -1,0 +1,30 @@
+## pair3_lab27s8_vs_cs3_T1pub.md
+T1pub_Fan_SMC    n 21 d -0.012 (0.024) a -0.014 (0.023) b +0.001 (0.002) | a from seeds both crossed -0.014 (n 21, median calls arm / ref 14 / 14, arm earlier 7 later 12), one crossed +0.000 (n 0)
+T1pub_Peng_ACBC  n 21 d +0.109 (0.042) a +0.106 (0.038) b +0.003 (0.009) | a from seeds both crossed +0.051 (n 18, median calls arm / ref 18.5 / 26.5, arm earlier 11 later 7), one crossed +0.055 (n 3)
+T1pub_Peng_IAC   n 21 d +0.100 (0.044) a +0.088 (0.039) b +0.012 (0.019) | a from seeds both crossed +0.053 (n 20, median calls arm / ref 10.0 / 13.5, arm earlier 12 later 8), one crossed +0.036 (n 1)
+T1pub_Sau_CFCC   n 21 d +0.014 (0.014) a +0.014 (0.014) b +0.000 (0.000) | a from seeds both crossed +0.000 (n 0, median calls arm / ref None / None, arm earlier 0 later 0), one crossed +0.014 (n 1)
+mean of circuits: d +0.0526 a +0.0487 b +0.0039 | a both crossed +0.0225, one crossed +0.0262
+## pair3_rs1k2_vs_lab27s8_T1pub.md
+T1pub_Fan_SMC    n 21 d +0.029 (0.030) a +0.028 (0.029) b +0.001 (0.004) | a from seeds both crossed +0.048 (n 20, median calls arm / ref 8.5 / 14.5, arm earlier 13 later 7), one crossed -0.020 (n 1)
+T1pub_Peng_ACBC  n 21 d -0.031 (0.038) a -0.014 (0.036) b -0.017 (0.008) | a from seeds both crossed +0.008 (n 20, median calls arm / ref 19.0 / 18.5, arm earlier 11 later 8), one crossed -0.022 (n 1)
+T1pub_Peng_IAC   n 21 d +0.079 (0.026) a +0.015 (0.013) b +0.064 (0.024) | a from seeds both crossed +0.015 (n 21, median calls arm / ref 9 / 10, arm earlier 13 later 8), one crossed +0.000 (n 0)
+T1pub_Sau_CFCC   n 21 d -0.001 (0.020) a -0.001 (0.020) b +0.000 (0.000) | a from seeds both crossed +0.000 (n 0, median calls arm / ref None / None, arm earlier 0 later 0), one crossed -0.001 (n 2)
+mean of circuits: d +0.0190 a +0.0071 b +0.0120 | a both crossed +0.0177, one crossed -0.0106
+## pair3_fcr1g17_vs_rs1k2_T1pub.md
+T1pub_Fan_SMC    n 21 d +0.009 (0.035) a +0.010 (0.035) b -0.000 (0.004) | a from seeds both crossed +0.009 (n 19, median calls arm / ref 7 / 9, arm earlier 11 later 7), one crossed +0.001 (n 2)
+T1pub_Peng_ACBC  n 21 d -0.044 (0.049) a -0.048 (0.046) b +0.004 (0.007) | a from seeds both crossed -0.006 (n 17, median calls arm / ref 17 / 19, arm earlier 8 later 9), one crossed -0.042 (n 4)
+T1pub_Peng_IAC   n 21 d -0.021 (0.025) a -0.019 (0.018) b -0.001 (0.019) | a from seeds both crossed -0.019 (n 21, median calls arm / ref 10 / 9, arm earlier 9 later 10), one crossed +0.000 (n 0)
+T1pub_Sau_CFCC   n 21 d +0.162 (0.065) a +0.162 (0.065) b +0.000 (0.000) | a from seeds both crossed +0.000 (n 0, median calls arm / ref None / None, arm earlier 0 later 0), one crossed +0.162 (n 8)
+mean of circuits: d +0.0268 a +0.0262 b +0.0006 | a both crossed -0.0040, one crossed +0.0302
+## pair3_fcr1g17_vs_lab27s8_T1pub.md
+T1pub_Fan_SMC    n 21 d +0.038 (0.035) a +0.036 (0.035) b +0.002 (0.003) | a from seeds both crossed +0.060 (n 20, median calls arm / ref 7.0 / 14.5, arm earlier 17 later 3), one crossed -0.024 (n 1)
+T1pub_Peng_ACBC  n 21 d -0.075 (0.041) a -0.068 (0.040) b -0.006 (0.006) | a from seeds both crossed -0.009 (n 18, median calls arm / ref 18.0 / 18.0, arm earlier 8 later 9), one crossed -0.059 (n 3)
+T1pub_Peng_IAC   n 21 d +0.058 (0.030) a -0.003 (0.019) b +0.061 (0.020) | a from seeds both crossed -0.003 (n 21, median calls arm / ref 10 / 10, arm earlier 7 later 9), one crossed +0.000 (n 0)
+T1pub_Sau_CFCC   n 21 d +0.162 (0.065) a +0.162 (0.065) b +0.000 (0.000) | a from seeds both crossed +0.000 (n 0, median calls arm / ref None / None, arm earlier 0 later 0), one crossed +0.162 (n 8)
+mean of circuits: d +0.0459 a +0.0316 b +0.0142 | a both crossed +0.0120, one crossed +0.0196
+## pair3_fcr1g17_vs_cs3_T1pub.md
+T1pub_Fan_SMC    n 21 d +0.026 (0.032) a +0.024 (0.031) b +0.002 (0.002) | a from seeds both crossed +0.045 (n 20, median calls arm / ref 7.0 / 14.5, arm earlier 12 later 6), one crossed -0.021 (n 1)
+T1pub_Peng_ACBC  n 21 d +0.034 (0.059) a +0.040 (0.057) b -0.007 (0.008) | a from seeds both crossed +0.036 (n 15, median calls arm / ref 19 / 28, arm earlier 12 later 3), one crossed +0.005 (n 6)
+T1pub_Peng_IAC   n 21 d +0.158 (0.041) a +0.092 (0.040) b +0.066 (0.017) | a from seeds both crossed +0.055 (n 20, median calls arm / ref 9.5 / 13.5, arm earlier 15 later 4), one crossed +0.037 (n 1)
+T1pub_Sau_CFCC   n 21 d +0.176 (0.062) a +0.176 (0.062) b +0.000 (0.000) | a from seeds both crossed +0.000 (n 0, median calls arm / ref None / None, arm earlier 0 later 0), one crossed +0.176 (n 7)
+mean of circuits: d +0.0984 a +0.0830 b +0.0154 | a both crossed +0.0337, one crossed +0.0493
