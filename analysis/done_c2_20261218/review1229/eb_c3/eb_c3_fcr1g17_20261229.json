@@ -1,0 +1,3760 @@
+{
+ "lines": {
+  "base9b": "eb_base/episodes/base_qwen35_9b",
+  "cs3": "eb_cs3/episodes/cs3_qwen35_9b",
+  "fcr1g17": "eb_fcr1g17/episodes/fcr1_qwen35_9b_g17"
+ },
+ "summary": {
+  "base9b": {
+   "beams2d": {
+    "episodes": 30,
+    "conditions": 10,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "S40": 0.6498576312216783,
+    "se_conditions": 0.038268131300190106,
+    "se_seeds": 0.011022086016161503,
+    "per_seed": {
+     "0": 0.627990820525324,
+     "1": 0.6583742033277104,
+     "2": 0.6632078698120009
+    },
+    "feasible40": 30,
+    "format_error_rate": 0.027418126428027417,
+    "think_budget_rate": 0.009900990099009901,
+    "decisions": 1313
+   },
+   "heatconduction2d": {
+    "episodes": 30,
+    "conditions": 10,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "S40": 0.6742255127713386,
+    "se_conditions": 0.02986704758012111,
+    "se_seeds": 0.022074781205211468,
+    "per_seed": {
+     "0": 0.6881619545644754,
+     "1": 0.7035370326178318,
+     "2": 0.6309775511317088
+    },
+    "feasible40": 30,
+    "format_error_rate": 0.059322033898305086,
+    "think_budget_rate": 0.0030816640986132513,
+    "decisions": 1298
+   },
+   "mean2": {
+    "S40": 0.6620415719965085,
+    "se_conditions": 0.02427184791256018,
+    "se_seeds": 0.009974402937943428,
+    "feasible40": 60,
+    "episodes": 60,
+    "format_error_rate": 0.043278437380314054,
+    "think_budget_rate": 0.0065109153581003444
+   }
+  },
+  "cs3": {
+   "beams2d": {
+    "episodes": 30,
+    "conditions": 10,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "S40": 0.7690668460106281,
+    "se_conditions": 0.03348211061816871,
+    "se_seeds": 0.02290946553547167,
+    "per_seed": {
+     "0": 0.7817723654594558,
+     "1": 0.8008383327051863,
+     "2": 0.7245898398672426
+    },
+    "feasible40": 30,
+    "format_error_rate": 0.024205748865355523,
+    "think_budget_rate": 0.11951588502269289,
+    "decisions": 1322
+   },
+   "heatconduction2d": {
+    "episodes": 30,
+    "conditions": 10,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "S40": 0.6608732314569916,
+    "se_conditions": 0.02587766160771621,
+    "se_seeds": 0.011800122721401705,
+    "per_seed": {
+     "0": 0.6372937756228685,
+     "1": 0.6735206514198372,
+     "2": 0.6718052673282691
+    },
+    "feasible40": 30,
+    "format_error_rate": 0.002894356005788712,
+    "think_budget_rate": 0.04052098408104197,
+    "decisions": 1382
+   },
+   "mean2": {
+    "S40": 0.7149700387338098,
+    "se_conditions": 0.021158361832445557,
+    "se_seeds": 0.011576820936155172,
+    "feasible40": 60,
+    "episodes": 60,
+    "format_error_rate": 0.013313609467455622,
+    "think_budget_rate": 0.07914201183431953
+   }
+  },
+  "fcr1g17": {
+   "beams2d": {
+    "episodes": 30,
+    "conditions": 10,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "S40": 0.7428737587862853,
+    "se_conditions": 0.027028878472045062,
+    "se_seeds": 0.023916073591787507,
+    "per_seed": {
+     "0": 0.6969210885815018,
+     "1": 0.75435227653358,
+     "2": 0.7773479112437747
+    },
+    "feasible40": 30,
+    "format_error_rate": 0.008178438661710037,
+    "think_budget_rate": 0.1412639405204461,
+    "decisions": 1345
+   },
+   "heatconduction2d": {
+    "episodes": 30,
+    "conditions": 10,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "S40": 0.6698502428105486,
+    "se_conditions": 0.029726669073864898,
+    "se_seeds": 0.02032063410281179,
+    "per_seed": {
+     "0": 0.6299077460756488,
+     "1": 0.6963201238771104,
+     "2": 0.6833228584788863
+    },
+    "feasible40": 30,
+    "format_error_rate": 0.0069498069498069494,
+    "think_budget_rate": 0.06177606177606178,
+    "decisions": 1295
+   },
+   "mean2": {
+    "S40": 0.7063620007984169,
+    "se_conditions": 0.02008877252150848,
+    "se_seeds": 0.02152223002874334,
+    "feasible40": 60,
+    "episodes": 60,
+    "format_error_rate": 0.007575757575757576,
+    "think_budget_rate": 0.10227272727272728
+   }
+  }
+ },
+ "pairs": {
+  "fcr1g17 - cs3": {
+   "beams2d": {
+    "n": 30,
+    "d": -0.02619308722434275,
+    "se_conditions": 0.0243468290333518,
+    "se_seeds": 0.04099974237023566,
+    "per_seed": {
+     "0": -0.08485127687795413,
+     "1": -0.04648605617160647,
+     "2": 0.05275807137653236
+    },
+    "wins_ties_losses_by_condition": [
+     4,
+     0,
+     6
+    ]
+   },
+   "heatconduction2d": {
+    "n": 30,
+    "d": 0.0089770113535569,
+    "se_conditions": 0.017901921456827476,
+    "se_seeds": 0.008805907905013493,
+    "per_seed": {
+     "0": -0.007386029547219797,
+     "1": 0.022799472457273297,
+     "2": 0.011517591150617202
+    },
+    "wins_ties_losses_by_condition": [
+     7,
+     0,
+     3
+    ]
+   },
+   "mean2": {
+    "d": -0.008608037935392925,
+    "se_conditions": 0.015109987391007993,
+    "se_seeds": 0.022648542937649802
+   }
+  },
+  "fcr1g17 - base9b": {
+   "beams2d": {
+    "n": 30,
+    "d": 0.09301612756460707,
+    "se_conditions": 0.018164566208341976,
+    "se_seeds": 0.013134696337747812,
+    "per_seed": {
+     "0": 0.06893026805617777,
+     "1": 0.09597807320586946,
+     "2": 0.114140041431774
+    },
+    "wins_ties_losses_by_condition": [
+     9,
+     0,
+     1
+    ]
+   },
+   "heatconduction2d": {
+    "n": 30,
+    "d": -0.004375269960790248,
+    "se_conditions": 0.02631827244413262,
+    "se_seeds": 0.03195892889843846,
+    "per_seed": {
+     "0": -0.05825420848882672,
+     "1": -0.007216908740721362,
+     "2": 0.052345307347177336
+    },
+    "wins_ties_losses_by_condition": [
+     5,
+     0,
+     5
+    ]
+   },
+   "mean2": {
+    "d": 0.04432042880190841,
+    "se_conditions": 0.01598908166516162,
+    "se_seeds": 0.022489153879262345
+   }
+  },
+  "cs3 - base9b": {
+   "beams2d": {
+    "n": 30,
+    "d": 0.11920921478894984,
+    "se_conditions": 0.03556126953259536,
+    "se_seeds": 0.029097615302286918,
+    "per_seed": {
+     "0": 0.15378154493413193,
+     "1": 0.14246412937747593,
+     "2": 0.061381970055241666
+    },
+    "wins_ties_losses_by_condition": [
+     9,
+     0,
+     1
+    ]
+   },
+   "heatconduction2d": {
+    "n": 30,
+    "d": -0.013352281314347148,
+    "se_conditions": 0.025021778434323877,
+    "se_seeds": 0.02775069647772567,
+    "per_seed": {
+     "0": -0.050868178941606924,
+     "1": -0.030016381197994657,
+     "2": 0.040827716196560136
+    },
+    "wins_ties_losses_by_condition": [
+     4,
+     0,
+     6
+    ]
+   },
+   "mean2": {
+    "d": 0.052928466737301345,
+    "se_conditions": 0.021741051531528385,
+    "se_seeds": 0.0016508311076017862
+   }
+  }
+ },
+ "episodes": {
+  "base9b": [
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 0,
+    "S40": 0.5533639301785062,
+    "S20": 0.5340161236400068,
+    "q40": 0.5723435278221367,
+    "feasible40": true,
+    "objective40": 3484.0912737644576,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 1,
+    "S40": 0.5760748668220248,
+    "S20": 0.5544586442429282,
+    "q40": 0.5976910894011218,
+    "feasible40": true,
+    "objective40": 3281.030277639935,
+    "decisions": 43,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "refused": 2,
+     "solve": 38,
+     "revisit": 3
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 2,
+    "S40": 0.5513048310162404,
+    "S20": 0.5278887837732874,
+    "q40": 0.5730521788148756,
+    "feasible40": true,
+    "objective40": 3478.4142236844423,
+    "decisions": 41,
+    "malformed": 3,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 3,
+     "solve": 37,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 0,
+    "S40": 0.6255911234409978,
+    "S20": 0.567164280960307,
+    "q40": 0.6668623536991823,
+    "feasible40": true,
+    "objective40": 2621.6421533414177,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 1,
+    "S40": 0.6010311573620076,
+    "S20": 0.5759045105343041,
+    "q40": 0.6254526127855637,
+    "feasible40": true,
+    "objective40": 2922.5592544480724,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "refused": 3,
+     "solve": 37,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 2,
+    "S40": 0.6464508579624242,
+    "S20": 0.5840797656968051,
+    "q40": 0.7065167485298558,
+    "feasible40": true,
+    "objective40": 2333.4808348855327,
+    "decisions": 41,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 0,
+    "S40": 0.8271756463419024,
+    "S20": 0.7468421250881787,
+    "q40": 0.9081914866277383,
+    "feasible40": true,
+    "objective40": 136.73329033484873,
+    "decisions": 41,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 1,
+    "S40": 0.6701123628410806,
+    "S20": 0.6570831731108394,
+    "q40": 0.6830814005845083,
+    "feasible40": true,
+    "objective40": 421.4990804619115,
+    "decisions": 47,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 7
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 2,
+    "S40": 0.6356109572649693,
+    "S20": 0.5854426422761397,
+    "q40": 0.6897802509099943,
+    "feasible40": true,
+    "objective40": 413.0249892321049,
+    "decisions": 41,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 1,
+     "malformed": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 0,
+    "S40": 0.9998150018330278,
+    "S20": 0.9998150018330278,
+    "q40": 0.9998150018330278,
+    "feasible40": true,
+    "objective40": 20.534504359285343,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 1,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 1,
+    "S40": 0.8961837254417573,
+    "S20": 0.7815889821779997,
+    "q40": 0.9955450187841299,
+    "feasible40": true,
+    "objective40": 36.75429079056901,
+    "decisions": 64,
+    "malformed": 2,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "refused": 3,
+     "solve": 35,
+     "revisit": 24,
+     "malformed": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 2,
+    "S40": 0.9859555869420351,
+    "S20": 0.9756522369547835,
+    "q40": 0.996258936929286,
+    "feasible40": true,
+    "objective40": 34.0424299444614,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 0,
+    "S40": 0.546758430412094,
+    "S20": 0.5,
+    "q40": 0.5793556681573824,
+    "feasible40": true,
+    "objective40": 3493.2156752524293,
+    "decisions": 42,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 2,
+     "refused": 1,
+     "malformed": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 1,
+    "S40": 0.5822379547542764,
+    "S20": 0.5619104618274552,
+    "q40": 0.6115750902130658,
+    "feasible40": true,
+    "objective40": 3248.746574054805,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 2,
+    "S40": 0.7366063105237557,
+    "S20": 0.7220362967007212,
+    "q40": 0.7511763243467897,
+    "feasible40": true,
+    "objective40": 2189.503854686085,
+    "decisions": 41,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 0,
+    "S40": 0.5057368630269471,
+    "S20": 0.5,
+    "q40": 0.5149010887663056,
+    "feasible40": true,
+    "objective40": 10002.14902132377,
+    "decisions": 59,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1,
+     "revisit": 19
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 1,
+    "S40": 0.5,
+    "S20": 0.5,
+    "q40": 0.5,
+    "feasible40": true,
+    "objective40": 10301.271228963364,
+    "decisions": 43,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "revisit": 3,
+     "solve": 39,
+     "malformed": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 2,
+    "S40": 0.5230263803560669,
+    "S20": 0.5,
+    "q40": 0.536405344436469,
+    "feasible40": true,
+    "objective40": 9570.475837532627,
+    "decisions": 42,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "refused": 29,
+     "malformed": 1,
+     "solve": 10,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 0,
+    "S40": 0.5153766525744519,
+    "S20": 0.5,
+    "q40": 0.5246076029830787,
+    "feasible40": true,
+    "objective40": 1415.8487546164138,
+    "decisions": 42,
+    "malformed": 2,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 38,
+     "malformed": 2,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 1,
+    "S40": 0.8870422271670548,
+    "S20": 0.8659827180269672,
+    "q40": 0.9094346670892803,
+    "feasible40": true,
+    "objective40": 319.4783245197365,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 2,
+    "S40": 0.5262693025791854,
+    "S20": 0.5219929044848993,
+    "q40": 0.5305457006734714,
+    "feasible40": true,
+    "objective40": 1398.9311432371496,
+    "decisions": 43,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39,
+     "revisit": 3
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 0,
+    "S40": 0.6563766505474051,
+    "S20": 0.6148100403163395,
+    "q40": 0.6931694940313285,
+    "feasible40": true,
+    "objective40": 782.1599074910522,
+    "decisions": 48,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 8,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 1,
+    "S40": 0.6463303814889434,
+    "S20": 0.6343318272600795,
+    "q40": 0.6587767674720764,
+    "feasible40": true,
+    "objective40": 853.6343380181531,
+    "decisions": 60,
+    "malformed": 2,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 37,
+     "malformed": 2,
+     "revisit": 20,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 2,
+    "S40": 0.5610232828559181,
+    "S20": 0.5533158180616566,
+    "q40": 0.5687113383325688,
+    "feasible40": true,
+    "objective40": 1040.8069149534208,
+    "decisions": 42,
+    "malformed": 6,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 6,
+     "solve": 34,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 0,
+    "S40": 0.5,
+    "S20": 0.5,
+    "q40": 0.5,
+    "feasible40": true,
+    "objective40": 722.4297608264816,
+    "decisions": 40,
+    "malformed": 2,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 2,
+     "solve": 37,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 1,
+    "S40": 0.6343697625424946,
+    "S20": 0.5554994139420427,
+    "q40": 0.6900194982006966,
+    "feasible40": true,
+    "objective40": 453.4759704408598,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 2,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 2,
+    "S40": 0.7187010859710041,
+    "S20": 0.6587513261462626,
+    "q40": 0.7761854353556654,
+    "feasible40": true,
+    "objective40": 331.51661564095764,
+    "decisions": 41,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "refused": 1,
+     "malformed": 1,
+     "solve": 38,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__base_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 0,
+    "S40": 0.5497139068979073,
+    "S20": 0.5395077178489655,
+    "q40": 0.5599200959468488,
+    "feasible40": true,
+    "objective40": 996.4353458158078,
+    "decisions": 40,
+    "malformed": 6,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 34,
+     "malformed": 6
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__base_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 1,
+    "S40": 0.5903595948574643,
+    "S20": 0.5687323408056719,
+    "q40": 0.6229069304807208,
+    "feasible40": true,
+    "objective40": 872.9594038833106,
+    "decisions": 46,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1,
+     "revisit": 6
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__base_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 2,
+    "S40": 0.7471301026484088,
+    "S20": 0.7448998337423376,
+    "q40": 0.7493703160894435,
+    "feasible40": true,
+    "objective40": 625.0475065230398,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 38,
+     "refused": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 0,
+    "S40": 0.7771366755890645,
+    "S20": 0.7125634643106762,
+    "q40": 0.8280269141577103,
+    "feasible40": true,
+    "objective40": 0.00011049288578,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 37,
+     "refused": 3
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 1,
+    "S40": 0.7614141669049226,
+    "S20": 0.7547786234437462,
+    "q40": 0.7680706841146134,
+    "feasible40": true,
+    "objective40": 0.00013913233583,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 2,
+    "S40": 0.6790257106416837,
+    "S20": 0.6697651182262525,
+    "q40": 0.6882863030571146,
+    "feasible40": true,
+    "objective40": 0.00017724315091,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 0,
+    "S40": 0.5931144604504762,
+    "S20": 0.581619446224828,
+    "q40": 0.6046094746761249,
+    "feasible40": true,
+    "objective40": 0.00018647662026,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 1,
+    "S40": 0.6045017364079472,
+    "S20": 0.5849720509760095,
+    "q40": 0.6219001939839437,
+    "feasible40": true,
+    "objective40": 0.00017952092796,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 2,
+    "S40": 0.5,
+    "S20": 0.5,
+    "q40": 0.5,
+    "feasible40": true,
+    "objective40": 0.00022855880924,
+    "decisions": 41,
+    "malformed": 39,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 39,
+     "solve": 1,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 0,
+    "S40": 0.6882928637549601,
+    "S20": 0.6769469136198564,
+    "q40": 0.6999710142243245,
+    "feasible40": true,
+    "objective40": 4.386317257e-05,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 1,
+    "S40": 0.69624120884923,
+    "S20": 0.6843216522683229,
+    "q40": 0.7040365507309284,
+    "feasible40": true,
+    "objective40": 4.352277712e-05,
+    "decisions": 47,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 7
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 2,
+    "S40": 0.5431146817282382,
+    "S20": 0.5320118781313888,
+    "q40": 0.554217485325088,
+    "feasible40": true,
+    "objective40": 5.606668814e-05,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 0,
+    "S40": 0.5406147773884528,
+    "S20": 0.5336721373913613,
+    "q40": 0.5475563869413659,
+    "feasible40": true,
+    "objective40": 7.64002233e-05,
+    "decisions": 54,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 14
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 1,
+    "S40": 0.5653183764251879,
+    "S20": 0.5218170362437211,
+    "q40": 0.6205061981241792,
+    "feasible40": true,
+    "objective40": 6.733637132e-05,
+    "decisions": 43,
+    "malformed": 2,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 3,
+     "malformed": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 2,
+    "S40": 0.5907042676699776,
+    "S20": 0.5667523172568035,
+    "q40": 0.612651247058337,
+    "feasible40": true,
+    "objective40": 6.831233154e-05,
+    "decisions": 42,
+    "malformed": 3,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "revisit": 2,
+     "solve": 37,
+     "malformed": 3
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 0,
+    "S40": 0.6666100212590861,
+    "S20": 0.6041130581615437,
+    "q40": 0.7268787593117368,
+    "feasible40": true,
+    "objective40": 0.00048858189363,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 1,
+    "S40": 0.7778499116935628,
+    "S20": 0.7449013519975156,
+    "q40": 0.8097789003791567,
+    "feasible40": true,
+    "objective40": 0.00035380644254,
+    "decisions": 53,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 13
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 2,
+    "S40": 0.8171361722350738,
+    "S20": 0.7516027971558996,
+    "q40": 0.8797594517177201,
+    "feasible40": true,
+    "objective40": 0.00024003509966,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 0,
+    "S40": 0.8896952392215352,
+    "S20": 0.8615780706308114,
+    "q40": 0.9128912262770452,
+    "feasible40": true,
+    "objective40": 0.0002597568728,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 1,
+    "S40": 0.7228890083609264,
+    "S20": 0.7189189751331242,
+    "q40": 0.7268590415887296,
+    "feasible40": true,
+    "objective40": 0.00071358223252,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 14,
+     "refused": 26,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 2,
+    "S40": 0.5348836220062483,
+    "S20": 0.5307911300390349,
+    "q40": 0.538976113973462,
+    "feasible40": true,
+    "objective40": 0.00117192247807,
+    "decisions": 42,
+    "malformed": 27,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "malformed": 27,
+     "solve": 13,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 0,
+    "S40": 0.6765959353991903,
+    "S20": 0.6721741168088343,
+    "q40": 0.6810177539895456,
+    "feasible40": true,
+    "objective40": 4.874835719e-05,
+    "decisions": 62,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "revisit": 22,
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 1,
+    "S40": 0.6172102729249522,
+    "S20": 0.5956334649333958,
+    "q40": 0.638787080916509,
+    "feasible40": true,
+    "objective40": 5.304711527e-05,
+    "decisions": 51,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 11
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 2,
+    "S40": 0.5349282567782894,
+    "S20": 0.5274265309422498,
+    "q40": 0.5424518429074775,
+    "feasible40": true,
+    "objective40": 6.28533024e-05,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 0,
+    "S40": 0.6211949753388352,
+    "S20": 0.6017554540150222,
+    "q40": 0.6399903761498644,
+    "feasible40": true,
+    "objective40": 6.403514244e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 1,
+    "S40": 0.5656448769123271,
+    "S20": 0.5434210066891392,
+    "q40": 0.5878687471355146,
+    "feasible40": true,
+    "objective40": 7.052169136e-05,
+    "decisions": 45,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 5,
+     "refused": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 2,
+    "S40": 0.588371405000508,
+    "S20": 0.5676239797762642,
+    "q40": 0.6091188302247518,
+    "feasible40": true,
+    "objective40": 6.787711355e-05,
+    "decisions": 42,
+    "malformed": 2,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 2,
+     "solve": 38,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 0,
+    "S40": 0.8116992695499925,
+    "S20": 0.7615526462909968,
+    "q40": 0.871214895110631,
+    "feasible40": true,
+    "objective40": 0.00039752216289,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 1,
+    "S40": 0.8762946709073667,
+    "S20": 0.8511241524306021,
+    "q40": 0.9029769882992964,
+    "feasible40": true,
+    "objective40": 0.00031257002296,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 2,
+    "S40": 0.866273749812102,
+    "S20": 0.8515914440897037,
+    "q40": 0.8809560555345006,
+    "feasible40": true,
+    "objective40": 0.00037146807324,
+    "decisions": 42,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 2,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__base_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 0,
+    "S40": 0.6166653276931617,
+    "S20": 0.6078840664689455,
+    "q40": 0.6254465889173785,
+    "feasible40": true,
+    "objective40": 0.00050663930901,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__base_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 1,
+    "S40": 0.8480060967918956,
+    "S20": 0.8204430061573131,
+    "q40": 0.8755691874264784,
+    "feasible40": true,
+    "objective40": 0.00019570747281,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__base_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 2,
+    "S40": 0.6553376454449679,
+    "S20": 0.5861049510621213,
+    "q40": 0.7387815158339716,
+    "feasible40": true,
+    "objective40": 0.00036575065224,
+    "decisions": 42,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s2.jsonl"
+   }
+  ],
+  "cs3": [
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 0,
+    "S40": 0.7396533379660495,
+    "S20": 0.7066976424422445,
+    "q40": 0.7704434091573265,
+    "feasible40": true,
+    "objective40": 1897.099992148485,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "refused": 2,
+     "solve": 38,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 1,
+    "S40": 0.9641839586625135,
+    "S20": 0.934821208287679,
+    "q40": 0.9935686535225245,
+    "feasible40": true,
+    "objective40": 109.62886834270515,
+    "decisions": 43,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 3,
+     "refused": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 2,
+    "S40": 0.6157007103971892,
+    "S20": 0.5324832277824068,
+    "q40": 0.7399615203676435,
+    "feasible40": true,
+    "objective40": 2141.2924239176064,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 0,
+    "S40": 0.7066903723357972,
+    "S20": 0.5526552672649383,
+    "q40": 0.8138021958565486,
+    "feasible40": true,
+    "objective40": 1553.8568843801668,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 1,
+    "S40": 0.7224119097641901,
+    "S20": 0.7026109151782665,
+    "q40": 0.7424302152915953,
+    "feasible40": true,
+    "objective40": 2072.504164416226,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 2,
+    "S40": 0.6137414640116878,
+    "S20": 0.5575003828516607,
+    "q40": 0.6717556062588238,
+    "feasible40": true,
+    "objective40": 2586.08377159975,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 8,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 0,
+    "S40": 0.7264551721082506,
+    "S20": 0.6511500209257166,
+    "q40": 0.7989425844259888,
+    "feasible40": true,
+    "objective40": 274.93389477165294,
+    "decisions": 40,
+    "malformed": 3,
+    "forced_close": 7,
+    "calls_by_kind": {
+     "malformed": 3,
+     "solve": 37
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 1,
+    "S40": 0.6645321733630789,
+    "S20": 0.6322122717955863,
+    "q40": 0.7016889969542206,
+    "feasible40": true,
+    "objective40": 397.9603444784469,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 2,
+    "S40": 0.6756030980540448,
+    "S20": 0.6001424626505497,
+    "q40": 0.7366641167258704,
+    "feasible40": true,
+    "objective40": 353.71658005356073,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 0,
+    "S40": 0.9994931770922952,
+    "S20": 0.9990397735536333,
+    "q40": 0.9999465756378021,
+    "feasible40": true,
+    "objective40": 20.03471337909838,
+    "decisions": 120,
+    "malformed": 16,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 21,
+     "revisit": 82,
+     "malformed": 16,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 1,
+    "S40": 0.9999827654539994,
+    "S20": 0.9999567835962567,
+    "q40": 1.0,
+    "feasible40": true,
+    "objective40": 19.774409945289992,
+    "decisions": 59,
+    "malformed": 0,
+    "forced_close": 13,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 19
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 2,
+    "S40": 0.9689520932964892,
+    "S20": 0.94057321978603,
+    "q40": 0.9973669432525736,
+    "feasible40": true,
+    "objective40": 29.833601543404118,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 9,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 0,
+    "S40": 0.6930204389550272,
+    "S20": 0.6243272807696535,
+    "q40": 0.7523570671759846,
+    "feasible40": true,
+    "objective40": 2180.544813220353,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 9,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 1,
+    "S40": 0.8083856237575483,
+    "S20": 0.7913802866337238,
+    "q40": 0.832178901098841,
+    "feasible40": true,
+    "objective40": 1574.8861530078393,
+    "decisions": 42,
+    "malformed": 1,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 36,
+     "refused": 3,
+     "malformed": 1,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 2,
+    "S40": 0.5448071323790078,
+    "S20": 0.5175981158668055,
+    "q40": 0.5699452244088973,
+    "feasible40": true,
+    "objective40": 3564.6186545202445,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 38,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 0,
+    "S40": 0.9709455649627259,
+    "S20": 0.9460457407404834,
+    "q40": 0.9950864403075208,
+    "feasible40": true,
+    "objective40": 362.9807241729509,
+    "decisions": 50,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 10
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 1,
+    "S40": 0.9494566071279715,
+    "S20": 0.8989132142559428,
+    "q40": 1.0,
+    "feasible40": true,
+    "objective40": 211.58575716682225,
+    "decisions": 40,
+    "malformed": 2,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "malformed": 2,
+     "solve": 37,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 2,
+    "S40": 0.5365965257840344,
+    "S20": 0.5,
+    "q40": 0.5742363570737511,
+    "feasible40": true,
+    "objective40": 8811.061797741575,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 0,
+    "S40": 0.7639154058065981,
+    "S20": 0.718700847857266,
+    "q40": 0.8039934372748471,
+    "feasible40": true,
+    "objective40": 619.8798743693324,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 1,
+    "S40": 0.715475283459245,
+    "S20": 0.679637674442534,
+    "q40": 0.7568051871038917,
+    "feasible40": true,
+    "objective40": 754.3189691237551,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 2,
+    "S40": 0.6565511122218796,
+    "S20": 0.5973471610312973,
+    "q40": 0.7199030902196395,
+    "feasible40": true,
+    "objective40": 859.4528632962592,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 13,
+    "calls_by_kind": {
+     "solve": 38,
+     "malformed": 1,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 0,
+    "S40": 0.7200095207294659,
+    "S20": 0.5295607477410992,
+    "q40": 0.8520726691571839,
+    "feasible40": true,
+    "objective40": 451.929795275266,
+    "decisions": 41,
+    "malformed": 2,
+    "forced_close": 11,
+    "calls_by_kind": {
+     "refused": 2,
+     "malformed": 2,
+     "solve": 36,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 1,
+    "S40": 0.5,
+    "S20": 0.5,
+    "q40": 0.5,
+    "feasible40": true,
+    "objective40": 1183.6017518098245,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "refused": 1,
+     "solve": 39,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 2,
+    "S40": 0.8945010589317658,
+    "S20": 0.8435173829200242,
+    "q40": 0.9400919338494411,
+    "feasible40": true,
+    "objective40": 269.0095255358251,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 0,
+    "S40": 0.8743475224396156,
+    "S20": 0.7774782877422493,
+    "q40": 0.9641768885152644,
+    "feasible40": true,
+    "objective40": 65.43332226243731,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 1,
+    "S40": 0.9073452047505166,
+    "S20": 0.8539130194466993,
+    "q40": 0.9612753815018068,
+    "feasible40": true,
+    "objective40": 69.54011823068915,
+    "decisions": 41,
+    "malformed": 3,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "malformed": 3,
+     "solve": 37,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 2,
+    "S40": 0.9423151585379022,
+    "S20": 0.9026616486343775,
+    "q40": 0.9816896924609393,
+    "feasible40": true,
+    "objective40": 40.645681804115696,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__cs3_qwen35_9b__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 0,
+    "S40": 0.6231931421987336,
+    "S20": 0.5527904392607788,
+    "q40": 0.6848930866643308,
+    "feasible40": true,
+    "objective40": 751.4451370021867,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__cs3_qwen35_9b__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 1,
+    "S40": 0.7766098007127996,
+    "S20": 0.763705848701146,
+    "q40": 0.7895137527244541,
+    "feasible40": true,
+    "objective40": 546.352511170481,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__cs3_qwen35_9b__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 2,
+    "S40": 0.7971300450584238,
+    "S20": 0.7909054562278373,
+    "q40": 0.803747861194879,
+    "feasible40": true,
+    "objective40": 518.4487442331239,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 7,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 0,
+    "S40": 0.5590801474697076,
+    "S20": 0.5532172832232893,
+    "q40": 0.5649741193940354,
+    "feasible40": true,
+    "objective40": 0.00023614600591,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 1,
+    "S40": 0.6089107581616222,
+    "S20": 0.5310054782567584,
+    "q40": 0.673986112004849,
+    "feasible40": true,
+    "objective40": 0.00018407396077,
+    "decisions": 44,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 4
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 2,
+    "S40": 0.6543792023500807,
+    "S20": 0.5922350901894362,
+    "q40": 0.7231193203538975,
+    "feasible40": true,
+    "objective40": 0.00016060437195,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 0,
+    "S40": 0.6167697058433405,
+    "S20": 0.6011059869002625,
+    "q40": 0.6346849888875228,
+    "feasible40": true,
+    "objective40": 0.00017437787417,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 1,
+    "S40": 0.7188389880117521,
+    "S20": 0.7054589548676702,
+    "q40": 0.7325673237220593,
+    "feasible40": true,
+    "objective40": 0.0001350018719,
+    "decisions": 44,
+    "malformed": 1,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 4,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 2,
+    "S40": 0.7142515059436474,
+    "S20": 0.7142515059436476,
+    "q40": 0.7142515059436478,
+    "feasible40": true,
+    "objective40": 0.00014236993973,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 0,
+    "S40": 0.5471047457776712,
+    "S20": 0.5362897511428455,
+    "q40": 0.5580329178856771,
+    "feasible40": true,
+    "objective40": 5.574723316e-05,
+    "decisions": 120,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 80
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 1,
+    "S40": 0.5921025915690014,
+    "S20": 0.5796968891086073,
+    "q40": 0.6056719652497009,
+    "feasible40": true,
+    "objective40": 5.175855542e-05,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 2,
+    "S40": 0.5831453715570841,
+    "S20": 0.5588429892673459,
+    "q40": 0.6060457785324262,
+    "feasible40": true,
+    "objective40": 5.172725713e-05,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 2,
+     "refused": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 0,
+    "S40": 0.5846776637512963,
+    "S20": 0.542105911945477,
+    "q40": 0.6274601528795076,
+    "feasible40": true,
+    "objective40": 6.647235789e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 1,
+    "S40": 0.6318999986747285,
+    "S20": 0.5767044163943269,
+    "q40": 0.6819543477281494,
+    "feasible40": true,
+    "objective40": 5.970157524e-05,
+    "decisions": 51,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 11
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 2,
+    "S40": 0.5833313465458991,
+    "S20": 0.5679570776970402,
+    "q40": 0.5990663887964913,
+    "feasible40": true,
+    "objective40": 7.000022e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 0,
+    "S40": 0.5574949686265158,
+    "S20": 0.5530407955288648,
+    "q40": 0.561949141724167,
+    "feasible40": true,
+    "objective40": 0.00075671730718,
+    "decisions": 46,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 6
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 1,
+    "S40": 0.6999083138822362,
+    "S20": 0.6158955681947575,
+    "q40": 0.7874166006686403,
+    "feasible40": true,
+    "objective40": 0.00039016209878,
+    "decisions": 43,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39,
+     "revisit": 3
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 2,
+    "S40": 0.6549390111426653,
+    "S20": 0.6221156006072098,
+    "q40": 0.6901973594618847,
+    "feasible40": true,
+    "objective40": 0.00054821692136,
+    "decisions": 51,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1,
+     "revisit": 11
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 0,
+    "S40": 0.8091562313779325,
+    "S20": 0.7890752107775917,
+    "q40": 0.8292372519782724,
+    "feasible40": true,
+    "objective40": 0.00046383067348,
+    "decisions": 44,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 4
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 1,
+    "S40": 0.833584903038951,
+    "S20": 0.8223229776258953,
+    "q40": 0.8458644883374377,
+    "feasible40": true,
+    "objective40": 0.00042326854422,
+    "decisions": 52,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 12
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 2,
+    "S40": 0.7164344210622511,
+    "S20": 0.6473023846003207,
+    "q40": 0.7766291471766239,
+    "feasible40": true,
+    "objective40": 0.00059216810136,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 2,
+     "refused": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 0,
+    "S40": 0.6039411081856216,
+    "S20": 0.5675564646536538,
+    "q40": 0.6378489269144889,
+    "feasible40": true,
+    "objective40": 5.314261214e-05,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 1,
+    "S40": 0.5868450941894392,
+    "S20": 0.5420005954897336,
+    "q40": 0.6495257122521159,
+    "feasible40": true,
+    "objective40": 5.19540051e-05,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "revisit": 2,
+     "solve": 37,
+     "refused": 3
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 2,
+    "S40": 0.7053593535237996,
+    "S20": 0.665656560884138,
+    "q40": 0.747954582721021,
+    "feasible40": true,
+    "objective40": 4.193470227e-05,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 0,
+    "S40": 0.5991339130794943,
+    "S20": 0.5380986257489383,
+    "q40": 0.6497352089427404,
+    "feasible40": true,
+    "objective40": 6.282239572e-05,
+    "decisions": 48,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 8
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 1,
+    "S40": 0.5572468911357331,
+    "S20": 0.5463394966857797,
+    "q40": 0.5730735119407673,
+    "feasible40": true,
+    "objective40": 7.236296184e-05,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 2,
+    "S40": 0.5980471989488312,
+    "S20": 0.5687908305096535,
+    "q40": 0.6305889579788371,
+    "feasible40": true,
+    "objective40": 6.520515113e-05,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 0,
+    "S40": 0.8082799971837862,
+    "S20": 0.7781536503626505,
+    "q40": 0.8382497181399228,
+    "feasible40": true,
+    "objective40": 0.00048569211788,
+    "decisions": 45,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 5
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 1,
+    "S40": 0.7878707919244106,
+    "S20": 0.7732384050679753,
+    "q40": 0.8048445309038035,
+    "feasible40": true,
+    "objective40": 0.00057503894158,
+    "decisions": 45,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 5
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 2,
+    "S40": 0.826944215737579,
+    "S20": 0.800441311181132,
+    "q40": 0.8509951701149234,
+    "feasible40": true,
+    "objective40": 0.00045160263224,
+    "decisions": 45,
+    "malformed": 1,
+    "forced_close": 8,
+    "calls_by_kind": {
+     "revisit": 5,
+     "solve": 39,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__cs3_qwen35_9b__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 0,
+    "S40": 0.6872992749333194,
+    "S20": 0.5516490996190968,
+    "q40": 0.8023508218826501,
+    "feasible40": true,
+    "objective40": 0.00028672652098,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__cs3_qwen35_9b__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 1,
+    "S40": 0.7179981836104978,
+    "S20": 0.6538564952576049,
+    "q40": 0.7760694912467454,
+    "feasible40": true,
+    "objective40": 0.00031939730899,
+    "decisions": 43,
+    "malformed": 1,
+    "forced_close": 7,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 3,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__cs3_qwen35_9b__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 2,
+    "S40": 0.6812210464708527,
+    "S20": 0.639070805124445,
+    "q40": 0.7367918950315944,
+    "feasible40": true,
+    "objective40": 0.00036822398513,
+    "decisions": 43,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 3
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s2.jsonl"
+   }
+  ],
+  "fcr1g17": [
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 0,
+    "S40": 0.8322287914800663,
+    "S20": 0.7698272697366357,
+    "q40": 0.8950771758487821,
+    "feasible40": true,
+    "objective40": 898.650625085869,
+    "decisions": 43,
+    "malformed": 1,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 3,
+     "malformed": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 1,
+    "S40": 0.6336480815149789,
+    "S20": 0.5,
+    "q40": 0.7375965893599621,
+    "feasible40": true,
+    "objective40": 2160.2380429937903,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 15,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 2,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw00__test114__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw00__test114",
+    "seed": 2,
+    "S40": 0.6723072526043508,
+    "S20": 0.6069350367963293,
+    "q40": 0.7374270608067398,
+    "feasible40": true,
+    "objective40": 2161.5961474718715,
+    "decisions": 42,
+    "malformed": 1,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw00__test114__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 0,
+    "S40": 0.7345111128217315,
+    "S20": 0.7120237458388263,
+    "q40": 0.7569984798046379,
+    "feasible40": true,
+    "objective40": 1966.639219871789,
+    "decisions": 49,
+    "malformed": 0,
+    "forced_close": 7,
+    "calls_by_kind": {
+     "refused": 2,
+     "solve": 38,
+     "revisit": 9
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 1,
+    "S40": 0.5084214206226976,
+    "S20": 0.5,
+    "q40": 0.5170344906061832,
+    "feasible40": true,
+    "objective40": 3710.4141483413287,
+    "decisions": 44,
+    "malformed": 1,
+    "forced_close": 16,
+    "calls_by_kind": {
+     "revisit": 4,
+     "solve": 38,
+     "malformed": 1,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw01__test124__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw01__test124",
+    "seed": 2,
+    "S40": 0.7430014131944948,
+    "S20": 0.7002071481226553,
+    "q40": 0.7896030876270402,
+    "feasible40": true,
+    "objective40": 1729.70742913436,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 13,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw01__test124__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 0,
+    "S40": 0.6658107657258028,
+    "S20": 0.6142693052222538,
+    "q40": 0.7173522262293525,
+    "feasible40": true,
+    "objective40": 378.1462528983046,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 37,
+     "malformed": 1,
+     "refused": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 1,
+    "S40": 0.7208837448148001,
+    "S20": 0.6122212873144832,
+    "q40": 0.8782423809559037,
+    "feasible40": true,
+    "objective40": 174.61911273465475,
+    "decisions": 40,
+    "malformed": 3,
+    "forced_close": 14,
+    "calls_by_kind": {
+     "malformed": 3,
+     "solve": 34,
+     "refused": 3
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw02__test183__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw02__test183",
+    "seed": 2,
+    "S40": 0.874537759909152,
+    "S20": 0.7913331927159788,
+    "q40": 0.9640038627620082,
+    "feasible40": true,
+    "objective40": 66.13025486849463,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw02__test183__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 0,
+    "S40": 0.955073026728107,
+    "S20": 0.9104189957544568,
+    "q40": 0.9997320352896123,
+    "feasible40": true,
+    "objective40": 20.84965774507885,
+    "decisions": 55,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 15,
+     "refused": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 1,
+    "S40": 0.9501791469969635,
+    "S20": 0.9165590374272171,
+    "q40": 0.993926528690845,
+    "feasible40": true,
+    "objective40": 42.90222237568543,
+    "decisions": 51,
+    "malformed": 1,
+    "forced_close": 15,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 11,
+     "refused": 1,
+     "malformed": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw03__test230__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw03__test230",
+    "seed": 2,
+    "S40": 0.9527269972218408,
+    "S20": 0.9055688137641165,
+    "q40": 0.9998851806795648,
+    "feasible40": true,
+    "objective40": 20.267925806211768,
+    "decisions": 120,
+    "malformed": 2,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "malformed": 2,
+     "refused": 1,
+     "solve": 17,
+     "revisit": 100
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw03__test230__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 0,
+    "S40": 0.6824964309747957,
+    "S20": 0.6550442862756869,
+    "q40": 0.7123908220523648,
+    "feasible40": true,
+    "objective40": 2483.7939530320264,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 1,
+    "S40": 0.6729065143766685,
+    "S20": 0.6370257111338471,
+    "q40": 0.714589773080999,
+    "feasible40": true,
+    "objective40": 2467.1091229745934,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 9,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw04__test8__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw04__test8",
+    "seed": 2,
+    "S40": 0.8166026848785205,
+    "S20": 0.7833473423821204,
+    "q40": 0.843896325704006,
+    "feasible40": true,
+    "objective40": 1485.9786531580605,
+    "decisions": 43,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "revisit": 3,
+     "solve": 39,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw04__test8__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 0,
+    "S40": 0.5363910957802906,
+    "S20": 0.5220888990221452,
+    "q40": 0.5507180005340868,
+    "feasible40": true,
+    "objective40": 9283.165738502383,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 7,
+    "calls_by_kind": {
+     "solve": 30,
+     "refused": 10
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 1,
+    "S40": 0.8127475135999854,
+    "S20": 0.7939220773884694,
+    "q40": 0.8315729498115007,
+    "feasible40": true,
+    "objective40": 3645.3258617055913,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw05__test35__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw05__test35",
+    "seed": 2,
+    "S40": 0.5861541196437288,
+    "S20": 0.5369128955805748,
+    "q40": 0.642774229876679,
+    "feasible40": true,
+    "objective40": 7435.242879993032,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "malformed": 1,
+     "refused": 5,
+     "solve": 34
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw05__test35__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 0,
+    "S40": 0.6723858048615489,
+    "S20": 0.6462989418406833,
+    "q40": 0.6937738896472015,
+    "feasible40": true,
+    "objective40": 933.8948283805556,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "refused": 2,
+     "solve": 38
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 1,
+    "S40": 0.7091278153748736,
+    "S20": 0.6913013437437513,
+    "q40": 0.7263977404358468,
+    "feasible40": true,
+    "objective40": 840.9496364834339,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw06__test199__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw06__test199",
+    "seed": 2,
+    "S40": 0.8126796913748664,
+    "S20": 0.7802563826702176,
+    "q40": 0.8720358654327744,
+    "feasible40": true,
+    "objective40": 426.0273281675878,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 38,
+     "refused": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw06__test199__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 0,
+    "S40": 0.7492597091973923,
+    "S20": 0.7282723367807804,
+    "q40": 0.764740133702452,
+    "feasible40": true,
+    "objective40": 633.4229149719831,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 1,
+    "S40": 0.8824471122591768,
+    "S20": 0.8250672894113904,
+    "q40": 0.9420388940489595,
+    "feasible40": true,
+    "objective40": 264.963383067889,
+    "decisions": 45,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 5
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw08__test60__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw08__test60",
+    "seed": 2,
+    "S40": 0.6440640304468749,
+    "S20": 0.6013804567012344,
+    "q40": 0.6812255063953452,
+    "feasible40": true,
+    "objective40": 806.9817172139276,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw08__test60__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 0,
+    "S40": 0.5627951879194213,
+    "S20": 0.5478876548824285,
+    "q40": 0.5771116118871036,
+    "feasible40": true,
+    "objective40": 613.2859071895424,
+    "decisions": 44,
+    "malformed": 0,
+    "forced_close": 8,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 4
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 1,
+    "S40": 0.8810732281666735,
+    "S20": 0.8461759023109576,
+    "q40": 0.9148840598215151,
+    "feasible40": true,
+    "objective40": 135.20244196619822,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw09__test75__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw09__test75",
+    "seed": 2,
+    "S40": 0.9209126507273229,
+    "S20": 0.9014906204390107,
+    "q40": 0.9430001685918006,
+    "feasible40": true,
+    "objective40": 95.4068731100177,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw09__test75__s2.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__fcr1_qwen35_9b_g17__s0",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 0,
+    "S40": 0.578258960325861,
+    "S20": 0.5426207699686909,
+    "q40": 0.6279842436781999,
+    "feasible40": true,
+    "objective40": 863.006117070526,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 1,
+     "refused": 1
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s0.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__fcr1_qwen35_9b_g17__s1",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 1,
+    "S40": 0.7720881876089805,
+    "S20": 0.6795521988958508,
+    "q40": 0.8464295923918098,
+    "feasible40": true,
+    "objective40": 434.777815191332,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s1.jsonl"
+   },
+   {
+    "episode": "engibench_beams2d__beams2d-v2__draw10__test211__fcr1_qwen35_9b_g17__s2",
+    "task": "Beams2D",
+    "condition": "engibench_beams2d__beams2d-v2__draw10__test211",
+    "seed": 2,
+    "S40": 0.7504925124365964,
+    "S20": 0.7312115558141388,
+    "q40": 0.7697979740458997,
+    "feasible40": true,
+    "objective40": 585.002244266022,
+    "decisions": 42,
+    "malformed": 0,
+    "forced_close": 8,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 2
+    },
+    "file": "engibench_beams2d__beams2d-v2__draw10__test211__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 0,
+    "S40": 0.5674616706248685,
+    "S20": 0.5267010291030756,
+    "q40": 0.6115659823415747,
+    "feasible40": true,
+    "objective40": 0.00021389034823,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 1,
+    "S40": 0.6402273365703933,
+    "S20": 0.6057666585550568,
+    "q40": 0.6749216581143623,
+    "feasible40": true,
+    "objective40": 0.000183627076,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 6,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18",
+    "seed": 2,
+    "S40": 0.644592784121169,
+    "S20": 0.6027055265596556,
+    "q40": 0.6864800416826831,
+    "feasible40": true,
+    "objective40": 0.00017810595253,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw00__test18__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 0,
+    "S40": 0.5579046889901281,
+    "S20": 0.5227046451543811,
+    "q40": 0.6082633680324646,
+    "feasible40": true,
+    "objective40": 0.0001850067359,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 1,
+    "S40": 0.6759636718268837,
+    "S20": 0.6435609087329079,
+    "q40": 0.7036218471550657,
+    "feasible40": true,
+    "objective40": 0.00014664602764,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "revisit": 1,
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20",
+    "seed": 2,
+    "S40": 0.6900942285073899,
+    "S20": 0.6498685374782341,
+    "q40": 0.7302022158416737,
+    "feasible40": true,
+    "objective40": 0.000135953305,
+    "decisions": 41,
+    "malformed": 1,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw01__test20__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 0,
+    "S40": 0.576682500291475,
+    "S20": 0.513045708288834,
+    "q40": 0.6264198891813524,
+    "feasible40": true,
+    "objective40": 5.002139259e-05,
+    "decisions": 40,
+    "malformed": 4,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 36,
+     "malformed": 4
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 1,
+    "S40": 0.5625082741175548,
+    "S20": 0.521500027374899,
+    "q40": 0.6067379858633105,
+    "feasible40": true,
+    "objective40": 5.166930064e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30",
+    "seed": 2,
+    "S40": 0.6007974446227238,
+    "S20": 0.5598914793446339,
+    "q40": 0.6380326654034083,
+    "feasible40": true,
+    "objective40": 4.904908889e-05,
+    "decisions": 59,
+    "malformed": 1,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 39,
+     "revisit": 19,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw02__test30__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 0,
+    "S40": 0.5480923164836453,
+    "S20": 0.534637256980355,
+    "q40": 0.5612398584754157,
+    "feasible40": true,
+    "objective40": 7.470008236e-05,
+    "decisions": 45,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 5
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 1,
+    "S40": 0.6843974078487282,
+    "S20": 0.6298881156325684,
+    "q40": 0.7403330520296318,
+    "feasible40": true,
+    "objective40": 5.244815092e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 4,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38",
+    "seed": 2,
+    "S40": 0.6414683938955046,
+    "S20": 0.5901648878744604,
+    "q40": 0.6783879688727614,
+    "feasible40": true,
+    "objective40": 6.014468989e-05,
+    "decisions": 57,
+    "malformed": 0,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 17,
+     "refused": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw03__test38__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 0,
+    "S40": 0.7325758000139642,
+    "S20": 0.6806162297094523,
+    "q40": 0.7844547932898607,
+    "feasible40": true,
+    "objective40": 0.00039497727666,
+    "decisions": 45,
+    "malformed": 0,
+    "forced_close": 7,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 5
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 1,
+    "S40": 0.7188289210162654,
+    "S20": 0.6987025117034592,
+    "q40": 0.7470994707487637,
+    "feasible40": true,
+    "objective40": 0.00045570793865,
+    "decisions": 58,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 18
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1",
+    "seed": 2,
+    "S40": 0.8187838576154538,
+    "S20": 0.7363084051706914,
+    "q40": 0.8908559003757635,
+    "feasible40": true,
+    "objective40": 0.00022199497507,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw04__test1__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 0,
+    "S40": 0.7653783763930959,
+    "S20": 0.703455220414139,
+    "q40": 0.8323322785393983,
+    "feasible40": true,
+    "objective40": 0.00045628035876,
+    "decisions": 43,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 3
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 1,
+    "S40": 0.9331229984724625,
+    "S20": 0.8991824141612237,
+    "q40": 0.9665961877964104,
+    "feasible40": true,
+    "objective40": 0.00012874366387,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 1,
+     "refused": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5",
+    "seed": 2,
+    "S40": 0.8948735146690125,
+    "S20": 0.8441216855777061,
+    "q40": 0.9406196963148795,
+    "feasible40": true,
+    "objective40": 0.00019211329322,
+    "decisions": 48,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 8
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw05__test5__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 0,
+    "S40": 0.5755971875406891,
+    "S20": 0.5397672230454984,
+    "q40": 0.6021387632134965,
+    "feasible40": true,
+    "objective40": 5.677763246e-05,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 8,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 1,
+    "S40": 0.5584578663337076,
+    "S20": 0.5565077029920289,
+    "q40": 0.5604249672615715,
+    "feasible40": true,
+    "objective40": 6.102377642e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32",
+    "seed": 2,
+    "S40": 0.6063530016148236,
+    "S20": 0.5240337563972974,
+    "q40": 0.7327749064099164,
+    "feasible40": true,
+    "objective40": 4.34798767e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw06__test32__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 0,
+    "S40": 0.6421817868265758,
+    "S20": 0.6177383450012908,
+    "q40": 0.6661272016833476,
+    "feasible40": true,
+    "objective40": 6.078240839e-05,
+    "decisions": 40,
+    "malformed": 1,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 39,
+     "malformed": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 1,
+    "S40": 0.5955529514402311,
+    "S20": 0.5273041129498605,
+    "q40": 0.6569305520307038,
+    "feasible40": true,
+    "objective40": 6.192693359e-05,
+    "decisions": 45,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40,
+     "revisit": 5
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37",
+    "seed": 2,
+    "S40": 0.5374934834973801,
+    "S20": 0.5095925547387316,
+    "q40": 0.567070162595193,
+    "feasible40": true,
+    "objective40": 7.311008007e-05,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 5,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw07__test37__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 0,
+    "S40": 0.6943425866161159,
+    "S20": 0.6761266578697347,
+    "q40": 0.718462897162209,
+    "feasible40": true,
+    "objective40": 0.00080607864647,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 3,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 1,
+    "S40": 0.8077558409178309,
+    "S20": 0.7877763392672187,
+    "q40": 0.8269616803391496,
+    "feasible40": true,
+    "objective40": 0.00051588354642,
+    "decisions": 41,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 39,
+     "refused": 1,
+     "revisit": 1
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9",
+    "seed": 2,
+    "S40": 0.7295592135909728,
+    "S20": 0.6342212728771002,
+    "q40": 0.8035158720167652,
+    "feasible40": true,
+    "objective40": 0.00057859262474,
+    "decisions": 44,
+    "malformed": 1,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "malformed": 1,
+     "solve": 39,
+     "revisit": 4
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw08__test9__s2.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__fcr1_qwen35_9b_g17__s0",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 0,
+    "S40": 0.6388605469759294,
+    "S20": 0.5459737641427562,
+    "q40": 0.7306070255608462,
+    "feasible40": true,
+    "objective40": 0.00037591250601,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 0,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s0.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__fcr1_qwen35_9b_g17__s1",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 1,
+    "S40": 0.7863859702270475,
+    "S20": 0.7692823775585583,
+    "q40": 0.800861947088748,
+    "feasible40": true,
+    "objective40": 0.00028857736763,
+    "decisions": 44,
+    "malformed": 0,
+    "forced_close": 1,
+    "calls_by_kind": {
+     "solve": 38,
+     "revisit": 4,
+     "refused": 2
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s1.jsonl"
+   },
+   {
+    "episode": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__fcr1_qwen35_9b_g17__s2",
+    "task": "HeatConduction2D",
+    "condition": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12",
+    "seed": 2,
+    "S40": 0.6692126626544321,
+    "S20": 0.6055642740844303,
+    "q40": 0.725694842156173,
+    "feasible40": true,
+    "objective40": 0.00038201892828,
+    "decisions": 40,
+    "malformed": 0,
+    "forced_close": 2,
+    "calls_by_kind": {
+     "solve": 40
+    },
+    "file": "engibench_heatconduction2d__heatconduction2d-v2__draw09__test12__s2.jsonl"
+   }
+  ]
+ }
+}
