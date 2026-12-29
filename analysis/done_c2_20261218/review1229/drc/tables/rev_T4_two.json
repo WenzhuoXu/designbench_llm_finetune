@@ -1,0 +1,1325 @@
+{
+ "problems": "data/T4.jsonl",
+ "problems_sha256": "26ee7d1898394dc86fa6a2054cad927f76acef0d4d17774d97c0c2f0cfa0fb1f",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "lines": {
+  "cs3": {
+   "dir": "seeds_ext/meas_cs3_T4/runs/sft/episodes_T4/cs3_qwen35_9b",
+   "files": 90,
+   "footers": 90,
+   "cells": 90,
+   "failed": 0
+  },
+  "fcr1g17": {
+   "dir": "seeds_ext/meas_fcr1g17_T4/runs/episodes_T4/fcr1_qwen35_9b_g17",
+   "files": 90,
+   "footers": 90,
+   "cells": 90,
+   "failed": 0
+  }
+ },
+ "per_problem": {
+  "cs3": {
+   "T4_board_0018": {
+    "S40": 0.6327817738084202,
+    "per_seed_S40": [
+     0.6264,
+     0.5857,
+     0.7649,
+     0.5553,
+     0.6375,
+     0.6523,
+     0.5926,
+     0.7405,
+     0.5399
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 4,
+    "ffc_all": [
+     4,
+     2,
+     2,
+     4,
+     2,
+     6,
+     10,
+     5,
+     16
+    ],
+    "decisions": 364,
+    "think_budget_rate": 0.027472527472527472,
+    "refused": 104,
+    "invalid": 0,
+    "kinds": {
+     "refused": 104,
+     "solve": 256,
+     "revisit": 4
+    },
+    "verbs": {
+     "PLACE": 741,
+     "MOVE_SINK": 145,
+     "ADD_SPREADER": 406,
+     "REMOVE_SPREADER": 124,
+     "SET_REGION_K": 462,
+     "ROTATE": 22
+    },
+    "verbs_before_feasible": {
+     "PLACE": 323,
+     "MOVE_SINK": 68,
+     "ADD_SPREADER": 145,
+     "SET_REGION_K": 49,
+     "ROTATE": 14
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2225
+   },
+   "T4_board_0024": {
+    "S40": 0.6548404425249257,
+    "per_seed_S40": [
+     0.5624,
+     0.6553,
+     0.6634,
+     0.6536,
+     0.5563,
+     0.7678,
+     0.4742,
+     0.7592,
+     0.8013
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 6,
+    "ffc_all": [
+     6,
+     3,
+     8,
+     6,
+     4,
+     4,
+     15,
+     6,
+     2
+    ],
+    "decisions": 364,
+    "think_budget_rate": 0.0,
+    "refused": 54,
+    "invalid": 12,
+    "kinds": {
+     "solve": 294,
+     "refused": 54,
+     "revisit": 4,
+     "malformed": 12
+    },
+    "verbs": {
+     "SET_REGION_K": 428,
+     "PLACE": 315,
+     "ADD_SPREADER": 262,
+     "MOVE_SINK": 37,
+     "REMOVE_SPREADER": 66,
+     "ROTATE": 5
+    },
+    "verbs_before_feasible": {
+     "SET_REGION_K": 53,
+     "PLACE": 121,
+     "ADD_SPREADER": 31,
+     "MOVE_SINK": 17,
+     "ROTATE": 5
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 1401.5
+   },
+   "T4_board_0025": {
+    "S40": 0.6343081439723173,
+    "per_seed_S40": [
+     0.6201,
+     0.5868,
+     0.6476,
+     0.6329,
+     0.676,
+     0.6774,
+     0.7165,
+     0.5297,
+     0.6217
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 370,
+    "think_budget_rate": 0.01891891891891892,
+    "refused": 57,
+    "invalid": 1,
+    "kinds": {
+     "refused": 57,
+     "solve": 302,
+     "revisit": 10,
+     "malformed": 1
+    },
+    "verbs": {
+     "MOVE_SINK": 88,
+     "PLACE": 436,
+     "ROTATE": 65,
+     "REMOVE_SPREADER": 901,
+     "SET_REGION_K": 291,
+     "ADD_SPREADER": 711
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 1495
+   },
+   "T4_board_0031": {
+    "S40": 0.5880895195780317,
+    "per_seed_S40": [
+     0.6291,
+     0.6108,
+     0.546,
+     0.7583,
+     0.5406,
+     0.5002,
+     0.5113,
+     0.5537,
+     0.6427
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 372,
+    "think_budget_rate": 0.026881720430107527,
+    "refused": 121,
+    "invalid": 1,
+    "kinds": {
+     "solve": 238,
+     "refused": 121,
+     "revisit": 12,
+     "malformed": 1
+    },
+    "verbs": {
+     "ADD_SPREADER": 1710,
+     "MOVE_SINK": 141,
+     "REMOVE_SPREADER": 1719,
+     "PLACE": 884,
+     "SET_REGION_K": 104,
+     "ROTATE": 73
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2546.5
+   },
+   "T4_board_0044": {
+    "S40": 0.47875204592211223,
+    "per_seed_S40": [
+     0.5091,
+     0.7241,
+     0.3643,
+     0.381,
+     0.5474,
+     0.7975,
+     0.5051,
+     0.4802,
+     0.0
+    ],
+    "feasible_at_B": 8,
+    "ever_feasible": 8,
+    "ffc_median": 10.5,
+    "ffc_all": [
+     11,
+     8,
+     34,
+     31,
+     21,
+     7,
+     10,
+     9,
+     null
+    ],
+    "decisions": 366,
+    "think_budget_rate": 0.15027322404371585,
+    "refused": 156,
+    "invalid": 3,
+    "kinds": {
+     "refused": 156,
+     "solve": 201,
+     "revisit": 6,
+     "malformed": 3
+    },
+    "verbs": {
+     "PLACE": 1030,
+     "SET_REGION_K": 177,
+     "ADD_SPREADER": 324,
+     "REMOVE_SPREADER": 160,
+     "MOVE_SINK": 36,
+     "ROTATE": 106
+    },
+    "verbs_before_feasible": {
+     "PLACE": 726,
+     "SET_REGION_K": 76,
+     "ADD_SPREADER": 245,
+     "MOVE_SINK": 19,
+     "ROTATE": 100,
+     "REMOVE_SPREADER": 19
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 3891
+   },
+   "T4_board_0051": {
+    "S40": 0.5790519009183765,
+    "per_seed_S40": [
+     0.5657,
+     0.554,
+     0.5883,
+     0.5266,
+     0.57,
+     0.7873,
+     0.5,
+     0.5546,
+     0.5651
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 368,
+    "think_budget_rate": 0.057065217391304345,
+    "refused": 91,
+    "invalid": 2,
+    "kinds": {
+     "solve": 267,
+     "revisit": 8,
+     "refused": 91,
+     "malformed": 2
+    },
+    "verbs": {
+     "ADD_SPREADER": 389,
+     "REMOVE_SPREADER": 557,
+     "SET_REGION_K": 185,
+     "MOVE_SINK": 16,
+     "PLACE": 396,
+     "ROTATE": 17
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 3321
+   },
+   "T4_board_0057": {
+    "S40": 0.6384637258734605,
+    "per_seed_S40": [
+     0.671,
+     0.6528,
+     0.6506,
+     0.6962,
+     0.6609,
+     0.6045,
+     0.543,
+     0.6816,
+     0.5855
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 367,
+    "think_budget_rate": 0.01634877384196185,
+    "refused": 111,
+    "invalid": 1,
+    "kinds": {
+     "solve": 248,
+     "refused": 111,
+     "revisit": 7,
+     "malformed": 1
+    },
+    "verbs": {
+     "REMOVE_SPREADER": 680,
+     "PLACE": 714,
+     "ADD_SPREADER": 889,
+     "MOVE_SINK": 46,
+     "ROTATE": 97,
+     "SET_REGION_K": 26
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 1576.0
+   },
+   "T4_board_0084": {
+    "S40": 0.7562311891080705,
+    "per_seed_S40": [
+     0.7159,
+     0.8697,
+     0.6897,
+     0.7452,
+     0.4228,
+     0.8253,
+     0.8656,
+     0.8009,
+     0.871
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 6,
+    "ffc_all": [
+     11,
+     2,
+     13,
+     10,
+     29,
+     6,
+     4,
+     6,
+     4
+    ],
+    "decisions": 362,
+    "think_budget_rate": 0.03314917127071823,
+    "refused": 73,
+    "invalid": 23,
+    "kinds": {
+     "refused": 73,
+     "solve": 264,
+     "malformed": 23,
+     "revisit": 2
+    },
+    "verbs": {
+     "PLACE": 613,
+     "ROTATE": 39,
+     "MOVE_SINK": 79,
+     "SET_REGION_K": 277,
+     "ADD_SPREADER": 106,
+     "REMOVE_SPREADER": 45
+    },
+    "verbs_before_feasible": {
+     "PLACE": 410,
+     "ROTATE": 27,
+     "MOVE_SINK": 48,
+     "SET_REGION_K": 39,
+     "ADD_SPREADER": 60,
+     "REMOVE_SPREADER": 8
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 954.5
+   },
+   "T4_board_0091": {
+    "S40": 0.6144721684299765,
+    "per_seed_S40": [
+     0.6009,
+     0.5703,
+     0.6943,
+     0.7359,
+     0.5839,
+     0.5712,
+     0.6115,
+     0.5829,
+     0.5794
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 368,
+    "think_budget_rate": 0.01358695652173913,
+    "refused": 51,
+    "invalid": 3,
+    "kinds": {
+     "solve": 306,
+     "refused": 51,
+     "malformed": 3,
+     "revisit": 8
+    },
+    "verbs": {
+     "REMOVE_SPREADER": 582,
+     "PLACE": 216,
+     "ADD_SPREADER": 419,
+     "MOVE_SINK": 21,
+     "ROTATE": 17,
+     "SET_REGION_K": 81
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 1598.5
+   },
+   "T4_board_0108": {
+    "S40": 0.2550611535889105,
+    "per_seed_S40": [
+     0.0,
+     0.3779,
+     0.607,
+     0.3483,
+     0.1696,
+     0.0,
+     0.2933,
+     0.4994,
+     0.0
+    ],
+    "feasible_at_B": 6,
+    "ever_feasible": 6,
+    "ffc_median": 24.5,
+    "ffc_all": [
+     null,
+     19,
+     14,
+     30,
+     40,
+     null,
+     36,
+     9,
+     null
+    ],
+    "decisions": 365,
+    "think_budget_rate": 0.2876712328767123,
+    "refused": 212,
+    "invalid": 5,
+    "kinds": {
+     "refused": 212,
+     "solve": 143,
+     "malformed": 5,
+     "revisit": 5
+    },
+    "verbs": {
+     "PLACE": 1529,
+     "ROTATE": 372,
+     "MOVE_SINK": 249,
+     "ADD_SPREADER": 753,
+     "REMOVE_SPREADER": 99,
+     "SET_REGION_K": 22
+    },
+    "verbs_before_feasible": {
+     "PLACE": 1430,
+     "ROTATE": 313,
+     "MOVE_SINK": 233,
+     "ADD_SPREADER": 632,
+     "REMOVE_SPREADER": 43,
+     "SET_REGION_K": 14
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 5273.0
+   }
+  },
+  "fcr1g17": {
+   "T4_board_0018": {
+    "S40": 0.6645798129599434,
+    "per_seed_S40": [
+     0.8071,
+     0.5873,
+     0.5874,
+     0.6982,
+     0.6497,
+     0.6325,
+     0.6933,
+     0.694,
+     0.6318
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 10,
+    "ffc_all": [
+     3,
+     13,
+     14,
+     2,
+     10,
+     13,
+     1,
+     3,
+     10
+    ],
+    "decisions": 370,
+    "think_budget_rate": 0.04864864864864865,
+    "refused": 92,
+    "invalid": 0,
+    "kinds": {
+     "refused": 92,
+     "solve": 268,
+     "revisit": 10
+    },
+    "verbs": {
+     "PLACE": 578,
+     "SET_REGION_K": 665,
+     "MOVE_SINK": 170,
+     "ROTATE": 29,
+     "ADD_SPREADER": 193,
+     "REMOVE_SPREADER": 43
+    },
+    "verbs_before_feasible": {
+     "PLACE": 449,
+     "SET_REGION_K": 283,
+     "ROTATE": 24,
+     "MOVE_SINK": 104,
+     "ADD_SPREADER": 60
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2884.5
+   },
+   "T4_board_0024": {
+    "S40": 0.6534088099172696,
+    "per_seed_S40": [
+     0.6564,
+     0.6688,
+     0.5787,
+     0.5392,
+     0.7907,
+     0.8168,
+     0.7481,
+     0.4826,
+     0.5994
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 3,
+    "ffc_all": [
+     1,
+     3,
+     3,
+     6,
+     2,
+     2,
+     6,
+     12,
+     7
+    ],
+    "decisions": 361,
+    "think_budget_rate": 0.0221606648199446,
+    "refused": 31,
+    "invalid": 0,
+    "kinds": {
+     "solve": 329,
+     "refused": 31,
+     "revisit": 1
+    },
+    "verbs": {
+     "MOVE_SINK": 39,
+     "PLACE": 205,
+     "SET_REGION_K": 451,
+     "ADD_SPREADER": 224,
+     "REMOVE_SPREADER": 64,
+     "ROTATE": 2
+    },
+    "verbs_before_feasible": {
+     "MOVE_SINK": 14,
+     "PLACE": 85,
+     "SET_REGION_K": 56,
+     "ADD_SPREADER": 20,
+     "ROTATE": 2
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2033.5
+   },
+   "T4_board_0025": {
+    "S40": 0.6705378516044035,
+    "per_seed_S40": [
+     0.6726,
+     0.7784,
+     0.636,
+     0.6865,
+     0.6384,
+     0.6588,
+     0.6774,
+     0.6686,
+     0.6181
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 371,
+    "think_budget_rate": 0.03234501347708895,
+    "refused": 44,
+    "invalid": 1,
+    "kinds": {
+     "solve": 315,
+     "refused": 44,
+     "revisit": 11,
+     "malformed": 1
+    },
+    "verbs": {
+     "MOVE_SINK": 74,
+     "PLACE": 284,
+     "REMOVE_SPREADER": 456,
+     "ADD_SPREADER": 294,
+     "ROTATE": 14,
+     "SET_REGION_K": 197
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2423
+   },
+   "T4_board_0031": {
+    "S40": 0.6543258906242361,
+    "per_seed_S40": [
+     0.5219,
+     0.7144,
+     0.7529,
+     0.6929,
+     0.6087,
+     0.6848,
+     0.6616,
+     0.5661,
+     0.6858
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 364,
+    "think_budget_rate": 0.019230769230769232,
+    "refused": 75,
+    "invalid": 1,
+    "kinds": {
+     "refused": 75,
+     "solve": 284,
+     "malformed": 1,
+     "revisit": 4
+    },
+    "verbs": {
+     "MOVE_SINK": 98,
+     "PLACE": 445,
+     "REMOVE_SPREADER": 713,
+     "ADD_SPREADER": 508,
+     "ROTATE": 10,
+     "SET_REGION_K": 91
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2717.0
+   },
+   "T4_board_0044": {
+    "S40": 0.7068692423341291,
+    "per_seed_S40": [
+     0.6976,
+     0.7896,
+     0.6517,
+     0.7642,
+     0.7223,
+     0.5981,
+     0.7532,
+     0.6482,
+     0.7368
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 6,
+    "ffc_all": [
+     5,
+     5,
+     14,
+     6,
+     6,
+     17,
+     5,
+     13,
+     10
+    ],
+    "decisions": 367,
+    "think_budget_rate": 0.18528610354223432,
+    "refused": 84,
+    "invalid": 8,
+    "kinds": {
+     "solve": 268,
+     "refused": 84,
+     "malformed": 8,
+     "revisit": 7
+    },
+    "verbs": {
+     "PLACE": 527,
+     "ADD_SPREADER": 263,
+     "REMOVE_SPREADER": 110,
+     "MOVE_SINK": 50,
+     "SET_REGION_K": 154,
+     "ROTATE": 27
+    },
+    "verbs_before_feasible": {
+     "PLACE": 328,
+     "ADD_SPREADER": 96,
+     "MOVE_SINK": 29,
+     "ROTATE": 13,
+     "REMOVE_SPREADER": 1,
+     "SET_REGION_K": 19
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 3977
+   },
+   "T4_board_0051": {
+    "S40": 0.619838790036471,
+    "per_seed_S40": [
+     0.5983,
+     0.6147,
+     0.6204,
+     0.6131,
+     0.6174,
+     0.6966,
+     0.6492,
+     0.5846,
+     0.5844
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 362,
+    "think_budget_rate": 0.12430939226519337,
+    "refused": 57,
+    "invalid": 3,
+    "kinds": {
+     "solve": 300,
+     "refused": 57,
+     "malformed": 3,
+     "revisit": 2
+    },
+    "verbs": {
+     "REMOVE_SPREADER": 469,
+     "SET_REGION_K": 180,
+     "PLACE": 217,
+     "ADD_SPREADER": 186,
+     "MOVE_SINK": 18,
+     "ROTATE": 7
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 3801.0
+   },
+   "T4_board_0057": {
+    "S40": 0.7086005523331155,
+    "per_seed_S40": [
+     0.647,
+     0.8207,
+     0.6488,
+     0.7204,
+     0.6699,
+     0.7354,
+     0.6715,
+     0.7572,
+     0.7065
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 363,
+    "think_budget_rate": 0.06611570247933884,
+    "refused": 56,
+    "invalid": 1,
+    "kinds": {
+     "solve": 303,
+     "refused": 56,
+     "revisit": 3,
+     "malformed": 1
+    },
+    "verbs": {
+     "REMOVE_SPREADER": 472,
+     "PLACE": 285,
+     "MOVE_SINK": 29,
+     "ROTATE": 15,
+     "ADD_SPREADER": 277,
+     "SET_REGION_K": 116
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2999.0
+   },
+   "T4_board_0084": {
+    "S40": 0.8448957053136525,
+    "per_seed_S40": [
+     0.8428,
+     0.8581,
+     0.8063,
+     0.86,
+     0.8787,
+     0.8421,
+     0.8351,
+     0.8687,
+     0.8124
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 5,
+    "ffc_all": [
+     6,
+     4,
+     4,
+     5,
+     1,
+     7,
+     5,
+     3,
+     5
+    ],
+    "decisions": 431,
+    "think_budget_rate": 0.027842227378190254,
+    "refused": 34,
+    "invalid": 1,
+    "kinds": {
+     "refused": 34,
+     "solve": 325,
+     "revisit": 71,
+     "malformed": 1
+    },
+    "verbs": {
+     "MOVE_SINK": 73,
+     "PLACE": 235,
+     "SET_REGION_K": 328,
+     "ROTATE": 15,
+     "ADD_SPREADER": 62,
+     "REMOVE_SPREADER": 37
+    },
+    "verbs_before_feasible": {
+     "MOVE_SINK": 44,
+     "PLACE": 179,
+     "SET_REGION_K": 35,
+     "ADD_SPREADER": 30,
+     "ROTATE": 4
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 1574.0
+   },
+   "T4_board_0091": {
+    "S40": 0.6652039004189019,
+    "per_seed_S40": [
+     0.7396,
+     0.6189,
+     0.7337,
+     0.6308,
+     0.6561,
+     0.6347,
+     0.6779,
+     0.6298,
+     0.6653
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 0,
+    "ffc_all": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "decisions": 376,
+    "think_budget_rate": 0.04521276595744681,
+    "refused": 48,
+    "invalid": 0,
+    "kinds": {
+     "solve": 312,
+     "refused": 48,
+     "revisit": 16
+    },
+    "verbs": {
+     "REMOVE_SPREADER": 400,
+     "PLACE": 205,
+     "ADD_SPREADER": 185,
+     "SET_REGION_K": 101,
+     "MOVE_SINK": 29,
+     "ROTATE": 11
+    },
+    "verbs_before_feasible": {},
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 2680.5
+   },
+   "T4_board_0108": {
+    "S40": 0.585665890644874,
+    "per_seed_S40": [
+     0.669,
+     0.545,
+     0.4808,
+     0.829,
+     0.2726,
+     0.3867,
+     0.6931,
+     0.5669,
+     0.8278
+    ],
+    "feasible_at_B": 9,
+    "ever_feasible": 9,
+    "ffc_median": 13,
+    "ffc_all": [
+     13,
+     1,
+     18,
+     4,
+     37,
+     17,
+     11,
+     15,
+     5
+    ],
+    "decisions": 433,
+    "think_budget_rate": 0.23325635103926096,
+    "refused": 136,
+    "invalid": 15,
+    "kinds": {
+     "refused": 136,
+     "malformed": 15,
+     "solve": 209,
+     "revisit": 73
+    },
+    "verbs": {
+     "PLACE": 834,
+     "ROTATE": 83,
+     "ADD_SPREADER": 377,
+     "MOVE_SINK": 121,
+     "REMOVE_SPREADER": 217,
+     "SET_REGION_K": 290
+    },
+    "verbs_before_feasible": {
+     "PLACE": 622,
+     "ROTATE": 79,
+     "ADD_SPREADER": 277,
+     "MOVE_SINK": 106,
+     "SET_REGION_K": 137,
+     "REMOVE_SPREADER": 44
+    },
+    "stop_reasons": {
+     "null": 9
+    },
+    "think_tokens_median": 4142
+   }
+  }
+ },
+ "line_summary": {
+  "cs3": {
+   "S40": 0.5832052063724602,
+   "se_problems": 0.042531055253912625,
+   "se_seeds": 0.013580134473286242,
+   "n": 90,
+   "ever_feasible": 86,
+   "feasible_at_B": 86,
+   "ffc_median": 0.0,
+   "think_budget_rate": 0.0630114566284779,
+   "decisions": 3666
+  },
+  "fcr1g17": {
+   "S40": 0.6773926446186996,
+   "se_problems": 0.021881840270261674,
+   "se_seeds": 0.008042422351458143,
+   "n": 90,
+   "ever_feasible": 90,
+   "feasible_at_B": 90,
+   "ffc_median": 0.5,
+   "think_budget_rate": 0.08214849921011058,
+   "decisions": 3798
+  }
+ },
+ "pairs": {
+  "fcr1g17-cs3": {
+   "per_problem": {
+    "T4_board_0018": {
+     "d": 0.031798039151523204,
+     "a": -0.021824513714441968,
+     "b": 0.05362255286596515,
+     "d_per_seed": [
+      0.1807,
+      0.0016,
+      -0.1775,
+      0.1429,
+      0.0122,
+      -0.0198,
+      0.1007,
+      -0.0465,
+      0.0919
+     ]
+    },
+    "T4_board_0024": {
+     "d": -0.0014316326076561265,
+     "a": 0.014254733097960005,
+     "b": -0.015686365705616313,
+     "d_per_seed": [
+      0.094,
+      0.0135,
+      -0.0847,
+      -0.1144,
+      0.2343,
+      0.0491,
+      0.2739,
+      -0.2766,
+      -0.2019
+     ]
+    },
+    "T4_board_0025": {
+     "d": 0.03622970763208623,
+     "a": 0.0,
+     "b": 0.03622970763208625,
+     "d_per_seed": [
+      0.0525,
+      0.1916,
+      -0.0116,
+      0.0537,
+      -0.0376,
+      -0.0187,
+      -0.0391,
+      0.1389,
+      -0.0036
+     ]
+    },
+    "T4_board_0031": {
+     "d": 0.06623637104620443,
+     "a": 0.0,
+     "b": 0.06623637104620447,
+     "d_per_seed": [
+      -0.1072,
+      0.1036,
+      0.2069,
+      -0.0655,
+      0.0681,
+      0.1846,
+      0.1503,
+      0.0123,
+      0.043
+     ]
+    },
+    "T4_board_0044": {
+     "d": 0.22811719641201683,
+     "a": 0.16701056146624885,
+     "b": 0.061106634945767915,
+     "d_per_seed": [
+      0.1885,
+      0.0655,
+      0.2874,
+      0.3833,
+      0.1749,
+      -0.1994,
+      0.2482,
+      0.168,
+      0.7368
+     ]
+    },
+    "T4_board_0051": {
+     "d": 0.0407868891180945,
+     "a": 0.0,
+     "b": 0.040786889118094416,
+     "d_per_seed": [
+      0.0326,
+      0.0608,
+      0.0321,
+      0.0865,
+      0.0473,
+      -0.0906,
+      0.1492,
+      0.03,
+      0.0193
+     ]
+    },
+    "T4_board_0057": {
+     "d": 0.07013682645965504,
+     "a": 0.0,
+     "b": 0.07013682645965509,
+     "d_per_seed": [
+      -0.024,
+      0.1678,
+      -0.0018,
+      0.0242,
+      0.009,
+      0.1309,
+      0.1285,
+      0.0757,
+      0.121
+     ]
+    },
+    "T4_board_0084": {
+     "d": 0.08866451620558204,
+     "a": 0.06987875998993248,
+     "b": 0.018785756215649544,
+     "d_per_seed": [
+      0.1269,
+      -0.0116,
+      0.1166,
+      0.1148,
+      0.4559,
+      0.0167,
+      -0.0305,
+      0.0678,
+      -0.0587
+     ]
+    },
+    "T4_board_0091": {
+     "d": 0.05073173198892541,
+     "a": 0.0,
+     "b": 0.050731731988925305,
+     "d_per_seed": [
+      0.1387,
+      0.0486,
+      0.0394,
+      -0.1051,
+      0.0722,
+      0.0635,
+      0.0664,
+      0.047,
+      0.0859
+     ]
+    },
+    "T4_board_0108": {
+     "d": 0.33060473705596344,
+     "a": 0.3023339076062915,
+     "b": 0.028270829449671943,
+     "d_per_seed": [
+      0.669,
+      0.1671,
+      -0.1262,
+      0.4807,
+      0.103,
+      0.3867,
+      0.3998,
+      0.0675,
+      0.8278
+     ]
+    }
+   },
+   "d": {
+    "mean": 0.0941874382462395,
+    "se_problems": 0.032720207054737625,
+    "se_seeds": 0.01693199729022745
+   },
+   "a": {
+    "mean": 0.05316534484459908,
+    "se_problems": 0.0327609741270186,
+    "se_seeds": 0.017024751497567468
+   },
+   "b": {
+    "mean": 0.041022093401640376,
+    "se_problems": 0.008189278891047914,
+    "se_seeds": 0.009168054125811469
+   },
+   "W": 9,
+   "L": 1
+  }
+ }
+}
