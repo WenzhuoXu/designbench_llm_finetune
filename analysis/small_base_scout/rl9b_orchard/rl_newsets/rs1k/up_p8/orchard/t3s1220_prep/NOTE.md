@@ -35,3 +35,13 @@ Script text (`measure_orch_tlc17b.sh:186-196`, `eval_tlc17b.sh`):
   headers (`pf_from_headers.py`) must be given the two sets separately.
 - At the end: replay check with 64 workers, score, first prompts against the stored seeds 0-2 of both lines (`state/ctx0.txt`), `MD5_T3_s12-20.txt`,
   Drive `orchard/project/dopt_b1_9b/seeds_ext`, `T3_s12-20_DONE`. At the chain's time limit the stage stops with rc 75 and job 198051 resumes it from the per-decision checkpoints.
+
+### Result (job 197327, 12-28 23:27:40 - 12-29 02:00:41, rc 0)
+
+| line | episodes | client time | replay check |
+|---|---|---|---|
+| cs3 | 90/90 | 8,883 s | 90 ok, 0 failures |
+| fcr1g17 | 90/90 | 7,976 s | 90 ok, 0 failures |
+
+First prompts: 10 problems, 240 episodes (seeds 0-2 and 12-20 of both lines), one first prompt per problem. md5 list `MD5_T3_s12-20.txt` (180 episodes,
+md5 861ad01e831347b4dff3305ea3f1d092). Drive `orchard/project/dopt_b1_9b/seeds_ext`, 02:00:16. Log `RUN_LOG_T3_s12-20.txt`.
