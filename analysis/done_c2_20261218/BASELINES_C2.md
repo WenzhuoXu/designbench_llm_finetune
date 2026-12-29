@@ -356,3 +356,59 @@ Paired fcr1g17 - cs3 on S_40 (mean over seeds, se over problems; se over seeds; 
 | 3-5 | 30 | +.004 (.024; .023) | +.000 (.000; .000) | +.004 (.024; .023) | 4/6 |
 
 Per seed d: +.045, +.062, +.067, +.004, -.036, +.045 (seeds 0-5); both feasible at call 0 in 9 of 10 problems at every seed.
+
+## T3 held-out, seeds 0-20 (12-29; drc seeds 0-11, Orchard seeds 12-20)
+
+Seeds 0-11 on drc (9-11: seeds_ext_alt.sh, cs3 01:10-03:30, fcr1g17 03:30-05:59, failed 0); seeds 12-20 from Orchard stage
+98zz_t3s1220_9b (90 + 90 episodes, Drive copy gdrive:dopt_backup/orchard/project/dopt_b1_9b/seeds_ext, md5 180/180 against
+MD5_T3_s12-20.txt, list md5 861ad01e = Orchard source; copy `seeds_ext/orchard_MD5_T3_s12-20.txt`). `seeds_ext/t3_s020.sh`
+(drc j3835, log `seeds_ext/RUN_LOG_T3_s020.txt`): first prompts equal on seeds 0-20 (10 problems, 420 episodes); every
+episode rescored on data/T3.jsonl (sha256 10261468). Files `seeds_ext/tables/{line,pair3_fcr1g17_vs_cs3}_T3_s{0-20,0-2,
+3-20,0-11,3-11}.{md,json}`, `seeds_ext/krule/k_rule_T3_s0-{11,20}.json`, `seeds_ext/tables/paired_T3_fin_s*.{json,out}`,
+`T3_{cs3,fcr1g17}_s{0to20,3to20,0to11,911,1214,1517,1820}.json`.
+
+| line | seeds | S_40 (se problems / se seeds) | feasible | q_B |
+|---|---|---|---|---|
+| cs3 | 0-20 | .637 (.024/.004) | 209/210 | .704 |
+| fcr1g17 | 0-20 | .652 (.020/.004) | 210/210 | .708 |
+| cs3 | 3-20 | .638 (.023/.004) | 180/180 | .706 |
+| fcr1g17 | 3-20 | .651 (.020/.004) | 180/180 | .707 |
+| cs3 | 0-11 | .633 (.026/.006) | 119/120 | .699 |
+| fcr1g17 | 0-11 | .658 (.023/.002) | 120/120 | .716 |
+
+Per problem, S_40 mean over seeds 0-20:
+
+| line | br 0011 | br 0086 | br 0155 | br 0227 | ca 0118 | ca 0244 | ca 0259 | ca 0316 | to 0243 | to 0333 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cs3 | .641 | .575 | .524 | .632 | .709 | .740 | .692 | .680 | .517 (20/21) | .660 |
+| fcr1g17 | .640 | .584 | .544 | .644 | .690 | .741 | .726 | .697 | .589 | .666 |
+
+Paired fcr1g17 - cs3 on S_40 (mean over seeds, se over problems; se over seeds; W/L over problems):
+
+| seeds | pairs | d | (a) before both feasible | (b) after | W/L |
+|---|---|---|---|---|---|
+| 0-20 | 210 | +.015 (.008; .005) | +.010 (.005; .003) | +.005 (.006; .004) | 8/2 |
+| 0-2 | 30 | +.024 (.032; .014) | +.025 (.022; .021) | -.002 (.017; .013) | 6/4 |
+| 3-20 | 180 | +.014 (.006; .005) | +.008 (.004; .002) | +.006 (.006; .004) | 7/3 |
+| 0-11 | 120 | +.026 (.008; .005) | +.013 (.007; .005) | +.012 (.003; .005) | 10/0 |
+| 3-11 | 90 | +.026 (.007; .006) | +.009 (.004; .003) | +.017 (.004; .005) | 10/0 |
+
+Per problem d (seeds 0-20): tower_0243 +.071, cantilever_0259 +.034, bridge_0155 +.020, cantilever_0316 +.016, bridge_0227
++.013, bridge_0086 +.009, tower_0333 +.007, cantilever_0244 +.001, bridge_0011 -.002, cantilever_0118 -.019.
+
+k rule: seeds 0-11 none (s_b^2 -.00005 <= 0, s_w^2 .00816, mean d +.0255); seeds 0-20 k = ceil(s_w^2/s_b^2) = 32 (s_b^2
+.00024, s_w^2 .00749, MS_between .01249, mean d +.015; k_rule field 33), against the cap of seeds 0-20.
+
+T3 finished pair (stored finisher unchanged, `seeds_ext/fin_t3_ext.sh` per block 9-11, 12-14, 15-17, 18-20). q_40, missing
+feasible = 0, se problems / seeds; W/L over problems. Stops: 399 "trust region below the design format", 20 converged,
+1 no feasible design (seeds 0-20, both lines).
+
+| q_40 | seeds | cs3 | fcr1g17 | fcr1g17 - cs3 | W/L |
+|---|---|---|---|---|---|
+| raw | 0-20 | .704 | .708 | +.004 (.009/.006) | 6/4 |
+| finished | 0-20 | .957 | .960 | +.003 (.006/.006) | 4/6 |
+| raw | 3-20 | .706 | .707 | +.001 (.008/.006) | 6/4 |
+| finished | 3-20 | .962 | .960 | -.001 (.002/.004) | 5/5 |
+
+Per block, fcr1g17 - cs3 raw / finished: 9-11 +.003 (.008/.006) / -.008 (.008/.003); 12-14 -.013 (.012/.009) / -.005
+(.006/.005); 15-17 -.026 (.025/.011) / -.016 (.007/.009); 18-20 -.002 (.014/.015) / -.001 (.004/.003).

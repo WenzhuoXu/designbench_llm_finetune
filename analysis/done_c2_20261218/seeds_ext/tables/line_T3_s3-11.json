@@ -1,0 +1,117 @@
+{
+ "problems": "data/T3.jsonl",
+ "problems_sha256": "102614683b2614c61d74351f8d69a47f289b18411446b7c5f2f0bab0a66e2a3f",
+ "seeds": [
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "lines": {
+  "cs3": {
+   "dir": "seeds_ext/meas_cs3_T3/runs/sft/episodes_T3/cs3_qwen35_9b",
+   "files": 90,
+   "footers": 90,
+   "failed": 0,
+   "cells": 90,
+   "n": 90,
+   "S40": 0.6326077282875668,
+   "se_problems": 0.024706529674499433,
+   "se_seeds": 0.005409681235426619,
+   "q_B": 0.6994697919137115,
+   "feasible": 90,
+   "per_problem": {
+    "T3_bridge_0011": 0.6424,
+    "T3_bridge_0086": 0.5692,
+    "T3_bridge_0155": 0.4991,
+    "T3_bridge_0227": 0.6222,
+    "T3_cantilever_0118": 0.6766,
+    "T3_cantilever_0244": 0.7532,
+    "T3_cantilever_0259": 0.6964,
+    "T3_cantilever_0316": 0.6774,
+    "T3_tower_0243": 0.5336,
+    "T3_tower_0333": 0.6561
+   },
+   "feasible_per_problem": {
+    "T3_bridge_0011": 9,
+    "T3_bridge_0086": 9,
+    "T3_bridge_0155": 9,
+    "T3_bridge_0227": 9,
+    "T3_cantilever_0118": 9,
+    "T3_cantilever_0244": 9,
+    "T3_cantilever_0259": 9,
+    "T3_cantilever_0316": 9,
+    "T3_tower_0243": 9,
+    "T3_tower_0333": 9
+   },
+   "per_seed": {
+    "3": 0.6293,
+    "4": 0.654,
+    "5": 0.6141,
+    "6": 0.6238,
+    "7": 0.6305,
+    "8": 0.6102,
+    "9": 0.6492,
+    "10": 0.6532,
+    "11": 0.6291
+   },
+   "wall_s_mean": 7216.139811111111,
+   "wall_s_max": 8884.434
+  },
+  "fcr1g17": {
+   "dir": "seeds_ext/meas_fcr1g17_T3/runs/episodes_T3/fcr1_qwen35_9b_g17",
+   "files": 90,
+   "footers": 90,
+   "failed": 0,
+   "cells": 90,
+   "n": 90,
+   "S40": 0.6587451216426801,
+   "se_problems": 0.023252397785590906,
+   "se_seeds": 0.0026301914779727153,
+   "q_B": 0.7156578366499298,
+   "feasible": 90,
+   "per_problem": {
+    "T3_bridge_0011": 0.6454,
+    "T3_bridge_0086": 0.5795,
+    "T3_bridge_0155": 0.5433,
+    "T3_bridge_0227": 0.6582,
+    "T3_cantilever_0118": 0.7429,
+    "T3_cantilever_0244": 0.7535,
+    "T3_cantilever_0259": 0.7205,
+    "T3_cantilever_0316": 0.7031,
+    "T3_tower_0243": 0.5751,
+    "T3_tower_0333": 0.6659
+   },
+   "feasible_per_problem": {
+    "T3_bridge_0011": 9,
+    "T3_bridge_0086": 9,
+    "T3_bridge_0155": 9,
+    "T3_bridge_0227": 9,
+    "T3_cantilever_0118": 9,
+    "T3_cantilever_0244": 9,
+    "T3_cantilever_0259": 9,
+    "T3_cantilever_0316": 9,
+    "T3_tower_0243": 9,
+    "T3_tower_0333": 9
+   },
+   "per_seed": {
+    "3": 0.6711,
+    "4": 0.6498,
+    "5": 0.6678,
+    "6": 0.6497,
+    "7": 0.6597,
+    "8": 0.6497,
+    "9": 0.6631,
+    "10": 0.6591,
+    "11": 0.6587
+   },
+   "wall_s_mean": 7385.4039,
+   "wall_s_max": 8914.974
+  }
+ }
+}

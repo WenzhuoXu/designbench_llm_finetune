@@ -94,3 +94,9 @@ T2pub seeds 3-5 ended 01:10 12-29 (cs3 3,268 s, fcr1g17 3,982 s; failed 0; first
 seeds 0-5 k = ceil(s_w^2/s_b^2) = 5 (s_b^2 .00219, s_w^2 .00991, MS_between .02306, mean d +.0309; k_rule field 6) <= 6,
 so T2pub ends at seeds 0-5. T3 block seeds 9-11 started 01:10 (k on seeds 0-8 = 68); after it no drc block is left (T3
 capped at seed 11, T2pub closed). Tables in BASELINES_C2.md "T2pub held-out, added seeds 3-5".
+T3 seeds 9-11 ended 05:59 12-29 (cs3 8,355 s, fcr1g17 8,729 s; failed 0; first prompts equal on seeds 0-11): k on seeds
+0-11 = none (s_b^2 -.00005). cap_t3.sh stopped the T3 block 12-14 start at 05:59:23 before any episode; seeds_ext_alt.sh
+restarted with ORDER=T2pub logged END at 05:59:50 (T2pub closed). drc GPU 4 has no block left since then.
+T3 seeds 12-20 from Orchard (stage 98zz_t3s1220_9b, record file data/T3.jsonl 10261468 for both lines), brought from
+Drive with md5 180/180. k on seeds 0-20 = 32 (s_b^2 .00024, s_w^2 .00749, mean d +.015; k_rule field 33) > 21 = the cap
+of seeds 0-20. Tables in BASELINES_C2.md "T3 held-out, seeds 0-20".
