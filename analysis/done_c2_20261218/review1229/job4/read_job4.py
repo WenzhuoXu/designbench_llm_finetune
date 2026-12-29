@@ -104,7 +104,8 @@ for n in (4, 5, 6, 7):
     G["n%d" % n] = [p for p in pids if BD[p]["n"] == n]
 G["start feasible"] = [p for p in pids if feas0[p]]
 G["start infeasible"] = [p for p in pids if not feas0[p]]
-G["v4.2-labelled (15)"] = [p for p in pids if BD[p]["better"] is not None]
+for g in list(G):                              # every group again on the 15 boards with stored v4.2 labels only
+    G[g + " [15 v4.2-labelled]"] = [p for p in G[g] if BD[p]["better"] is not None]
 res = {"ctx0_equal_to_" + first: res_ctx, "groups": G, "lines": {}, "pairs": {}, "per_board": {}, "heldout": {}}
 for nm, E in L.items():
     res["lines"][nm] = {g: summ(E, ps) for g, ps in G.items() if ps}
