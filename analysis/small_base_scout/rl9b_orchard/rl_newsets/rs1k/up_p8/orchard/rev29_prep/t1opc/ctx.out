@@ -1,0 +1,9 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+{'text differs beyond the tables': 0, 'tables != 1': 0, 'latest without a table': 0, "table is not the latest reading's": 0, 'decisions': 168}
+T1pub_Fan_SMC n 42 old mean 23224 max 33634 | t1opc mean 15697 max 23830 | with numbers mean 15412 max 23545
+T1pub_Peng_ACBC n 42 old mean 24986 max 34260 | t1opc mean 16712 max 25590 | with numbers mean 16393 max 25271
+T1pub_Peng_IAC n 42 old mean 27785 max 39798 | t1opc mean 17638 max 26475 | with numbers mean 17222 max 26059
+T1pub_Sau_CFCC n 42 old mean 24818 max 37328 | t1opc mean 17793 max 29980 | with numbers mean 17507 max 29694
+all n 168 old mean 25203 max 39798 | t1opc mean 16960 max 29980 | with numbers mean 16634 max 29694
+ctx rc=0
+BUILD_END
