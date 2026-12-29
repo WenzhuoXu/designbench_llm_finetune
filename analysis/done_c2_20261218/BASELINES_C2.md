@@ -365,7 +365,7 @@ MD5_T3_s12-20.txt, list md5 861ad01e = Orchard source; copy `seeds_ext/orchard_M
 (drc j3835, log `seeds_ext/RUN_LOG_T3_s020.txt`): first prompts equal on seeds 0-20 (10 problems, 420 episodes); every
 episode rescored on data/T3.jsonl (sha256 10261468). Files `seeds_ext/tables/{line,pair3_fcr1g17_vs_cs3}_T3_s{0-20,0-2,
 3-20,0-11,3-11}.{md,json}`, `seeds_ext/krule/k_rule_T3_s0-{11,20}.json`, `seeds_ext/tables/paired_T3_fin_s*.{json,out}`,
-`T3_{cs3,fcr1g17}_s{0to20,3to20,0to11,911,1214,1517,1820}.json`.
+`seeds_ext/tables/T3_{cs3,fcr1g17}_s{0to20,3to20,0to11}.json` (per-block finisher tables on drc /storage/wxu/done_c2/tables/T3_<line>_s{911,1214,1517,1820}.json).
 
 | line | seeds | S_40 (se problems / se seeds) | feasible | q_B |
 |---|---|---|---|---|
