@@ -1,0 +1,48 @@
+2026-12-29 05:55:58 [t1pubo] A8 of t1pubw_eval: accept False; lines: fcr1g17 cs3
+2026-12-29 05:55:58 [t1pubo] start on orchard-community-4 job 198051e, 64 CPUs; 84 episodes at once per line
+2026-12-29 05:56:49 [t1pubo] T1pub solver check exact on /project/community/wxu2/dopt_b1_9b/lab27/t1opw/stack
+2026-12-29 05:59:09 [t1pubo] fcr1g17: served as 'fcr1g17' by http://127.0.0.1:44827/v1,http://127.0.0.1:54043/v1
+2026-12-29 05:59:09 [t1pubo] cs3: served as 'sft9b_r3' by http://127.0.0.1:48997/v1,http://127.0.0.1:51119/v1
+2026-12-29 05:59:09 [t1pubo] replay check: job 198857
+2026-12-29 05:59:09 [t1pubo] fcr1g17: 84 episodes of seeds 0-20 start
+2026-12-29 05:59:09 [t1pubo] cs3: 84 episodes of seeds 0-20 start
+2026-12-29 06:09:11 [t1pubo] finished: fcr1g17 0/84 cs3 0/84
+2026-12-29 06:19:11 [t1pubo] finished: fcr1g17 0/84 cs3 0/84
+2026-12-29 06:23:52 [t1pubo] TERM: clients and servers stopped (a rerun resumes from the checkpoints)
+2026-12-29 06:28:19 [t1pubo] start on orchard-community-4 job 198051e, 64 CPUs; 84 episodes at once per line
+2026-12-29 06:29:15 [t1pubo] T1pub solver check exact on /project/community/wxu2/dopt_b1_9b/lab27/t1opw/stack
+2026-12-29 06:32:05 [t1pubo] fcr1g17: served as 'fcr1g17' by http://127.0.0.1:50213/v1,http://127.0.0.1:39893/v1
+2026-12-29 06:32:05 [t1pubo] cs3: served as 'sft9b_r3' by http://127.0.0.1:43223/v1,http://127.0.0.1:39029/v1
+2026-12-29 06:32:05 [t1pubo] fcr1g17: 84 episodes of seeds 0-20 start
+2026-12-29 06:32:05 [t1pubo] cs3: 84 episodes of seeds 0-20 start
+2026-12-29 06:42:07 [t1pubo] finished: fcr1g17 0/84 cs3 0/84
+2026-12-29 06:52:08 [t1pubo] finished: fcr1g17 0/84 cs3 0/84
+2026-12-29 07:02:09 [t1pubo] finished: fcr1g17 3/84 cs3 3/84
+2026-12-29 07:12:09 [t1pubo] finished: fcr1g17 6/84 cs3 16/84
+2026-12-29 07:22:09 [t1pubo] finished: fcr1g17 10/84 cs3 24/84
+2026-12-29 07:26:40 [t1pubo] TERM: clients and servers stopped (a rerun resumes from the checkpoints)
+2026-12-29 07:27:01 [t1pubo] start on orchard-community-4 job 198051, 64 CPUs; 84 episodes at once per line
+2026-12-29 07:27:38 [t1pubo] T1pub solver check exact on /project/community/wxu2/dopt_b1_9b/lab27/t1opw/stack
+2026-12-29 07:29:18 [t1pubo] fcr1g17: served as 'fcr1g17' by http://127.0.0.1:34853/v1,http://127.0.0.1:33559/v1
+2026-12-29 07:29:18 [t1pubo] cs3: served as 'sft9b_r3' by http://127.0.0.1:47803/v1,http://127.0.0.1:51393/v1
+2026-12-29 07:29:18 [t1pubo] fcr1g17: 72 episodes of seeds 0-20 start
+2026-12-29 07:29:18 [t1pubo] cs3: 57 episodes of seeds 0-20 start
+2026-12-29 07:39:19 [t1pubo] finished: fcr1g17 19/84 cs3 31/84
+2026-12-29 07:49:19 [t1pubo] finished: fcr1g17 23/84 cs3 34/84
+2026-12-29 07:59:19 [t1pubo] finished: fcr1g17 27/84 cs3 36/84
+2026-12-29 08:09:19 [t1pubo] finished: fcr1g17 32/84 cs3 38/84
+2026-12-29 08:19:20 [t1pubo] finished: fcr1g17 40/84 cs3 40/84
+2026-12-29 08:29:20 [t1pubo] finished: fcr1g17 45/84 cs3 45/84
+2026-12-29 08:39:20 [t1pubo] finished: fcr1g17 49/84 cs3 52/84
+2026-12-29 08:49:20 [t1pubo] finished: fcr1g17 53/84 cs3 60/84
+2026-12-29 08:59:21 [t1pubo] finished: fcr1g17 59/84 cs3 65/84
+2026-12-29 09:09:21 [t1pubo] finished: fcr1g17 65/84 cs3 75/84
+2026-12-29 09:15:11 [t1pubo] cs3: seeds 0-20 complete, client exit 0, 6353 s
+2026-12-29 09:19:27 [t1pubo] finished: fcr1g17 71/84 cs3 84/84
+2026-12-29 09:29:27 [t1pubo] finished: fcr1g17 83/84 cs3 84/84
+2026-12-29 09:29:57 [t1pubo] fcr1g17: seeds 0-20 complete, client exit 0, 7239 s
+2026-12-29 09:30:23 [t1pubo] first prompts: 4 problems, 168 episodes, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; problems with >1 first prompt: none
+2026-12-29 09:30:40 [t1pubo] tables rc=0: 5 in /project/community/wxu2/dopt_b1_9b/t1pubo_eval/tables; PAIR fcr1g17 - cs3: total +0.0831 (0.0190; 0.0205); (a) +0.0679 (0.0213; 0.0207); (b) +0.0152 (0.0199; 0.0054) | S_40 {'fcr1g17': 0.4068, 'cs3': 0.3237} | feasible {'fcr1g17': {'T1pub_Fan_SMC': [20, 21], 'T1pub_Peng_ACBC': [20, 21], 'T1pub_Peng_IAC': [21, 21], 'T1pub_Sau_CFCC': [2, 21]}, 'cs3': {'T1pub_Fan_SMC': [15, 21], 'T1pub_Peng_ACBC': [18, 21], 'T1pub_Peng_IAC': [21, 21], 'T1pub_Sau_CFCC': [0, 21]}} 
+2026-12-29 09:30:41 [t1pubo] md5 list: /project/community/wxu2/dopt_b1_9b/t1pubo_eval/MD5_t1pubo.txt (168 episodes)
+2026-12-29 09:32:15 [t1pubo] backed up to gdrive:dopt_backup/orchard/project/dopt_b1_9b/t1pubo_eval
+2026-12-29 09:32:15 [t1pubo] END (episodes and tables; replay check: job 198857, /project/community/wxu2/dopt_b1_9b/t1pubo_eval/state/verify_job.out)
