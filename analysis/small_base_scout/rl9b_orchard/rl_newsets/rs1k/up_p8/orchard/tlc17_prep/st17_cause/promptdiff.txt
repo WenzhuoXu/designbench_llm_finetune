@@ -1,0 +1,104 @@
+A tlc17b episodes 84 errors 0 [] decisions 3386 episodes without difference 84 differing decisions 0
+A fcr1g17 episodes 84 errors 0 [] decisions 3398 episodes without difference 84 differing decisions 0
+A cs3 episodes 84 errors 0 [] decisions 3412 episodes without difference 84 differing decisions 0
+B tlc17b_qwen35_9b_g112 T1pub_Fan_SMC__s1.jsonl {"n": 2, "bad": [1], "error": null, "mism": 0}
+   t 1 messages [4, 4] differing messages [(3, 'user')]
+   msg 3 heads ['CALL 1: design #1 = BUNDLE[SET_M(gm1_PMOS, 20); SET_M(gm3_NMOS, 8); SET_M(LOAD2_NMOS, 16); SET_M(gmf2_PMOS, 32); SET_M(B', 'CURRENT DESIGN #1 (its reading is shown above)', 'CURRENT_0_BIAS 40 uA; CAPACITOR_0 2 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 1 of 40 calls used, 39 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 5.229 V/us (rise 5.229, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us - mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 5.229 V/us (rise 5.229, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 95.42 mV 
+      (5 diff lines)
+B tlc17b_qwen35_9b_g112 T1pub_Peng_ACBC__s1.jsonl {"n": 2, "bad": [1], "error": null, "mism": 0}
+   t 1 messages [4, 4] differing messages [(3, 'user')]
+   msg 3 heads ['CALL 1: design #1 = BUNDLE[SET_W(gm1_PMOS, 5.0); SET_W(gm3_NMOS, 5.0); SET_W(gmf2_PMOS, 5.0); SET_BIAS(CURRENT_0_BIAS, 3', 'CURRENT DESIGN #1 (its reading is shown above)', 'CURRENT_0_BIAS 30 uA; CAPACITOR_0 5 pF; CAPACITOR_1 2 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 1 of 40 calls used, 39 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 0.6101 V/us (rise 0.6101, fall n/a); Ts 0.7746 us (rise 0.7446, fall 0.7746); output peak-to-peak 351-401 us - mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 0.6101 V/us (rise 0.6101, fall n/a); Ts 0.7746 us (rise 0.7446, fall 0.7746); output peak-to-peak 351-401 us 0 mV 
+      (5 diff lines)
+B tlc17b_qwen35_9b_g112 T1pub_Peng_IAC__s1.jsonl {"n": 3, "bad": [2], "error": null, "mism": 0}
+   t 2 messages [6, 6] differing messages [(5, 'user')]
+   msg 5 heads ['CALL 2: design #2 = BUNDLE[SET_W(gm3_NMOS, 4.0); SET_M(gm3_NMOS, 20); SET_W(gmf_PMOS, 4.0); SET_M(gmf_PMOS, 20); SET_W(g', 'CURRENT DESIGN #2 (its reading is shown above)', 'CURRENT_0_BIAS 1.25 uA; CAPACITOR_0 1 pF; CAPACITOR_1 1.1 pF; RESISTOR_0 750 kohm', 'INCUMBENT: no feasible design yet.', 'BUDGET: 2 of 40 calls used, 38 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 1.289 V/us (rise 1.289, fall n/a); Ts - us (rise 199.9, fall -); output peak-to-peak 351-401 us 1e-05 mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 1.289 V/us (rise 1.289, fall n/a); Ts - us (rise 199.9, fall -); output peak-to-peak 351-401 us 55.11 mV 
+      (5 diff lines)
+B tlc17b_qwen35_9b_g112 T1pub_Sau_CFCC__s1.jsonl {"n": 2, "bad": [1], "error": null, "mism": 0}
+   t 1 messages [4, 4] differing messages [(3, 'user')]
+   msg 3 heads ['CALL 1: design #1 = BUNDLE[SET_CC(CAPACITOR_0, 12.0); SET_BIAS(CURRENT_0_BIAS, 40.0); SET_M(gm1_PMOS, 16)] on #0', 'CURRENT DESIGN #1 (its reading is shown above)', 'CURRENT_0_BIAS 40 uA; CAPACITOR_0 12 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 1 of 40 calls used, 39 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 0.2643 V/us (rise 0.2643, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 0 mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 0.2643 V/us (rise 0.2643, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 0.8547 mV 
+      (5 diff lines)
+B fcr1g17 T1pub_Fan_SMC__s1.jsonl {"n": 2, "bad": [1], "error": null, "mism": 0}
+   t 1 messages [4, 4] differing messages [(3, 'user')]
+   msg 3 heads ['CALL 1: design #1 = BUNDLE[SET_W(gm1_PMOS, 10.0); SET_W(gm2_PMOS, 10.0); SET_W(gm3_NMOS, 10.0); SET_W(gmf2_PMOS, 10.0); ', 'CURRENT DESIGN #1 (its reading is shown above)', 'CURRENT_0_BIAS 40 uA; CAPACITOR_0 5 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 1 of 40 calls used, 39 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 1.369 V/us (rise 1.369, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 0 mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 1.369 V/us (rise 1.369, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 306.1 mV 
+      (5 diff lines)
+B fcr1g17 T1pub_Peng_ACBC__s1.jsonl {"n": 2, "bad": [1], "error": null, "mism": 0}
+   t 1 messages [4, 4] differing messages [(3, 'user')]
+   msg 3 heads ['CALL 1: design #1 = BUNDLE[SET_BIAS(CURRENT_0_BIAS, 40.0); SET_CC(CAPACITOR_1, 2.0); SET_CC(CAPACITOR_0, 15.0)] on #0', 'CURRENT DESIGN #1 (its reading is shown above)', 'CURRENT_0_BIAS 40 uA; CAPACITOR_0 15 pF; CAPACITOR_1 2 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 1 of 40 calls used, 39 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 0.1143 V/us (rise 0.1143, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us - mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 0.1143 V/us (rise 0.1143, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 0 mV 
+      (5 diff lines)
+B fcr1g17 T1pub_Peng_IAC__s1.jsonl {"n": 5, "bad": [4], "error": null, "mism": 0}
+   t 4 messages [10, 10] differing messages [(9, 'user')]
+   msg 9 heads ['CALL 4: design #4 = SET_RZ(RESISTOR_0, 20.0) on #3', 'CURRENT DESIGN #4 (its reading is shown above)', 'CURRENT_0_BIAS 1.25 uA; CAPACITOR_0 1 pF; CAPACITOR_1 1.1 pF; RESISTOR_0 20 kohm', 'INCUMBENT: no feasible design yet.', 'BUDGET: 4 of 40 calls used, 36 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 1.053 V/us (rise 1.053, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 212.9 mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 1.053 V/us (rise 1.053, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 358.2 mV 
+      (5 diff lines)
+B fcr1g17 T1pub_Sau_CFCC__s1.jsonl {"n": 3, "bad": [2], "error": null, "mism": 0}
+   t 2 messages [6, 6] differing messages [(5, 'user')]
+   msg 5 heads ['CALL 2: design #2 = BUNDLE[SET_CC(CAPACITOR_0, 15.0); SET_W(BIASCM_NMOS, 10.0); SET_W(BIASCM_PMOS, 10.0); SET_W(LOAD2_NM', 'CURRENT DESIGN #2 (its reading is shown above)', 'CURRENT_0_BIAS 20 uA; CAPACITOR_0 15 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 2 of 40 calls used, 38 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 1.864 V/us (rise 1.864, fall n/a); Ts - us (rise 200, fall -); output peak-to-peak 351-401 us 136.4 mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 1.864 V/us (rise 1.864, fall n/a); Ts - us (rise 200, fall -); output peak-to-peak 351-401 us 87.45 mV 
+      (5 diff lines)
+B cs3 T1pub_Fan_SMC__s1.jsonl {"n": 3, "bad": [2], "error": null, "mism": 0}
+   t 2 messages [6, 6] differing messages [(5, 'user')]
+   msg 5 heads ['CALL 2: design #2 = SET_CC(CAPACITOR_0, 20.0) on #1', 'CURRENT DESIGN #2 (its reading is shown above)', 'CURRENT_0_BIAS 40 uA; CAPACITOR_0 20 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 2 of 40 calls used, 38 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 1.961 V/us (rise 1.961, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us - mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 1.961 V/us (rise 1.961, fall n/a); Ts - us (rise -, fall -); output peak-to-peak 351-401 us 115 mV 
+      (5 diff lines)
+B cs3 T1pub_Peng_ACBC__s1.jsonl {"n": 41, "bad": [], "error": null, "mism": 0}
+B cs3 T1pub_Peng_IAC__s1.jsonl {"n": 22, "bad": [21], "error": null, "mism": 0}
+   t 21 messages [44, 44] differing messages [(43, 'user')]
+   msg 43 heads ['CALL 21: design #19 = BUNDLE[SET_W(gm3_NMOS, 10.0); SET_W(gmf_PMOS, 10.0)] on #18', 'CURRENT DESIGN #19 (its reading is shown above)', 'CURRENT_0_BIAS 2.5 uA; CAPACITOR_0 1.5 pF; CAPACITOR_1 1.1 pF; RESISTOR_0 750 kohm', 'INCUMBENT #17 (best feasible so far) (its reading is shown above)', 'CURRENT_0_BIAS 2.5 uA; CAPACITOR_0 2 pF; CAPACITOR_1 1.1 pF; RESISTOR_0 750 kohm', 'BUDGET: 21 of 40 calls used, 19 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR - V/us (rise 1.855, fall n/a); Ts - us (rise -, fall 200); output peak-to-peak 351-401 us 1e-05 mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR - V/us (rise 1.855, fall n/a); Ts - us (rise -, fall 200); output peak-to-peak 351-401 us 232.9 mV 
+      (5 diff lines)
+B cs3 T1pub_Sau_CFCC__s1.jsonl {"n": 8, "bad": [7], "error": null, "mism": 0}
+   t 7 messages [16, 16] differing messages [(15, 'user')]
+   msg 15 heads ['CALL 7: design #5 = SET_BIAS(CURRENT_0_BIAS, 6.0) on #1', 'CURRENT DESIGN #5 (its reading is shown above)', 'CURRENT_0_BIAS 6 uA; CAPACITOR_0 15 pF', 'INCUMBENT: no feasible design yet.', 'BUDGET: 7 of 40 calls used, 33 remaining.']
+      --- stored
+      +++ rebuilt
+      @@ -6 +6 @@
+      -TRANSIENT (0.3 -> 0.5 V step): SR 0.276 V/us (rise 0.276, fall n/a); Ts 200 us (rise 1.411, fall 200); output peak-to-peak 351-401 us - mV
+      +TRANSIENT (0.3 -> 0.5 V step): SR 0.276 V/us (rise 0.276, fall n/a); Ts 200 us (rise 1.411, fall 200); output peak-to-peak 351-401 us 0.8158 mV 
+      (5 diff lines)
+rc=0

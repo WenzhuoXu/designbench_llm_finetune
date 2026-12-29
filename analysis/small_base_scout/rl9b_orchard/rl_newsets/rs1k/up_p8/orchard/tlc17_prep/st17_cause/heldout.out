@@ -1,0 +1,44 @@
+episodes Counter({('tlc17b', 'Fan_SMC'): 21, ('tlc17b', 'Peng_ACBC'): 21, ('tlc17b', 'Peng_IAC'): 21, ('tlc17b', 'Sau_CFCC'): 21, ('fcr1g17', 'Fan_SMC'): 21, ('fcr1g17', 'Peng_ACBC'): 21, ('fcr1g17', 'Peng_IAC'): 21, ('fcr1g17', 'Sau_CFCC'): 21})
+
+first feasible call: median over reached (n), median with never = inf, never share
+Fan_SMC    tlc17b: 8.0 (21) | 8.0 | 0/21  fcr1g17: 6.0 (21) | 6.0 | 0/21  both feasible 21: tlc earlier 6, same 3, later 12 only tlc 0 only fcr1 0
+Peng_ACBC  tlc17b: 14.0 (19) | 14.0 | 2/21  fcr1g17: 12.0 (18) | 15.0 | 3/21  both feasible 16: tlc earlier 8, same 0, later 8 only tlc 3 only fcr1 2
+Peng_IAC   tlc17b: 8.0 (21) | 8.0 | 0/21  fcr1g17: 8.0 (21) | 8.0 | 0/21  both feasible 21: tlc earlier 10, same 3, later 8 only tlc 0 only fcr1 0
+Sau_CFCC   tlc17b: 31.0 (2) | inf | 19/21  fcr1g17: 35.0 (3) | inf | 18/21  both feasible 0: tlc earlier 0, same 0, later 0 only tlc 2 only fcr1 3
+all        tlc17b: 10.0 (63) | 14.0 | 21/84  fcr1g17: 8.0 (63) | 11.0 | 21/84  both feasible 58: tlc earlier 24, same 6, later 28 only tlc 5 only fcr1 5
+
+replies: total, share new design, refused, malformed, unfinished, revisit; charged calls repeating a design; calls
+Fan_SMC    tlc17b     851  0.9706 | 14 (0.0165) | 0 | 0 | 11 (0.0129) | dup 0 of 826 solves | {'solve': 824, 'refused': 14, 'revisit': 11, 'divergence': 2}
+Fan_SMC    fcr1g17    850  0.9800 | 7 (0.0082) | 0 | 0 | 10 (0.0118) | dup 0 of 833 solves | {'solve': 830, 'refused': 7, 'divergence': 3, 'revisit': 10}
+Peng_ACBC  tlc17b     843  0.9917 | 3 (0.0036) | 1 | 0 | 3 (0.0036) | dup 0 of 836 solves | {'solve': 834, 'divergence': 2, 'malformed': 1, 'refused': 3, 'revisit': 3}
+Peng_ACBC  fcr1g17    856  0.9731 | 7 (0.0082) | 0 | 0 | 16 (0.0187) | dup 0 of 833 solves | {'solve': 829, 'refused': 7, 'revisit': 16, 'divergence': 4}
+Peng_IAC   tlc17b     845  0.9704 | 20 (0.0237) | 0 | 0 | 5 (0.0059) | dup 0 of 820 solves | {'solve': 820, 'refused': 20, 'revisit': 5}
+Peng_IAC   fcr1g17    845  0.9740 | 16 (0.0189) | 1 | 0 | 5 (0.0059) | dup 0 of 823 solves | {'solve': 823, 'refused': 16, 'revisit': 5, 'malformed': 1}
+Sau_CFCC   tlc17b     847  0.9847 | 6 (0.0071) | 0 | 0 | 7 (0.0083) | dup 0 of 834 solves | {'solve': 831, 'refused': 6, 'revisit': 7, 'divergence': 3}
+Sau_CFCC   fcr1g17    847  0.9870 | 4 (0.0047) | 0 | 0 | 7 (0.0083) | dup 0 of 836 solves | {'solve': 833, 'divergence': 3, 'revisit': 7, 'refused': 4}
+all        tlc17b    3386  0.9793 | 43 (0.0127) | 1 | 0 | 26 (0.0077) | dup 0 of 3316 solves | {'solve': 3309, 'refused': 43, 'revisit': 26, 'divergence': 7, 'malformed': 1}
+all        fcr1g17   3398  0.9785 | 34 (0.0100) | 1 | 0 | 38 (0.0112) | dup 0 of 3325 solves | {'solve': 3315, 'refused': 34, 'divergence': 10, 'revisit': 38, 'malformed': 1}
+
+refusal reasons
+tlc17b [(('refused', 'bundle element [2]: SET_M: m=128 above the legal range [1, 100]'), 4), (('refused', 'SET_RZ: value=2000.0 above the legal range [0.1, 1000.0]'), 4), (('refused', 'SET_CC: value=0.5 below the legal range [1.0, 100.0]'), 3), (('refused', 'SET_CC: value=0.6 below the legal range [1.0, 100.0]'), 2), (('refused', 'bundle element [1]: SET_W: w=12.0 above the legal range [0.42, 10.0]'), 1), (('refused', 'bundle element [2]: SET_M: m=112 above the legal range [1, 100]'), 1), (('refused', 'SET_M: m=128 above the legal range [1, 100]'), 1), (('refused', 'bundle element [3]: SET_M: m=128 above the legal range [1, 100]'), 1), (('refused', 'SET_M: m=120 above the legal range [1, 100]'), 1), (('refused', 'bundle element [14]: SET_M: m=128 above the legal range [1, 100]'), 1), (('refused', 'bundle element [4]: SET_M: m=128 above the legal range [1, 100]'), 1), (('refused', 'bundle element [6]: SET_M: m=128 above the legal range [1, 100]'), 1)]
+fcr1g17 [(('refused', 'SET_RZ: value=2000.0 above the legal range [0.1, 1000.0]'), 3), (('refused', 'bundle element [1]: SET_W: w=12.0 above the legal range [0.42, 10.0]'), 2), (('refused', 'bundle element [1]: SET_L: l=1.5 above the legal range [0.15, 1.0]'), 2), (('refused', 'SET_RZ: value=1500.0 above the legal range [0.1, 1000.0]'), 2), (('refused', 'SET_CC: value=0.5 below the legal range [1.0, 100.0]'), 2), (('refused', 'bundle element [3]: SET_M: m=200 above the legal range [1, 100]'), 1), (('refused', 'bundle element [2]: SET_M: m=128 above the legal range [1, 100]'), 1), (('refused', 'bundle element [2]: SET_M: m=110 above the legal range [1, 100]'), 1), (('refused', 'bundle element [3]: SET_M: m=128 above the legal range [1, 100]'), 1), (('refused', 'bundle element [1]: SET_M: m=140 above the legal range [1, 100]'), 1), (('refused', 'bundle element [1]: SET_M: m=128 above the legal range [1, 100]'), 1), (('refused', "bundle element [4]: not a VERB(args) edit: 'SET_BIAS 30.0'"), 1)]
+
+verbs before and at the first feasible design: share of edits; edits per solved call; solved calls
+Fan_SMC    tlc17b   SET_W 0.358 SET_L 0.058 SET_M 0.395 SET_BIAS 0.033 SET_CC 0.156 SET_RZ 0.000 MATCH 0.000 | edits/call 2.48 calls 222 {}
+Fan_SMC    fcr1g17  SET_W 0.385 SET_L 0.037 SET_M 0.383 SET_BIAS 0.044 SET_CC 0.151 SET_RZ 0.000 MATCH 0.000 | edits/call 2.84 calls 226 {}
+Peng_ACBC  tlc17b   SET_W 0.358 SET_L 0.123 SET_M 0.298 SET_BIAS 0.079 SET_CC 0.142 SET_RZ 0.000 MATCH 0.000 | edits/call 3.08 calls 360 {}
+Peng_ACBC  fcr1g17  SET_W 0.319 SET_L 0.087 SET_M 0.395 SET_BIAS 0.076 SET_CC 0.124 SET_RZ 0.000 MATCH 0.000 | edits/call 2.98 calls 408 {}
+Peng_IAC   tlc17b   SET_W 0.298 SET_L 0.040 SET_M 0.250 SET_BIAS 0.094 SET_CC 0.290 SET_RZ 0.028 MATCH 0.000 | edits/call 1.86 calls 189 {}
+Peng_IAC   fcr1g17  SET_W 0.139 SET_L 0.006 SET_M 0.449 SET_BIAS 0.090 SET_CC 0.271 SET_RZ 0.045 MATCH 0.000 | edits/call 1.64 calls 202 {}
+Sau_CFCC   tlc17b   SET_W 0.243 SET_L 0.083 SET_M 0.396 SET_BIAS 0.075 SET_CC 0.203 SET_RZ 0.000 MATCH 0.001 | edits/call 2.70 calls 816 {}
+Sau_CFCC   fcr1g17  SET_W 0.293 SET_L 0.081 SET_M 0.378 SET_BIAS 0.063 SET_CC 0.185 SET_RZ 0.000 MATCH 0.000 | edits/call 3.22 calls 795 {}
+all        tlc17b   SET_W 0.293 SET_L 0.086 SET_M 0.358 SET_BIAS 0.072 SET_CC 0.188 SET_RZ 0.002 MATCH 0.000 | edits/call 2.65 calls 1587 {}
+all        fcr1g17  SET_W 0.301 SET_L 0.071 SET_M 0.388 SET_BIAS 0.066 SET_CC 0.171 SET_RZ 0.003 MATCH 0.000 | edits/call 2.91 calls 1631 {}
+
+Sau_CFCC: limits violated at the best design (feasible incumbent, else highest mean line score p)
+tlc17b {'Ts': 16, 'PM_max': 13, 'PSRR_pos': 5, 'vos_abs': 5, 'PM_min': 1, 'gain': 1, 'PSRR_neg': 1} | number violated -> episodes {0: 2, 1: 4, 2: 9, 3: 5, 5: 1} | mean p 0.9156
+   sets [('PM_max+Ts', 8), ('Ts', 4), ('none', 2), ('PM_max+Ts+vos_abs', 2), ('PM_min+PSRR_pos+Ts+gain+vos_abs', 1), ('PSRR_neg+PSRR_pos+vos_abs', 1), ('PM_max+PSRR_pos+Ts', 1), ('PM_max+PSRR_pos+vos_abs', 1), ('PM_max+PSRR_pos', 1)]
+   best at call, median 37.0 median margin where violated {'PM_min': -0.432, 'gain': -0.072, 'Ts': -1000000.0, 'PSRR_pos': -0.035, 'vos_abs': -0.806, 'PM_max': -0.112, 'PSRR_neg': -0.009}
+fcr1g17 {'Ts': 15, 'PM_max': 10, 'vos_abs': 8, 'PSRR_pos': 3, 'gain': 3, 'PSRR_neg': 1, 'CMRR': 1, 'PM_min': 1} | number violated -> episodes {0: 3, 1: 4, 2: 7, 3: 5, 4: 1, 5: 1} | mean p 0.9210
+   sets [('PM_max+Ts', 4), ('none', 3), ('Ts+vos_abs', 3), ('Ts', 3), ('PM_max+Ts+gain', 2), ('PM_max+PSRR_pos+Ts+vos_abs', 1), ('PM_max+Ts+vos_abs', 1), ('PM_max+PSRR_pos+vos_abs', 1), ('CMRR+PM_max+PSRR_neg+PSRR_pos+vos_abs', 1), ('PM_min+Ts+vos_abs', 1), ('gain', 1)]
+   best at call, median 35.0 median margin where violated {'PM_max': -0.062, 'Ts': -1000000.0, 'PSRR_pos': -0.024, 'vos_abs': -0.782, 'PSRR_neg': -0.009, 'CMRR': -0.008, 'gain': -0.007, 'PM_min': -2.924}
