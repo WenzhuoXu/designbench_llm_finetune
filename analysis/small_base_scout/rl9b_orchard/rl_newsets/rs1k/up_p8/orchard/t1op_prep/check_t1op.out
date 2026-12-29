@@ -1,0 +1,47 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+NEW T1pub_Fan_SMC      ok rows 24/24 n/a 0 | groups 7, area 74.223 (old 74.223) True | DESIGN lines 7/7, names True | reading  3057 call-1 prompt  6934 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Peng_ACBC    ok rows 27/27 n/a 0 | groups 10, area 118.933 (old 118.916) True | DESIGN lines 10/10, names True | reading  3431 call-1 prompt  7861 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    ok   SET_W(MOSFET_17_7_BIASCM_NMOS, 2.5): .param MOSFET_17_7_W_BIASCM_NMOS=1.0 -> .param MOSFET_17_7_W_BIASCM_NMOS=2.5
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Peng_IAC     ok rows 34/34 n/a 0 | groups 9, area 77.878 (old 77.867) True | DESIGN lines 9/9, names True | reading  4135 call-1 prompt  9252 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    ok   SET_W(MOSFET_17_7_BIASCM_NMOS, 2.5): .param MOSFET_17_7_W_BIASCM_NMOS=1.0 -> .param MOSFET_17_7_W_BIASCM_NMOS=2.5
+    ok   SET_W(MOSFET_68_1_BIASCM_NMOS, 2.5): .param MOSFET_68_1_W_BIASCM_NMOS=1.0 -> .param MOSFET_68_1_W_BIASCM_NMOS=2.5
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Sau_CFCC     ok rows 24/24 n/a 0 | groups 9, area 36.107 (old 36.107) True | DESIGN lines 9/9, names True | reading  3063 call-1 prompt  7042 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Alfio_RAFFC  ok rows 24/24 n/a 0 | groups 8, area 114.153 (old 114.153) True | DESIGN lines 8/8, names True | reading  3010 call-1 prompt  6954 | other lines as before True, metrics that differ [] | errors 3 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_HoiLee_AFFC  ok rows 30/30 n/a 0 | groups 10, area 151.079 (old 151.066) True | DESIGN lines 10/10, names True | reading  3755 call-1 prompt  8435 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    ok   SET_W(MOSFET_17_7_BIASCM_NMOS, 2.5): .param MOSFET_17_7_W_BIASCM_NMOS=1.0 -> .param MOSFET_17_7_W_BIASCM_NMOS=2.5
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Leung_DFCFC1 ok rows 26/26 n/a 0 | groups 9, area 152.325 (old 152.312) True | DESIGN lines 9/9, names True | reading  3330 call-1 prompt  7646 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    ok   SET_W(MOSFET_17_7_BIASCM_NMOS, 2.5): .param MOSFET_17_7_W_BIASCM_NMOS=1.0 -> .param MOSFET_17_7_W_BIASCM_NMOS=2.5
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Leung_DFCFC2 ok rows 26/26 n/a 0 | groups 8, area 192.401 (old 192.401) True | DESIGN lines 8/8, names True | reading  3270 call-1 prompt  7399 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Leung_NMCF   ok rows 24/24 n/a 0 | groups 7, area 93.317 (old 93.317) True | DESIGN lines 7/7, names True | reading  3064 call-1 prompt  6979 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Leung_NMCNR  ok rows 24/24 n/a 0 | groups 6, area 93.563 (old 93.563) True | DESIGN lines 6/6, names True | reading  3016 call-1 prompt  6968 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Qu2017_AZC   ok rows 25/25 n/a 0 | groups 10, area 74.800 (old 74.800) True | DESIGN lines 10/10, names True | reading  3137 call-1 prompt  7618 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Ramos_PFC    ok rows 24/24 n/a 0 | groups 7, area 309.763 (old 309.763) True | DESIGN lines 7/7, names True | reading  3062 call-1 prompt  6972 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+NEW T1pub_Yan_AZ       ok rows 21/21 n/a 0 | groups 10, area 70.898 (old 70.898) True | DESIGN lines 10/10, names True | reading  2728 call-1 prompt  6764 | other lines as before True, metrics that differ [] | errors 0 (old 3)
+    reference designs whose feasibility the full area changes: 0
+ALL OK
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+OLD T1pub_Fan_SMC      reading   606 call-1 prompt  4483
+OLD T1pub_Peng_ACBC    reading   623 call-1 prompt  4884
+OLD T1pub_Peng_IAC     reading   621 call-1 prompt  5450
+OLD T1pub_Sau_CFCC     reading   628 call-1 prompt  4607
+OLD T1pub_Alfio_RAFFC  reading   573 call-1 prompt  4517
+OLD T1pub_HoiLee_AFFC  reading   624 call-1 prompt  5135
+OLD T1pub_Leung_DFCFC1 reading   619 call-1 prompt  4766
+OLD T1pub_Leung_DFCFC2 reading   615 call-1 prompt  4744
+OLD T1pub_Leung_NMCF   reading   617 call-1 prompt  4532
+OLD T1pub_Leung_NMCNR  reading   606 call-1 prompt  4558
+OLD T1pub_Qu2017_AZC   reading   627 call-1 prompt  5108
+OLD T1pub_Ramos_PFC    reading   619 call-1 prompt  4529
+OLD T1pub_Yan_AZ       reading   636 call-1 prompt  4672
