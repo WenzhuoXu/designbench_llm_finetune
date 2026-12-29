@@ -1,0 +1,196 @@
+{
+ "T4_board_0013": {
+  "ordinary": 101.4,
+  "designs": 168,
+  "solved": 168,
+  "feasible": 115,
+  "finish_writeouts_feasible": 114,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 0.05658583610648917,
+  "better": 0.05658583610648917,
+  "source": "hw finish (format write-out) of d6ecd876511f83368090 (groups pool)",
+  "best_by_group": {
+   "design0": 76.9635830282862,
+   "job4_fcr1g17": 0.0645014351081531,
+   "ordinary": 76.96352954450916,
+   "pool": 0.05658583610648917
+  }
+ },
+ "T4_board_0021": {
+  "ordinary": 53.59,
+  "designs": 177,
+  "solved": 177,
+  "feasible": 97,
+  "finish_writeouts_feasible": 90,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 0.0,
+  "better": 0.0,
+  "source": "stored design of 5ccf4ee4d72fd9313e3a (groups pool)",
+  "best_by_group": {
+   "design0": 60.13999999999997,
+   "job4_fcr1g17": 0.0315184811827957,
+   "ordinary": 54.077499999999965,
+   "pool": 0.0
+  }
+ },
+ "T4_board_0011": {
+  "ordinary": 9.353,
+  "designs": 179,
+  "solved": 179,
+  "feasible": 114,
+  "finish_writeouts_feasible": 114,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 0.21787153062619638,
+  "better": 0.06619553254033361,
+  "source": "hw finish (format write-out) of 0f92fd58ad80a0a72f40 (groups job4_fcr1g17)",
+  "best_by_group": {
+   "design0": 8.144297525,
+   "job4_fcr1g17": 0.06619553254033361,
+   "pool": 0.21787153062619638
+  }
+ },
+ "T4_board_0019": {
+  "ordinary": 7.465,
+  "designs": 181,
+  "solved": 181,
+  "feasible": 78,
+  "finish_writeouts_feasible": 78,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 1.0413696,
+  "better": 0.936476295479603,
+  "source": "hw finish (format write-out) of 30d997bb87ae2807e7b8 (groups job4_fcr1g17)",
+  "best_by_group": {
+   "design0": 6.14854752,
+   "job4_fcr1g17": 0.936476295479603,
+   "pool": 1.0413696
+  }
+ },
+ "T4_board_0003": {
+  "ordinary": 68.39,
+  "designs": 181,
+  "solved": 181,
+  "feasible": 127,
+  "finish_writeouts_feasible": 127,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 0.027836588575941047,
+  "better": 0.027836588575941047,
+  "source": "hw finish (format write-out) of cc02c795e0f8305dc0f5 (groups pool)",
+  "best_by_group": {
+   "design0": 65.7892744406423,
+   "job4_fcr1g17": 0.04043769413003422,
+   "pool": 0.027836588575941047
+  }
+ },
+ "T4_board_0007": {
+  "ordinary": 6.314,
+  "designs": 172,
+  "solved": 172,
+  "feasible": 89,
+  "finish_writeouts_feasible": 89,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 0.6500968735017658,
+  "better": 0.1614887258897039,
+  "source": "hw finish (format write-out) of 75452b554e1050793929 (groups job4_fcr1g17)",
+  "best_by_group": {
+   "design0": 5.333278719999999,
+   "job4_fcr1g17": 0.1614887258897039,
+   "ordinary": 5.33327872,
+   "pool": 0.6500968735017658
+  }
+ },
+ "T4_board_0009": {
+  "ordinary": 5.101,
+  "designs": 182,
+  "solved": 182,
+  "feasible": 111,
+  "finish_writeouts_feasible": 111,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 0.07216542597187758,
+  "better": 0.06463236834849738,
+  "source": "hw finish (format write-out) of c416be105fe8420d5693 (groups job4_fcr1g17)",
+  "best_by_group": {
+   "design0": 5.9402112,
+   "job4_fcr1g17": 0.06463236834849738,
+   "ordinary": 4.479082719999999,
+   "pool": 0.07216542597187758
+  }
+ },
+ "T4_board_0083": {
+  "ordinary": 4.583,
+  "designs": 117,
+  "solved": 117,
+  "feasible": 50,
+  "finish_writeouts_feasible": 50,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 1.4211126000000005,
+  "better": 0.3867386425462459,
+  "source": "hw finish (format write-out) of 0a77822648bf27c15ddb (groups job4_fcr1g17)",
+  "best_by_group": {
+   "design0": 3.8676301200000003,
+   "job4_fcr1g17": 0.3867386425462459,
+   "pool": 1.4211126000000005
+  }
+ },
+ "T4_board_0107": {
+  "ordinary": 5.758,
+  "designs": 129,
+  "solved": 129,
+  "feasible": 65,
+  "finish_writeouts_feasible": 65,
+  "groups": [
+   "design0",
+   "job4_fcr1g17",
+   "ordinary",
+   "pool"
+  ],
+  "better_pool_only": 0.23127329607415487,
+  "better": 0.10272480916030535,
+  "source": "hw finish (format write-out) of 0d9a8e340062a8e3b660 (groups job4_fcr1g17)",
+  "best_by_group": {
+   "design0": 5.024746740000001,
+   "job4_fcr1g17": 0.10272480916030535,
+   "ordinary": 5.024746740000001,
+   "pool": 0.23127329607415487
+  }
+ }
+}
