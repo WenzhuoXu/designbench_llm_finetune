@@ -11,7 +11,8 @@
 #              cs3's stored held-out episodes were (code_r3/dopt9b_measure_r3.sh); seeds 0-2.
 # Restartable: finished episodes are skipped, partial ones resume from their per-decision checkpoints.
 set -uo pipefail
-ARM=${1:?base|cs3}
+#   ARM fcr1g17 (12-29): the head, bf16 merged copy (see below); seeds 0-2.
+ARM=${1:?base|cs3|fcr1g17}
 S=/trace/scratch/biosimmlab/wxu2/dopt
 B=/trace/scratch/biosimmlab/wxu2/dopt_bench
 O=$S/scout
@@ -52,6 +53,16 @@ if [ $ARM = base ]; then
     [ -s $D/$(basename $f) ] || cp -p $f $D/
     [ "$(md5sum < $f)" = "$(md5sum < $D/$(basename $f))" ] || { log "ABORT: seed-0 copy differs: $f"; exit 5; }
   done
+  LORA=""
+elif [ $ARM = fcr1g17 ]; then
+  # head fcr1g17 (coordinator 12-29 00:50): the bf16 merged copy served for the drc seed blocks (trace copy of
+  # gdrive:dopt_backup/drc/storage/done_c2/models/merged_fcr1g17, md5-checked), no LoRA, served as "cand", its own
+  # tokenizer; everything else as the base and cs3 arms.
+  MODEL=$W/merged_fcr1g17
+  [ -f $MODEL/.trace_ok ] && [ -s $MODEL/MERGE.json ] || { log "ABORT: $MODEL incomplete"; exit 6; }
+  METHOD=fcr1_qwen35_9b_g17; SERVED=cand
+  ACTOR="Qwen/Qwen3.5-9B@c2022362+fcr1-step17-adapter@67fe0ef47b02(merged on the fcr1 start 'pkb1g18', /project/community/wxu2/dopt_b1_9b/merged_pkb1g18)"
+  CKPT="fcr1 step 17 (fcr1/ckpt_gpg/global_step_17/actor) (LoRA r/alpha 64 128.0, merged bf16; trace copy of drc done_c2/models/merged_fcr1g17)"
   LORA=""
 else
   METHOD=cs3_qwen35_9b; SERVED=sft9b_r3; ACTOR="Qwen/Qwen3.5-9B@c2022362+run3-adapter@072eadbc1d5d"
