@@ -1,0 +1,17 @@
+T1pub_Fan_SMC | cs3 | prompts 40 | summary lines with the offset 620 (negative 620) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Fan_SMC | cs3 | prompts 42 | summary lines with the offset 659 (negative 659) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_ACBC | cs3 | prompts 41 | summary lines with the offset 680 (negative 108) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_ACBC | cs3 | prompts 41 | summary lines with the offset 671 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_IAC | cs3 | prompts 40 | summary lines with the offset 628 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_IAC | cs3 | prompts 40 | summary lines with the offset 587 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Sau_CFCC | cs3 | prompts 41 | summary lines with the offset 688 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Sau_CFCC | cs3 | prompts 41 | summary lines with the offset 618 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Fan_SMC | fcr1g17 | prompts 40 | summary lines with the offset 636 (negative 611) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Fan_SMC | fcr1g17 | prompts 40 | summary lines with the offset 658 (negative 658) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_ACBC | fcr1g17 | prompts 40 | summary lines with the offset 622 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_ACBC | fcr1g17 | prompts 40 | summary lines with the offset 655 (negative 506) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_IAC | fcr1g17 | prompts 40 | summary lines with the offset 646 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Peng_IAC | fcr1g17 | prompts 40 | summary lines with the offset 611 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Sau_CFCC | fcr1g17 | prompts 40 | summary lines with the offset 666 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+T1pub_Sau_CFCC | fcr1g17 | prompts 40 | summary lines with the offset 666 (negative 0) | other differences 0 | wrong values 0 | replayed kinds that differ 0, 0 | ok
+ALL OK
