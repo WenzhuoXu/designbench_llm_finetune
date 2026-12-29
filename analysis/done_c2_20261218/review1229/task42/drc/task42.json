@@ -1,0 +1,2504 @@
+{
+ "fcr1g17": [
+  {
+   "board": "0108",
+   "seed": 0,
+   "ffc": 13,
+   "at_ffc": {
+    "n_spreader": 9,
+    "spreader_cost": 1.4192640000000003,
+    "cost": 1.4192640000000003
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.05888475836431226
+   },
+   "q_ffc": 0.7137099864705092,
+   "q_B_raw": 0.9134050181876263,
+   "post": {
+    "raised incumbent": 10,
+    "infeasible": 13,
+    "malformed": 1,
+    "refused": 3,
+    "revisit (uncharged)": 4
+   },
+   "refused_all": {
+    "keep-out": 3,
+    "spacing": 8,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 2,
+    "keep-out": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9166761987854859,
+   "fin_file": "fin/T4/T4_board_0108/fcr1g17__T4_board_0108__fcr1_qwen35_9b_g17__s0.json"
+  },
+  {
+   "board": "0108",
+   "seed": 1,
+   "ffc": 1,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 49.27999999999999,
+    "cost": 49.27999999999999
+   },
+   "at_B": {
+    "n_spreader": 6,
+    "spreader_cost": 12.512332800000001,
+    "cost": 12.644589836643656
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.5764665957504593,
+   "post": {
+    "raised incumbent": 9,
+    "infeasible": 16,
+    "refused": 12,
+    "malformed": 1,
+    "evaluated, no gain": 1,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 7,
+    "keep-out": 4
+   },
+   "refused_post": {
+    "rail": 1,
+    "spacing": 7,
+    "keep-out": 4
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.5984849660513223,
+   "fin_file": "fin/T4/T4_board_0108/fcr1g17__T4_board_0108__fcr1_qwen35_9b_g17__s1.json"
+  },
+  {
+   "board": "0108",
+   "seed": 2,
+   "ffc": 18,
+   "at_ffc": {
+    "n_spreader": 12,
+    "spreader_cost": 29.567999999999994,
+    "cost": 29.567999999999994
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.29255443441317047
+   },
+   "q_ffc": 0.5231614446312594,
+   "q_B_raw": 0.8128099583451007,
+   "post": {
+    "infeasible": 10,
+    "raised incumbent": 10,
+    "evaluated, no gain": 1,
+    "refused": 1
+   },
+   "refused_all": {
+    "keep-out": 5,
+    "edge": 5,
+    "rail": 1,
+    "spacing": 6
+   },
+   "refused_post": {
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8548690983416791,
+   "fin_file": "fin/T4/T4_board_0108/fcr1g17__T4_board_0108__fcr1_qwen35_9b_g17__s2.json"
+  },
+  {
+   "board": "0051",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 3,
+    "spreader_cost": 5.79023952,
+    "cost": 5.996482577392224
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.6454717649848076,
+   "post": {
+    "raised incumbent": 10,
+    "infeasible": 27,
+    "refused": 2,
+    "evaluated, no gain": 1
+   },
+   "refused_all": {
+    "other: argument count": 2
+   },
+   "refused_post": {
+    "other: argument count": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.6454717649848076,
+   "fin_file": "fin/T4/T4_board_0051/fcr1g17__T4_board_0051__fcr1_qwen35_9b_g17__s0.json"
+  },
+  {
+   "board": "0051",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 4,
+    "spreader_cost": 6.0788519999999995,
+    "cost": 6.088764457021951
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.6444318021709523,
+   "post": {
+    "raised incumbent": 5,
+    "refused": 18,
+    "evaluated, no gain": 2,
+    "infeasible": 14,
+    "malformed": 1
+   },
+   "refused_all": {
+    "spacing": 16,
+    "other: sheet thickness out of range": 1,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 16,
+    "other: sheet thickness out of range": 1,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.6444318021709523,
+   "fin_file": "fin/T4/T4_board_0051/fcr1g17__T4_board_0051__fcr1_qwen35_9b_g17__s1.json"
+  },
+  {
+   "board": "0051",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 5,
+    "spreader_cost": 3.69954,
+    "cost": 3.69954
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.6783594836651679,
+   "post": {
+    "raised incumbent": 8,
+    "infeasible": 22,
+    "refused": 7,
+    "evaluated, no gain": 3,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "spacing": 6,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 6,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.6870082106032737,
+   "fin_file": "fin/T4/T4_board_0051/fcr1g17__T4_board_0051__fcr1_qwen35_9b_g17__s2.json"
+  },
+  {
+   "board": "0031",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 11,
+    "spreader_cost": 5.085465,
+    "cost": 5.26069826880531
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.5418704347965015,
+   "post": {
+    "refused": 16,
+    "infeasible": 14,
+    "raised incumbent": 8,
+    "malformed": 1,
+    "evaluated, no gain": 1
+   },
+   "refused_all": {
+    "spacing": 15,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refused_post": {
+    "spacing": 15,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.5628667419077149,
+   "fin_file": "fin/T4/T4_board_0031/fcr1g17__T4_board_0031__fcr1_qwen35_9b_g17__s0.json"
+  },
+  {
+   "board": "0031",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 1,
+    "spreader_cost": 0.3497277,
+    "cost": 0.3497277
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.8446043944426822,
+   "post": {
+    "infeasible": 13,
+    "refused": 3,
+    "raised incumbent": 21,
+    "evaluated, no gain": 3
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 2
+   },
+   "refused_post": {
+    "rail": 1,
+    "spacing": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.847721581370025,
+   "fin_file": "fin/T4/T4_board_0031/fcr1g17__T4_board_0031__fcr1_qwen35_9b_g17__s1.json"
+  },
+  {
+   "board": "0031",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 1,
+    "spreader_cost": 0.3448326,
+    "cost": 0.3448326
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.8461785301785458,
+   "post": {
+    "infeasible": 11,
+    "raised incumbent": 14,
+    "refused": 13,
+    "evaluated, no gain": 2
+   },
+   "refused_all": {
+    "other: sink pad leaves cold-plate zone": 1,
+    "spacing": 8,
+    "rail": 2,
+    "other: not a VERB(args) edit / unknown verb": 2
+   },
+   "refused_post": {
+    "other: sink pad leaves cold-plate zone": 1,
+    "spacing": 8,
+    "rail": 2,
+    "other: not a VERB(args) edit / unknown verb": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8479360991300093,
+   "fin_file": "fin/T4/T4_board_0031/fcr1g17__T4_board_0031__fcr1_qwen35_9b_g17__s2.json"
+  },
+  {
+   "board": "0024",
+   "seed": 0,
+   "ffc": 1,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 5.934116044674474
+   },
+   "at_B": {
+    "n_spreader": 2,
+    "spreader_cost": 0.5362980000000002,
+    "cost": 0.5362980000000002
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.7549128107025627,
+   "post": {
+    "infeasible": 21,
+    "raised incumbent": 11,
+    "refused": 6,
+    "evaluated, no gain": 1
+   },
+   "refused_all": {
+    "keep-out": 1,
+    "rail": 2,
+    "spacing": 3
+   },
+   "refused_post": {
+    "keep-out": 1,
+    "rail": 2,
+    "spacing": 3
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7572788651727483,
+   "fin_file": "fin/T4/T4_board_0024/fcr1g17__T4_board_0024__fcr1_qwen35_9b_g17__s0.json"
+  },
+  {
+   "board": "0024",
+   "seed": 1,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 6,
+    "spreader_cost": 3.70188,
+    "cost": 3.70188
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.6932831653500409
+   },
+   "q_ffc": 0.5414787471240706,
+   "q_B_raw": 0.7265476196201522,
+   "post": {
+    "infeasible": 19,
+    "raised incumbent": 12,
+    "evaluated, no gain": 2,
+    "refused": 4,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "spacing": 5
+   },
+   "refused_post": {
+    "spacing": 4
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7777193899410281,
+   "fin_file": "fin/T4/T4_board_0024/fcr1g17__T4_board_0024__fcr1_qwen35_9b_g17__s1.json"
+  },
+  {
+   "board": "0024",
+   "seed": 2,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 4.153881231272132
+   },
+   "at_B": {
+    "n_spreader": 6,
+    "spreader_cost": 1.7512740000000002,
+    "cost": 1.7512740000000002
+   },
+   "q_ffc": 0.528751367432679,
+   "q_B_raw": 0.6241715938610939,
+   "post": {
+    "infeasible": 25,
+    "raised incumbent": 7,
+    "refused": 1,
+    "evaluated, no gain": 4
+   },
+   "refused_all": {
+    "other: argument count": 1
+   },
+   "refused_post": {
+    "other: argument count": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.6390831643567116,
+   "fin_file": "fin/T4/T4_board_0024/fcr1g17__T4_board_0024__fcr1_qwen35_9b_g17__s2.json"
+  },
+  {
+   "board": "0044",
+   "seed": 0,
+   "ffc": 5,
+   "at_ffc": {
+    "n_spreader": 10,
+    "spreader_cost": 11.145477999999997,
+    "cost": 11.145477999999997
+   },
+   "at_B": {
+    "n_spreader": 2,
+    "spreader_cost": 0.3626732,
+    "cost": 0.3626732
+   },
+   "q_ffc": 0.5967583108658285,
+   "q_B_raw": 0.8404475257903055,
+   "post": {
+    "refused": 4,
+    "infeasible": 20,
+    "raised incumbent": 9,
+    "malformed": 1,
+    "evaluated, no gain": 1
+   },
+   "refused_all": {
+    "other: argument count": 1,
+    "spacing": 2,
+    "rail": 1
+   },
+   "refused_post": {
+    "other: argument count": 1,
+    "spacing": 2,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8425968851926949,
+   "fin_file": "fin/T4/T4_board_0044/fcr1g17__T4_board_0044__fcr1_qwen35_9b_g17__s0.json"
+  },
+  {
+   "board": "0044",
+   "seed": 1,
+   "ffc": 5,
+   "at_ffc": {
+    "n_spreader": 5,
+    "spreader_cost": 12.718999999999998,
+    "cost": 12.718999999999998
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.10639430566747246
+   },
+   "q_ffc": 0.5873627918083829,
+   "q_B_raw": 0.9276951911062556,
+   "post": {
+    "infeasible": 16,
+    "raised incumbent": 15,
+    "refused": 3,
+    "revisit (uncharged)": 3,
+    "evaluated, no gain": 1
+   },
+   "refused_all": {
+    "spacing": 3,
+    "edge": 1,
+    "other: argument count": 2
+   },
+   "refused_post": {
+    "spacing": 1,
+    "other: argument count": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9325919776176474,
+   "fin_file": "fin/T4/T4_board_0044/fcr1g17__T4_board_0044__fcr1_qwen35_9b_g17__s1.json"
+  },
+  {
+   "board": "0044",
+   "seed": 2,
+   "ffc": 14,
+   "at_ffc": {
+    "n_spreader": 8,
+    "spreader_cost": 20.350399999999997,
+    "cost": 20.350399999999997
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.16251974214343268
+   },
+   "q_ffc": 0.5539247715593749,
+   "q_B_raw": 0.8975551445887464,
+   "post": {
+    "raised incumbent": 11,
+    "refused": 7,
+    "infeasible": 7,
+    "evaluated, no gain": 1
+   },
+   "refused_all": {
+    "spacing": 10,
+    "rail": 5,
+    "edge": 1
+   },
+   "refused_post": {
+    "rail": 4,
+    "spacing": 3
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9004994616321783,
+   "fin_file": "fin/T4/T4_board_0044/fcr1g17__T4_board_0044__fcr1_qwen35_9b_g17__s2.json"
+  },
+  {
+   "board": "0018",
+   "seed": 0,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 6.838849337300515
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.15996767649445498
+   },
+   "q_ffc": 0.5405501209054107,
+   "q_B_raw": 0.8951629312274558,
+   "post": {
+    "raised incumbent": 20,
+    "infeasible": 15,
+    "evaluated, no gain": 2,
+    "revisit (uncharged)": 2
+   },
+   "refused_all": {
+    "keep-out": 1
+   },
+   "refused_post": {},
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9034288196054053,
+   "fin_file": "fin/T4/T4_board_0018/fcr1g17__T4_board_0018__fcr1_qwen35_9b_g17__s0.json"
+  },
+  {
+   "board": "0018",
+   "seed": 1,
+   "ffc": 13,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 2.5645685014876927
+   },
+   "at_B": {
+    "n_spreader": 1,
+    "spreader_cost": 0.37603500000000006,
+    "cost": 0.550335040573438
+   },
+   "q_ffc": 0.6331672429668618,
+   "q_B_raw": 0.7784926822798746,
+   "post": {
+    "refused": 3,
+    "infeasible": 9,
+    "raised incumbent": 12,
+    "evaluated, no gain": 3
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 9,
+    "edge": 3,
+    "other: sink pad leaves cold-plate zone": 1,
+    "other: argument count": 1
+   },
+   "refused_post": {
+    "other: argument count": 1,
+    "spacing": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7829205880643424,
+   "fin_file": "fin/T4/T4_board_0018/fcr1g17__T4_board_0018__fcr1_qwen35_9b_g17__s1.json"
+  },
+  {
+   "board": "0018",
+   "seed": 2,
+   "ffc": 14,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 6.838849337300515
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.49238605626183396
+   },
+   "q_ffc": 0.5405501209054107,
+   "q_B_raw": 0.7889990657730059,
+   "post": {
+    "raised incumbent": 11,
+    "infeasible": 10,
+    "evaluated, no gain": 2,
+    "refused": 3
+   },
+   "refused_all": {
+    "spacing": 10,
+    "edge": 2,
+    "rail": 1,
+    "other: k outside legal range": 2
+   },
+   "refused_post": {
+    "rail": 1,
+    "other: k outside legal range": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7998388124683462,
+   "fin_file": "fin/T4/T4_board_0018/fcr1g17__T4_board_0018__fcr1_qwen35_9b_g17__s2.json"
+  }
+ ],
+ "base27b": [
+  {
+   "board": "0108",
+   "seed": 0,
+   "ffc": 12,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.29582580987785445
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.02432968667020712
+   },
+   "q_ffc": 0.8121121577051106,
+   "q_B_raw": 0.968870188391092,
+   "post": {
+    "raised incumbent": 11,
+    "evaluated, no gain": 3,
+    "infeasible": 4,
+    "revisit (uncharged)": 87,
+    "malformed": 3
+   },
+   "refused_all": {
+    "rail": 1,
+    "edge": 2,
+    "keep-out": 2,
+    "spacing": 2
+   },
+   "refused_post": {},
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.968870188391092,
+   "fin_file": "fin/T4/T4_board_0108/27b__T4_board_0108__base_qwen38__s0.json"
+  },
+  {
+   "board": "0108",
+   "seed": 1,
+   "ffc": 5,
+   "at_ffc": {
+    "n_spreader": 1,
+    "spreader_cost": 0.17248,
+    "cost": 0.3937651832182687
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.020921614445034518
+   },
+   "q_ffc": 0.7941662164641813,
+   "q_B_raw": 0.9783403080172572,
+   "post": {
+    "evaluated, no gain": 5,
+    "infeasible": 11,
+    "raised incumbent": 16,
+    "malformed": 3,
+    "revisit (uncharged)": 71
+   },
+   "refused_all": {},
+   "refused_post": {},
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9783403080172572,
+   "fin_file": "fin/T4/T4_board_0108/27b__T4_board_0108__base_qwen38__s1.json"
+  },
+  {
+   "board": "0108",
+   "seed": 2,
+   "ffc": 8,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.3159214020180563
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.033882103027084436
+   },
+   "q_ffc": 0.8079879581155007,
+   "q_B_raw": 0.9480875177548719,
+   "post": {
+    "raised incumbent": 13,
+    "infeasible": 10,
+    "refused": 3,
+    "evaluated, no gain": 6
+   },
+   "refused_all": {
+    "spacing": 4,
+    "edge": 2,
+    "other: k outside legal range": 1
+   },
+   "refused_post": {
+    "edge": 1,
+    "spacing": 1,
+    "other: k outside legal range": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9511015904726641,
+   "fin_file": "fin/T4/T4_board_0108/27b__T4_board_0108__base_qwen38__s2.json"
+  },
+  {
+   "board": "0051",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.039489949748743716
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.9875074836067432,
+   "post": {
+    "infeasible": 14,
+    "refused": 4,
+    "raised incumbent": 19,
+    "revisit (uncharged)": 36,
+    "malformed": 1,
+    "evaluated, no gain": 2
+   },
+   "refused_all": {
+    "rail": 2,
+    "edge": 1,
+    "spacing": 1
+   },
+   "refused_post": {
+    "rail": 2,
+    "edge": 1,
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9879500230006741,
+   "fin_file": "fin/T4/T4_board_0051/27b__T4_board_0051__base_qwen38__s0.json"
+  },
+  {
+   "board": "0051",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.051448849510711436
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.9694933682628339,
+   "post": {
+    "infeasible": 14,
+    "raised incumbent": 16,
+    "evaluated, no gain": 2,
+    "refused": 2,
+    "revisit (uncharged)": 25,
+    "malformed": 6
+   },
+   "refused_all": {
+    "other: empty bundle": 1,
+    "spacing": 1
+   },
+   "refused_post": {
+    "other: empty bundle": 1,
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9696204516768445,
+   "fin_file": "fin/T4/T4_board_0051/27b__T4_board_0051__base_qwen38__s1.json"
+  },
+  {
+   "board": "0051",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.26028193599576827
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.8590984730879814,
+   "post": {
+    "infeasible": 17,
+    "refused": 4,
+    "malformed": 5,
+    "raised incumbent": 10,
+    "evaluated, no gain": 4
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 1,
+    "other: sheet thickness out of range": 2
+   },
+   "refused_post": {
+    "rail": 1,
+    "spacing": 1,
+    "other: sheet thickness out of range": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8985128266830378,
+   "fin_file": "fin/T4/T4_board_0051/27b__T4_board_0051__base_qwen38__s2.json"
+  },
+  {
+   "board": "0031",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.2805236449115044
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.869228232093612,
+   "post": {
+    "infeasible": 11,
+    "raised incumbent": 19,
+    "evaluated, no gain": 8,
+    "refused": 2,
+    "revisit (uncharged)": 5
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 1
+   },
+   "refused_post": {
+    "rail": 1,
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.869648173686231,
+   "fin_file": "fin/T4/T4_board_0031/27b__T4_board_0031__base_qwen38__s0.json"
+  },
+  {
+   "board": "0031",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.5302122511061946
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.798134185058242,
+   "post": {
+    "infeasible": 10,
+    "evaluated, no gain": 9,
+    "malformed": 7,
+    "raised incumbent": 12,
+    "refused": 2,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 1
+   },
+   "refused_post": {
+    "rail": 1,
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.803537658433721,
+   "fin_file": "fin/T4/T4_board_0031/27b__T4_board_0031__base_qwen38__s1.json"
+  },
+  {
+   "board": "0031",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 1,
+    "spreader_cost": 0.3073035,
+    "cost": 0.3073035
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.8590460071558129,
+   "post": {
+    "infeasible": 8,
+    "raised incumbent": 16,
+    "refused": 4,
+    "evaluated, no gain": 12,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 2,
+    "other: empty bundle": 1
+   },
+   "refused_post": {
+    "rail": 1,
+    "spacing": 2,
+    "other: empty bundle": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8598792535372374,
+   "fin_file": "fin/T4/T4_board_0031/27b__T4_board_0031__base_qwen38__s2.json"
+  },
+  {
+   "board": "0024",
+   "seed": 0,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 2.97287578316535
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.19812707709071098
+   },
+   "q_ffc": 0.5657078987570583,
+   "q_B_raw": 0.8649252277243398,
+   "post": {
+    "raised incumbent": 14,
+    "infeasible": 12,
+    "evaluated, no gain": 7,
+    "refused": 3,
+    "revisit (uncharged)": 35,
+    "malformed": 1
+   },
+   "refused_all": {
+    "other: sink pad leaves cold-plate zone": 2,
+    "edge": 1
+   },
+   "refused_post": {
+    "other: sink pad leaves cold-plate zone": 2,
+    "edge": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8959535404026635,
+   "fin_file": "fin/T4/T4_board_0024/27b__T4_board_0024__base_qwen38__s0.json"
+  },
+  {
+   "board": "0024",
+   "seed": 1,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 3,
+    "spreader_cost": 3.5595000000000003,
+    "cost": 3.5595000000000003
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.1748560337782621
+   },
+   "q_ffc": 0.5458117921828043,
+   "q_B_raw": 0.8787290349102781,
+   "post": {
+    "raised incumbent": 16,
+    "evaluated, no gain": 7,
+    "infeasible": 9,
+    "refused": 5,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "rail": 1,
+    "spacing": 4,
+    "other: not a VERB(args) edit / unknown verb": 1
+   },
+   "refused_post": {
+    "spacing": 4,
+    "other: not a VERB(args) edit / unknown verb": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8787903153892096,
+   "fin_file": "fin/T4/T4_board_0024/27b__T4_board_0024__base_qwen38__s1.json"
+  },
+  {
+   "board": "0024",
+   "seed": 2,
+   "ffc": 4,
+   "at_ffc": {
+    "n_spreader": 4,
+    "spreader_cost": 3.60696,
+    "cost": 4.7937832089348955
+   },
+   "at_B": {
+    "n_spreader": 3,
+    "spreader_cost": 0.85428,
+    "cost": 0.85428
+   },
+   "q_ffc": 0.5129223655149137,
+   "q_B_raw": 0.7034774483088783,
+   "post": {
+    "raised incumbent": 19,
+    "infeasible": 11,
+    "evaluated, no gain": 5,
+    "revisit (uncharged)": 5,
+    "refused": 1
+   },
+   "refused_all": {
+    "spacing": 3,
+    "other: empty bundle": 1
+   },
+   "refused_post": {
+    "other: empty bundle": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7053342733158008,
+   "fin_file": "fin/T4/T4_board_0024/27b__T4_board_0024__base_qwen38__s2.json"
+  },
+  {
+   "board": "0044",
+   "seed": 0,
+   "ffc": 5,
+   "at_ffc": {
+    "n_spreader": 2,
+    "spreader_cost": 0.4498892,
+    "cost": 0.4498892
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.12176779478914851
+   },
+   "q_ffc": 0.825116014726238,
+   "q_B_raw": 0.9180932992298871,
+   "post": {
+    "infeasible": 9,
+    "raised incumbent": 13,
+    "malformed": 5,
+    "revisit (uncharged)": 25,
+    "evaluated, no gain": 8
+   },
+   "refused_all": {
+    "spacing": 2
+   },
+   "refused_post": {},
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9181503514980391,
+   "fin_file": "fin/T4/T4_board_0044/27b__T4_board_0044__base_qwen38__s0.json"
+  },
+  {
+   "board": "0044",
+   "seed": 1,
+   "ffc": 10,
+   "at_ffc": {
+    "n_spreader": 2,
+    "spreader_cost": 0.50876,
+    "cost": 0.50876
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.18204163309159277
+   },
+   "q_ffc": 0.8163670554216559,
+   "q_B_raw": 0.8894848390059235,
+   "post": {
+    "raised incumbent": 6,
+    "refused": 3,
+    "infeasible": 10,
+    "evaluated, no gain": 8,
+    "malformed": 3
+   },
+   "refused_all": {
+    "spacing": 4,
+    "edge": 1,
+    "rail": 2
+   },
+   "refused_post": {
+    "spacing": 2,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8919098922743959,
+   "fin_file": "fin/T4/T4_board_0044/27b__T4_board_0044__base_qwen38__s1.json"
+  },
+  {
+   "board": "0044",
+   "seed": 2,
+   "ffc": 10,
+   "at_ffc": {
+    "n_spreader": 2,
+    "spreader_cost": 0.396106,
+    "cost": 0.5552094112275047
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.0693027128659683
+   },
+   "q_ffc": 0.8101512623438767,
+   "q_B_raw": 0.9581924225012036,
+   "post": {
+    "infeasible": 13,
+    "raised incumbent": 11,
+    "evaluated, no gain": 5,
+    "malformed": 1,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "spacing": 5
+   },
+   "refused_post": {},
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9604576224440246,
+   "fin_file": "fin/T4/T4_board_0044/27b__T4_board_0044__base_qwen38__s2.json"
+  },
+  {
+   "board": "0018",
+   "seed": 0,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 5,
+    "spreader_cost": 4.444050000000001,
+    "cost": 4.444050000000001
+   },
+   "at_B": {
+    "n_spreader": 1,
+    "spreader_cost": 0.42833805,
+    "cost": 0.42833805
+   },
+   "q_ffc": 0.5812533548053126,
+   "q_B_raw": 0.802157552702357,
+   "post": {
+    "raised incumbent": 16,
+    "infeasible": 12,
+    "refused": 6,
+    "evaluated, no gain": 3
+   },
+   "refused_all": {
+    "rail": 1,
+    "other: k outside legal range": 1,
+    "spacing": 3,
+    "other: not a VERB(args) edit / unknown verb": 3
+   },
+   "refused_post": {
+    "spacing": 3,
+    "other: not a VERB(args) edit / unknown verb": 3
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8047202565034588,
+   "fin_file": "fin/T4/T4_board_0018/27b__T4_board_0018__base_qwen38__s0.json"
+  },
+  {
+   "board": "0018",
+   "seed": 1,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 6,
+    "spreader_cost": 5.332860000000001,
+    "cost": 5.332860000000001
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.3643194482012443
+   },
+   "q_ffc": 0.5640372105802406,
+   "q_B_raw": 0.8174436087372355,
+   "post": {
+    "refused": 8,
+    "raised incumbent": 12,
+    "infeasible": 10,
+    "malformed": 1,
+    "evaluated, no gain": 6,
+    "revisit (uncharged)": 6
+   },
+   "refused_all": {
+    "rail": 3,
+    "other: not a VERB(args) edit / unknown verb": 3,
+    "spacing": 3
+   },
+   "refused_post": {
+    "other: not a VERB(args) edit / unknown verb": 3,
+    "rail": 2,
+    "spacing": 3
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8177917616445626,
+   "fin_file": "fin/T4/T4_board_0018/27b__T4_board_0018__base_qwen38__s1.json"
+  },
+  {
+   "board": "0018",
+   "seed": 2,
+   "ffc": 6,
+   "at_ffc": {
+    "n_spreader": 6,
+    "spreader_cost": 4.102200000000001,
+    "cost": 9.231337002975387
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.20065309710576146
+   },
+   "q_ffc": 0.5122233844023785,
+   "q_B_raw": 0.8737651464645733,
+   "post": {
+    "raised incumbent": 14,
+    "refused": 4,
+    "infeasible": 9,
+    "evaluated, no gain": 6,
+    "malformed": 1,
+    "revisit (uncharged)": 9
+   },
+   "refused_all": {
+    "edge": 1,
+    "spacing": 6,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 3,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8764128161371874,
+   "fin_file": "fin/T4/T4_board_0018/27b__T4_board_0018__base_qwen38__s2.json"
+  }
+ ],
+ "teacher": [
+  {
+   "board": "0108",
+   "seed": 0,
+   "ffc": 4,
+   "at_ffc": {
+    "n_spreader": 5,
+    "spreader_cost": 12.32,
+    "cost": 12.32
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.04579925650557621
+   },
+   "q_ffc": 0.5780984806930024,
+   "q_B_raw": 0.9291753926398707,
+   "post": {
+    "raised incumbent": 15,
+    "evaluated, no gain": 8,
+    "infeasible": 12,
+    "refused": 1
+   },
+   "refused_all": {
+    "spacing": 1
+   },
+   "refused_post": {
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9295285617730209,
+   "fin_file": "fin/T4/T4_board_0108/teacher__T4_board_0108__teacher_dsv41f__s0.json"
+  },
+  {
+   "board": "0108",
+   "seed": 1,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 2,
+    "spreader_cost": 0.446336,
+    "cost": 0.446336
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.02210047796070101
+   },
+   "q_ffc": 0.786302360534094,
+   "q_B_raw": 0.9749004912718107,
+   "post": {
+    "raised incumbent": 17,
+    "infeasible": 17,
+    "evaluated, no gain": 1,
+    "refused": 2,
+    "revisit (uncharged)": 2
+   },
+   "refused_all": {
+    "keep-out": 1,
+    "spacing": 1
+   },
+   "refused_post": {
+    "keep-out": 1,
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9749004912718107,
+   "fin_file": "fin/T4/T4_board_0108/teacher__T4_board_0108__teacher_dsv41f__s1.json"
+  },
+  {
+   "board": "0108",
+   "seed": 2,
+   "ffc": 2,
+   "at_ffc": {
+    "n_spreader": 6,
+    "spreader_cost": 14.784,
+    "cost": 14.784
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.04860329261816251
+   },
+   "q_ffc": 0.5666575171119423,
+   "q_B_raw": 0.925446479825481,
+   "post": {
+    "infeasible": 19,
+    "raised incumbent": 14,
+    "evaluated, no gain": 4,
+    "refused": 1
+   },
+   "refused_all": {
+    "keep-out": 1
+   },
+   "refused_post": {
+    "keep-out": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9429782180866222,
+   "fin_file": "fin/T4/T4_board_0108/teacher__T4_board_0108__teacher_dsv41f__s2.json"
+  },
+  {
+   "board": "0051",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.05563766199418143
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.9641633798391374,
+   "post": {
+    "raised incumbent": 19,
+    "infeasible": 17,
+    "evaluated, no gain": 2,
+    "refused": 2,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "spacing": 2
+   },
+   "refused_post": {
+    "spacing": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.964477184586075,
+   "fin_file": "fin/T4/T4_board_0051/teacher__T4_board_0051__teacher_dsv41f__s0.json"
+  },
+  {
+   "board": "0051",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.19633060037027242
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.8782990532617171,
+   "post": {
+    "raised incumbent": 18,
+    "infeasible": 12,
+    "evaluated, no gain": 8,
+    "refused": 2
+   },
+   "refused_all": {
+    "spacing": 1,
+    "other: k outside legal range": 1
+   },
+   "refused_post": {
+    "spacing": 1,
+    "other: k outside legal range": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8867422966313391,
+   "fin_file": "fin/T4/T4_board_0051/teacher__T4_board_0051__teacher_dsv41f__s1.json"
+  },
+  {
+   "board": "0051",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 4,
+    "spreader_cost": 0.9144876000000002,
+    "cost": 0.9144876000000002
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.7735297581908185,
+   "post": {
+    "raised incumbent": 17,
+    "infeasible": 19,
+    "evaluated, no gain": 2,
+    "refused": 2
+   },
+   "refused_all": {
+    "other: sheet thickness out of range": 2
+   },
+   "refused_post": {
+    "other: sheet thickness out of range": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7744761739148727,
+   "fin_file": "fin/T4/T4_board_0051/teacher__T4_board_0051__teacher_dsv41f__s2.json"
+  },
+  {
+   "board": "0031",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.1526710453539823
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.9371678205678428,
+   "post": {
+    "raised incumbent": 13,
+    "infeasible": 15,
+    "evaluated, no gain": 5,
+    "refused": 7
+   },
+   "refused_all": {
+    "spacing": 5,
+    "edge": 1,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 5,
+    "edge": 1,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9378852761468826,
+   "fin_file": "fin/T4/T4_board_0031/teacher__T4_board_0031__teacher_dsv41f__s0.json"
+  },
+  {
+   "board": "0031",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 1,
+    "spreader_cost": 0.413364,
+    "cost": 0.5006045973451327
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.8045510859484978,
+   "post": {
+    "infeasible": 16,
+    "raised incumbent": 15,
+    "evaluated, no gain": 5,
+    "refused": 4
+   },
+   "refused_all": {
+    "other: sink pad leaves cold-plate zone": 1,
+    "spacing": 3
+   },
+   "refused_post": {
+    "other: sink pad leaves cold-plate zone": 1,
+    "spacing": 3
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8114927832414265,
+   "fin_file": "fin/T4/T4_board_0031/teacher__T4_board_0031__teacher_dsv41f__s1.json"
+  },
+  {
+   "board": "0031",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.3376812776548673
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.8485188442144324,
+   "post": {
+    "raised incumbent": 18,
+    "infeasible": 14,
+    "refused": 4,
+    "evaluated, no gain": 4
+   },
+   "refused_all": {
+    "spacing": 3,
+    "edge": 1
+   },
+   "refused_post": {
+    "spacing": 3,
+    "edge": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8510468581941495,
+   "fin_file": "fin/T4/T4_board_0031/teacher__T4_board_0031__teacher_dsv41f__s2.json"
+  },
+  {
+   "board": "0024",
+   "seed": 0,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 4.74729283573958
+   },
+   "at_B": {
+    "n_spreader": 2,
+    "spreader_cost": 0.45087000000000005,
+    "cost": 0.45087000000000005
+   },
+   "q_ffc": 0.5139990211727765,
+   "q_B_raw": 0.7740820354542853,
+   "post": {
+    "raised incumbent": 20,
+    "infeasible": 10,
+    "refused": 4,
+    "evaluated, no gain": 3
+   },
+   "refused_all": {
+    "spacing": 4
+   },
+   "refused_post": {
+    "spacing": 4
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7756986512195889,
+   "fin_file": "fin/T4/T4_board_0024/teacher__T4_board_0024__teacher_dsv41f__s0.json"
+  },
+  {
+   "board": "0024",
+   "seed": 1,
+   "ffc": 1,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 2.3736464178697902
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.1755024516480523
+   },
+   "q_ffc": 0.5905768731348899,
+   "q_B_raw": 0.8783213647529806,
+   "post": {
+    "raised incumbent": 12,
+    "infeasible": 20,
+    "refused": 5,
+    "evaluated, no gain": 2
+   },
+   "refused_all": {
+    "spacing": 4,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 4,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9064355419992445,
+   "fin_file": "fin/T4/T4_board_0024/teacher__T4_board_0024__teacher_dsv41f__s1.json"
+  },
+  {
+   "board": "0024",
+   "seed": 2,
+   "ffc": 2,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 5.934116044674474
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.4246965404521929
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.7806891083834963,
+   "post": {
+    "raised incumbent": 10,
+    "infeasible": 22,
+    "evaluated, no gain": 2,
+    "malformed": 1,
+    "refused": 3
+   },
+   "refused_all": {
+    "spacing": 2,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 2,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.7839052092964873,
+   "fin_file": "fin/T4/T4_board_0024/teacher__T4_board_0024__teacher_dsv41f__s2.json"
+  },
+  {
+   "board": "0044",
+   "seed": 0,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 6,
+    "spreader_cost": 1.0291488,
+    "cost": 1.0291488
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.2845315605694332
+   },
+   "q_ffc": 0.766245206173884,
+   "q_B_raw": 0.8577112269415059,
+   "post": {
+    "infeasible": 20,
+    "raised incumbent": 8,
+    "refused": 9
+   },
+   "refused_all": {
+    "spacing": 7,
+    "rail": 2
+   },
+   "refused_post": {
+    "spacing": 7,
+    "rail": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8778615548638846,
+   "fin_file": "fin/T4/T4_board_0044/teacher__T4_board_0044__teacher_dsv41f__s0.json"
+  },
+  {
+   "board": "0044",
+   "seed": 1,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 6,
+    "spreader_cost": 10.531331999999999,
+    "cost": 10.531331999999999
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.10395406929895246
+   },
+   "q_ffc": 0.6007906944699845,
+   "q_B_raw": 0.929345942066691,
+   "post": {
+    "raised incumbent": 13,
+    "infeasible": 16,
+    "evaluated, no gain": 2,
+    "refused": 6
+   },
+   "refused_all": {
+    "spacing": 3,
+    "rail": 3
+   },
+   "refused_post": {
+    "spacing": 3,
+    "rail": 3
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9300002616908616,
+   "fin_file": "fin/T4/T4_board_0044/teacher__T4_board_0044__teacher_dsv41f__s1.json"
+  },
+  {
+   "board": "0044",
+   "seed": 2,
+   "ffc": 5,
+   "at_ffc": {
+    "n_spreader": 6,
+    "spreader_cost": 10.611279999999997,
+    "cost": 10.611279999999997
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.0917528874563524
+   },
+   "q_ffc": 0.6002526472714048,
+   "q_B_raw": 0.9382283066958245,
+   "post": {
+    "infeasible": 13,
+    "raised incumbent": 16,
+    "evaluated, no gain": 4,
+    "refused": 2
+   },
+   "refused_all": {
+    "spacing": 3
+   },
+   "refused_post": {
+    "spacing": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.9482709610842552,
+   "fin_file": "fin/T4/T4_board_0044/teacher__T4_board_0044__teacher_dsv41f__s2.json"
+  },
+  {
+   "board": "0018",
+   "seed": 0,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 8,
+    "spreader_cost": 7.110480000000002,
+    "cost": 7.110480000000002
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.3240963619150663
+   },
+   "q_ffc": 0.5368721504667253,
+   "q_B_raw": 0.828490685342677,
+   "post": {
+    "raised incumbent": 17,
+    "infeasible": 16,
+    "evaluated, no gain": 3,
+    "refused": 1
+   },
+   "refused_all": {
+    "spacing": 2,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refused_post": {
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8357541420481748,
+   "fin_file": "fin/T4/T4_board_0018/teacher__T4_board_0018__teacher_dsv41f__s0.json"
+  },
+  {
+   "board": "0018",
+   "seed": 1,
+   "ffc": 1,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 6.838849337300515
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.35692209899918853
+   },
+   "q_ffc": 0.5405501209054107,
+   "q_B_raw": 0.8193806482543595,
+   "post": {
+    "raised incumbent": 21,
+    "infeasible": 14,
+    "evaluated, no gain": 4
+   },
+   "refused_all": {},
+   "refused_post": {},
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8578084174868771,
+   "fin_file": "fin/T4/T4_board_0018/teacher__T4_board_0018__teacher_dsv41f__s1.json"
+  },
+  {
+   "board": "0018",
+   "seed": 2,
+   "ffc": 1,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 6.838849337300515
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.3402780632945632
+   },
+   "q_ffc": 0.5405501209054107,
+   "q_B_raw": 0.8238899733776944,
+   "post": {
+    "raised incumbent": 18,
+    "infeasible": 19,
+    "refused": 2
+   },
+   "refused_all": {
+    "spacing": 1,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 1,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": 0.8248830723516991,
+   "fin_file": "fin/T4/T4_board_0018/teacher__T4_board_0018__teacher_dsv41f__s2.json"
+  }
+ ],
+ "cs4": [
+  {
+   "board": "0108",
+   "seed": 0,
+   "ffc": 18,
+   "at_ffc": {
+    "n_spreader": 13,
+    "spreader_cost": 32.032,
+    "cost": 32.032
+   },
+   "at_B": {
+    "n_spreader": 7,
+    "spreader_cost": 17.248,
+    "cost": 17.433066383430695
+   },
+   "q_ffc": 0.5181386392124941,
+   "q_B_raw": 0.5563145994212352,
+   "post": {
+    "raised incumbent": 6,
+    "infeasible": 13,
+    "refused": 3
+   },
+   "refused_all": {
+    "keep-out": 3,
+    "spacing": 10,
+    "rail": 1,
+    "edge": 1,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refused_post": {
+    "spacing": 2,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0108",
+   "seed": 1,
+   "ffc": 14,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 49.27999999999999,
+    "cost": 49.27999999999999
+   },
+   "at_B": {
+    "n_spreader": 11,
+    "spreader_cost": 26.13600000000001,
+    "cost": 26.13600000000001
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.5309036716755327,
+   "post": {
+    "raised incumbent": 6,
+    "infeasible": 12,
+    "refused": 5,
+    "evaluated, no gain": 2,
+    "revisit (uncharged)": 1,
+    "malformed": 1
+   },
+   "refused_all": {
+    "keep-out": 2,
+    "spacing": 11,
+    "edge": 5
+   },
+   "refused_post": {
+    "edge": 1,
+    "spacing": 4
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0108",
+   "seed": 2,
+   "ffc": 22,
+   "at_ffc": {
+    "n_spreader": 4,
+    "spreader_cost": 0.723712,
+    "cost": 0.723712
+   },
+   "at_B": {
+    "n_spreader": 3,
+    "spreader_cost": 0.507936,
+    "cost": 0.507936
+   },
+   "q_ffc": 0.7559731790575699,
+   "q_B_raw": 0.7781896229671612,
+   "post": {
+    "raised incumbent": 7,
+    "infeasible": 4,
+    "evaluated, no gain": 3,
+    "refused": 4
+   },
+   "refused_all": {
+    "spacing": 7,
+    "keep-out": 1
+   },
+   "refused_post": {
+    "spacing": 4
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0051",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 4,
+    "spreader_cost": 3.46983,
+    "cost": 3.46983
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.6827246023657908,
+   "post": {
+    "infeasible": 25,
+    "refused": 5,
+    "raised incumbent": 9,
+    "evaluated, no gain": 1,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "other: sheet thickness out of range": 1,
+    "spacing": 4
+   },
+   "refused_post": {
+    "other: sheet thickness out of range": 1,
+    "spacing": 4
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0051",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 4,
+    "spreader_cost": 12.331800000000001,
+    "cost": 12.543478920920393
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.5952153816118071,
+   "post": {
+    "infeasible": 21,
+    "raised incumbent": 8,
+    "revisit (uncharged)": 81,
+    "refused": 6,
+    "malformed": 2,
+    "evaluated, no gain": 2
+   },
+   "refused_all": {
+    "other: argument count": 2,
+    "spacing": 1,
+    "keep-out": 1,
+    "other: unknown component": 1,
+    "other: sheet thickness out of range": 1
+   },
+   "refused_post": {
+    "other: argument count": 2,
+    "spacing": 1,
+    "keep-out": 1,
+    "other: unknown component": 1,
+    "other: sheet thickness out of range": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0051",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 55.614000000000026,
+    "cost": 55.614000000000026
+   },
+   "at_B": {
+    "n_spreader": 5,
+    "spreader_cost": 11.3481576,
+    "cost": 11.495885185294895
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.6011541109368588,
+   "post": {
+    "raised incumbent": 11,
+    "infeasible": 19,
+    "evaluated, no gain": 3,
+    "refused": 5,
+    "malformed": 2,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "spacing": 4,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 4,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0031",
+   "seed": 0,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 18,
+    "spreader_cost": 6.7552379999999985,
+    "cost": 6.7552379999999985
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.5139457717185302,
+   "post": {
+    "infeasible": 13,
+    "refused": 20,
+    "raised incumbent": 4,
+    "evaluated, no gain": 3,
+    "revisit (uncharged)": 25
+   },
+   "refused_all": {
+    "rail": 6,
+    "spacing": 13,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refused_post": {
+    "rail": 6,
+    "spacing": 13,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0031",
+   "seed": 1,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 1,
+    "spreader_cost": 0.70707,
+    "cost": 0.9011051216814159
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.7389083125025726,
+   "post": {
+    "infeasible": 16,
+    "raised incumbent": 8,
+    "evaluated, no gain": 6,
+    "refused": 10
+   },
+   "refused_all": {
+    "spacing": 4,
+    "other: argument count": 1,
+    "edge": 2,
+    "rail": 2,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refused_post": {
+    "spacing": 4,
+    "other: argument count": 1,
+    "edge": 2,
+    "rail": 2,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0031",
+   "seed": 2,
+   "ffc": 0,
+   "at_ffc": {
+    "n_spreader": 20,
+    "spreader_cost": 10.437441000000002,
+    "cost": 10.437441000000002
+   },
+   "at_B": {
+    "n_spreader": 2,
+    "spreader_cost": 0.76146,
+    "cost": 0.76146
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.7577125151985187,
+   "post": {
+    "infeasible": 14,
+    "raised incumbent": 13,
+    "refused": 8,
+    "evaluated, no gain": 5,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "spacing": 6,
+    "rail": 2
+   },
+   "refused_post": {
+    "spacing": 6,
+    "rail": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0024",
+   "seed": 0,
+   "ffc": 5,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 4.278963089076546
+   },
+   "at_B": {
+    "n_spreader": 4,
+    "spreader_cost": 1.492617,
+    "cost": 1.492617
+   },
+   "q_ffc": 0.5254737383272762,
+   "q_B_raw": 0.6418274446090513,
+   "post": {
+    "infeasible": 22,
+    "raised incumbent": 6,
+    "evaluated, no gain": 3,
+    "refused": 4
+   },
+   "refused_all": {
+    "spacing": 7
+   },
+   "refused_post": {
+    "spacing": 4
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0024",
+   "seed": 1,
+   "ffc": 6,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 5.934116044674474
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 1.168400299645873
+   },
+   "q_ffc": 0.5,
+   "q_B_raw": 0.6688831187333429,
+   "post": {
+    "raised incumbent": 9,
+    "infeasible": 20,
+    "evaluated, no gain": 3,
+    "refused": 2
+   },
+   "refused_all": {
+    "spacing": 4
+   },
+   "refused_post": {
+    "spacing": 2
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0024",
+   "seed": 2,
+   "ffc": 2,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 1.7802348134023427
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.1751792427131572
+   },
+   "q_ffc": 0.6223595533133911,
+   "q_B_raw": 0.8785250117917822,
+   "post": {
+    "raised incumbent": 12,
+    "infeasible": 17,
+    "evaluated, no gain": 3,
+    "refused": 6,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "spacing": 4,
+    "other: sink pad leaves cold-plate zone": 1,
+    "rail": 1
+   },
+   "refused_post": {
+    "spacing": 4,
+    "other: sink pad leaves cold-plate zone": 1,
+    "rail": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0044",
+   "seed": 0,
+   "ffc": 7,
+   "at_ffc": {
+    "n_spreader": 8,
+    "spreader_cost": 20.350399999999997,
+    "cost": 20.350399999999997
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.21864517861939295
+   },
+   "q_ffc": 0.5539247715593749,
+   "q_B_raw": 0.8764501723817695,
+   "post": {
+    "raised incumbent": 10,
+    "infeasible": 20,
+    "evaluated, no gain": 2,
+    "refused": 1
+   },
+   "refused_all": {
+    "edge": 1,
+    "spacing": 4
+   },
+   "refused_post": {
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0044",
+   "seed": 1,
+   "ffc": 10,
+   "at_ffc": {
+    "n_spreader": 5,
+    "spreader_cost": 12.718999999999998,
+    "cost": 12.718999999999998
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.10883454203599248
+   },
+   "q_ffc": 0.5873627918083829,
+   "q_B_raw": 0.9260818753858227,
+   "post": {
+    "infeasible": 15,
+    "raised incumbent": 10,
+    "evaluated, no gain": 2,
+    "refused": 3,
+    "revisit (uncharged)": 45
+   },
+   "refused_all": {
+    "rail": 3,
+    "edge": 3,
+    "spacing": 2,
+    "other: not a VERB(args) edit / unknown verb": 1,
+    "other: argument count": 1
+   },
+   "refused_post": {
+    "other: not a VERB(args) edit / unknown verb": 1,
+    "other: argument count": 1,
+    "spacing": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0044",
+   "seed": 2,
+   "ffc": 21,
+   "at_ffc": {
+    "n_spreader": 2,
+    "spreader_cost": 0.34523000000000004,
+    "cost": 0.5206829948965888
+   },
+   "at_B": {
+    "n_spreader": 2,
+    "spreader_cost": 0.3321476,
+    "cost": 0.5027201221595488
+   },
+   "q_ffc": 0.8147189999849697,
+   "q_B_raw": 0.8172167156797956,
+   "post": {
+    "infeasible": 10,
+    "raised incumbent": 4,
+    "refused": 4,
+    "evaluated, no gain": 1
+   },
+   "refused_all": {
+    "spacing": 9,
+    "rail": 2
+   },
+   "refused_post": {
+    "rail": 1,
+    "spacing": 3
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0018",
+   "seed": 0,
+   "ffc": 8,
+   "at_ffc": {
+    "n_spreader": 8,
+    "spreader_cost": 3.8287200000000006,
+    "cost": 3.8287200000000006
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.35183642142277527
+   },
+   "q_ffc": 0.5953263918647413,
+   "q_B_raw": 0.8207357935176304,
+   "post": {
+    "raised incumbent": 12,
+    "infeasible": 14,
+    "evaluated, no gain": 4,
+    "refused": 2
+   },
+   "refused_all": {
+    "spacing": 6,
+    "edge": 1,
+    "other: k outside legal range": 1
+   },
+   "refused_post": {
+    "edge": 1,
+    "other: k outside legal range": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0018",
+   "seed": 1,
+   "ffc": 3,
+   "at_ffc": {
+    "n_spreader": 8,
+    "spreader_cost": 7.110480000000002,
+    "cost": 7.110480000000002
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.411939883689478
+   },
+   "q_ffc": 0.5368721504667253,
+   "q_B_raw": 0.8058435527534211,
+   "post": {
+    "raised incumbent": 11,
+    "infeasible": 11,
+    "refused": 9,
+    "evaluated, no gain": 6
+   },
+   "refused_all": {
+    "spacing": 4,
+    "rail": 3,
+    "edge": 1,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refused_post": {
+    "spacing": 4,
+    "rail": 3,
+    "edge": 1,
+    "other: sink pad leaves cold-plate zone": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  },
+  {
+   "board": "0018",
+   "seed": 2,
+   "ffc": 2,
+   "at_ffc": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 3.419424668650257
+   },
+   "at_B": {
+    "n_spreader": 0,
+    "spreader_cost": 0.0,
+    "cost": 0.23763984311604008
+   },
+   "q_ffc": 0.6060021828533465,
+   "q_B_raw": 0.8577900446168536,
+   "post": {
+    "infeasible": 14,
+    "raised incumbent": 10,
+    "refused": 11,
+    "evaluated, no gain": 3,
+    "revisit (uncharged)": 1
+   },
+   "refused_all": {
+    "other: sink pad leaves cold-plate zone": 2,
+    "other: k outside legal range": 1,
+    "rail": 2,
+    "spacing": 5,
+    "edge": 1
+   },
+   "refused_post": {
+    "other: sink pad leaves cold-plate zone": 2,
+    "other: k outside legal range": 1,
+    "rail": 2,
+    "spacing": 5,
+    "edge": 1
+   },
+   "refusals_mixed_kinds": 0,
+   "q_B_fin": "not stored"
+  }
+ ]
+}
