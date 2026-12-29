@@ -1,0 +1,108 @@
+{
+ "problems": "data/T2pub.jsonl",
+ "problems_sha256": "46b3048a21b17da90d8769dcd9df89afd29974dcbc16b1961d45a347b2fd5c95",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "lines": {
+  "cs3": {
+   "dir": "seeds_ext/meas_cs3_T2pub/runs/sft/episodes_T2pub/cs3_qwen35_9b",
+   "files": 60,
+   "footers": 60,
+   "failed": 0,
+   "cells": 60,
+   "n": 60,
+   "S40": 0.6998112969748641,
+   "se_problems": 0.01376724233783551,
+   "se_seeds": 0.004151446875486988,
+   "q_B": 0.7961111273042994,
+   "feasible": 60,
+   "per_problem": {
+    "T2pub_03": 0.7033,
+    "T2pub_09": 0.7192,
+    "T2pub_15": 0.6942,
+    "T2pub_21": 0.7471,
+    "T2pub_27": 0.7263,
+    "T2pub_33": 0.6079,
+    "T2pub_39": 0.7002,
+    "T2pub_45": 0.6408,
+    "T2pub_51": 0.7308,
+    "T2pub_57": 0.7283
+   },
+   "feasible_per_problem": {
+    "T2pub_03": 6,
+    "T2pub_09": 6,
+    "T2pub_15": 6,
+    "T2pub_21": 6,
+    "T2pub_27": 6,
+    "T2pub_33": 6,
+    "T2pub_39": 6,
+    "T2pub_45": 6,
+    "T2pub_51": 6,
+    "T2pub_57": 6
+   },
+   "per_seed": {
+    "0": 0.686,
+    "1": 0.7076,
+    "2": 0.6898,
+    "3": 0.6979,
+    "4": 0.7081,
+    "5": 0.7094
+   },
+   "wall_s_mean": 2420.6365166666665,
+   "wall_s_max": 4093.621
+  },
+  "fcr1g17": {
+   "dir": "seeds_ext/meas_fcr1g17_T2pub/runs/episodes_T2pub/fcr1_qwen35_9b_g17",
+   "files": 60,
+   "footers": 60,
+   "failed": 0,
+   "cells": 60,
+   "n": 60,
+   "S40": 0.7307504311778729,
+   "se_problems": 0.016843085644615816,
+   "se_seeds": 0.015269447055617816,
+   "q_B": 0.8167733550832418,
+   "feasible": 60,
+   "per_problem": {
+    "T2pub_03": 0.7925,
+    "T2pub_09": 0.8107,
+    "T2pub_15": 0.7833,
+    "T2pub_21": 0.7681,
+    "T2pub_27": 0.7086,
+    "T2pub_33": 0.6855,
+    "T2pub_39": 0.6791,
+    "T2pub_45": 0.7247,
+    "T2pub_51": 0.6885,
+    "T2pub_57": 0.6664
+   },
+   "feasible_per_problem": {
+    "T2pub_03": 6,
+    "T2pub_09": 6,
+    "T2pub_15": 6,
+    "T2pub_21": 6,
+    "T2pub_27": 6,
+    "T2pub_33": 6,
+    "T2pub_39": 6,
+    "T2pub_45": 6,
+    "T2pub_51": 6,
+    "T2pub_57": 6
+   },
+   "per_seed": {
+    "0": 0.731,
+    "1": 0.7694,
+    "2": 0.7565,
+    "3": 0.7014,
+    "4": 0.6722,
+    "5": 0.7541
+   },
+   "wall_s_mean": 2212.8218666666667,
+   "wall_s_max": 3504.377
+  }
+ }
+}

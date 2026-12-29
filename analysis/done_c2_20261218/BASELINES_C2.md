@@ -323,3 +323,36 @@ Files `seeds_ext/tables/paired_T3_fin_s{0-8,3-8,6-8}.json`, `T3_{cs3,fcr1g17}_s{
 
 Finished, seeds 0-8, per problem: tower_0243 +.135, bridge_0227 +.040, cantilever_0118 +.026; the other seven between
 -.022 (bridge_0155) and +.004.
+
+## T2pub held-out, added seeds 3-5 (12-29; family ends at seeds 0-5)
+
+seeds_ext_alt.sh (slurm-mcp j3823), drc GPU 4: cs3 seeds 3-5 23:05-00:01 (3,268 s), fcr1g17 00:02-01:10 (3,982 s); failed
+0; first prompts equal on seeds 0-5 (10 problems, 120 episodes). Every episode rescored on data/T2pub.jsonl (sha256
+46b3048a). Files `seeds_ext/tables/{line,pair3_fcr1g17_vs_cs3}_T2pub_s{0-5,0-2,3-5}.{md,json}`,
+`seeds_ext/krule/k_rule_T2pub_s0-5.json`. No finisher for the added seeds (not ordered).
+
+| line | seeds | S_40 (se problems / se seeds) | feasible | q_B |
+|---|---|---|---|---|
+| cs3 | 0-5 | .700 (.014/.004) | 60/60 | .796 |
+| fcr1g17 | 0-5 | .731 (.017/.015) | 60/60 | .817 |
+| cs3 | 0-2 | .694 (.013/.007) | 30/30 | .795 |
+| fcr1g17 | 0-2 | .752 (.024/.011) | 30/30 | .847 |
+| cs3 | 3-5 | .705 (.023/.004) | 30/30 | .797 |
+| fcr1g17 | 3-5 | .709 (.018/.024) | 30/30 | .786 |
+
+Per problem, S_40 mean over seeds 0-5 (all 6/6 feasible):
+
+| line | 03 | 09 | 15 | 21 | 27 | 33 | 39 | 45 | 51 | 57 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cs3 | .703 | .719 | .694 | .747 | .726 | .608 | .700 | .641 | .731 | .728 |
+| fcr1g17 | .792 | .811 | .783 | .768 | .709 | .685 | .679 | .725 | .689 | .666 |
+
+Paired fcr1g17 - cs3 on S_40 (mean over seeds, se over problems; se over seeds; W/L over problems):
+
+| seeds | pairs | d | (a) before both feasible | (b) after | W/L |
+|---|---|---|---|---|---|
+| 0-5 | 60 | +.031 (.020; .016) | +.000 (.000; .000) | +.031 (.020; .016) | 6/4 |
+| 0-2 | 30 | +.058 (.027; .007) | +.001 (.001; .000) | +.057 (.027; .007) | 7/3 |
+| 3-5 | 30 | +.004 (.024; .023) | +.000 (.000; .000) | +.004 (.024; .023) | 4/6 |
+
+Per seed d: +.045, +.062, +.067, +.004, -.036, +.045 (seeds 0-5); both feasible at call 0 in 9 of 10 problems at every seed.

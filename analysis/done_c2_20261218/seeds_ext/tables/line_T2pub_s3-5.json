@@ -1,0 +1,99 @@
+{
+ "problems": "data/T2pub.jsonl",
+ "problems_sha256": "46b3048a21b17da90d8769dcd9df89afd29974dcbc16b1961d45a347b2fd5c95",
+ "seeds": [
+  3,
+  4,
+  5
+ ],
+ "lines": {
+  "cs3": {
+   "dir": "seeds_ext/meas_cs3_T2pub/runs/sft/episodes_T2pub/cs3_qwen35_9b",
+   "files": 30,
+   "footers": 30,
+   "failed": 0,
+   "cells": 30,
+   "n": 30,
+   "S40": 0.705144287941191,
+   "se_problems": 0.022839487625467312,
+   "se_seeds": 0.0036525565139797185,
+   "q_B": 0.7970797293254929,
+   "feasible": 30,
+   "per_problem": {
+    "T2pub_03": 0.7807,
+    "T2pub_09": 0.7706,
+    "T2pub_15": 0.7095,
+    "T2pub_21": 0.7333,
+    "T2pub_27": 0.731,
+    "T2pub_33": 0.5675,
+    "T2pub_39": 0.6896,
+    "T2pub_45": 0.5881,
+    "T2pub_51": 0.7467,
+    "T2pub_57": 0.7345
+   },
+   "feasible_per_problem": {
+    "T2pub_03": 3,
+    "T2pub_09": 3,
+    "T2pub_15": 3,
+    "T2pub_21": 3,
+    "T2pub_27": 3,
+    "T2pub_33": 3,
+    "T2pub_39": 3,
+    "T2pub_45": 3,
+    "T2pub_51": 3,
+    "T2pub_57": 3
+   },
+   "per_seed": {
+    "3": 0.6979,
+    "4": 0.7081,
+    "5": 0.7094
+   },
+   "wall_s_mean": 2074.5075666666667,
+   "wall_s_max": 2953.451
+  },
+  "fcr1g17": {
+   "dir": "seeds_ext/meas_fcr1g17_T2pub/runs/episodes_T2pub/fcr1_qwen35_9b_g17",
+   "files": 30,
+   "footers": 30,
+   "failed": 0,
+   "cells": 30,
+   "n": 30,
+   "S40": 0.7092084850490737,
+   "se_problems": 0.01837301740665861,
+   "se_seeds": 0.02397049222276042,
+   "q_B": 0.7861873127791701,
+   "feasible": 30,
+   "per_problem": {
+    "T2pub_03": 0.817,
+    "T2pub_09": 0.7691,
+    "T2pub_15": 0.732,
+    "T2pub_21": 0.6702,
+    "T2pub_27": 0.6803,
+    "T2pub_33": 0.6773,
+    "T2pub_39": 0.6576,
+    "T2pub_45": 0.7188,
+    "T2pub_51": 0.7456,
+    "T2pub_57": 0.6243
+   },
+   "feasible_per_problem": {
+    "T2pub_03": 3,
+    "T2pub_09": 3,
+    "T2pub_15": 3,
+    "T2pub_21": 3,
+    "T2pub_27": 3,
+    "T2pub_33": 3,
+    "T2pub_39": 3,
+    "T2pub_45": 3,
+    "T2pub_51": 3,
+    "T2pub_57": 3
+   },
+   "per_seed": {
+    "3": 0.7014,
+    "4": 0.6722,
+    "5": 0.7541
+   },
+   "wall_s_mean": 2703.2579,
+   "wall_s_max": 3504.377
+  }
+ }
+}

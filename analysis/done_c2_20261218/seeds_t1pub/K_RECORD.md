@@ -90,3 +90,7 @@ file of the stored cs3 seeds 0-2; same 10 problems and problem_sha as the stored
 in witnesses_private, reference_class, witnesses_superseded); fcr1g17 seeds 3-5 and 6-8 on data/T3.jsonl (sha256 10261468
 = record). Every T3 table (line_sb.py, pair3_fam.py, k_rule.py, score_c2.py/paired_c2.py for the finished pair) rescores
 all episodes on data/T3.jsonl (sha256 10261468); no footer score is used.
+T2pub seeds 3-5 ended 01:10 12-29 (cs3 3,268 s, fcr1g17 3,982 s; failed 0; first prompts equal on seeds 0-5): rule on
+seeds 0-5 k = ceil(s_w^2/s_b^2) = 5 (s_b^2 .00219, s_w^2 .00991, MS_between .02306, mean d +.0309; k_rule field 6) <= 6,
+so T2pub ends at seeds 0-5. T3 block seeds 9-11 started 01:10 (k on seeds 0-8 = 68); after it no drc block is left (T3
+capped at seed 11, T2pub closed). Tables in BASELINES_C2.md "T2pub held-out, added seeds 3-5".

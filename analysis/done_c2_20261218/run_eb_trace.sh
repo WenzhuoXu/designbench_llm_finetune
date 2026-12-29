@@ -61,8 +61,9 @@ elif [ $ARM = fcr1g17 ]; then
   MODEL=$W/merged_fcr1g17
   [ -f $MODEL/.trace_ok ] && [ -s $MODEL/MERGE.json ] || { log "ABORT: $MODEL incomplete"; exit 6; }
   METHOD=fcr1_qwen35_9b_g17; SERVED=cand
-  ACTOR="Qwen/Qwen3.5-9B@c2022362+fcr1-step17-adapter@67fe0ef47b02(merged on the fcr1 start 'pkb1g18', /project/community/wxu2/dopt_b1_9b/merged_pkb1g18)"
-  CKPT="fcr1 step 17 (fcr1/ckpt_gpg/global_step_17/actor) (LoRA r/alpha 64 128.0, merged bf16; trace copy of drc done_c2/models/merged_fcr1g17)"
+  # actor id goes unquoted into COMMON: no spaces (job 811229 failed on a spaced id before any episode)
+  ACTOR="Qwen/Qwen3.5-9B@c2022362+fcr1-step17-adapter@67fe0ef47b02+merged_on_pkb1g18"
+  CKPT="fcr1 step 17 (fcr1/ckpt_gpg/global_step_17/actor) (LoRA r/alpha 64 128.0, merged bf16 on the fcr1 start 'pkb1g18', /project/community/wxu2/dopt_b1_9b/merged_pkb1g18; trace copy of drc done_c2/models/merged_fcr1g17)"
   LORA=""
 else
   METHOD=cs3_qwen35_9b; SERVED=sft9b_r3; ACTOR="Qwen/Qwen3.5-9B@c2022362+run3-adapter@072eadbc1d5d"

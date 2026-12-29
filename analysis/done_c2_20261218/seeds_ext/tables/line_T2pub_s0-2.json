@@ -1,0 +1,99 @@
+{
+ "problems": "data/T2pub.jsonl",
+ "problems_sha256": "46b3048a21b17da90d8769dcd9df89afd29974dcbc16b1961d45a347b2fd5c95",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "lines": {
+  "cs3": {
+   "dir": "seeds_ext/meas_cs3_T2pub/runs/sft/episodes_T2pub/cs3_qwen35_9b",
+   "files": 30,
+   "footers": 30,
+   "failed": 0,
+   "cells": 30,
+   "n": 30,
+   "S40": 0.6944783060085372,
+   "se_problems": 0.012645009598642258,
+   "se_seeds": 0.0066626266641027915,
+   "q_B": 0.7951425252831059,
+   "feasible": 30,
+   "per_problem": {
+    "T2pub_03": 0.6259,
+    "T2pub_09": 0.6677,
+    "T2pub_15": 0.6789,
+    "T2pub_21": 0.7609,
+    "T2pub_27": 0.7216,
+    "T2pub_33": 0.6483,
+    "T2pub_39": 0.7109,
+    "T2pub_45": 0.6936,
+    "T2pub_51": 0.7148,
+    "T2pub_57": 0.7221
+   },
+   "feasible_per_problem": {
+    "T2pub_03": 3,
+    "T2pub_09": 3,
+    "T2pub_15": 3,
+    "T2pub_21": 3,
+    "T2pub_27": 3,
+    "T2pub_33": 3,
+    "T2pub_39": 3,
+    "T2pub_45": 3,
+    "T2pub_51": 3,
+    "T2pub_57": 3
+   },
+   "per_seed": {
+    "0": 0.686,
+    "1": 0.7076,
+    "2": 0.6898
+   },
+   "wall_s_mean": 2766.7654666666667,
+   "wall_s_max": 4093.621
+  },
+  "fcr1g17": {
+   "dir": "seeds_ext/meas_fcr1g17_T2pub/runs/episodes_T2pub/fcr1_qwen35_9b_g17",
+   "files": 30,
+   "footers": 30,
+   "failed": 0,
+   "cells": 30,
+   "n": 30,
+   "S40": 0.752292377306672,
+   "se_problems": 0.024333510719782438,
+   "se_seeds": 0.011275643063882256,
+   "q_B": 0.8473593973873133,
+   "feasible": 30,
+   "per_problem": {
+    "T2pub_03": 0.7681,
+    "T2pub_09": 0.8524,
+    "T2pub_15": 0.8347,
+    "T2pub_21": 0.8659,
+    "T2pub_27": 0.7369,
+    "T2pub_33": 0.6937,
+    "T2pub_39": 0.7006,
+    "T2pub_45": 0.7306,
+    "T2pub_51": 0.6314,
+    "T2pub_57": 0.7086
+   },
+   "feasible_per_problem": {
+    "T2pub_03": 3,
+    "T2pub_09": 3,
+    "T2pub_15": 3,
+    "T2pub_21": 3,
+    "T2pub_27": 3,
+    "T2pub_33": 3,
+    "T2pub_39": 3,
+    "T2pub_45": 3,
+    "T2pub_51": 3,
+    "T2pub_57": 3
+   },
+   "per_seed": {
+    "0": 0.731,
+    "1": 0.7694,
+    "2": 0.7565
+   },
+   "wall_s_mean": 1722.3858333333333,
+   "wall_s_max": 2606.374
+  }
+ }
+}
