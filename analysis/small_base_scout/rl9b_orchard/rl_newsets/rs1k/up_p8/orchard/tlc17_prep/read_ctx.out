@@ -1,0 +1,74 @@
+TABLE  circuit split rows chars tokens(design 0) | tokens over stored tables min median max (n)
+TABLE Alfio_RAFFC   training 24  3846  2661 |  2655  2668  2674 (20 of 162)
+TABLE Fan_SMC       held-out 24  3838  2672 |  2640  2642  2672 (20 of 484)
+TABLE HoiLee_AFFC   training 30  4788  3331 |  3303  3316  3331 (20 of 387)
+TABLE Leung_DFCFC1  training 26  4152  2887 |  2845  2849  2887 (20 of 114)
+TABLE Leung_DFCFC2  training 26  4153  2894 |  2851  2858  2894 (20 of 241)
+TABLE Leung_NMCF    training 24  3838  2668 |  2625  2625  2668 (20 of 366)
+TABLE Leung_NMCNR   training 24  3830  2628 |  2628  2661  2670 (20 of 296)
+TABLE Peng_ACBC     held-out 27  4309  2993 |  2970  2982  2996 (20 of 435)
+TABLE Peng_IAC      held-out 34  5413  3720 |  3720  3747  3795 (20 of 163)
+TABLE Qu2017_AZC    training 25  3981  2737 |  2737  2790  2793 (20 of 219)
+TABLE Ramos_PFC     training 24  3829  2661 |  2660  2662  2669 (20 of 164)
+TABLE Sau_CFCC      held-out 24  3836  2656 |  2642  2647  2669 (20 of 206)
+TABLE Song_DACFC    training 37  5898  4079 |  4079  4127  4133 (20 of 49)
+TABLE Yan_AZ        training 21  3349  2282 |  2282  2321  2328 (20 of 325)
+fcr1g17 episodes 12; largest prompt of an episode median / max 22506 / 24087; k_used over all decisions {3: 482}; recount differs from stored 0
+fcr1g17 Fan_SMC       call  1 n   3 | now 4483 / 4483 | full 7142 / 7142 | last 7142 / 7142 | all 7142 / 7142 | full readings 1 / 1 | k {3: 3}
+fcr1g17 Fan_SMC       call 20 n   3 | now 12902 / 14361 | full 24947 / 26133 | last 15561 / 17020 | all 64800 / 65786 | full readings 4 / 5 | k {3: 3}
+fcr1g17 Fan_SMC       call 40 n   3 | now 19392 / 23558 | full 29978 / 34144 | last 22051 / 26217 | all 125160 / 126654 | full readings 4 / 4 | k {3: 3}
+fcr1g17 Peng_ACBC     call  1 n   3 | now 4884 / 4884 | full 7876 / 7876 | last 7876 / 7876 | all 7876 / 7876 | full readings 1 / 1 | k {3: 3}
+fcr1g17 Peng_ACBC     call 20 n   3 | now 13926 / 13930 | full 25893 / 28852 | last 16918 / 16922 | all 73609 / 73646 | full readings 4 / 5 | k {3: 3}
+fcr1g17 Peng_ACBC     call 40 n   3 | now 22552 / 22786 | full 37511 / 37745 | last 25544 / 25778 | all 140573 / 142218 | full readings 5 / 5 | k {3: 3}
+fcr1g17 Peng_IAC      call  1 n   3 | now 5450 / 5450 | full 9245 / 9245 | last 9245 / 9245 | all 9245 / 9245 | full readings 1 / 1 | k {3: 3}
+fcr1g17 Peng_IAC      call 20 n   3 | now 13130 / 14381 | full 28220 / 33211 | last 16925 / 18176 | all 88126 / 89377 | full readings 4 / 5 | k {3: 3}
+fcr1g17 Peng_IAC      call 40 n   3 | now 20260 / 22511 | full 39090 / 41341 | last 24055 / 26306 | all 170252 / 172503 | full readings 5 / 5 | k {3: 3}
+fcr1g17 Sau_CFCC      call  1 n   3 | now 4607 / 4607 | full 7276 / 7276 | last 7276 / 7276 | all 7276 / 7276 | full readings 1 / 1 | k {3: 3}
+fcr1g17 Sau_CFCC      call 20 n   3 | now 14369 / 14567 | full 25017 / 25215 | last 17038 / 17236 | all 67386 / 67584 | full readings 4 / 4 | k {3: 3}
+fcr1g17 Sau_CFCC      call 40 n   3 | now 23683 / 24087 | full 34331 / 34735 | last 26352 / 26756 | all 129717 / 130121 | full readings 4 / 4 | k {3: 3}
+fcr1g17 ALL           call  1 n  12 | now 4746 / 5450 | full 7576 / 9245 | last 7576 / 9245 | all 7576 / 9245 | full readings 1 / 1 | k {3: 12}
+fcr1g17 ALL           call 20 n  12 | now 13928 / 14567 | full 25891 / 33211 | last 16920 / 18176 | all 69116 / 89377 | full readings 4 / 5 | k {3: 12}
+fcr1g17 ALL           call 40 n  12 | now 22506 / 24087 | full 34533 / 41341 | last 25356 / 26756 | all 134556 / 172503 | full readings 4 / 5 | k {3: 12}
+tlc17b episodes 84; largest prompt of an episode median / max 21038 / 27819; k_used over all decisions {3: 3386}; recount differs from stored 0
+tlc17b Fan_SMC       call  1 n  21 | now 4483 / 4483 | full 7142 / 7142 | last 7142 / 7142 | all 7142 / 7142 | full readings 1 / 1 | k {3: 21}
+tlc17b Fan_SMC       call 20 n  21 | now 12660 / 14360 | full 23394 / 27591 | last 15319 / 17019 | all 65250 / 66685 | full readings 4 / 5 | k {3: 21}
+tlc17b Fan_SMC       call 40 n  21 | now 20193 / 22121 | full 30951 / 35352 | last 22852 / 24780 | all 124579 / 127803 | full readings 4 / 5 | k {3: 21}
+tlc17b Peng_ACBC     call  1 n  21 | now 4884 / 4884 | full 7876 / 7876 | last 7876 / 7876 | all 7876 / 7876 | full readings 1 / 1 | k {3: 21}
+tlc17b Peng_ACBC     call 20 n  21 | now 13711 / 16277 | full 26889 / 30010 | last 16703 / 19269 | all 73258 / 75060 | full readings 4 / 5 | k {3: 21}
+tlc17b Peng_ACBC     call 40 n  21 | now 21388 / 27819 | full 34789 / 39782 | last 24380 / 30811 | all 140132 / 144258 | full readings 4 / 5 | k {3: 21}
+tlc17b Peng_IAC      call  1 n  21 | now 5450 / 5450 | full 9245 / 9245 | last 9245 / 9245 | all 9245 / 9245 | full readings 1 / 1 | k {3: 21}
+tlc17b Peng_IAC      call 20 n  21 | now 13346 / 14551 | full 28489 / 33381 | last 17141 / 18346 | all 85600 / 89547 | full readings 4 / 5 | k {3: 21}
+tlc17b Peng_IAC      call 40 n  21 | now 20366 / 22260 | full 36272 / 40960 | last 24161 / 26055 | all 167289 / 172252 | full readings 4 / 5 | k {3: 21}
+tlc17b Sau_CFCC      call  1 n  21 | now 4607 / 4607 | full 7276 / 7276 | last 7276 / 7276 | all 7276 / 7276 | full readings 1 / 1 | k {3: 21}
+tlc17b Sau_CFCC      call 20 n  21 | now 13732 / 15281 | full 24380 / 25929 | last 16401 / 17950 | all 66517 / 68298 | full readings 4 / 4 | k {3: 21}
+tlc17b Sau_CFCC      call 40 n  21 | now 22471 / 25217 | full 33119 / 35865 | last 25140 / 27886 | all 127651 / 131251 | full readings 4 / 4 | k {3: 21}
+tlc17b ALL           call  1 n  84 | now 4746 / 5450 | full 7576 / 9245 | last 7576 / 9245 | all 7576 / 9245 | full readings 1 / 1 | k {3: 84}
+tlc17b ALL           call 20 n  84 | now 13419 / 16277 | full 25500 / 33381 | last 16478 / 19269 | all 69794 / 89547 | full readings 4 / 5 | k {3: 84}
+tlc17b ALL           call 40 n  84 | now 20952 / 27819 | full 33698 / 40960 | last 24068 / 30811 | all 134722 / 172252 | full readings 4 / 5 | k {3: 84}
+training chains: prompts 150; rebuilt minus stored length: min 0 max 0
+train Alfio_RAFFC   call  1 n   8 | now 4517 / 4517 | full 7191 / 7191 | last 7191 / 7191 | all 7191 / 7191 | full readings 1 / 1 | k {3: 8}
+train Alfio_RAFFC   call 20 n   8 | now 14034 / 17033 | full 24718 / 27716 | last 16708 / 19707 | all 67376 / 70375 | full readings 4 / 4 | k {3: 8}
+train Alfio_RAFFC   call 40 n   2 | now 20600 / 21795 | full 31284 / 32478 | last 23274 / 24469 | all 127284 / 128479 | full readings 4 / 4 | k {3: 2}
+train HoiLee_AFFC   call  1 n   8 | now 5135 / 5135 | full 8466 / 8466 | last 8466 / 8466 | all 8466 / 8466 | full readings 1 / 1 | k {3: 8}
+train HoiLee_AFFC   call 20 n   8 | now 13766 / 15992 | full 27046 / 29271 | last 17098 / 19323 | all 80132 / 82358 | full readings 4 / 4 | k {3: 8}
+train HoiLee_AFFC   call 40 n   1 | now 24892 / 24892 | full 38171 / 38171 | last 28223 / 28223 | all 157624 / 157624 | full readings 4 / 4 | k {3: 1}
+train Leung_DFCFC1  call  1 n   8 | now 4766 / 4766 | full 7652 / 7652 | last 7652 / 7652 | all 7652 / 7652 | full readings 1 / 1 | k {3: 8}
+train Leung_DFCFC1  call 20 n   8 | now 13330 / 13907 | full 24868 / 25445 | last 16216 / 16793 | all 70490 / 71068 | full readings 4 / 4 | k {3: 8}
+train Leung_DFCFC1  call 40 n   4 | now 22042 / 23103 | full 33580 / 34641 | last 24928 / 25989 | all 136364 / 137425 | full readings 4 / 4 | k {3: 4}
+train Leung_DFCFC2  call  1 n   8 | now 4744 / 4744 | full 7637 / 7637 | last 7637 / 7637 | all 7637 / 7637 | full readings 1 / 1 | k {3: 8}
+train Leung_NMCF    call  1 n   8 | now 4532 / 4532 | full 7191 / 7191 | last 7191 / 7191 | all 7191 / 7191 | full readings 1 / 1 | k {3: 8}
+train Leung_NMCF    call 20 n   2 | now 13928 / 14874 | full 24498 / 25444 | last 16586 / 17533 | all 66564 / 67510 | full readings 4 / 4 | k {3: 2}
+train Leung_NMCF    call 40 n   1 | now 25938 / 25938 | full 36508 / 36508 | last 28597 / 28597 | all 131210 / 131210 | full readings 4 / 4 | k {3: 1}
+train Leung_NMCNR   call  1 n   8 | now 4558 / 4558 | full 7228 / 7228 | last 7228 / 7228 | all 7228 / 7228 | full readings 1 / 1 | k {3: 8}
+train Leung_NMCNR   call 20 n   8 | now 13181 / 14635 | full 23819 / 25273 | last 15851 / 17305 | all 66341 / 67795 | full readings 4 / 4 | k {3: 8}
+train Leung_NMCNR   call 40 n   4 | now 22028 / 22363 | full 32666 / 33001 | last 24698 / 25033 | all 128348 / 128683 | full readings 4 / 4 | k {3: 4}
+train Qu2017_AZC    call  1 n   8 | now 5108 / 5108 | full 7901 / 7901 | last 7901 / 7901 | all 7901 / 7901 | full readings 1 / 1 | k {3: 8}
+train Qu2017_AZC    call 20 n   8 | now 14428 / 16052 | full 25592 / 27215 | last 17222 / 18845 | all 70178 / 71802 | full readings 4 / 4 | k {3: 8}
+train Qu2017_AZC    call 40 n   8 | now 23682 / 26299 | full 34844 / 37462 | last 26474 / 29092 | all 135182 / 137799 | full readings 4 / 4 | k {3: 8}
+train Ramos_PFC     call  1 n   8 | now 4529 / 4529 | full 7198 / 7198 | last 7198 / 7198 | all 7198 / 7198 | full readings 1 / 1 | k {3: 8}
+train Yan_AZ        call  1 n   8 | now 4672 / 4672 | full 7000 / 7000 | last 7000 / 7000 | all 7000 / 7000 | full readings 1 / 1 | k {3: 8}
+train Yan_AZ        call 20 n   8 | now 15100 / 16448 | full 24402 / 25749 | last 17428 / 18776 | all 61488 / 62835 | full readings 4 / 4 | k {3: 8}
+train Yan_AZ        call 40 n   8 | now 24568 / 27025 | full 33869 / 36326 | last 26896 / 29353 | all 117342 / 119799 | full readings 4 / 4 | k {3: 8}
+train ALL           call  1 n  72 | now 4672 / 5135 | full 7228 / 8466 | last 7228 / 8466 | all 7228 / 8466 | full readings 1 / 1 | k {3: 72}
+train ALL           call 20 n  50 | now 13922 / 17033 | full 24939 / 29271 | last 16697 / 19707 | all 68860 / 82358 | full readings 4 / 4 | k {3: 50}
+train ALL           call 40 n  28 | now 23091 / 27025 | full 33770 / 38171 | last 25828 / 29353 | all 129946 / 157624 | full readings 4 / 4 | k {3: 28}
