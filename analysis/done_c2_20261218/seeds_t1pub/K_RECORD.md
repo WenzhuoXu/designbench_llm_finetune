@@ -100,3 +100,8 @@ restarted with ORDER=T2pub logged END at 05:59:50 (T2pub closed). drc GPU 4 has 
 T3 seeds 12-20 from Orchard (stage 98zz_t3s1220_9b, record file data/T3.jsonl 10261468 for both lines), brought from
 Drive with md5 180/180. k on seeds 0-20 = 32 (s_b^2 .00024, s_w^2 .00749, mean d +.015; k_rule field 33) > 21 = the cap
 of seeds 0-20. Tables in BASELINES_C2.md "T3 held-out, seeds 0-20".
+12-29 06:35: coordinator order c54bc5b9 (T3 seeds 21-32 on drc) was withdrawn before any start; T3 is closed at seeds 0-20
+(rule: 3-seed blocks while k > seeds done, cap seeds 0-20; k = 32 > cap). No seed 21+ episode exists; GPU 4 idle, no order.
+For the record (coordinator, read at source 05:27 on Orchard dopt_b1_9b/t1pubw_eval, fixed stack, seeds 0-20): T1pub cs3
+.314 59/84, fcr1g17 .413 66/84; pair +.098 (.040; .025) 4/0. drc's own T1pub stack keeps the shared waveform variable, so no
+T1pub line is read on drc.
