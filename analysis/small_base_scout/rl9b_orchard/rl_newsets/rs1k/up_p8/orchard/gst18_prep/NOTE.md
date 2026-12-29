@@ -25,3 +25,8 @@ Order: `analysis/training_path_20261215/methods_20261229/STAGE18_ORDER.md`. Orch
 ## Constants
 T_end = 200 us (each edge's window); d0 = .01; late_err = max |vout / v - 1| over 151-201 us (v = .5) and 351-401 us (v = .3).
 KL reference for either start: merged_fcr1g17 (adapter off). A continued tlc17b adapter: 496 tensors, names equal to the trainer's, fp32.
+
+## Readings of the training stack against the held-out stack (12-29, `cmp_stacks/`)
+The 576 bases and all 3,645 generated-start candidates (the 2,229 installed starts are among them), stored from `lab27/t1ope/stack`, solved again on `lab27/t1opw/stack` (trace job 811439):
+reading text byte-equal 4,221 of 4,221, `late_err` printed in 0. In 24 designs compared field by field, only the two timing fields (`cpu_s`, `solver_seconds`) differ besides `late_err`.
+Part A first ran as a step beside the replay check (`a2/early.sh`, `a2/early2.sh`); the chain's stage took over at 07:27 from the per-decision checkpoints.
