@@ -2,7 +2,9 @@
 Per episode: readout_d.episode (S_40, q, ffc) on the scoring problem file; finished q_40 from the line's score_c2.py
 output (stored T4 finisher, hw mode, on the design held at call 40); finished S_40 = S_40 - .3 q_40 + .3 finished q_40.
 Groups: all 24, n = 4/5/6/7 (pool_pkb1 component count), start phase (feasible at call 0 = the supplied start is
-feasible, a board property).  Pairs A - B: per-board mean over seeds, se over boards (sd/sqrt(boards)) and se over seeds
+feasible, a board property); start type (round 8, Task 8.8), read from the episode's supplied design: repair = supplied
+start infeasible; full-spreader = supplied start feasible with a sheet on every spreader region; other feasible = supplied
+start feasible, not every region sheeted; and every n x start-type cell.  Pairs A - B: per-board mean over seeds, se over boards (sd/sqrt(boards)) and se over seeds
 (sd of the three per-seed means over boards / sqrt(3)); (a)/(b) split by readout_d.split_ab, per board-seed.
 Held-out side: per-board S_40 / q_40 of the same lines' stored held-out episodes on the record file (n = 7: 8 boards,
 n = 5: 0024, 0091), finished q_40 where a score file is given.
@@ -44,10 +46,15 @@ def episodes(spec, probs, need_fin=True):
             B = e["B"]
             dec = next(r for r in map(json.loads, open(fs[0])) if r.get("type") == "decision")
             ctx0 = hashlib.md5(json.dumps(dec.get("context"), sort_keys=True).encode()).hexdigest()
+            sup = [r for r in map(json.loads, open(fs[0])) if r.get("type") == "supplied"]
+            assert len(sup) == 1, (fs[0], len(sup))
+            sp = sup[0]["node"]["design"]["spreader"]
+            st = ("repair" if not sup[0]["node"]["result"]["feasible"] else
+                  "full-spreader" if all(v is not None for v in sp.values()) else "other feasible")
             qf = fin.get((pid, s))
             if score and need_fin:
                 assert qf is not None, (name, pid, s, "no finished row")
-            E[(pid, s)] = {"e": e, "S": e["S_B"], "q40": e["q"][B], "ffc": e["ffc"], "feas0": e["q"][0] > 0, "ctx0": ctx0,
+            E[(pid, s)] = {"e": e, "S": e["S_B"], "q40": e["q"][B], "ffc": e["ffc"], "feas0": e["q"][0] > 0, "ctx0": ctx0, "start": st,
                            "q40_fin": qf, "S_fin": (e["S_B"] - 0.3 * e["q"][B] + 0.3 * qf) if qf is not None else None}
     return name, E
 
@@ -104,9 +111,19 @@ for n in (4, 5, 6, 7):
     G["n%d" % n] = [p for p in pids if BD[p]["n"] == n]
 G["start feasible"] = [p for p in pids if feas0[p]]
 G["start infeasible"] = [p for p in pids if not feas0[p]]
+stype = {p: L[first][(p, 0)]["start"] for p in pids}
+for nm, E in L.items():
+    assert all(E[(p, s)]["start"] == stype[p] for p in pids for s in SEEDS), nm
+for t in ("repair", "full-spreader", "other feasible"):
+    G["start " + t] = [p for p in pids if stype[p] == t]
+for n in (4, 5, 6, 7):
+    for t in ("repair", "full-spreader", "other feasible"):
+        G["n%d x start %s" % (n, t)] = [p for p in pids if BD[p]["n"] == n and stype[p] == t]
 for g in list(G):                              # every group again on the 15 boards with stored v4.2 labels only
     G[g + " [15 v4.2-labelled]"] = [p for p in G[g] if BD[p]["better"] is not None]
-res = {"ctx0_equal_to_" + first: res_ctx, "groups": G, "lines": {}, "pairs": {}, "per_board": {}, "heldout": {}}
+mism = [p for p in pids if (stype[p] == "repair") != (not feas0[p])]   # q_0 = 0 on a feasible start would show here
+print("boards where start type 'repair' differs from q_0 = 0:", mism)
+res = {"ctx0_equal_to_" + first: res_ctx, "start_type": stype, "start_type_vs_q0_mismatch": mism, "groups": G, "lines": {}, "pairs": {}, "per_board": {}, "heldout": {}}
 for nm, E in L.items():
     res["lines"][nm] = {g: summ(E, ps) for g, ps in G.items() if ps}
     res["per_board"][nm] = {p: {k: mean([E[(p, s)][k] for s in SEEDS]) if all(E[(p, s)][k] is not None for s in SEEDS) else None
@@ -122,7 +139,9 @@ for nm, E in H.items():
             for k in ("S", "S_fin", "q40", "q40_fin")} for ps in HG.values() for p in ps}}
 json.dump(res, open(a.out + ".json", "w"), indent=1)
 f = lambda x, k="mean": "-" if x is None else ("%.3f (%s; %.3f)" % (x[k], "-" if x["se_boards"] is None else "%.3f" % x["se_boards"], x["se_seeds"]))
-out = ["# Job 4 reading: %s" % ", ".join(L), "", "first-decision context md5 equal to %s's (of %d episodes): %s" % (first, len(ctx[first]), res_ctx), "", "## Lines (mean (se boards; se seeds))", "",
+out = ["# Job 4 reading: %s" % ", ".join(L), "", "first-decision context md5 equal to %s's (of %d episodes): %s" % (first, len(ctx[first]), res_ctx), "",
+       "start type per board (repair / full-spreader / other feasible): %s; boards where 'repair' differs from q_0 = 0: %s" % (
+           {t: sum(1 for p in pids if stype[p] == t) for t in ("repair", "full-spreader", "other feasible")}, mism or "none"), "", "## Lines (mean (se boards; se seeds))", "",
        "| line | group | boards | S_40 | finished S_40 | q_40 | finished q_40 | ever feasible | ffc median |", "|---|---|---|---|---|---|---|---|---|"]
 for nm, gs in res["lines"].items():
     for g, s in gs.items():
@@ -143,9 +162,9 @@ if H:
             for g in ("n7", "n5"):
                 out.append("| %s | %s | %s (%d) | %s (%d) |" % (nm, g, g3(res["lines"][nm][g]), res["lines"][nm][g]["boards"],
                                                                g3(res["heldout"][nm][g]), res["heldout"][nm][g]["boards"]))
-out += ["", "## Per board (S_40 mean over seeds; ffc per seed)", "", "| board | n | start feasible | " + " | ".join(L) + " |",
+out += ["", "## Per board (S_40 mean over seeds; ffc per seed)", "", "| board | n | start type | " + " | ".join(L) + " |",
         "|---|---|---|" + "---|" * len(L)]
 for p in pids:
-    out.append("| %s | %d | %s | %s |" % (p[-4:], BD[p]["n"], feas0[p], " | ".join("%.3f %s" % (res["per_board"][nm][p]["S"], res["per_board"][nm][p]["ffc"]) for nm in L)))
+    out.append("| %s | %d | %s | %s |" % (p[-4:], BD[p]["n"], stype[p], " | ".join("%.3f %s" % (res["per_board"][nm][p]["S"], res["per_board"][nm][p]["ffc"]) for nm in L)))
 open(a.out + ".md", "w").write("\n".join(out) + "\n")
 print("\n".join(out))

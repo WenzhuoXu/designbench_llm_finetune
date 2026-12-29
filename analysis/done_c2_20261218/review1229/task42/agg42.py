@@ -1,4 +1,5 @@
-"""Task 4.2: per-line and per-board means over seeds from task42.json (formatting only)."""
+"""Task 4.2: per-line and per-board means over seeds from task42.json (formatting only).
+usage: agg42.py task42.json [NAME=b1,b2,...]...   extra aggregate rows over the named board subsets (round 8)."""
 import collections, json, statistics, sys
 R = json.load(open(sys.argv[1]))
 m = lambda xs: statistics.mean(xs) if xs else float("nan")
@@ -11,12 +12,15 @@ for ln, rows in R.items():
     groups = collections.OrderedDict()
     for r in rows:
         groups.setdefault(r["board"], []).append(r)
-    groups["all six"] = rows
+    for spec in sys.argv[2:]:
+        nm, bs = spec.split("=")
+        groups[nm] = [r for r in rows if r["board"] in bs.split(",")]
+    groups["all %d" % len({r["board"] for r in rows})] = rows
     for b, rs in groups.items():
         f = [r for r in rs if r["ffc"] is not None]
         g = lambda key, sub: m([r[key][sub] for r in f])
         fin = [r["q_B_fin"] for r in rs if isinstance(r["q_B_fin"], float)]
-        ffc = ",".join(str(r["ffc"]) for r in rs) if b != "all six" else "median %s" % statistics.median([r["ffc"] for r in f])
+        ffc = ",".join(str(r["ffc"]) for r in rs) if b in {r["board"] for r in rows} else "median %s" % statistics.median([r["ffc"] for r in f])
         out.append("| %s | %s | %s | %.2f | %.3f | %.3f | %.2f | %.3f | %.3f | %.3f | %.3f | %s | %s |" % (
             ln, b, ffc, g("at_ffc", "n_spreader"), g("at_ffc", "spreader_cost"), g("at_ffc", "cost"),
             g("at_B", "n_spreader"), g("at_B", "spreader_cost"), g("at_B", "cost"), m([r["q_ffc"] for r in f]),

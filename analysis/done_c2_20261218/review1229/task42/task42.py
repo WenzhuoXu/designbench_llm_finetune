@@ -1,5 +1,6 @@
 """Task 4.2 (review 12-29, TASKS_round4.md): deterministic counts from stored held-out T4 episodes, seeds 0-2, lines
-fcr1g17 / base27b / teacher / cs4, boards 0108 0051 0031 0024 0044 0018.
+fcr1g17 / base27b / teacher / cs4, boards 0108 0051 0031 0024 0044 0018 (round 8, Task 8.8: env BOARDS = any board list,
+e.g. all ten held-out boards; env CS4_FIN = finisher tag of cs4's stored finishes, "cs4" once r8_cpu.sh wrote them).
 
 Per episode (calls = charged decisions in order, call 0 = the supplied start designs, as dopt.score.trajectory counts):
   1. spreader count (regions with a sheet) and spreader cost (native cost_usd[1]) of the incumbent at the first feasible
@@ -18,11 +19,11 @@ import collections, glob, json, os, re, statistics, sys
 import readout_d as R
 from dopt.score import q_of
 
-B_ = "0108 0051 0031 0024 0044 0018".split()
+B_ = os.environ.get("BOARDS", "0108 0051 0031 0024 0044 0018").split()
 D = {"fcr1g17": ("seeds_ext/meas_fcr1g17_T4/runs/episodes_T4/fcr1_qwen35_9b_g17/T4_board_%s__s%d.jsonl", "fcr1g17"),
      "base27b": ("meas_27b/runs/episodes_T4/base_qwen38/T4_board_%s__s%d.jsonl", "27b"),
      "teacher": ("rev1229/teacher_dsv41f/T4_board_%s__s%d.jsonl", "teacher"),
-     "cs4": ("rev1229/cs4_sft/episodes_T4/cs4_qwen35_9b_ft1/T4_board_%s__s%d.jsonl", None)}
+     "cs4": ("rev1229/cs4_sft/episodes_T4/cs4_qwen35_9b_ft1/T4_board_%s__s%d.jsonl", os.environ.get("CS4_FIN") or None)}
 FIN = "fin/T4/T4_board_%s/%s__T4_board_%s__*__s%d.json"
 CATS = [("spacing", ("footprints closer than", "pads overlap")), ("keep-out", ("overlaps keep-out",)),
         ("edge", ("edge clearance",)), ("rail", ("cold-plate rail",))]
