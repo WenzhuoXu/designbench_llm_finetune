@@ -1,0 +1,16 @@
+2026-12-29 14:05:20 [r8] start; nice 19
+2026-12-29 14:05:20 [r8] 9b pairs T3 rc 0
+2026-12-29 14:05:20 [r8] 9b pairs T4 rc 0
+2026-12-29 14:05:21 [r8] T2pub leaders cs3 s35 rc 0
+2026-12-29 14:05:23 [r8] T2pub leaders fcr1g17 s35 rc 0
+2026-12-29 14:06:11 [r8] T4 finish cs3_s35: ALL DONE cs3_s35
+2026-12-29 14:06:57 [r8] T4 finish fcr1g17_s35: ALL DONE fcr1g17_s35
+2026-12-29 14:07:55 [r8] T4 finish cs3_s68: ALL DONE cs3_s68
+2026-12-29 14:08:38 [r8] T4 finish fcr1g17_s68: ALL DONE fcr1g17_s68
+2026-12-29 14:08:38 [r8] T4 join rc 0
+2026-12-29 14:08:38 [r8] T4 pair seeds 0-8 rc 0
+2026-12-29 14:08:39 [r8] T4 pair seeds 3-8 rc 0
+2026-12-29 14:13:31 [r8] cs4 finish: ALL DONE cs4
+2026-12-29 14:13:31 [r8] cs4 pairs T3 rc 0
+2026-12-29 14:13:32 [r8] cs4 pairs T4 rc 0
+2026-12-29 14:13:32 [r8] END
