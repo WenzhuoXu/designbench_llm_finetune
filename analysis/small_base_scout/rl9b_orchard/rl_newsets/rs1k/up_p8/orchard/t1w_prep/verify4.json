@@ -1,0 +1,653 @@
+{
+ "stack": "/project/community/wxu2/dopt_b1_9b/lab27/t1w/stack/agfeas",
+ "episodes": [
+  {
+   "episode_id": "T1pub_Fan_SMC__tlc17b_qwen35_9b_g112__s1",
+   "ok": false,
+   "failed": null,
+   "n_decisions": 40,
+   "calls_used": 40,
+   "errors": [
+    {
+     "t": 1,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 2,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 3,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 4,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 5,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 6,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 7,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 8,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 9,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 10,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 11,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 12,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 13,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 14,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 15,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 16,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 17,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 18,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 19,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 20,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 21,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 22,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 23,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 24,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 25,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 26,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 27,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 28,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 29,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 30,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 31,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 32,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 33,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 34,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 35,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 36,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 37,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 38,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 39,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    }
+   ],
+   "n_errors": 39
+  },
+  {
+   "episode_id": "T1pub_Peng_ACBC__tlc17b_qwen35_9b_g112__s1",
+   "ok": false,
+   "failed": null,
+   "n_decisions": 40,
+   "calls_used": 40,
+   "errors": [
+    {
+     "t": 1,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 2,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 3,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 4,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 5,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 6,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 7,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 8,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 9,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 10,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 11,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 12,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 13,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 14,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 15,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 16,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 17,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 18,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 19,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 20,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 21,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 22,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 23,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 24,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 25,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 26,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 27,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 28,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 29,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 30,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 31,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 32,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 33,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 37,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 38,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 39,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    }
+   ],
+   "n_errors": 36
+  },
+  {
+   "episode_id": "T1pub_Peng_IAC__tlc17b_qwen35_9b_g112__s1",
+   "ok": false,
+   "failed": null,
+   "n_decisions": 40,
+   "calls_used": 40,
+   "errors": [
+    {
+     "t": 2,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 3,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 4,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 5,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 6,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 7,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 8,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 9,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 10,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 11,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 12,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 13,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 14,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 15,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 16,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 17,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 18,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 19,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 20,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 21,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 22,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 23,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 24,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 25,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 26,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 27,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 28,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 29,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 30,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 31,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 32,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 33,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 34,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 35,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 36,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 37,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 38,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 39,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    }
+   ],
+   "n_errors": 38
+  },
+  {
+   "episode_id": "T1pub_Sau_CFCC__tlc17b_qwen35_9b_g112__s1",
+   "ok": false,
+   "failed": null,
+   "n_decisions": 40,
+   "calls_used": 40,
+   "errors": [
+    {
+     "t": 1,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 2,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 3,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 4,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 5,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 6,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 7,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 8,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 9,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 10,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 11,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 12,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 13,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 14,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 15,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 16,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 17,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 18,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 19,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 20,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 21,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 22,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 23,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 24,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 25,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 26,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 27,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 28,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 29,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 30,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 31,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 32,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 33,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 34,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 35,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 36,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 37,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 38,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    },
+    {
+     "t": 39,
+     "what": "stored request differs from the prompt rebuilt from the state"
+    }
+   ],
+   "n_errors": 39
+  }
+ ]
+}
