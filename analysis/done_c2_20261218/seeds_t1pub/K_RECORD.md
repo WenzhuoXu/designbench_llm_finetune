@@ -77,3 +77,7 @@ j3823, CPU) watches j3822's driver: if it starts T3 block 9-11 it is stopped by 
 started) and `seeds_ext/seeds_ext_alt.sh` takes over (same serving, clients, checks and rule as seeds_ext_t3t2.sh; seeds
 done per family = the last k_rule file written). If T3's rule is met at seeds 0-8, the running driver goes on to T2pub
 itself.
+T3 seeds 6-8 ended 23:04 (cs3 8,942 s, fcr1g17 8,967 s; failed 0): rule on seeds 0-8 k = 68 (s_b^2 .00015, s_w^2 .01017,
+mean d +.0285) > 9. Hand-over at 23:04:42 as planned (T3 block 9-11 stopped before any episode); T2pub block seeds 3-5
+started 23:05 under seeds_ext_alt.sh (j3823); T3 block 9-11 follows it. Tables in BASELINES_C2.md "T3 held-out, added
+seeds 6-8". fin_t3_ext.sh now joins every finished block (seeds 0-HI and 3-HI).

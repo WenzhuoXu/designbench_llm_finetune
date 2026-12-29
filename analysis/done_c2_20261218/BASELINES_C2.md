@@ -268,3 +268,58 @@ problem and seed, missing feasible = 0, se problems / seeds; W/L over problems. 
 
 Finished, seeds 0-5, per problem (fcr1g17 - cs3): tower_0243 +.205 (cs3 seed 2 has no feasible design to finish); the
 other nine between -.040 (bridge_0155) and +.005.
+
+### T3 held-out, added seeds 6-8 (12-28)
+
+Block seeds 6-8 (j3822): cs3 18:03 -> 20:32 (8,942 s), fcr1g17 20:35 -> 23:04 (8,967 s); failed footers 0; first prompts
+md5-equal across both lines and seeds 0-8 on every problem (180 episodes). Rule on seeds 0-8: pairs 90, mean d +.0285,
+MS_between .01152, s_w^2 .01017, s_b^2 .00015, k = 68 (k_rule field 69) > 9: T3 continues. Per the block order of
+12-28 18:30 the T3/T2pub driver was stopped by TERM at 23:04:42, 3 s after it began T3 block 9-11 (no seed 9-11 episode
+written; its cs3 server stopped by the driver's trap), and `seeds_ext_alt.sh` started T2pub block seeds 3-5 at 23:05
+(slurm-mcp j3823). File `seeds_ext/krule/k_rule_T3_s0-8.json`.
+
+Rescored on data/T3.jsonl (sha256 10261468), strict cells: cs3 files 90, footers 90, failed 0; fcr1g17 files 90,
+footers 90, failed 0; pairs used 90. Tables `seeds_ext/tables/{line_T3,pair3_fcr1g17_vs_cs3_T3}_s{0-8,0-2,3-8}.{md,json}`
+(`seeds_ext/tables_ext.sh T3 8`).
+
+| line | seeds | S_40 (se problems / se seeds) | feasible at B | q_B | wall per episode mean (max) |
+|---|---|---|---|---|---|
+| cs3 | 0-8 | .629 (.027 / .007) | 89/90 | .693 | 6645 s (8884 s) |
+| fcr1g17 | 0-8 | .657 (.022 / .003) | 90/90 | .715 | 5731 s (8915 s) |
+| cs3 | 0-2 | .633 (.036 / .018) | 29/30 | .697 | 5438 s (7817 s) |
+| fcr1g17 | 0-2 | .656 (.025 / .005) | 30/30 | .718 | 2455 s (3030 s) |
+| cs3 | 3-8 | .627 (.025 / .006) | 60/60 | .691 | 7249 s (8884 s) |
+| fcr1g17 | 3-8 | .658 (.022 / .004) | 60/60 | .714 | 7368 s (8915 s) |
+
+Per problem, seeds 0-8, S_40 and feasible (episodes / 9):
+
+| line | br 0011 | br 0086 | br 0155 | br 0227 | ca 0118 | ca 0244 | ca 0259 | ca 0316 | to 0243 | to 0333 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cs3 | .639 9 | .571 9 | .520 9 | .620 9 | .696 9 | .736 9 | .696 9 | .682 9 | .470 8 | .658 9 |
+| fcr1g17 | .648 9 | .586 9 | .536 9 | .649 9 | .710 9 | .761 9 | .727 9 | .695 9 | .597 9 | .663 9 |
+
+Paired fcr1g17 - cs3 on S_40 (mean over seeds, se over problems; se over seeds; W/L over problems):
+
+| seeds | pairs | d | (a) before both feasible | (b) after | W/L |
+|---|---|---|---|---|---|
+| 0-8 | 90 | +.029 (.011; .007) | +.016 (.010; .007) | +.013 (.004; .007) | 10/0 |
+| 0-2 | 30 | +.024 (.032; .014) | +.025 (.022; .021) | -.002 (.017; .013) | 6/4 |
+| 3-8 | 60 | +.031 (.010; .008) | +.011 (.005; .004) | +.020 (.007; .006) | 8/2 |
+
+Per problem d (seeds 0-8): every problem positive, +.005 (tower_0333) to +.031 (cantilever_0259), tower_0243 +.127.
+
+T3 finished pair (stored finisher unchanged, CPU, `seeds_ext/fin_t3_ext.sh 6 8`, slurm-mcp j3826; joins the stored seed 0-2
+tables with tables/T3_<line>_s35.json and _s68.json). q_40, missing feasible = 0, se problems / seeds; W/L over problems.
+Files `seeds_ext/tables/paired_T3_fin_s{0-8,3-8,6-8}.json`, `T3_{cs3,fcr1g17}_s{0to8,3to8}.json`, `T3_*_s68.json`.
+
+| q_40 | seeds | cs3 | fcr1g17 | fcr1g17 - cs3 | W/L |
+|---|---|---|---|---|---|
+| raw | 0-8 | .693 | .715 | +.022 (.011/.008) | 9/1 |
+| finished | 0-8 | .944 | .961 | +.017 (.014/.013) | 5/5 |
+| raw | 3-8 | .691 | .714 | +.023 (.007/.008) | 9/1 |
+| finished | 3-8 | .951 | .963 | +.012 (.009/.009) | 6/4 |
+| raw | 6-8 | .680 | .703 | +.023 (.014/.009) | 7/3 |
+| finished | 6-8 | .942 | .966 | +.025 (.021/.009) | 6/4 |
+
+Finished, seeds 0-8, per problem: tower_0243 +.135, bridge_0227 +.040, cantilever_0118 +.026; the other seven between
+-.022 (bridge_0155) and +.004.
