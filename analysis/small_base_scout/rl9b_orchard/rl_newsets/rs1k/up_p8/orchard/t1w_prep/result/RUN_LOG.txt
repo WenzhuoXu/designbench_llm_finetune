@@ -1,0 +1,42 @@
+2026-12-29 02:00:42 [t1pubw] start on orchard-community-4 job 197327, 64 CPUs; 84 episodes at once per line
+2026-12-29 02:01:23 [t1pubw] T1pub solver check exact on /project/community/wxu2/dopt_b1_9b/lab27/t1w/stack
+2026-12-29 02:03:54 [t1pubw] tlc17b: served as 'tlc17b' by http://127.0.0.1:45007/v1,http://127.0.0.1:40623/v1,http://127.0.0.1:38563/v1
+2026-12-29 02:03:54 [t1pubw] fcr1g17: served as 'fcr1g17' by http://127.0.0.1:45007/v1,http://127.0.0.1:40623/v1,http://127.0.0.1:38563/v1
+2026-12-29 02:03:54 [t1pubw] cs3: served as 'sft9b_r3' by http://127.0.0.1:56633/v1
+2026-12-29 02:03:54 [t1pubw] tlc17b: 84 episodes of seeds 0-20 start
+2026-12-29 02:03:54 [t1pubw] fcr1g17: 84 episodes of seeds 0-20 start
+2026-12-29 02:03:54 [t1pubw] cs3: 84 episodes of seeds 0-20 start
+2026-12-29 02:13:54 [t1pubw] finished: tlc17b 0/84 fcr1g17 0/84 cs3 0/84
+2026-12-29 02:23:55 [t1pubw] finished: tlc17b 0/84 fcr1g17 0/84 cs3 0/84
+2026-12-29 02:33:55 [t1pubw] finished: tlc17b 0/84 fcr1g17 0/84 cs3 0/84
+2026-12-29 02:43:55 [t1pubw] finished: tlc17b 1/84 fcr1g17 2/84 cs3 3/84
+2026-12-29 02:53:56 [t1pubw] finished: tlc17b 6/84 fcr1g17 7/84 cs3 6/84
+2026-12-29 03:03:56 [t1pubw] finished: tlc17b 11/84 fcr1g17 11/84 cs3 16/84
+2026-12-29 03:13:57 [t1pubw] finished: tlc17b 15/84 fcr1g17 17/84 cs3 23/84
+2026-12-29 03:23:57 [t1pubw] finished: tlc17b 20/84 fcr1g17 21/84 cs3 29/84
+2026-12-29 03:33:57 [t1pubw] finished: tlc17b 25/84 fcr1g17 28/84 cs3 34/84
+2026-12-29 03:43:58 [t1pubw] finished: tlc17b 32/84 fcr1g17 33/84 cs3 38/84
+2026-12-29 03:53:58 [t1pubw] finished: tlc17b 33/84 fcr1g17 38/84 cs3 40/84
+2026-12-29 04:03:58 [t1pubw] finished: tlc17b 36/84 fcr1g17 43/84 cs3 45/84
+2026-12-29 04:13:58 [t1pubw] finished: tlc17b 44/84 fcr1g17 45/84 cs3 50/84
+2026-12-29 04:23:59 [t1pubw] finished: tlc17b 51/84 fcr1g17 50/84 cs3 54/84
+2026-12-29 04:31:49 [t1pubw] TERM: clients and servers stopped (a rerun resumes from the checkpoints)
+2026-12-29 04:32:21 [t1pubw] start on orchard-community-4 job 198051, 64 CPUs; 84 episodes at once per line
+2026-12-29 04:33:02 [t1pubw] T1pub solver check exact on /project/community/wxu2/dopt_b1_9b/lab27/t1w/stack
+2026-12-29 04:34:52 [t1pubw] tlc17b: served as 'tlc17b' by http://127.0.0.1:49233/v1,http://127.0.0.1:57585/v1,http://127.0.0.1:35387/v1
+2026-12-29 04:34:52 [t1pubw] fcr1g17: served as 'fcr1g17' by http://127.0.0.1:49233/v1,http://127.0.0.1:57585/v1,http://127.0.0.1:35387/v1
+2026-12-29 04:34:52 [t1pubw] cs3: served as 'sft9b_r3' by http://127.0.0.1:47755/v1
+2026-12-29 04:34:52 [t1pubw] tlc17b: 27 episodes of seeds 0-20 start
+2026-12-29 04:34:52 [t1pubw] fcr1g17: 23 episodes of seeds 0-20 start
+2026-12-29 04:34:52 [t1pubw] cs3: 24 episodes of seeds 0-20 start
+2026-12-29 04:44:52 [t1pubw] finished: tlc17b 62/84 fcr1g17 66/84 cs3 66/84
+2026-12-29 04:54:53 [t1pubw] finished: tlc17b 66/84 fcr1g17 69/84 cs3 79/84
+2026-12-29 05:04:03 [t1pubw] cs3: seeds 0-20 complete, client exit 0, 1751 s
+2026-12-29 05:04:58 [t1pubw] finished: tlc17b 70/84 fcr1g17 76/84 cs3 84/84
+2026-12-29 05:14:59 [t1pubw] finished: tlc17b 79/84 fcr1g17 83/84 cs3 84/84
+2026-12-29 05:15:29 [t1pubw] fcr1g17: seeds 0-20 complete, client exit 0, 2437 s
+2026-12-29 05:18:50 [t1pubw] tlc17b: seeds 0-20 complete, client exit 0, 2638 s
+2026-12-29 05:19:15 [t1pubw] first prompts: 4 problems, 252 episodes, seeds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; problems with >1 first prompt: none
+2026-12-29 05:19:52 [t1pubw] tables rc=0: 17 in /project/community/wxu2/dopt_b1_9b/t1pubw_eval/tables; A8 accept False | i False ii True iii {'T4': True, 'T2pub': True, 'T3': True} | T1pub vs fcr1g17 {"total": {"mean": -0.005593064409605077, "se_problems": 0.041107370986969455, "se_seeds": 0.0239083892441765}, "a": {"mean": -0.010931775469163161, "se_problems": 0.039658931852191666, "se_seeds": 0.023329649849159927}, "b": {"mean": 0.005338711059558081, "se_problems": 0.005315881421482678, "se_seeds": 0.005211297506716259}} | vs cs3 {"total": {"mean": 0.09282677769570727, "se_problems": 0.0282781325022978, "se_seeds": 0.017137914814903735}, "a": {"mean": 0.07130860004335168, "se_problems": 0.0124632573223538, "se_seeds": 0.016864378343979712}, "b": {"mean": 0.021518177652355572, "se_problems": 0.021346033481513982, "se_seeds": 0.0038694715403296757}} | think {'T4': 0.05818463925523662, 'T1pub': 0.03287914691943128, 'T2pub': 0.005809128630705394, 'T3': 0.06733167082294264} | missing [] 
+2026-12-29 05:19:53 [t1pubw] md5 list: /project/community/wxu2/dopt_b1_9b/t1pubw_eval/MD5_t1pubw.txt (252 episodes)
+2026-12-29 05:21:24 [t1pubw] backed up to gdrive:dopt_backup/orchard/project/dopt_b1_9b/t1pubw_eval

@@ -1,0 +1,21 @@
+== tlc17b: 12 episodes, think budgets [8000], /tmp/t1pubw_198051/tmp.pF6VCSaov0/T1pub_s0-2/tlc17b/*.jsonl
+  all                                decisions  481 | budget 0.037 (18) | think tok/dec mean 3156 med 2838 p90 6148 | mean when closed 2968 | prompt 14045 answer 184 | kinds {'divergence': 3, 'refused': 6, 'revisit': 1, 'solve': 471}
+  before the first feasible design   decisions    0 | budget 0.000 (0) | think tok/dec mean 0 med nan p90 nan | mean when closed 0 | prompt 0 answer 0 | kinds {}
+  after                              decisions  481 | budget 0.037 (18) | think tok/dec mean 3156 med 2838 p90 6148 | mean when closed 2968 | prompt 14045 answer 184 | kinds {'divergence': 3, 'refused': 6, 'revisit': 1, 'solve': 471}
+  repair-start problems, all         decisions    0 | budget 0.000 (0) | think tok/dec mean 0 med nan p90 nan | mean when closed 0 | prompt 0 answer 0 | kinds {}
+  feasible-start problems, all       decisions  481 | budget 0.037 (18) | think tok/dec mean 3156 med 2838 p90 6148 | mean when closed 2968 | prompt 14045 answer 184 | kinds {'divergence': 3, 'refused': 6, 'revisit': 1, 'solve': 471}
+  episodes with >= 1 budget end: 8 of 12; per-problem budget share: _SMC 0.04 ACBC 0.02 _IAC 0.03 CFCC 0.07
+== fcr1g17: 12 episodes, think budgets [8000], /tmp/t1pubw_198051/tmp.pF6VCSaov0/T1pub_s0-2/fcr1g17/*.jsonl
+  all                                decisions  483 | budget 0.056 (27) | think tok/dec mean 3565 med 3176 p90 6867 | mean when closed 3302 | prompt 13471 answer 164 | kinds {'divergence': 3, 'refused': 6, 'revisit': 3, 'solve': 471}
+  before the first feasible design   decisions    0 | budget 0.000 (0) | think tok/dec mean 0 med nan p90 nan | mean when closed 0 | prompt 0 answer 0 | kinds {}
+  after                              decisions  483 | budget 0.056 (27) | think tok/dec mean 3565 med 3176 p90 6867 | mean when closed 3302 | prompt 13471 answer 164 | kinds {'divergence': 3, 'refused': 6, 'revisit': 3, 'solve': 471}
+  repair-start problems, all         decisions    0 | budget 0.000 (0) | think tok/dec mean 0 med nan p90 nan | mean when closed 0 | prompt 0 answer 0 | kinds {}
+  feasible-start problems, all       decisions  483 | budget 0.056 (27) | think tok/dec mean 3565 med 3176 p90 6867 | mean when closed 3302 | prompt 13471 answer 164 | kinds {'divergence': 3, 'refused': 6, 'revisit': 3, 'solve': 471}
+  episodes with >= 1 budget end: 8 of 12; per-problem budget share: _SMC 0.07 ACBC 0.07 _IAC 0.01 CFCC 0.08
+== cs3: 12 episodes, think budgets [8000], /tmp/t1pubw_198051/tmp.pF6VCSaov0/T1pub_s0-2/cs3/*.jsonl
+  all                                decisions  487 | budget 0.021 (10) | think tok/dec mean 2179 med 1673 p90 4977 | mean when closed 2057 | prompt 12522 answer 120 | kinds {'malformed': 2, 'refused': 16, 'revisit': 7, 'solve': 462}
+  before the first feasible design   decisions    0 | budget 0.000 (0) | think tok/dec mean 0 med nan p90 nan | mean when closed 0 | prompt 0 answer 0 | kinds {}
+  after                              decisions  487 | budget 0.021 (10) | think tok/dec mean 2179 med 1673 p90 4977 | mean when closed 2057 | prompt 12522 answer 120 | kinds {'malformed': 2, 'refused': 16, 'revisit': 7, 'solve': 462}
+  repair-start problems, all         decisions    0 | budget 0.000 (0) | think tok/dec mean 0 med nan p90 nan | mean when closed 0 | prompt 0 answer 0 | kinds {}
+  feasible-start problems, all       decisions  487 | budget 0.021 (10) | think tok/dec mean 2179 med 1673 p90 4977 | mean when closed 2057 | prompt 12522 answer 120 | kinds {'malformed': 2, 'refused': 16, 'revisit': 7, 'solve': 462}
+  episodes with >= 1 budget end: 7 of 12; per-problem budget share: _SMC 0.01 ACBC 0.02 _IAC 0.02 CFCC 0.04

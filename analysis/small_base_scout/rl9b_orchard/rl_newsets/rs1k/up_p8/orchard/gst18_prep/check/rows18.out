@@ -1,0 +1,65 @@
+1 {
+ "starts": 2229,
+ "restore mismatches": 0,
+ "two messages, system text identical to design 0's": 2229,
+ "same line count": 2229,
+ "line differs: xm# | xm#": 1382,
+ "line differs: AC: | AC:": 249,
+ "line differs: TRANSIENT | TRANSIENT": 1539,
+ "line differs: OBJECTIVE | NO": 249,
+ "line differs: PM_min | PM_min": 249,
+ "line differs: PM_max | PM_max": 249,
+ "line differs: Ts | Ts": 1281,
+ "infeasible, valid, call 0 of 40": 2229,
+ "prompt names edits, k or a base": 0
+}
+{
+ "xm# | xm#": [
+  "xm# gm#_PMOS m=MOSFET_#_#_M_gm#_PMOS id=#uA gm=#uS gds= #uS vgs= # vds= # vth= # vdsat= #",
+  "xm# gm#_PMOS m=MOSFET_#_#_M_gm#_PMOS id= #uA gm= #uS gds= #uS vgs= # vds= # vth= # vdsat= #"
+ ],
+ "AC: | AC:": [
+  "AC: gain # dB; GBW # MHz (first # dB crossing); PM # deg; PSRR+ # dB; PSRR- # dB; CMRR # dB",
+  "AC: gain # dB; GBW - MHz (first # dB crossing); PM - deg; PSRR+ # dB; PSRR- # dB; CMRR # dB"
+ ],
+ "TRANSIENT | TRANSIENT": [
+  "TRANSIENT (# -> # V step): SR # V/us (rise #, fall n/a); Ts # us (rise #, fall #); output peak-to-peak ## us # mV",
+  "TRANSIENT (# -> # V step): SR - V/us (rise n/a, fall n/a); Ts - us (rise -, fall -); output peak-to-peak ## us # mV"
+ ],
+ "OBJECTIVE | NO": [
+  "OBJECTIVE FOML + FOMS = # (FOML #, FOMS #; maximise)",
+  "NO OBJECTIVE: no objective (no slew rate, no GBW)"
+ ],
+ "PM_min | PM_min": [
+  "PM_min >= # : # V (margin #)",
+  "PM_min >= # : n/a V (margin #)"
+ ],
+ "PM_max | PM_max": [
+  "PM_max <= # : # V (margin #)",
+  "PM_max <= # : n/a V (margin #)"
+ ],
+ "Ts | Ts": [
+  "Ts <= # : # V (margin #)",
+  "Ts <= # : n/a V (margin #)"
+ ]
+}
+2 {
+ "rows": 2369,
+ "mismatches": 0,
+ "full readings": 9931,
+ "operating-point tables": 9931,
+ "rows with a table": 2369,
+ "readings of a design without a table (no valid solve)": 0,
+ "old device name left": 0,
+ "feasible design held": 2369
+}
+3 {
+ "designs": 7955,
+ "feasible or settling: level unchanged": 6927,
+ "feasible or settling": 6927,
+ "settling: line score above the non-settling ceiling": 3563,
+ "no settling value": 1028,
+ "no settling value, no transient result": 0,
+ "0 < s_Ts <= limit / T_end, others unchanged, level up": 1028
+}
+s_Ts min / median / max (9.995503356223481e-06, 5.002249333333333) (0.0002198920828295362, 0.22738426666666664) (0.004993907432931884, 0.01001219999999988) late_err below .01: 0
