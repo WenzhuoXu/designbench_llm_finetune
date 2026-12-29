@@ -81,3 +81,12 @@ T3 seeds 6-8 ended 23:04 (cs3 8,942 s, fcr1g17 8,967 s; failed 0): rule on seeds
 mean d +.0285) > 9. Hand-over at 23:04:42 as planned (T3 block 9-11 stopped before any episode); T2pub block seeds 3-5
 started 23:05 under seeds_ext_alt.sh (j3823); T3 block 9-11 follows it. Tables in BASELINES_C2.md "T3 held-out, added
 seeds 6-8". fin_t3_ext.sh now joins every finished block (seeds 0-HI and 3-HI).
+Order 12-28 23:55: T3 on drc ends at seed 11; Orchard measures T3 seeds 12-20 (stage 98zz_t3s1220_9b, record file
+data/T3.jsonl sha256 10261468). drc GPU 4: T2pub 3-5 (running) -> T3 9-11 -> T2pub blocks while its own k > seeds done.
+`seeds_ext/cap_t3.sh` (slurm-mcp j3828) stops seeds_ext_alt.sh by TERM if it begins T3 block 12-14 (before any episode)
+and restarts it with ORDER=T2pub.
+Problem files of the drc T3 blocks: cs3 seeds 3-5 and 6-8 ran on meas/data/v4.1/T3/heldout.jsonl (sha256 3a9e29ad, the
+file of the stored cs3 seeds 0-2; same 10 problems and problem_sha as the stored cs3 headers; differs from the record file
+in witnesses_private, reference_class, witnesses_superseded); fcr1g17 seeds 3-5 and 6-8 on data/T3.jsonl (sha256 10261468
+= record). Every T3 table (line_sb.py, pair3_fam.py, k_rule.py, score_c2.py/paired_c2.py for the finished pair) rescores
+all episodes on data/T3.jsonl (sha256 10261468); no footer score is used.
