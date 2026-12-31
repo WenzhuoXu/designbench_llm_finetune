@@ -1,4 +1,4 @@
-# Tasks 10.18 and 10.20 R1: Job 4's 24 training boards beside the 10 held-out boards (INTERIM)
+# Tasks 10.18 and 10.20 R1: Job 4's 24 training boards beside the 10 held-out boards (INTERIM, replaced by ANSWERS_round10_T10_18_seen_vs_heldout_final.md)
 
 Interim, 12-30 14:24. Base 27B has finished 28 of 72 training episodes, on 10 boards, all n = 4 or 5 (8 boards with three
 seeds, 2 with two). It has no finished n = 6 or n = 7 training board yet. All other lines are complete. Seeds 0-2 everywhere.

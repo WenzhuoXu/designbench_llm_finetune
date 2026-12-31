@@ -1,0 +1,8 @@
+episodes finished 72 (cells 72, problems 24, seeds [0, 1, 2]), method base_qwen38; not counted: 0 []
+decision kinds: {'malformed': 157, 'refused': 176, 'revisit': 1032, 'solve': 2490}; think_end: {'budget': 1685, 'closed': 2170}; counted calls 2823
+
+| decisions | natural close / decisions | pooled share | episode-mean share (episodes) |
+|---|---|---|---|
+| new incumbent | 765/1219 | 0.628 | 0.620 (72) |
+| new leader | 777/1256 | 0.619 | 0.610 (72) |
+| all decisions | 2170/3855 | 0.563 | 0.528 (72) |
